@@ -21,6 +21,10 @@ describe('mega menu de categorias', () => {
     await user.keyboard('{Escape}');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveFocus();
+
+    // A abertura agendada pelo hover (OPEN_DELAY) não pode reabrir o menu depois do Esc.
+    await new Promise((r) => setTimeout(r, 300));
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('setas andam entre categorias e o painel fecha ao navegar', async () => {

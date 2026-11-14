@@ -32,13 +32,25 @@ export function MegaNav() {
   const products = useProducts();
   const current = pathname.startsWith('/categoria/') ? pathname.split('/')[2] : pathname.startsWith('/profiss') ? 'profissoes' : null;
 
-  useEffect(() => setOpen(null), [pathname, search]);
+  /**
+   * Muda o menu na hora, por ação direta da pessoa (clique, teclado, troca de página).
+   * Cancela antes a abertura agendada pelo hover: sem isso, passar o mouse, clicar e fechar
+   * com Esc em menos de OPEN_DELAY fazia o agendamento disparar depois e reabrir o menu.
+   */
+  const openNow = (next: MenuId | null) => {
+    window.clearTimeout(timer.current);
+    setOpen(next);
+  };
+
+  useEffect(() => {
+    openNow(null);
+  }, [pathname, search]);
 
   // clique fora fecha
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
-      if (navRef.current && !navRef.current.contains(e.target as Node)) setOpen(null);
+      if (navRef.current && !navRef.current.contains(e.target as Node)) openNow(null);
     };
     document.addEventListener('pointerdown', onDown);
     return () => document.removeEventListener('pointerdown', onDown);
@@ -46,6 +58,7 @@ export function MegaNav() {
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  /** Abertura e fechamento pelo hover, com atraso para o menu não piscar. */
   const schedule = (next: MenuId | null, delay: number) => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setOpen(next), delay);
@@ -57,10 +70,10 @@ export function MegaNav() {
       e.preventDefault();
       const next = MENUS[(i + (e.key === 'ArrowRight' ? 1 : MENUS.length - 1)) % MENUS.length]!;
       triggers.current[next]?.focus();
-      if (open) setOpen(next);
+      if (open) openNow(next);
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setOpen(c);
+      openNow(c);
       window.setTimeout(() => document.getElementById(`${baseId}-${c}`)?.querySelector<HTMLAnchorElement>('a')?.focus(), 0);
     }
   }
@@ -69,7 +82,7 @@ export function MegaNav() {
     if (e.key === 'Escape' && open) {
       e.stopPropagation();
       const c = open;
-      setOpen(null);
+      openNow(null);
       triggers.current[c]?.focus();
     }
   }
@@ -91,7 +104,7 @@ export function MegaNav() {
                   aria-expanded={isOpen}
                   aria-controls={`${baseId}-${c}`}
                   data-current={current === c || undefined}
-                  onClick={() => setOpen(isOpen ? null : c)}
+                  onClick={() => openNow(isOpen ? null : c)}
                   onKeyDown={(e) => onTriggerKey(e, c)}
                 >
                   {menuLabel(c)}
