@@ -1,39 +1,15 @@
 {
   "permissions": {
     "allow": [
-      "Bash(sed -n '/dependencies/,$p')",
-      "Bash(npx esbuild *)",
-      "Bash(npx msw *)",
       "Bash(npm run *)",
       "Bash(npx tsc *)",
       "Bash(npx eslint *)",
       "Bash(npx vitest *)",
-      "Bash(grep -rnE '#[0-9a-fA-F]{3,6}\\\\b' src --include='*.css' --include='*.tsx')",
-      "Bash(python3 -I -)",
-      "Bash(sed -i '' \"s/expect\\(screen.getByText\\('Placa montada'\\)\\).toBeInTheDocument\\(\\);/expect\\(screen.getByRole\\('link', { name: 'Placa montada' }\\)\\).toHaveAttribute\\('href', '\\\\/monte-sua-placa'\\);/\" src/test/builder.test.tsx)",
-      "Read(//Applications/**)",
-      "Bash(sed -i '' \"s/  useCart.setState\\({ items: \\\\[\\\\] }\\);/  useCart.setState\\({ items: [] }\\);\\\\n  useToasts.setState\\({ toasts: [] }\\);/\" src/test/setup.ts)",
-      "Bash(sed -i '' \"s#^import { useCart } from '@/features/cart/store';#import { useCart } from '@/features/cart/store';\\\\nimport { useToasts } from '@/features/toast/toast';#\" src/test/setup.ts)",
-      "Bash(grep -rn '\"Compilando sono… 99%\", { selector: .h3. }\\\\|selector: .h3.' src/test)",
-      "Bash(sed -i '' \"96,97s/selector: 'h3'/selector: 'h2'/\" src/test/flow.test.tsx)",
-      "Bash(grep -n \"<div className={styles.buy}>\\\\|Adicionar ao carrinho\\\\|<p className={styles.note}>\\\\|function addToCart\\\\|ProductVisual$\\\\|          </ul>\\\\n        </div>\" src/pages/ProductPage.tsx)",
-      "Read(//Users/gustavo/projetos/agiit/docs/base/**)",
-      "Read(//Users/gustavo/projetos/agiit/docs/features/**)",
-      "Bash(python3 -I -c ' *)",
-      "Bash(rm -rf dist)",
-      "Bash(cd /Users/gustavo/projetos/adois && wc -l CONTEXTO-DO-PROJETO.md README.md DEPLOY.md docs/*.md backend/README.md app/README.md; ls backend backend/* | head -60; ls db test)",
-      "Read(//Users/gustavo/projetos/adois/**)",
-      "Read(//Users/gustavo/projetos/adois/docs/**)",
-      "Read(//Users/gustavo/projetos/adois/backend/**)",
-      "Bash(ls /Users/gustavo/.claude/projects/-Users-gustavo-projetos-ecommerce/memory/ 2>/dev/null; cat /Users/gustavo/.claude/projects/-Users-gustavo-projetos-ecommerce/memory/MEMORY.md 2>/dev/null)",
-      "Read(//Users/gustavo/.claude/projects/-Users-gustavo-projetos-ecommerce/memory/**)",
-      "Bash(grep -rnI -e \"Placas Nerd\" -e \"placas_app\" -e \"pn_refresh\" -e \"pn_fgp\" -e \"placas-arquivos\" -e \"placas-backups\" -e \"dono \\(\\\\`placas\\\\`\\)\" -e \"compartment \\\\`placas\\\\`\" -e \"Placas Nerd\" app/index.html app/src docs CLAUDE.md README.md api)",
+      "Bash(npx msw *)",
       "Bash(git check-ignore *)",
-      "Bash(set -e)",
-      "Bash(git config *)",
-      "Bash(git checkout *)",
-      "Bash(git add *)",
-      "Bash(git lfs *)"
+      "Bash(git lfs *)",
+      "Bash(python3 -I -)",
+      "Bash(sed -n '/## Onde paramos/,$p' docs/contexto-do-projeto.md)"
     ]
   }
 }
