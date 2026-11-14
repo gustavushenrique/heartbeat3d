@@ -57,7 +57,8 @@ navegador ──► MSW tem handler para a rota?
 
 2. **O cliente HTTP entende os dois formatos de resposta.** `src/api/client.ts` passa a
    reconhecer o envelope (`{ success, message, data, error }`) e o problem+json do mock,
-   e entrega a mesma coisa para as telas: o dado em caso de sucesso, ou um `ApiError` com
+   e entrega a mesma coisa para as telas (resposta que não é JSON, como o 403 e o 429 do
+   Cloudflare, vira erro de rede com mensagem própria): o dado em caso de sucesso, ou um `ApiError` com
    `status`, `code` (`ERR_*`), `message` e `fieldErrors` (de `data.campos`). Quando o último
    módulo migrar, o ramo do problem+json é apagado.
 

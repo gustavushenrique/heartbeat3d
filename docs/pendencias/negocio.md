@@ -150,5 +150,8 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 - [ ] **PN-084 · Instagram:** criar `@hb3d` (e `@heartbeat3d` para redirecionar).
 - [ ] **PN-085 · Transferir o domínio do CPF para o CNPJ**, antes do lançamento: o domínio
   fica com a empresa, junto da marca e da nota fiscal.
+- [ ] **PN-087 · Robôs de IA**: bloquear (impede cópia do catálogo para treinamento) ou
+  liberar (pode trazer visitas por buscas com IA)? Opção do Cloudflare
+  ([`../infra/cloudflare.md`](../infra/cloudflare.md) §7).
 - [ ] **PN-086 · Frase de apoio da marca**, sempre ao lado do nome, dizendo o que a loja
   vende (ex.: "placas e presentes nerd feitos em 3D").

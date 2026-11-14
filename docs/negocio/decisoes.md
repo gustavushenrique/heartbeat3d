@@ -78,6 +78,7 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
 - **Fato:** infraestrutura recomendada: VM ARM da OCI (Always Free) com Docker Compose e Caddy, Postgres em container com backup no Object Storage. MySQL HeatWave e EasyPanel avaliados e não adotados agora ([infraestrutura](../infra/infraestrutura.md)).
 - **Fato (13/11):** a marca é **Heartbeat 3D**, forma curta **`hb3d`** (domínio `hb3d.com.br`, `@hb3d`). Sentido duplo: o sinal de "estou vivo" de um sistema e o batimento do coração, que fala de presente e de feito à mão. O nome inteiro sempre aparece junto da sigla. Busca no INPI em 13/11: "heartbeat" em vigor só nas classes 09, 16, 41 e 42, de terceiros; a classe 35 está extinta. O domínio será registrado no CPF e transferido para o CNPJ depois (PN-085).
 - **Fato (14/11):** **o sistema primeiro.** Banco, back-end, front, cadastros, produtos e impressões ficam prontos no ambiente local antes de infraestrutura de produção, marca e lançamento. Ordem completa em [cronograma geral](../cronograma-geral.md), sem prazos.
+- **Fato (14/11):** segurança em camadas, começando pelo **Cloudflare no plano gratuito**: DNS, HTTPS, DDoS, WAF, rate limiting, Bot Fight Mode, Turnstile e Access. A VM fica **sem nenhuma porta aberta**, atrás de um Cloudflare Tunnel; fora do Brasil, desafio na entrada do site. Depois vêm as proteções do back-end e do front ([cloudflare.md](../infra/cloudflare.md)).
 - **Pendente:** ver [pendências](../pendencias/negocio.md) (revisão das 3 opções, valores reais e o resto).
 
 ## Design

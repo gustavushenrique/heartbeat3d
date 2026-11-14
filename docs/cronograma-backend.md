@@ -100,6 +100,8 @@ os 108 testes do front continuam passando.
 - [ ] JWT de 15 min + refresh rotativo em cookie + fingerprint; detecção de reuso.
 - [ ] Várias sessões por pessoa; troca de senha encerra as outras.
 - [ ] Papel `ADMIN`, comando `create-admin`, `/admin/*` protegido.
+- [ ] Turnstile no cadastro, no reenvio, no login e no pedir código, validado no back-end
+  (RN-158), com as chaves de teste do Cloudflare no desenvolvimento.
 - [ ] Worker: limpeza de códigos usados, sessões vencidas e cadastros pendentes há 7 dias.
 
 **Front:** tela de código também no cadastro; lista de requisitos da senha marcando ✓;

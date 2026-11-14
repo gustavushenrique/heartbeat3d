@@ -13,7 +13,7 @@ módulo, na ordem do [cronograma](./cronograma-backend.md).
 | `regras/` | Catálogo único de regras de negócio, numerado (RN) | Quem implementa e quem testa |
 | `api/` | Contrato HTTP v1 e o contrato antigo do mock | Quem consome e quem serve |
 | `front/` | Orientações do front e a troca do mock pela API | Quem mexe no `app/` |
-| `infra/` | Onde e como roda: local, homologação, produção | Quem sobe o ambiente |
+| `infra/` | Onde e como roda (`infraestrutura.md`) e as proteções do Cloudflare (`cloudflare.md`) | Quem sobe o ambiente |
 | `negocio/` | Briefing, decisões do dono, catálogo de produtos, cronograma de produtos | Todo mundo |
 | `pendencias/` | O que falta, separado em **técnico** e **de negócio** | Quem prioriza |
 | `contexto-do-projeto.md` | **Comece aqui numa conversa nova:** onde estamos, decisões que pesam, armadilhas resolvidas | Quem retoma o trabalho |

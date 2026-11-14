@@ -91,8 +91,8 @@ testes do front continuam passando sem mudança de comportamento.
 | Frente | Entrega |
 |---|---|
 | Banco | `usuario`, `codigo_verificacao`, `sessao` |
-| Back-end | Cadastro com código, login, esqueci a senha, sessão com JWT e refresh, papel admin, `create-admin` |
-| Front | Tela de código no cadastro, requisitos da senha, sessão em memória, proteção do `/admin` |
+| Back-end | Cadastro com código, login, esqueci a senha, sessão com JWT e refresh, papel admin, `create-admin`; validação do Turnstile (RN-158), com as chaves de teste do Cloudflare |
+| Front | Tela de código no cadastro, requisitos da senha, sessão em memória, proteção do `/admin`, widget do Turnstile |
 
 **Pronto quando:** [`validacao/modulo-01-acesso.md`](./validacao/modulo-01-acesso.md) inteiro
 conferido.
@@ -188,7 +188,7 @@ não foram testados estão em `EM_BREVE` ou `RASCUNHO`; o seed de exemplo foi su
 
 | Frente | Entrega |
 |---|---|
-| Back-end | Lista de espera, newsletter com consentimento, changelog |
+| Back-end | Lista de espera, newsletter com consentimento, changelog; Turnstile no "me avise" e na newsletter |
 | Front | "Me avise", rodapé, `/changelog`, `/admin/changelog` (tela nova) |
 | Negócio | Aviso automático ou manual (PN-053), frequência da newsletter (PN-055) |
 
@@ -196,7 +196,7 @@ não foram testados estão em `EM_BREVE` ou `RASCUNHO`; o seed de exemplo foi su
 
 | Frente | Entrega |
 |---|---|
-| Back-end | Pedido de orçamento com anexo, painel no admin |
+| Back-end | Pedido de orçamento com anexo, painel no admin; Turnstile no formulário |
 | Front | `/empresas` e `/admin/orcamentos` na API real |
 | Negócio | Regras para empresas (PN-054) |
 
@@ -252,13 +252,15 @@ O que falta para o sistema ser uma loja que pode abrir, além dos módulos.
 
 ## Bloco C — Infraestrutura
 
-Detalhe em [`infra/infraestrutura.md`](./infra/infraestrutura.md) §6.
+Detalhe em [`infra/infraestrutura.md`](./infra/infraestrutura.md) §6 e, para as proteções,
+[`infra/cloudflare.md`](./infra/cloudflare.md) §12.
 
 1. Conta OCI, home region São Paulo, compartment `hb3d`, alerta de orçamento (PT-001).
 2. VM A1 com Docker, firewall e atualizações (PT-002).
 3. Buckets de arquivos e de backup (PT-003).
-4. DNS do `hb3d.com.br` apontando para a VM (PT-004).
-5. **Homologação** com Caddy e HTTPS (PT-005), backup diário com restauração testada (PT-006),
+4. **Cloudflare:** zona `hb3d.com.br`, nameservers trocados, HTTPS e DNSSEC (PT-004, PT-015).
+5. **Homologação** pelo Cloudflare Tunnel, sem nenhuma porta aberta na VM (PT-005, PT-016), Access no
+   `/admin`, na homologação e no SSH (PT-019), WAF, rate limiting e bots (PT-017), backup diário com restauração testada (PT-006),
    pipeline de deploy (PT-007).
 6. Provedor de e-mail com SPF, DKIM e DMARC (PT-008); monitoramento de `/health` (PT-009).
 7. **Compra de verdade em homologação**, com o gateway em modo de testes.

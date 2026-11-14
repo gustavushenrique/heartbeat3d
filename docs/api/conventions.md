@@ -83,6 +83,7 @@ escrevê-la é o catálogo.
 | 422 | `ERR_CODIGO_INVALIDO` | Código errado | RN-005 |
 | 422 | `ERR_CODIGO_EXPIRADO` | Código vencido, usado ou morto por tentativas | RN-005 |
 | 429 | `ERR_REENVIO_CEDO_DEMAIS` | Novo código antes de 60 s, com `Retry-After` | RN-005 |
+| 422 | `ERR_VERIFICACAO_HUMANA` | Token do Turnstile ausente, inválido, vencido ou já usado | RN-158 |
 
 **Por que `ERR_CONTA_SEM_SENHA` não fere RN-007:** ele só aparece quando a senha não pôde
 ser conferida porque não existe, e a conta foi criada pela própria pessoa ao comprar. A
@@ -144,6 +145,10 @@ o cupom recusado é 422, porque ali o cliente pediu explicitamente para pagar co
 | 413 | `ERR_CORPO_GRANDE_DEMAIS` | Acima do limite da rota (1 MB em JSON; 30 MB em multipart) |
 | 503 | `ERR_SERVICO_INDISPONIVEL` | Gateway, frete ou e-mail fora do ar, quando a operação depende deles |
 | 500 | `ERR_INTERNO` | Qualquer erro não mapeado |
+
+**Respostas da borda não têm envelope.** O Cloudflare responde antes da API em bloqueio do
+WAF (403), rate limiting (429) e desafio, com HTML. O cliente trata resposta que não é JSON
+como erro de rede, com mensagem própria ([`../infra/cloudflare.md`](../infra/cloudflare.md) §11).
 
 `Retry-After` precisa estar em `Access-Control-Expose-Headers`. Sem isso o navegador o
 esconde do JavaScript, e o problema só aparece no navegador, nunca no `curl`.

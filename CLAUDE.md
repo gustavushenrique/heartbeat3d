@@ -118,7 +118,7 @@ protegido; o nome da marca vive só em `app/src/config/brand.ts`.
 | Regras numeradas | [`docs/regras/regras-de-negocio.md`](./docs/regras/regras-de-negocio.md) |
 | Contrato HTTP | [`docs/api/conventions.md`](./docs/api/conventions.md) · [`endpoints.md`](./docs/api/endpoints.md) |
 | Front: regras e integração com a API | [`docs/front/`](./docs/front/) |
-| Infraestrutura | [`docs/infra/infraestrutura.md`](./docs/infra/infraestrutura.md) |
+| Infraestrutura | [`docs/infra/infraestrutura.md`](./docs/infra/infraestrutura.md) · proteções na borda: [`cloudflare.md`](./docs/infra/cloudflare.md) |
 | Decisões do dono, catálogo, cronograma de produtos | [`docs/negocio/`](./docs/negocio/) |
 | Pendências técnicas e de negócio | [`docs/pendencias/`](./docs/pendencias/) |
 | Bugs abertos fora de escopo | [`docs/bugs-encontrados.md`](./docs/bugs-encontrados.md) |

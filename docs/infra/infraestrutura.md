@@ -11,21 +11,24 @@
 
 ## 1. Decisão
 
-**Uma máquina virtual ARM na OCI, no plano Always Free, com Docker Compose e Caddy na
-frente. PostgreSQL em container na própria máquina, com backup diário no Object Storage.**
-Sem painel e sem Kubernetes no começo.
+**Uma máquina virtual ARM na OCI, no plano Always Free, com Docker Compose, atrás do
+Cloudflare (plano gratuito) por um túnel: nenhuma porta aberta na máquina. PostgreSQL em
+container, com backup diário no Object Storage.** Sem painel e sem Kubernetes no começo.
+As proteções do Cloudflare estão em [`cloudflare.md`](./cloudflare.md).
 
 | Peça | Escolha |
 |---|---|
 | Máquina | OCI Compute `VM.Standard.A1.Flex` (ARM), 2 OCPU e 12 GB de RAM, na home region `sa-saopaulo-1` |
 | Orquestração | Docker Compose, um arquivo por ambiente |
-| Proxy reverso e HTTPS | Caddy (certificado Let's Encrypt automático) |
+| Borda (DNS, HTTPS, DDoS, WAF, rate limit, bots) | **Cloudflare, plano gratuito** ([`cloudflare.md`](./cloudflare.md)) |
+| Entrada na máquina | **Cloudflare Tunnel** (`cloudflared` no Compose): conexão de saída, nenhuma porta de entrada aberta |
+| Proxy interno | Caddy: front estático, fallback de rotas, cabeçalhos de segurança, `/api/v1` para a API. Sem certificado próprio |
 | Banco | PostgreSQL 18 em container, volume em Block Volume |
 | Arquivos | OCI Object Storage, pela API compatível com S3 |
 | Backup | `pg_dump` diário para o Object Storage, 14 dias de retenção |
 | Imagens | GitHub Container Registry (ou OCIR), build `arm64` no GitHub Actions |
 | E-mail | Provedor transacional externo (conferir), SPF, DKIM e DMARC no domínio |
-| DNS | Do registrador do domínio, ou Cloudflare no plano gratuito |
+| DNS | Cloudflare (o domínio segue registrado no registro.br; só os nameservers mudam) |
 
 ### Por que não MySQL HeatWave, mesmo sendo grátis e gerenciado
 
@@ -55,7 +58,7 @@ e *como gerenciar* (painel ou Compose).
 | | Compose + Caddy | EasyPanel na mesma máquina |
 |---|---|---|
 | Deploy | `docker compose pull && up -d`, pelo GitHub Actions | Pela interface ou por webhook do Git |
-| HTTPS | Caddy, automático | Automático (Traefik embutido) |
+| HTTPS | Cloudflare na borda | Automático (Traefik embutido) |
 | Banco | Container declarado no Compose | Serviço do painel, com backup pela interface |
 | O que fica versionado | Tudo: Compose, Caddyfile, scripts de backup | A configuração vive no painel, fora do repositório |
 | Peças a mais para manter | Nenhuma | O painel, as atualizações dele e a licença (conferir plano e limites do gratuito) |
@@ -97,7 +100,7 @@ troca por qualquer serviço compatível.
 | Block Volume | 200 GB no total, boot incluído | Boot 50 GB + volume de dados 50 GB |
 | Object Storage | 20 GB | Fotos, anexos, backups (com retenção) |
 | Tráfego de saída | 10 TB/mês | Sobra |
-| Load Balancer flexível | 1, até 10 Mbps | Não usado: o Caddy recebe direto |
+| Load Balancer flexível | 1, até 10 Mbps | Não usado: o tráfego chega pelo túnel do Cloudflare |
 | Vault | Segredos em software | Opcional: segredos podem ficar num `.env` com permissão restrita na máquina |
 | MySQL HeatWave | 1 instância, 50 GB | Não usado (§1) |
 
@@ -142,11 +145,11 @@ todas as senhas.**
 ## 4. Produção
 
 ```
-                 Internet
-                    │ 443
-       ┌────────────┴──────────────────────── VM A1 (Ubuntu ARM) ──┐
-       │  Caddy ── loja.dominio  ──► arquivos estáticos do app      │
-       │        └─ loja.dominio/api/v1 ──► api:8080                 │
+          Internet ──► Cloudflare (DNS, HTTPS, DDoS, WAF, bots, Access)
+                          │ túnel (conexão de saída da VM)
+       ┌──────────────────┴──── VM A1 (Ubuntu ARM) · nenhuma porta aberta ──┐
+       │  cloudflared ──► Caddy ── hb3d.com.br ──► front estático           │
+       │                        └─ hb3d.com.br/api/v1 ──► api:8080          │
        │                                     │                      │
        │  worker ────────────────────────────┤                      │
        │                                     ▼                      │
@@ -161,7 +164,10 @@ todas as senhas.**
 - O front é **estático**: o `npm run build` gera `dist/`, que o Caddy serve. Sem Node em
   produção. `VITE_USE_MOCKS=false` no build de produção, e só depois que todos os módulos
   migrarem; até lá, a produção não abre ao público.
-- Postgres **sem porta exposta** para fora da máquina. Acesso administrativo por túnel SSH.
+- Postgres **sem porta exposta** para fora da máquina. Acesso administrativo por SSH pelo
+  túnel do Cloudflare, protegido pelo Access ([`cloudflare.md`](./cloudflare.md) §9).
+- A API recebe o IP real do visitante no `CF-Connecting-IP` e só confia nele porque nada
+  alcança a VM fora do túnel (`TRUSTED_PROXIES` = rede interna do Compose).
 - A API conecta como `hb3d_app` (sem DDL, sem `DELETE`); as migrações rodam como o dono,
   num container que termina ([`../base/stack.md`](../base/stack.md#banco)).
 
@@ -180,8 +186,10 @@ Homologação e produção **não compartilham banco nem bucket**.
 1. Push na `main` → GitHub Actions roda os testes do `app/` e da `api/`.
 2. Build das imagens `arm64` (runner ARM ou `buildx`; conferir disponibilidade e custo para
    repositório privado), com tag = SHA do commit, no registro.
-3. Deploy por SSH: `docker compose pull`, migrações (container `migracoes`), depois
-   `docker compose up -d api worker`, depois a troca do `dist/` do front.
+3. Deploy por SSH **pelo túnel**: o GitHub Actions entra com `cloudflared access ssh` e um
+   token de serviço do Access (não há porta 22 aberta). Na VM: `docker compose pull`,
+   migrações (container `migracoes`), `docker compose up -d api worker`, troca do `dist/` do
+   front.
 4. Homologação recebe todo push; produção recebe por tag de versão.
 
 Migração que remove ou renomeia coluna é feita em duas versões (expandir, depois contrair),
@@ -203,11 +211,12 @@ para a versão antiga da API continuar funcionando durante o deploy.
 
 ### Segurança da máquina
 
-- SSH só por chave, sem senha, sem login de root.
-- Portas abertas: 22 (restrita ao seu IP, se possível), 80 e 443. Regra na lista de
-  segurança da OCI **e** no firewall da máquina.
-- Segredos num `.env` com permissão `600`, fora do repositório. Opcional: OCI Vault.
-- `fail2ban` no SSH.
+- **Nenhuma porta de entrada aberta**: lista de segurança da OCI sem regra de entrada e
+  `ufw default deny incoming`. Todo acesso chega pelo túnel do Cloudflare.
+- SSH só por chave, sem senha, sem login de root, e só pelo túnel com o Access.
+- Segredos num `.env` com permissão `600`, fora do repositório (inclui o token do túnel e a
+  chave secreta do Turnstile). Opcional: OCI Vault.
+- `fail2ban` deixa de ser necessário sem SSH exposto; fica como segunda camada, se quiser.
 
 ---
 
@@ -216,11 +225,12 @@ para a versão antiga da API continuar funcionando durante o deploy.
 | Fase | O que | Pronto quando |
 |---|---|---|
 | 1 | Conta OCI, home region São Paulo, compartment `hb3d`, alerta de orçamento | Alerta visível no console |
-| 2 | Rede (VCN, sub-rede pública, regras 22/80/443) e VM A1 com Ubuntu ARM | SSH entrando |
-| 3 | Docker, firewall, `fail2ban`, atualizações automáticas | `docker run hello-world` |
+| 2 | Rede (VCN, sub-rede pública, **regra temporária de SSH só para o seu IP**) e VM A1 com Ubuntu ARM | SSH entrando |
+| 3 | Docker, firewall, atualizações automáticas | `docker run hello-world` |
 | 4 | Buckets `hb3d-arquivos`, `hb3d-backups` (privados) e chave S3 de um usuário restrito a eles | Upload de teste com `aws s3 cp` |
-| 5 | Domínio e DNS apontando para a VM | `dig` resolvendo |
-| 6 | Compose de homologação com Caddy, Postgres e a API só com `/health` | `https://homolog.dominio/health` com certificado válido |
+| 5 | Zona no Cloudflare, nameservers trocados no registro.br, HTTPS e DNS ([`cloudflare.md`](./cloudflare.md) §12, passos 1 e 2) | Painel do Cloudflare "Ativo" |
+| 6 | Compose de homologação com `cloudflared`, Caddy, Postgres e a API só com `/health`; Access na homologação e no SSH; **regra temporária de SSH removida** | `https://homolog.hb3d.com.br/health` responde; varredura de fora não acha porta aberta |
+| 6b | WAF, rate limiting, bots e opções do Cloudflare ([`cloudflare.md`](./cloudflare.md) §12, passos 6 a 11) | Testes da tabela do §12 |
 | 7 | Backup agendado e primeira restauração | Restauração conferida |
 | 8 | Pipeline do GitHub Actions | Push na `main` atualiza a homologação |
 | 9 | Produção | Só quando os módulos do lançamento estiverem integrados |

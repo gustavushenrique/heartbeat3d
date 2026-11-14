@@ -410,7 +410,9 @@ sempre do servidor.
 histórico. O que foi excluído não aparece na API.
 
 **RN-154** — Limite de requisições por IP em todas as rotas, mais baixo nas rotas públicas
-de autenticação, cupom e formulários.
+de autenticação, cupom e formulários. O Cloudflare faz uma primeira contagem por IP na borda
+(`docs/infra/cloudflare.md` §6), mas não substitui o limite do back-end, que é o único que
+conhece e-mail, conta e cupom.
 
 **RN-155** — LGPD: o cliente pode pedir a exportação e a exclusão dos próprios dados.
 Pedidos são mantidos pelo prazo legal fiscal, com os dados pessoais anonimizados.
@@ -424,3 +426,10 @@ que esgotar as tentativas fica visível para o admin.
 
 **RN-157** — E-mail nunca leva senha nem dado de cartão. Código e link de acesso têm
 validade (RN-005, RN-078), e o e-mail diz qual.
+
+**RN-158** — Formulários públicos que robôs costumam abusar (cadastro, reenvio de código,
+login, pedir código, newsletter, "me avise" e pedido de orçamento) exigem o token do
+**Turnstile**, validado pelo **back-end** na API do Cloudflare antes de qualquer outra regra:
+sucesso, domínio e ação conferidos, token de uso único. Sem token válido, a requisição é
+recusada. O checkout não leva Turnstile. Detalhe em `docs/infra/cloudflare.md` §8.
+

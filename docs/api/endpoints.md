@@ -22,6 +22,7 @@
 | Refresh | Cookie `hb3d_refresh`, `HttpOnly`, `SameSite=Strict`, Path `/api/v1/auth` |
 | Versionamento | Quebra de contrato vai para `/v2`, com a v1 mantida em paralelo |
 | Caminhos | Em português, como o modelo. Exceção: `/auth`, vocabulário de protocolo |
+| Turnstile | Rotas marcadas com ✓T exigem `turnstile_token` no corpo (RN-158) |
 | Limites | Qualquer rota pode responder 429 com `Retry-After`; `/auth`, `/carrinho/calcular`, `/newsletter`, `/orcamentos` e `/avise-me` têm teto menor (RN-154) |
 
 O front chama a API com credenciais (`credentials: 'include'`), porque os cookies são do
@@ -47,11 +48,11 @@ Login, verificação do cadastro, verificação de código e refresh respondem c
 
 | Método | Rota | Mock | Corpo → Resposta | Erros |
 |---|---|---|---|---|
-| POST | `/auth/cadastro` | `POST /auth/register` | `{ nome, email, senha }` → **202** `{ reenvio_em_segundos, validade_em_minutos }`, igual exista ou não o e-mail (RN-006) | `ERR_VALIDACAO`, `ERR_SENHA_FRACA`, `ERR_REENVIO_CEDO_DEMAIS` |
+| POST | `/auth/cadastro` ✓T | `POST /auth/register` | `{ nome, email, senha }` → **202** `{ reenvio_em_segundos, validade_em_minutos }`, igual exista ou não o e-mail (RN-006) | `ERR_VALIDACAO`, `ERR_SENHA_FRACA`, `ERR_REENVIO_CEDO_DEMAIS` |
 | POST | `/auth/cadastro/verificar` | — (novo) | `{ email, codigo }` → **200** sessão | `ERR_CODIGO_INVALIDO`, `ERR_CODIGO_EXPIRADO`, `ERR_EMAIL_EM_USO` |
-| POST | `/auth/cadastro/reenviar-codigo` | — (novo) | `{ email }` → **202** | `ERR_REENVIO_CEDO_DEMAIS` |
-| POST | `/auth/login` | `POST /auth/login` | `{ email, senha }` → **200** sessão | `ERR_CREDENCIAIS_INVALIDAS`, `ERR_CONTA_SEM_SENHA`, `ERR_EMAIL_NAO_VERIFICADO` |
-| POST | `/auth/codigo` | `POST /auth/password/code` | `{ email }` → **202** sempre (RN-006, RN-009) | `ERR_REENVIO_CEDO_DEMAIS` |
+| POST | `/auth/cadastro/reenviar-codigo` ✓T | — (novo) | `{ email }` → **202** | `ERR_REENVIO_CEDO_DEMAIS` |
+| POST | `/auth/login` ✓T | `POST /auth/login` | `{ email, senha }` → **200** sessão | `ERR_CREDENCIAIS_INVALIDAS`, `ERR_CONTA_SEM_SENHA`, `ERR_EMAIL_NAO_VERIFICADO` |
+| POST | `/auth/codigo` ✓T | `POST /auth/password/code` | `{ email }` → **202** sempre (RN-006, RN-009) | `ERR_REENVIO_CEDO_DEMAIS` |
 | POST | `/auth/codigo/verificar` | `POST /auth/password/verify` | `{ email, codigo }` → **200** sessão; desfaz o bloqueio de senha (RN-008) | `ERR_CODIGO_INVALIDO`, `ERR_CODIGO_EXPIRADO` |
 | POST | `/auth/refresh` | — (novo) | cookies → **200** sessão + refresh novo | `ERR_NAO_AUTENTICADO`, `ERR_SESSAO_EXPIRADA`, `ERR_SESSAO_REVOGADA` |
 | POST | `/auth/logout` | `POST /auth/logout` | → **200**, idempotente; apaga os cookies | |
@@ -267,8 +268,8 @@ Módulo 12 · feature [`comunidade.md`](../features/comunidade.md) · RN-120 a R
 
 | Método | Rota | Mock | Descrição |
 |---|---|---|---|
-| POST | `/produtos/:slug/avise-me` | `POST /products/:slug/notify` | `{ email }` → `{ pessoas_esperando }` |
-| POST | `/newsletter` | `POST /newsletter` | `{ email, consentimento: true, consentimento_texto }` → **201** ou **200** se já inscrito |
+| POST | `/produtos/:slug/avise-me` ✓T | `POST /products/:slug/notify` | `{ email }` → `{ pessoas_esperando }` |
+| POST | `/newsletter` ✓T | `POST /newsletter` | `{ email, consentimento: true, consentimento_texto }` → **201** ou **200** se já inscrito |
 | GET | `/newsletter/descadastrar?token=` | — (novo) | Sem login (RN-122) |
 | GET | `/changelog` | `GET /changelog` | Só publicadas |
 | GET | `/admin/lista-espera` | `GET /admin/waitlist` | Por produto, com contagem |
@@ -282,7 +283,7 @@ Módulo 13 · feature [`orcamentos.md`](../features/orcamentos.md) · RN-130 a R
 
 | Método | Rota | Mock | Descrição |
 |---|---|---|---|
-| POST | `/orcamentos` | `POST /b2b/quotes` | **`multipart/form-data`** (anexo opcional) → **201** `{ numero, contato_email }` |
+| POST | `/orcamentos` ✓T | `POST /b2b/quotes` | **`multipart/form-data`** (anexo opcional) → **201** `{ numero, contato_email }` |
 | GET | `/admin/orcamentos` | `GET /admin/quotes` | Paginada |
 | PATCH | `/admin/orcamentos/:id` | `PATCH /admin/quotes/:id` | `{ status?, observacao_interna? }` |
 

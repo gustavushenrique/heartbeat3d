@@ -59,7 +59,16 @@ aberto em `http://localhost:8025`. Regras: RN-001 a RN-016.
 - [ ] Tirar o papel de admin no banco com o admin logado: o próximo clique no admin já é
       recusado (o papel não está no token).
 
-## 6. Segurança da sessão
+## 6. Turnstile
+
+- [ ] Cadastro, login e pedir código mostram o widget (com a chave de teste que sempre passa,
+      ele some sozinho).
+- [ ] Trocar para a chave de teste que **sempre falha**: o servidor recusa com a mensagem de
+      verificação humana, no formulário.
+- [ ] Chamar `POST /api/v1/auth/login` por `curl` sem `turnstile_token`: 422
+      `ERR_VERIFICACAO_HUMANA`.
+
+## 7. Segurança da sessão
 
 - [ ] Copiar o `hb3d_refresh` antes de um refresh, deixar a renovação acontecer e reenviar o
       cookie antigo (por `curl`): a sessão é encerrada e chega o e-mail de aviso no Mailpit.

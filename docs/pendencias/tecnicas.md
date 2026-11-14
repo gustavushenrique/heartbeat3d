@@ -33,6 +33,15 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-013 · Cabeçalhos de segurança** no Caddy: CSP, HSTS, `X-Content-Type-Options`,
   `Referrer-Policy`. A CSP precisa liberar o script do gateway de pagamento (módulo 8).
 - [ ] **PT-014 · Verificação de dependências** (`govulncheck`, `npm audit`) no pipeline.
+- [ ] **PT-015 · Zona `hb3d.com.br` no Cloudflare**: nameservers trocados no registro.br,
+  HTTPS, DNSSEC, CAA ([`../infra/cloudflare.md`](../infra/cloudflare.md) §4).
+- [ ] **PT-016 · Cloudflare Tunnel** por ambiente e VM sem nenhuma porta de entrada (§2).
+- [ ] **PT-017 · WAF, rate limiting e bots** no Cloudflare (§5 a §7), com o teste do webhook de
+  pagamento com Bot Fight Mode no módulo 8.
+- [ ] **PT-018 · Turnstile** nos formulários públicos, validado no back-end (RN-158, §8):
+  módulos 1, 12 e 13.
+- [ ] **PT-019 · Zero Trust Access** no `/admin`, na homologação e no SSH (§9); deploy pelo
+  túnel com token de serviço.
 
 ## PT-02x · Back-end transversal
 

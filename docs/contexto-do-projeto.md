@@ -33,7 +33,7 @@ abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 | Cupons: código ou automático (primeira compra), escopo, limites, um por pedido | RN-060 a RN-069 |
 | Pedido guarda cópia do que foi vendido | RN-075 |
 | E-mail por fila na transação (outbox), enviado pelo worker | RN-156 |
-| Infra: VM ARM da OCI (Always Free) + Docker Compose + Caddy; Postgres em container | [`infra/infraestrutura.md`](./infra/infraestrutura.md) |
+| Infra: VM ARM da OCI (Always Free) + Docker Compose; Postgres em container; **Cloudflare gratuito na frente, por túnel, sem porta aberta** | [`infra/infraestrutura.md`](./infra/infraestrutura.md), [`infra/cloudflare.md`](./infra/cloudflare.md) |
 | Marca **Heartbeat 3D**, forma curta `hb3d`; nome inteiro sempre junto da sigla | [`negocio/decisoes.md`](./negocio/decisoes.md), PN-080 |
 | Decisões do dono, com data | [`negocio/decisoes.md`](./negocio/decisoes.md) |
 
