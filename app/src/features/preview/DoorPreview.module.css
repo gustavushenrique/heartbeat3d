@@ -1,0 +1,101 @@
+.drop {
+  min-height: 260px;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  text-align: center;
+  cursor: pointer;
+  font: var(--text-body-sm);
+}
+
+.drop strong {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.drop:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.drop:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.stage {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-sunken);
+  touch-action: none;
+  user-select: none;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.plate {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--fil-preto) 45%, transparent));
+}
+
+.plate:active {
+  cursor: grabbing;
+}
+
+.plate:focus-visible {
+  outline: 2px dashed var(--focus);
+  outline-offset: 6px;
+}
+
+.plate > * {
+  max-width: none !important;
+  width: 100%;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.sizeLabel {
+  font: 600 14px/20px var(--font-sans);
+}
+
+.range {
+  flex: 1 1 200px;
+  accent-color: var(--ink);
+}
+
+.hint {
+  flex-basis: 100%;
+  font: var(--text-body-sm);
+  color: var(--ink-muted);
+}
+
+.change {
+  font: 600 14px/20px var(--font-sans);
+  color: var(--verde);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.change:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

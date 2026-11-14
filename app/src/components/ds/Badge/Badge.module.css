@@ -1,0 +1,47 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: 700 12px/16px var(--font-mono);
+  letter-spacing: 0.04em;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.neutral {
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+}
+
+.marinho {
+  background: var(--marinho-soft);
+  color: var(--marinho);
+}
+
+.verde {
+  background: var(--verde-soft);
+  /* verde-hover: o verde puro sobre verde-soft fica em 4,49:1 no tema claro (mínimo 4,5) */
+  color: var(--verde-hover);
+}
+
+.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.strike {
+  text-decoration: line-through;
+}

@@ -1,0 +1,119 @@
+# Loja (front-end)
+
+Front-end do e-commerce de placas, chaveiros e acessórios impressos em 3D. Marca **Heartbeat 3D** (`hb3d`), definida só em `src/config/brand.ts`.
+
+Hoje roda **inteiro com dados fictícios** servidos pelo [MSW](https://mswjs.io/) no próprio navegador. A API real (Go) vai seguir o contrato em [`../docs/api/contrato-mock.md`](../docs/api/contrato-mock.md).
+
+## Rodar
+
+Requer Node 20 ou mais novo.
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+```
+
+Abra em `http://localhost:5173`. Pelo IP da rede (`http://192.168…`) o MSW **não funciona**, porque o service worker só roda em `localhost` ou em HTTPS.
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | servidor de desenvolvimento |
+| `npm run build` | checagem de tipos + build de produção em `dist/` |
+| `npm run preview` | serve o `dist/` |
+| `npm run lint` | ESLint |
+| `npm run test` | testes (Vitest + Testing Library + MSW + axe-core) |
+| `npm run a11y:contraste` | confere o contraste das cores do tema claro e escuro |
+| `npm run docs:catalogo` | gera `../docs/negocio/catalogo.md` a partir de `mocks/produtos.json` |
+
+## Logins de teste (mock)
+
+| Quem | Como entrar |
+|---|---|
+| Cliente com senha | `ana@exemplo.com` · `senha123` |
+| Cliente que comprou sem cadastro | `marina@exemplo.com` com qualquer senha: o login avisa que a conta não tem senha e manda o código |
+| Código de 6 dígitos | aparece na tela, numa faixa "Ambiente de teste" (o mock não manda e-mail) |
+| Admin | `/admin` (sem login por enquanto) |
+
+O mock guarda contas, sessões e chamados no `localStorage` (chave `pn-mock-contas`) para sobreviverem ao F5. Pedidos novos, estoque e cadastros do admin voltam ao estado inicial ao recarregar. Para zerar tudo: DevTools → Application → Local Storage → apagar as chaves `pn-*`.
+
+## Mocks × API real
+
+O MSW só sobe quando `VITE_USE_MOCKS=true`.
+
+| Arquivo | Para quê |
+|---|---|
+| `.env.development` | já vem com `VITE_USE_MOCKS=true` |
+| `.env.local` (crie) | sobrescreve sem ir para o git |
+
+**Ligar a API real:**
+
+```bash
+# .env.local
+VITE_USE_MOCKS=false
+VITE_API_URL=https://api.exemplo.com.br   # sem barra no final; vazio = mesma origem (/api)
+```
+
+Todas as chamadas passam por `src/api/` (`client.ts` + `endpoints.ts`). O cliente:
+- monta a URL `VITE_API_URL + /api + rota`;
+- envia `Authorization: Bearer <token>` quando o cliente está logado;
+- transforma erros `application/problem+json` (RFC 7807) em `ApiError`, com `fieldErrors` por campo nos `422`;
+- limpa a sessão local se uma rota `/me` responder `401`.
+
+Componentes nunca chamam `fetch` direto. Para trocar o comportamento de um endpoint no mock, edite `src/mocks/handlers.ts`. Os dados ficam em `mocks/*.json`.
+
+## Onde está cada coisa
+
+```
+src/
+  api/            tipos do contrato (types.ts), cliente HTTP, endpoints e hooks do TanStack Query
+  app/            rotas, providers, QueryClient
+  components/ds/  design system em TSX + CSS Modules (Button, Badge, PlatePreview, ProductVisual, …)
+  components/charts/  gráfico de barras do admin
+  features/       carrinho (Zustand), conta/sessão, montador, tema, avisos (toast), admin
+  layouts/        loja (com mármore + mega menu), checkout, admin (sem mármore)
+  lib/            dinheiro/datas, máscaras, validadores, paletas, personalização, preço (pricing.ts)
+  mocks/          MSW: handlers e "bancos" em memória (db, finance, accounts)
+  pages/          telas da loja, conta, admin e /dev/componentes
+  styles/         tokens.css (cópia do design system) e CSS global
+mocks/            dados fictícios: produtos, pedidos, montador, personalização, profissões
+scripts/          gerador do catálogo e checagem de contraste
+```
+
+## Telas
+
+**Loja**
+- `/`: home com uma seção por categoria.
+- `/catalogo` e `/categoria/:slug`: catálogo, com filtro de tipo.
+- `/profissoes` e `/profissao/:slug`: produtos por profissão.
+- `/produto/:slug`: página de produto.
+- `/monte-sua-placa`: montador (o link guarda a placa; botão "Compartilhar").
+- `/kits` e `/kit/:slug`: kits prontos para presente.
+- `/quem-faz`, `/changelog` e `/empresas` (pedido de orçamento).
+- Em qualquer tela da loja: **Ctrl+K** (ou `/`) abre o terminal da loja. Tente `help`, `cd kits`, `tema escuro` ou `sudo`. E ↑↑↓↓←→←→BA.
+- `/carrinho`, `/checkout` e `/pedido/:id`: compra e confirmação.
+
+**Conta**
+- `/conta/entrar`, `/conta/cadastro`, `/conta/esqueci`, `/conta/codigo` e `/conta/nova-senha`: acesso e recuperação de senha.
+- `/conta`: pedidos.
+- `/conta/dados` e `/conta/enderecos`: dados pessoais, telefones e endereços.
+- `/conta/suporte`: pedidos de ajuda.
+
+**Admin**
+- `/admin/pedidos` e `/admin/suporte`.
+- `/admin/orcamentos`: orçamentos de empresas e lista de espera.
+- `/admin/faturamento`, `/admin/estoque` e `/admin/calculadora`.
+- `/admin/personalizacao`: cores, formatos e acabamentos.
+
+**Referência:** `/dev/componentes` mostra todos os componentes e estados.
+
+## Regras do projeto
+
+As regras do front (tokens, cores, temas, acessibilidade, conteúdo) estão em [`../docs/front/orientacoes.md`](../docs/front/orientacoes.md). Como cada módulo troca o mock pela API real: [`../docs/front/integracao-com-a-api.md`](../docs/front/integracao-com-a-api.md). Mapa geral da documentação: [`../docs/README.md`](../docs/README.md).
+
+## Acessibilidade
+
+- `npm run test` roda o **axe-core** em todas as telas (rótulos, nomes acessíveis, ARIA, títulos, landmarks).
+- `npm run a11y:contraste` confere o contraste dos pares de cor nos dois temas (texto 4,5:1; bordas de controle e foco 3:1).
+- Foco visível em todo controle (`:focus-visible`, 2px), inclusive nos rádios customizados.
+- Status nunca só por cor: sempre ícone e texto.
+- `prefers-reduced-motion` respeitado.

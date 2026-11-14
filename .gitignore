@@ -1,0 +1,27 @@
+# Sistema
+.DS_Store
+
+# Segredos e ambiente local
+.env
+.env.*
+!.env.example
+# Configuração de desenvolvimento do Vite, sem segredo: versionada.
+!app/.env.development
+*.pem
+
+# Claude Code: a pasta e o settings.json do projeto são versionados; o .local é pessoal.
+.claude/settings.local.json
+
+# Front
+app/node_modules/
+app/dist/
+app/coverage/
+
+# API
+api/tmp/
+api/bin/
+
+# Infra
+*.tfstate*
+.terraform/
+*.tfvars

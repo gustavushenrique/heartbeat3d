@@ -1,0 +1,13 @@
+{
+  "_aviso": "Pedidos FICTÍCIOS para o admin e para a tela de confirmação.",
+  "orders": [
+    { "id": "ord_0013", "number": "0013", "customerName": "Ana Souza", "productTitle": "HTTP/1.1 200 OK", "paletteId": "deep", "status": "pago", "dueDate": "2026-11-18" },
+    { "id": "ord_0012", "number": "0012", "customerName": "Marina Lopes", "productTitle": "Nome em JSON", "paletteId": "light", "customText": "marina", "status": "pago", "dueDate": "2026-11-18" },
+    { "id": "ord_0011", "number": "0011", "customerName": "Rafael Dias", "productTitle": "HTTP/1.1 200 OK", "paletteId": "deep", "status": "pago", "dueDate": "2026-11-17" },
+    { "id": "ord_0010", "number": "0010", "customerName": "Ana Souza", "productTitle": "Terminal com nome", "paletteId": "dark", "customText": "ana", "status": "fila", "dueDate": "2026-11-16" },
+    { "id": "ord_0009", "number": "0009", "customerName": "Lucas Prado", "productTitle": "Developer", "paletteId": "deep", "status": "fila", "dueDate": "2026-11-16" },
+    { "id": "ord_0008", "number": "0008", "customerName": "Carla Mendes", "productTitle": "Compilando sono… 99%", "paletteId": "build", "status": "imprimindo", "dueDate": "2026-11-14" },
+    { "id": "ord_0007", "number": "0007", "customerName": "Bruno Alves", "productTitle": "DevOps", "paletteId": "build", "status": "atrasado", "dueDate": "2026-11-10" },
+    { "id": "ord_0006", "number": "0006", "customerName": "Ana Souza", "productTitle": "404 – Quarto não encontrado", "paletteId": "dark", "status": "enviado", "dueDate": "2026-11-08" }
+  ]
+}

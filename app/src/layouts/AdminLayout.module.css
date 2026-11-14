@@ -1,0 +1,125 @@
+/* Admin: fundo liso (sem MarbleBackground). Menu em marinho-fill, igual nos dois temas, texto branco. */
+.shell {
+  --on-fill: #ffffff; /* exceção permitida: branco sobre marinho-fill */
+  --on-fill-muted: color-mix(in srgb, var(--on-fill) 78%, var(--marinho-fill));
+  min-height: 100vh;
+  background: var(--bg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.side {
+  flex: 1 1 232px;
+  max-width: 100%;
+  background: var(--marinho-fill);
+  color: var(--on-fill);
+  padding: var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+@media (min-width: 880px) {
+  .side {
+    flex: 0 0 248px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 20px;
+}
+
+.mark {
+  font: 800 13px/1 var(--font-mono);
+  background: var(--on-fill);
+  color: var(--marinho-fill);
+  padding: 5px 7px;
+  border-radius: var(--radius-sm);
+}
+
+.name {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tag {
+  margin-left: auto;
+  font: 700 11px/14px var(--font-mono);
+  color: var(--on-fill-muted);
+}
+
+.menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--on-fill-muted);
+  text-decoration: none;
+  font-size: 15px;
+}
+
+a.item:hover {
+  color: var(--on-fill);
+  background: color-mix(in srgb, var(--on-fill) 8%, transparent);
+}
+
+a.item:focus-visible {
+  outline-color: var(--on-fill);
+}
+
+a.item[aria-current='page'] {
+  background: color-mix(in srgb, var(--on-fill) 14%, transparent);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+.soon {
+  cursor: default;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.soonTag {
+  margin-left: auto;
+  font: 700 9px/13px var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--on-fill) 40%, transparent);
+}
+
+.store {
+  margin-top: auto;
+  justify-content: space-between;
+}
+
+.main {
+  flex: 999 1 640px;
+  min-width: 0;
+  position: relative;
+}
+
+.topbar {
+  position: absolute;
+  top: var(--space-6);
+  right: 40px;
+}

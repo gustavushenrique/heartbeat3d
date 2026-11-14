@@ -1,0 +1,277 @@
+# Cronograma do back-end
+
+> **Como trabalhar:** um módulo por vez, **de ponta a ponta**: back-end completo, integração
+> completa com o front, mocks do módulo apagados, testes passando. Só então começa o
+> próximo. Nada de back-end picado.
+>
+> Cada módulo aponta para a **feature** (entidades), as **regras** (RN), as **rotas** e o
+> que muda no **front**. Este arquivo diz a ordem e o que é "pronto"; o detalhe vive nos
+> documentos apontados.
+
+## Visão geral
+
+| # | Módulo | Feature | Rotas | Tamanho |
+|---|---|---|---|---|
+| 0 | Fundação | — | `/health`, `/ready` | M |
+| 1 | **Acesso**: cadastro com código, login, esqueci a senha, sessão, papel admin | [acesso](features/acesso.md) | [Acesso](api/endpoints.md#acesso) | G |
+| 2 | Dados do cliente: CPF, telefones, endereços | [clientes](features/clientes.md) | [Sessão](api/endpoints.md#sessão-e-dados-do-cliente) | P |
+| 3 | Catálogo (vitrine): produtos, categorias, paletas, cores, montador, kits, profissões | [catálogo](features/catalogo-e-produtos.md), [personalização](features/personalizacao.md) | [Catálogo](api/endpoints.md#catálogo) | G |
+| 4 | Admin: cores, formatos, acabamentos, montador | [personalização](features/personalizacao.md) | [Admin personalização](api/endpoints.md#admin-personalização) | M |
+| 5 | **Admin: cadastro de produtos**, kits e profissões (telas novas) | [catálogo](features/catalogo-e-produtos.md) | [Admin produtos](api/endpoints.md#admin-produtos-kits-e-profissões) | G |
+| 6 | Carrinho calculado no servidor e frete | [pedidos](features/pedidos.md) | [Carrinho e frete](api/endpoints.md#carrinho-frete-e-pedidos) | M |
+| 7 | **Pedidos e cupons**: checkout, presente, conta automática, cadastro de cupons (telas novas) | [pedidos](features/pedidos.md), [cupons](features/cupons.md) | [Pedidos](api/endpoints.md#carrinho-frete-e-pedidos), [Admin cupons](api/endpoints.md#admin-cupons) | G |
+| 8 | Pagamento: Pix, cartão, boleto, webhook, estorno | [pagamentos](features/pagamentos.md) | [Pagamentos](api/endpoints.md#pagamentos) | G |
+| 9 | Admin: pedidos, produção, arquivo de impressão, fila pública | [produção](features/producao.md) | [Admin pedidos](api/endpoints.md#admin-pedidos-e-produção) | G |
+| 10 | Suporte: chamados com fotos | [suporte](features/suporte.md) | [Suporte](api/endpoints.md#suporte) | M |
+| 11 | Financeiro: faturamento, estoque, compras, pesagens, calculadora | [financeiro](features/financeiro.md) | [Admin financeiro](api/endpoints.md#admin-financeiro) | G |
+| 12 | Comunidade: me avise, newsletter, changelog | [comunidade](features/comunidade.md) | [Comunidade](api/endpoints.md#comunidade) | P |
+| 13 | Pedidos para empresas | [orçamentos](features/orcamentos.md) | [Orçamentos](api/endpoints.md#orçamentos) | P |
+| 14 | Ir para produção | — | — | M |
+
+**Tamanho:** P = poucas rotas e regras simples; M = médio; G = muitas regras ou integração
+externa. Medida relativa, não estimativa de dias.
+
+**Por que esta ordem:**
+- Acesso primeiro: quase tudo depende de saber quem chama, inclusive o admin.
+- Catálogo (3) antes do cadastro de produtos (5): a vitrine define o que o cadastro precisa
+  preencher, e o seed põe no banco os 42 produtos de hoje.
+- Personalização (4) antes de produtos (5): produto aponta para cor, acabamento e material.
+- Cupons junto com pedidos (7): o cupom só existe aplicado a um pedido, e a reserva de uso
+  nasce na criação dele (RN-069).
+- Pagamento (8) separado: depende do gateway (PN-060). O pedido funciona como "aguardando
+  pagamento" antes dele.
+- Financeiro, comunidade e empresas leem o que os módulos anteriores gravam.
+
+## Checklist de todo módulo
+
+1. Contrato do módulo revisado em [`api/endpoints.md`](api/endpoints.md) e em
+   `api/openapi.yaml`; regra nova
+   numerada em [`regras/regras-de-negocio.md`](regras/regras-de-negocio.md).
+2. Migração + repositório + serviço + handler, com testes em Postgres real.
+3. Front integrado e **mocks do módulo apagados**
+   ([`front/integracao-com-a-api.md`](front/integracao-com-a-api.md)).
+4. `go test ./...`, `npm run build`, `npm run lint`, `npm run test` passando.
+5. Checklist do módulo em [`validacao/`](validacao/) conferido no navegador, com front, API
+   e banco locais.
+6. Pendências novas em [`pendencias/`](pendencias/); tabela de migração do front atualizada.
+7. Commit da fatia vertical, back e front juntos ([`base/commits.md`](base/commits.md)).
+
+---
+
+## 0. Fundação
+
+O mínimo para o módulo 1 rodar de ponta a ponta.
+
+- [ ] `api/` com o layout de [`base/stack.md`](base/stack.md#layout-do-repositório), `go.mod`,
+  `Makefile`, `sqlc.yaml`, `.air.toml`, `Dockerfile`.
+- [ ] Configuração tipada e validada no boot.
+- [ ] Envelope de resposta, tradutor de erros, validação com `data.campos` em português e
+  caminho completo ([`api/conventions.md`](api/conventions.md)).
+- [ ] Middlewares: request id, log estruturado, recuperação de pânico, CORS do
+  desenvolvimento, limite por IP, limite de tamanho do corpo.
+- [ ] `GET /health` e `GET /ready`.
+- [ ] Migração inicial: extensões, usuário `hb3d_app` e suas permissões,
+  `evento_auditoria`.
+- [ ] Fila de e-mails `email_saida` com o worker enviando por claim-then-send (Mailpit), e
+  armazenamento S3 (MinIO), atrás de interfaces ([`features/emails.md`](features/emails.md)).
+- [ ] `api/openapi.yaml` com `/health` e `/ready`, validado no teste; geração de tipos no
+  front configurada.
+- [ ] `compose.yaml` na raiz: postgres, migracoes, api, mailpit, minio, app
+  ([`infra/infraestrutura.md`](infra/infraestrutura.md#3-ambiente-local-desenvolvimento)).
+- [ ] Front: handlers do MSW separados por módulo, cliente HTTP com os dois formatos, proxy do
+  Vite (PT-030, PT-031). **Nenhum comportamento muda.**
+
+**Pronto quando:** `docker compose up -d` sobe tudo, `/health` responde pelo proxy do front, e
+os 108 testes do front continuam passando.
+
+---
+
+## 1. Acesso
+
+**Telas:** `/conta/entrar`, `/conta/cadastro`, `/conta/codigo`, `/conta/esqueci`,
+`/conta/nova-senha`, header, proteção do `/admin`. **Regras:** RN-001 a RN-016.
+
+- [ ] Cadastro em duas etapas, com código de 6 dígitos no e-mail; reenvio após 60 s.
+- [ ] Política de senha (8 a 128, maiúscula, minúscula, número, especial) e Argon2id com
+  pepper.
+- [ ] Login por senha com bloqueio após 5 erros; respostas que não revelam se o e-mail existe.
+- [ ] Entrar com código ("esqueci minha senha" e conta sem senha), com troca de senha sem a
+  atual nos 15 minutos seguintes.
+- [ ] JWT de 15 min + refresh rotativo em cookie + fingerprint; detecção de reuso.
+- [ ] Várias sessões por pessoa; troca de senha encerra as outras.
+- [ ] Papel `ADMIN`, comando `create-admin`, `/admin/*` protegido.
+- [ ] Worker: limpeza de códigos usados, sessões vencidas e cadastros pendentes há 7 dias.
+
+**Front:** tela de código também no cadastro; lista de requisitos da senha marcando ✓;
+sessão em memória com refresh automático; `AdminLayout` exige admin; sai o `devCode`.
+
+**Pronto quando:** criar conta recebendo o código no Mailpit, entrar, sair, recuperar a
+senha, entrar no admin só como admin, e o roubo de refresh derrubar a sessão. Tudo pela
+API real.
+
+---
+
+## 2. Dados do cliente
+
+**Telas:** `/conta/dados`, `/conta/enderecos`. **Regras:** RN-016, RN-020 a RN-023.
+
+- [ ] Nome e CPF com dígito verificador.
+- [ ] Vários telefones (WhatsApp, principal) e vários endereços (principal), substituídos
+  em lista.
+- [ ] Recurso de outro usuário responde 404 (teste com dois clientes).
+
+**Pronto quando:** editar dados, telefones e endereços pela API, e o endereço principal
+aparecer no checkout (que ainda é mock no restante).
+
+---
+
+## 3. Catálogo (vitrine)
+
+**Telas:** home, catálogo, categorias, profissões, produto, montador, kits, mega menu,
+terminal (Ctrl+K). **Regras:** RN-030 a RN-038, RN-040, RN-050 a RN-053.
+
+- [ ] Migrações de categoria, produto e opções, materiais, cores, paletas, formatos,
+  acabamentos, frases, configuração do montador, profissões e kits.
+- [ ] **Seed** a partir de `app/mocks/*.json` (PT-020).
+- [ ] Listagem com filtros e busca sem acento; detalhe; só `ATIVO` e visível nas listas.
+- [ ] Paletas filtradas por disponibilidade das cores; kits com economia calculada.
+- [ ] Cache HTTP nas listas que mudam pouco.
+
+**Pronto quando:** a loja inteira navega com dados do banco, inclusive o terminal (Ctrl+K)
+e o montador, e os mocks de catálogo foram apagados.
+
+---
+
+## 4. Admin: personalização
+
+**Tela:** `/admin/personalizacao`. **Regras:** RN-040, RN-041.
+
+- [ ] CRUD de cores (hex, materiais, disponível), formatos e acabamentos.
+- [ ] Configuração do montador (preço base, limites, padrões, frases).
+- [ ] Item em uso não é excluído (`ERR_EM_USO`).
+- [ ] Auditoria de toda escrita.
+
+**Pronto quando:** mudar o hex de uma cor no admin muda a vitrine e o montador sem deploy.
+
+---
+
+## 5. Admin: cadastro de produtos
+
+**Telas novas:** `/admin/produtos`, `/admin/produtos/:id`, `/admin/kits`,
+`/admin/profissoes`. **Regras:** RN-030 a RN-039, RN-050 a RN-053.
+
+- [ ] Lista com filtros por status, visibilidade, disponibilidade e categoria.
+- [ ] Criar produto em rascunho, editar tudo (opções com preço próprio, materiais, paletas,
+  profissões, ficha técnica, personalização, dados de produção, origem e licença do modelo
+  3D), duplicar.
+- [ ] Publicar com conferência de RN-033; inativar; mostrar ou ocultar; em breve com
+  previsão.
+- [ ] Imagens com texto alternativo obrigatório.
+- [ ] Kits e profissões.
+- [ ] Gerador do `catalogo.md` a partir do banco (PT-024).
+
+**Pronto quando:** lançar um chaveiro novo do zero, publicar, vê-lo na loja; inativar e ele
+sumir; ocultar e ele sumir das listas.
+
+---
+
+## 6. Carrinho e frete
+
+**Telas:** `/carrinho`, passo de frete do checkout. **Regras:** RN-042 a RN-046, RN-070,
+RN-071, RN-072.
+
+- [ ] `POST /carrinho/calcular`: preço de cada item (produto, kit, placa montada) pelo
+  servidor.
+- [ ] Integração com a transportadora (PN-062) e cotação com validade de 30 min.
+
+**Pronto quando:** o total do carrinho vem do servidor e o frete é cotado de verdade.
+
+---
+
+## 7. Pedidos e cupons
+
+**Telas:** `/checkout`, `/pedido/:id`, `/conta`; **novas:** campo de cupom, destaque do cupom
+no produto, `/admin/cupons`. **Regras:** RN-060 a RN-079.
+
+- [ ] Criação do pedido com recálculo total, idempotência, cópia dos itens e do endereço.
+- [ ] Presente (mensagem e embrulho), conta automática na compra sem cadastro.
+- [ ] Cadastro de cupons: código ou automático, percentual, valor fixo ou frete grátis,
+  escopo por produto ou categoria, mínimo, limites, primeira compra, destaque no produto.
+- [ ] Cálculo do desconto como função pura; reserva e liberação de uso.
+- [ ] E-mail de confirmação com link de acompanhamento; "meus pedidos".
+
+**Pronto quando:** comprar com cupom digitado e com cupom de primeira compra automático, sem
+login e logado, ver o pedido pelo link do e-mail, e o limite do cupom resistir a dois
+checkouts simultâneos.
+
+---
+
+## 8. Pagamento
+
+**Regras:** RN-080 a RN-084. Depende de PN-060 e PN-061.
+
+- [ ] Cobrança Pix, cartão (tokenizado no navegador) e boleto.
+- [ ] Webhook assinado e idempotente → `PAGO`, cupom confirmado.
+- [ ] Expiração pelo worker; estorno pelo admin.
+
+**Pronto quando:** pagar no ambiente de testes do gateway e ver o pedido virar "pago" só pelo
+webhook.
+
+---
+
+## 9. Admin: pedidos e produção
+
+**Telas:** `/admin/pedidos`, faixa "Na fila agora". **Regras:** RN-077, RN-090 a RN-094.
+
+- [ ] Lista, detalhe, mudança de status com histórico e e-mail; rastreio no envio.
+- [ ] Lotes derivados; arquivo de impressão gerado pelo worker (PT-023).
+- [ ] Fila pública sem dado pessoal, com cache.
+
+---
+
+## 10. Suporte
+
+**Telas:** `/conta/suporte/*`, `/admin/suporte`. **Regras:** RN-100 a RN-103.
+
+- [ ] Chamado com até 5 fotos em `multipart`, conferidas pelo conteúdo.
+- [ ] Resposta pelo site ou registro de contato por fora; status; e-mail ao cliente.
+- [ ] Fotos por link temporário.
+
+---
+
+## 11. Financeiro
+
+**Telas:** `/admin/faturamento`, `/admin/estoque`, `/admin/calculadora`. **Regras:** RN-110 a
+RN-113.
+
+- [ ] Faturamento por período a partir dos pedidos pagos.
+- [ ] Estoque estimado com compras e pesagens; "dá para ~N peças".
+- [ ] Configuração de custos da calculadora.
+
+---
+
+## 12. Comunidade
+
+**Telas:** "Me avise", `/changelog`, rodapé; **nova:** `/admin/changelog`. **Regras:**
+RN-120 a RN-124.
+
+- [ ] Lista de espera e aviso ao liberar o produto.
+- [ ] Newsletter com consentimento registrado e descadastro sem login.
+- [ ] Changelog cadastrado no admin.
+
+---
+
+## 13. Pedidos para empresas
+
+**Telas:** `/empresas`, `/admin/orcamentos`. **Regras:** RN-130 a RN-132.
+
+- [ ] Pedido de orçamento com anexo; e-mail para o dono; status no admin.
+
+---
+
+## 14. Ir para produção
+
+- [ ] Fases de [`infra/infraestrutura.md`](infra/infraestrutura.md#6-subida-passo-a-passo) e
+  PT-00x.
+- [ ] `VITE_USE_MOCKS=false` no build de produção; MSW e `app/mocks/` fora do bundle.
+- [ ] Segurança final (PT-013, PT-014) e obrigatoriedades (PN-07x).

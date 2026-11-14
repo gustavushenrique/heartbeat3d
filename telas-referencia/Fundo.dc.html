@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fundo — liso vs. veios em SVG</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/pn/tokens.css">
+<link rel="stylesheet" href="ds/pn/components/bundle.css">
+<script src="ds/pn/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0f7d44}a:hover{color:#0b6637}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; box-sizing: border-box; padding: 48px; background: #ffffff; color: #121a2e; font-family: var(--font-sans); display: flex; flex-direction: column; gap: 24px;">
+  <div style="display: flex; flex-direction: column; gap: 6px;">
+    <span style="font: 700 12px/16px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: #545e72;">Fundo do site · mesma cor #f6f7f8 nos dois</span>
+    <h1 style="margin: 0; font-size: 36px; line-height: 42px; font-weight: 700; letter-spacing: -0.02em;">Liso vs. veios de mármore em SVG</h1>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; flex: 1;">
+
+    <section style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <span style="font: 700 13px/18px var(--font-mono); color: #545e72;">atual</span>
+        <h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 700;">Cinza liso</h2>
+      </div>
+      <div style="position: relative; overflow: hidden; border-radius: 12px; border: 1px solid #d9dce1; background: #f6f7f8; height: 680px;">
+        <div style="position: relative; display: flex; flex-direction: column;">
+          <div style="background: #ffffff; border-bottom: 1px solid #d9dce1; padding: 12px 20px; display: flex; align-items: center; gap: 8px;">
+            <span style="font: 800 12px/1 var(--font-mono); background: #1f2f57; color: #ffffff; padding: 5px 7px; border-radius: 4px;">&lt;/&gt;</span>
+            <span style="font-size: 17px; font-weight: 700; color: #1f2f57;">Placas Nerd</span>
+            <span style="margin-left: auto; font: 500 12px/16px var(--font-mono); color: #545e72;">carrinho (2)</span>
+          </div>
+          <div style="padding: 32px 28px 24px; display: flex; flex-direction: column; gap: 10px;">
+            <span class="pn-eyebrow">Placas impressas em 3D</span>
+            <span style="font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -0.02em; color: #121a2e;">Seu quarto,<br>versão 2.0.</span>
+            <span style="font-size: 15px; line-height: 22px; color: #545e72; max-width: 420px;">Placas de porta, de profissão e com o seu nome para quem vive de tecnologia.</span>
+            <div style="display: flex; gap: 8px; margin-top: 6px;">
+              <x-import component-from-global-scope="PN.Button" variant="primary">Ver catálogo</x-import>
+              <x-import component-from-global-scope="PN.Button" variant="secondary">Personalizar</x-import>
+            </div>
+          </div>
+          <div style="padding: 0 28px; display: flex; gap: 20px;">
+            <x-import component-from-global-scope="PN.ProductCard" category="Placa de porta" title="HTTP/1.1 200 OK" palette="deep" lines="{{httpLines}}" palettes="{{all}}"></x-import>
+            <x-import component-from-global-scope="PN.ProductCard" category="Humor" title="404 – Quarto não encontrado" palette="light" lines="{{notFound}}" palettes="{{two}}"></x-import>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <span style="font: 700 13px/18px var(--font-mono); color: #545e72;">proposta</span>
+        <h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 700;">Cinza mais claro #fafbfb + veios suaves</h2>
+      </div>
+      <div style="position: relative; overflow: hidden; border-radius: 12px; border: 1px solid #d9dce1; background: #fafbfb; height: 680px;">
+        <svg aria-hidden="true" viewBox="0 0 680 680" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="position: absolute; inset: 0; display: block;" fill="none" stroke-linecap="round">
+          <!-- halos: veio largo e muito suave -->
+          <path d="M -20 150 C 110 110, 210 240, 330 215 S 520 290, 700 235" stroke="#f0f1f3" stroke-width="12"></path>
+          <path d="M -20 520 C 90 480, 210 570, 310 528 S 480 450, 560 500 S 650 610, 700 590" stroke="#f0f1f3" stroke-width="10"></path>
+          <!-- veios principais -->
+          <path d="M -20 150 C 110 110, 210 240, 330 215 S 520 290, 700 235" stroke="#e2e5e9" stroke-width="1.2"></path>
+          <path d="M -20 520 C 90 480, 210 570, 310 528 S 480 450, 560 500 S 650 610, 700 590" stroke="#e2e5e9" stroke-width="1.1"></path>
+          <!-- ramificações -->
+          <path d="M 330 215 C 360 262, 385 318, 452 352 S 520 400, 560 430" stroke="#e6e8eb" stroke-width="0.9"></path>
+          <path d="M 210 548 C 232 600, 200 640, 238 700" stroke="#e6e8eb" stroke-width="0.8"></path>
+          <path d="M 120 140 C 140 90, 128 40, 160 -20" stroke="#e8eaed" stroke-width="0.7"></path>
+          <!-- fios bem finos -->
+          <path d="M 430 -20 C 448 62, 404 120, 472 182 S 566 300, 622 336 S 668 390, 700 400" stroke="#e7e9ec" stroke-width="0.7"></path>
+          <path d="M -20 335 C 140 352, 260 312, 400 362 S 600 410, 700 392" stroke="#eaecee" stroke-width="0.6"></path>
+        </svg>
+        <div style="position: relative; display: flex; flex-direction: column;">
+          <div style="background: #ffffff; border-bottom: 1px solid #d9dce1; padding: 12px 20px; display: flex; align-items: center; gap: 8px;">
+            <span style="font: 800 12px/1 var(--font-mono); background: #1f2f57; color: #ffffff; padding: 5px 7px; border-radius: 4px;">&lt;/&gt;</span>
+            <span style="font-size: 17px; font-weight: 700; color: #1f2f57;">Placas Nerd</span>
+            <span style="margin-left: auto; font: 500 12px/16px var(--font-mono); color: #545e72;">carrinho (2)</span>
+          </div>
+          <div style="padding: 32px 28px 24px; display: flex; flex-direction: column; gap: 10px;">
+            <span class="pn-eyebrow">Placas impressas em 3D</span>
+            <span style="font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -0.02em; color: #121a2e;">Seu quarto,<br>versão 2.0.</span>
+            <span style="font-size: 15px; line-height: 22px; color: #545e72; max-width: 420px;">Placas de porta, de profissão e com o seu nome para quem vive de tecnologia.</span>
+            <div style="display: flex; gap: 8px; margin-top: 6px;">
+              <x-import component-from-global-scope="PN.Button" variant="primary">Ver catálogo</x-import>
+              <x-import component-from-global-scope="PN.Button" variant="secondary">Personalizar</x-import>
+            </div>
+          </div>
+          <div style="padding: 0 28px; display: flex; gap: 20px;">
+            <x-import component-from-global-scope="PN.ProductCard" category="Placa de porta" title="HTTP/1.1 200 OK" palette="deep" lines="{{httpLines}}" palettes="{{all}}"></x-import>
+            <x-import component-from-global-scope="PN.ProductCard" category="Humor" title="404 – Quarto não encontrado" palette="light" lines="{{notFound}}" palettes="{{two}}"></x-import>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      httpLines: ['HTTP/1.1 200 OK', 'Content-Type: visitas/bem-vindas', 'Connection: keep-alive'],
+      notFound: ['404', 'Quarto não encontrado'],
+      all: ['dark', 'light', 'build', 'deep'],
+      two: ['light', 'dark']
+    };
+  }
+}
+</script>
+</body>
+</html>

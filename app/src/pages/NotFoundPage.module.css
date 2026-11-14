@@ -1,0 +1,83 @@
+.page {
+  padding-block: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.text {
+  flex: 1 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.code {
+  font: 700 14px/20px var(--font-mono);
+  color: var(--danger);
+}
+
+.title {
+  font: var(--text-display-xl);
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  font-size: 17px;
+  line-height: 26px;
+  color: var(--ink-muted);
+  max-width: 460px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.search {
+  margin-top: var(--space-2);
+  max-width: 420px;
+}
+
+.plate {
+  flex: 1 1 460px;
+  min-width: 0;
+}
+
+.plate > * {
+  transform: rotate(-1.5deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate > * {
+    transform: none;
+  }
+}
+
+.showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.h2 {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}

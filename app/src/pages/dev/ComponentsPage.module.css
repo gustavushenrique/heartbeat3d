@@ -1,0 +1,139 @@
+.shell {
+  position: relative;
+  z-index: 0;
+  min-height: 100vh;
+}
+
+.top {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.topInner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: var(--space-4);
+}
+
+.h1 {
+  font: var(--text-display);
+}
+
+.main {
+  padding-block: var(--space-8) 64px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.block {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.blockHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.h2 {
+  font: var(--text-title);
+  font-family: var(--font-mono);
+}
+
+.note {
+  font: var(--text-body-sm);
+  color: var(--ink-muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.narrow {
+  width: 100%;
+  max-width: 380px;
+}
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.summary {
+  flex: 0 1 380px;
+  min-width: 0;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
+  gap: var(--space-6);
+}
+
+.textureRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.textureName {
+  font: var(--text-code);
+  color: var(--marinho);
+}
+
+.split > * {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 88px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.icon code {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.marbleBox {
+  position: relative;
+  z-index: 0;
+  height: 200px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-3);
+}
+
+.marbleLabel {
+  font: var(--text-code);
+  color: var(--ink-muted);
+}

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Carrinho e checkout</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/pn/tokens.css">
+<link rel="stylesheet" href="ds/pn/components/bundle.css">
+<script src="ds/pn/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--verde)}a:hover{color:var(--verde-hover)}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; z-index: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+  <x-import component-from-global-scope="PN.MarbleBackground"></x-import>
+
+  <header style="background: var(--surface); border-bottom: 1px solid var(--line);">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--marinho);">
+        <span style="font: 800 14px/1 var(--font-mono); background: var(--marinho-fill); color: #ffffff; padding: 6px 8px; border-radius: 4px;">&lt;/&gt;</span>
+        <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em;">Placas Nerd</span>
+      </a>
+      <ol aria-label="Etapas" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; font: 600 13px/18px var(--font-mono);">
+        <li style="color: var(--verde);">01 carrinho ✓</li>
+        <li aria-hidden="true" style="color: var(--line-strong);">→</li>
+        <li aria-current="step" style="color: var(--ink);">02 entrega e pagamento</li>
+        <li aria-hidden="true" style="color: var(--line-strong);">→</li>
+        <li style="color: var(--ink-muted);">03 confirmação</li>
+      </ol>
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+        Pagamento seguro
+      </span>
+    </div>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 40px 24px 64px; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start;">
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px;">
+      <h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -0.01em;">Finalizar compra</h1>
+
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+        <h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">Contato</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+          <div style="display: flex; flex-direction: column; gap: 4px;"><label for="nome" style="font-size: 14px; font-weight: 600;">Nome completo</label><input id="nome" class="pn-input" value="Ana Souza"></div>
+          <div style="display: flex; flex-direction: column; gap: 4px;"><label for="email" style="font-size: 14px; font-weight: 600;">E-mail</label><input id="email" class="pn-input" type="email" placeholder="voce@exemplo.com"></div>
+          <div style="display: flex; flex-direction: column; gap: 4px;"><label for="cpf" style="font-size: 14px; font-weight: 600;">CPF (para a nota fiscal)</label><input id="cpf" class="pn-input" placeholder="000.000.000-00"></div>
+          <div style="display: flex; flex-direction: column; gap: 4px;"><label for="tel" style="font-size: 14px; font-weight: 600;">WhatsApp</label><input id="tel" class="pn-input" placeholder="(34) 90000-0000"></div>
+        </div>
+      </section>
+
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+        <h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">Entrega</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+          <div style="display: flex; flex-direction: column; gap: 4px; flex: 0 1 200px;"><label for="cep" style="font-size: 14px; font-weight: 600;">CEP</label><input id="cep" class="pn-input" value="38400-000"></div>
+          <button type="button" class="pn-btn pn-btn-secondary">Calcular frete</button>
+        </div>
+        <div role="radiogroup" aria-label="Opções de frete" style="display: flex; flex-direction: column; gap: 8px;">
+          <sc-for list="{{shipping}}" as="o" hint-placeholder-count="3">
+            <button type="button" role="radio" aria-checked="{{o.checked}}" onClick="{{o.pick}}" style="{{o.style}}">
+              <span style="{{o.dot}}"></span>
+              <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left;">
+                <span style="font-weight: 600; font-size: 15px; line-height: 20px;">{{o.label}}</span>
+                <span style="font-size: 13px; line-height: 18px; color: var(--ink-muted);">{{o.detail}}</span>
+              </span>
+              <span style="font: 700 15px/20px var(--font-mono);">{{o.price}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+        <h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">Pagamento</h2>
+        <div role="radiogroup" aria-label="Forma de pagamento" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px;">
+          <sc-for list="{{payments}}" as="o" hint-placeholder-count="3">
+            <button type="button" role="radio" aria-checked="{{o.checked}}" onClick="{{o.pick}}" style="{{o.style}}">
+              <span style="{{o.dot}}"></span>
+              <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left;">
+                <span style="font-weight: 600; font-size: 15px; line-height: 20px;">{{o.label}}</span>
+                <span style="font-size: 13px; line-height: 18px; color: var(--ink-muted);">{{o.detail}}</span>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="background: var(--warn-soft); border-radius: 12px; padding: 16px 20px; display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 20px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px; color: var(--warn);"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.01"></path></svg>
+        <span style="color: var(--ink);"><strong>Confira o texto personalizado</strong> no resumo ao lado. A placa é fabricada exatamente como foi digitada. Política de trocas de personalizados: [DEFINIR].</span>
+      </section>
+    </div>
+
+    <aside style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 12px;">
+      <x-import component-from-global-scope="PN.CartSummary" items="{{items}}" frete="{{frete}}" cta="Finalizar compra" style="display: block;"></x-import>
+      <a href="Main.dc.html" style="font-size: 14px; text-align: center;">Continuar comprando</a>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { ship: 'pac', pay: 'pix' }; }
+  renderVals() {
+    var st = this.state;
+    var card = { display: 'flex', alignItems: 'center', gap: '12px', width: '100%', boxSizing: 'border-box', minHeight: '56px', padding: '12px 16px', borderRadius: '8px', cursor: 'pointer', font: 'inherit', color: 'var(--ink)' };
+    var on = { background: 'var(--surface-sunken)', border: '2px solid var(--ink)', padding: '11px 15px' };
+    var off = { background: 'var(--surface)', border: '1px solid var(--line-strong)' };
+    var dotOn = { flex: 'none', width: '16px', height: '16px', borderRadius: '50%', border: '5px solid var(--ink)', boxSizing: 'border-box', background: 'var(--surface)' };
+    var dotOff = { flex: 'none', width: '16px', height: '16px', borderRadius: '50%', border: '1.5px solid var(--line-strong)', boxSizing: 'border-box' };
+    var opts = (list, key) => list.map((o) => {
+      var sel = st[key] === o.id;
+      return Object.assign({}, o, { checked: String(sel), style: Object.assign({}, card, sel ? on : off), dot: sel ? dotOn : dotOff, pick: () => this.setState({ [key]: o.id }) });
+    });
+    var shipping = [
+      { id: 'pac', label: 'PAC', detail: 'Entrega em [N] dias úteis após a produção', price: '[VALOR]' },
+      { id: 'sedex', label: 'SEDEX', detail: 'Entrega em [N] dias úteis após a produção', price: '[VALOR]' },
+      { id: 'retirada', label: 'Retirar em Uberlândia/MG', detail: 'Combinamos o local pelo WhatsApp', price: 'R$ 0,00' }
+    ];
+    var cur = shipping.filter((s) => s.id === st.ship)[0];
+    return {
+      theme: (this.props.tema ?? 'claro') === 'escuro' ? 'dark' : 'light',
+      shipping: opts(shipping, 'ship'),
+      payments: opts([
+        { id: 'pix', label: 'Pix', detail: '[X]% de desconto' },
+        { id: 'cartao', label: 'Cartão de crédito', detail: 'Até [N]x' },
+        { id: 'boleto', label: 'Boleto', detail: 'Produção começa após compensar' }
+      ], 'pay'),
+      frete: cur.price,
+      items: [
+        { title: 'HTTP/1.1 200 OK', variant: 'Marinho · 24 × 12 cm · PETG', price: '[PREÇO]', palette: 'marinho', lines: ['HTTP/1.1 200 OK', 'Connection: keep-alive', 'Location: /sala'] },
+        { title: 'Terminal com nome', variant: 'Palmeiras · 16 × 8 cm · PLA', price: '[PREÇO]', palette: 'palmeiras', lines: ['ana@quarto:~$', 'whoami'], custom: 'ana' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

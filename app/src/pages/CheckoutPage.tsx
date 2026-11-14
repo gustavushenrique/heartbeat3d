@@ -1,0 +1,354 @@
+import { useEffect, useRef, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { ApiError } from '@/api/client';
+import { createOrder, quoteShipping } from '@/api/endpoints';
+import { queryKeys } from '@/api/queries';
+import type { PaymentMethod, ShippingOption } from '@/api/types';
+import { Button, CartSummary, Icon, OptionGroup, TextField } from '@/components/ds';
+import { toSummaryItems } from '@/features/cart/cartView';
+import { maxProductionDays, subtotalCents, toInput } from '@/features/cart/rules';
+import { useCart } from '@/features/cart/store';
+import { checkoutSchema, emptyCheckout, PICKUP_ID, serverFieldMap, toOrderRequest, type CheckoutForm } from '@/features/checkout/schema';
+import { formatMoney } from '@/lib/format';
+import { maskCep, maskCpf, maskPhone } from '@/lib/masks';
+import { usePaletteMap } from '@/lib/palettes';
+import { UFS } from '@/lib/validators';
+// TODO(decisão): valor real do embrulho (o servidor recalcula; o mock usa o mesmo valor).
+const GIFT_WRAP_CENTS = 500;
+import { useMe } from '@/features/account/queries';
+import { useSession } from '@/features/account/session';
+import styles from './CheckoutPage.module.css';
+
+const FORM_ID = 'checkout-form';
+
+// TODO(decisão): desconto do Pix ([X]%) e parcelamento no cartão ([N]x).
+const PAYMENTS: { value: PaymentMethod; label: string; detail: string }[] = [
+  { value: 'pix', label: 'Pix', detail: '[X]% de desconto' },
+  { value: 'cartao', label: 'Cartão de crédito', detail: 'Até [N]x' },
+  { value: 'boleto', label: 'Boleto', detail: 'Produção começa após compensar' },
+];
+
+export function CheckoutPage() {
+  const items = useCart((s) => s.items);
+  const clear = useCart((s) => s.clear);
+  const { map } = usePaletteMap();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [done, setDone] = useState(false);
+  const [options, setOptions] = useState<ShippingOption[] | null>(null);
+  const [gift, setGift] = useState({ on: false, message: '', wrap: false });
+
+  const me = useMe();
+  const token = useSession((s) => s.token);
+  const prefilled = useRef(false);
+  const {
+    register,
+    control,
+    reset,
+    getFieldState,
+    handleSubmit,
+    setValue,
+    setError,
+    trigger,
+    getValues,
+    formState: { errors },
+  } = useForm<CheckoutForm>({ resolver: zodResolver(checkoutSchema), defaultValues: emptyCheckout, mode: 'onTouched' });
+
+  // Cliente logado: preenche contato e endereço principal (só uma vez, sem apagar o que já foi digitado).
+  useEffect(() => {
+    const c = me.data;
+    if (!c || prefilled.current || getFieldState('name').isDirty) return;
+    prefilled.current = true;
+    const phone = c.phones.find((p) => p.whatsapp && p.primary) ?? c.phones.find((p) => p.whatsapp) ?? c.phones[0];
+    const addr = c.addresses.find((a) => a.primary) ?? c.addresses[0];
+    reset({
+      ...emptyCheckout,
+      name: c.name,
+      email: c.email,
+      cpf: c.cpf ?? '',
+      phone: phone?.number ?? '',
+      ...(addr
+        ? { cep: addr.cep, street: addr.street, number: addr.number, complement: addr.complement ?? '', district: addr.district, city: addr.city, state: addr.state }
+        : {}),
+    });
+  }, [me.data, reset, getFieldState]);
+
+  const shippingId = useWatch({ control, name: 'shippingOptionId' });
+  const selected = options?.find((o) => o.id === shippingId);
+  const needsAddress = !!selected && selected.id !== PICKUP_ID;
+
+  const quote = useMutation({
+    mutationFn: quoteShipping,
+    onSuccess: (opts) => {
+      setOptions(opts);
+      if (!opts.some((o) => o.id === getValues('shippingOptionId'))) setValue('shippingOptionId', opts[0]?.id ?? '', { shouldValidate: true });
+    },
+    onError: (err) => {
+      setOptions(null);
+      setError('cep', { message: err instanceof ApiError ? (err.fieldErrors.cep?.[0] ?? err.message) : 'Não deu para calcular o frete agora.' });
+    },
+  });
+
+  const order = useMutation({
+    mutationFn: createOrder,
+    onSuccess: (o) => {
+      setDone(true);
+      qc.setQueryData(queryKeys.order(o.id), o);
+      navigate(`/pedido/${o.id}`, { replace: true });
+      clear();
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        for (const [k, msgs] of Object.entries(err.fieldErrors)) {
+          const f = serverFieldMap[k];
+          if (f && msgs[0]) setError(f, { message: msgs[0] });
+        }
+      }
+    },
+  });
+
+  if (items.length === 0 && !done) return <Navigate to="/carrinho" replace />;
+
+  async function calcShipping() {
+    if (await trigger('cep')) quote.mutate({ cep: getValues('cep'), items: items.map(toInput) });
+  }
+
+  const onSubmit = handleSubmit((f) =>
+    order.mutate({ ...toOrderRequest(f, items.map(toInput)), ...(gift.on ? { gift: { wrap: gift.wrap, ...(gift.message.trim() ? { message: gift.message.trim() } : {}) } } : {}) }),
+  );
+
+  const subtotal = subtotalCents(items);
+  const shippingCents = selected?.priceCents;
+  const generalError = order.error && !(order.error instanceof ApiError && Object.keys(order.error.fieldErrors).length) ? order.error.message : null;
+
+  return (
+    <main className={`container ${styles.page}`}>
+      <form id={FORM_ID} className={styles.form} onSubmit={onSubmit} noValidate>
+        <h1 className={styles.title}>Finalizar compra</h1>
+        {!token && (
+          <p className={styles.muted}>
+            Já comprou com a gente? <Link to="/conta/entrar?voltar=/checkout">Entre</Link> para preencher seus dados. Sem conta? Tudo bem: ela é criada com este pedido.
+          </p>
+        )}
+
+        {(generalError || Object.keys(errors).length > 0) && order.isError && (
+          <div className={styles.alert} role="alert">
+            <Icon name="alert" />
+            <span>{generalError ?? 'Confira os campos destacados.'}</span>
+          </div>
+        )}
+
+        <section className={styles.panel} aria-labelledby="contato">
+          <h2 id="contato" className={styles.h2}>
+            Contato
+          </h2>
+          <div className={styles.grid}>
+            <TextField label="Nome completo" autoComplete="name" error={errors.name?.message} {...register('name')} />
+            <TextField label="E-mail" type="email" autoComplete="email" placeholder="voce@exemplo.com" error={errors.email?.message} {...register('email')} />
+            <TextField
+              label="CPF (para a nota fiscal)"
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              mono
+              error={errors.cpf?.message}
+              {...register('cpf', { onChange: (e) => setValue('cpf', maskCpf(e.target.value)) })}
+            />
+            <TextField
+              label="WhatsApp"
+              type="tel"
+              autoComplete="tel-national"
+              placeholder="(34) 90000-0000"
+              mono
+              hint="Avisamos cada etapa do pedido por aqui."
+              error={errors.phone?.message}
+              {...register('phone', { onChange: (e) => setValue('phone', maskPhone(e.target.value)) })}
+            />
+          </div>
+        </section>
+
+        <section className={styles.panel} aria-labelledby="entrega">
+          <h2 id="entrega" className={styles.h2}>
+            Entrega
+          </h2>
+          <div className={styles.cepRow}>
+            <TextField
+              label="CEP"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              placeholder="00000-000"
+              mono
+              className={styles.cep}
+              error={errors.cep?.message}
+              {...register('cep', {
+                onChange: (e) => {
+                  setValue('cep', maskCep(e.target.value));
+                  if (options) {
+                    setOptions(null);
+                    setValue('shippingOptionId', '');
+                  }
+                },
+              })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void calcShipping();
+                }
+              }}
+            />
+            <Button variant="secondary" onClick={calcShipping} loading={quote.isPending} className={styles.cepBtn}>
+              Calcular frete
+            </Button>
+          </div>
+
+          {options ? (
+            <Controller
+              control={control}
+              name="shippingOptionId"
+              render={({ field }) => (
+                <OptionGroup
+                  legend="Opções de frete"
+                  hideLegend
+                  variant="card"
+                  layout="column"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.shippingOptionId?.message}
+                  options={options.map((o) => ({
+                    value: o.id,
+                    label: o.label,
+                    detail: o.detail,
+                    aside: o.priceCents === 0 ? 'grátis' : formatMoney(o.priceCents),
+                  }))}
+                />
+              )}
+            />
+          ) : (
+            <p className={errors.shippingOptionId ? styles.fieldError : styles.muted}>
+              {errors.shippingOptionId?.message ?? 'Informe o CEP para ver as opções de entrega e retirada.'}
+            </p>
+          )}
+
+          {needsAddress && (
+            <div className={styles.address}>
+              <TextField label="Rua" autoComplete="address-line1" className={styles.span2} error={errors.street?.message} {...register('street')} />
+              <TextField label="Número" error={errors.number?.message} {...register('number')} />
+              <TextField label="Complemento (opcional)" autoComplete="address-line2" {...register('complement')} />
+              <TextField label="Bairro" error={errors.district?.message} {...register('district')} />
+              <TextField label="Cidade" autoComplete="address-level2" error={errors.city?.message} {...register('city')} />
+              <div className={styles.selectField}>
+                <label htmlFor="uf" className={styles.label}>
+                  Estado
+                </label>
+                <select
+                  id="uf"
+                  className={styles.select}
+                  aria-invalid={errors.state ? true : undefined}
+                  aria-describedby={errors.state ? 'uf-err' : undefined}
+                  autoComplete="address-level1"
+                  {...register('state')}
+                >
+                  <option value="">Selecione</option>
+                  {UFS.map((uf) => (
+                    <option key={uf} value={uf}>
+                      {uf}
+                    </option>
+                  ))}
+                </select>
+                {errors.state && (
+                  <span id="uf-err" className={styles.fieldError}>
+                    {errors.state.message}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className={styles.panel} aria-labelledby="pagamento">
+          <h2 id="pagamento" className={styles.h2}>
+            Pagamento
+          </h2>
+          <Controller
+            control={control}
+            name="paymentMethod"
+            render={({ field }) => (
+              <OptionGroup
+                legend="Forma de pagamento"
+                hideLegend
+                variant="card"
+                layout="grid"
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.paymentMethod?.message}
+                options={PAYMENTS}
+              />
+            )}
+          />
+        </section>
+
+        <section className={styles.panel} aria-labelledby="presente">
+          <h2 id="presente" className={styles.h2}>
+            É presente?
+          </h2>
+          <label className={styles.check}>
+            <input type="checkbox" checked={gift.on} onChange={(e) => setGift({ ...gift, on: e.target.checked })} />
+            Sim, é presente <span className={styles.muted}>(dá para mandar um cartão com mensagem)</span>
+            {/* TODO(decisão): presente vai sem preço na caixa? E a nota fiscal, vai junto ou por e-mail? */}
+          </label>
+          {gift.on && (
+            <>
+              <label className={styles.giftField}>
+                <span className={styles.label}>Mensagem no cartão (opcional)</span>
+                <textarea
+                  className={styles.textarea}
+                  rows={3}
+                  maxLength={200}
+                  value={gift.message}
+                  onChange={(e) => setGift({ ...gift, message: e.target.value })}
+                  placeholder="Parabéns pelo primeiro deploy em produção!"
+                />
+                <span className={styles.muted}>{gift.message.length}/200 · impressa num cartão junto da peça</span>
+              </label>
+              <label className={styles.check}>
+                <input type="checkbox" checked={gift.wrap} onChange={(e) => setGift({ ...gift, wrap: e.target.checked })} />
+                Embrulho de presente <span className={styles.muted}>+{formatMoney(GIFT_WRAP_CENTS)}</span>
+              </label>
+            </>
+          )}
+        </section>
+
+        <section className={styles.warn}>
+          <Icon name="info" className={styles.warnIcon} />
+          {/* TODO(decisão): política de trocas de personalizados. */}
+          <span>
+            <strong>Confira o texto personalizado</strong> no resumo ao lado. A placa é fabricada exatamente como foi digitada. Política de trocas de
+            personalizados: [DEFINIR].
+          </span>
+        </section>
+      </form>
+
+      <aside className={styles.aside}>
+        <CartSummary
+          items={toSummaryItems(items, map)}
+          subtotal={formatMoney(subtotal)}
+          shipping={shippingCents === undefined ? 'calcule pelo CEP' : shippingCents === 0 ? 'grátis' : formatMoney(shippingCents)}
+          production={`${maxProductionDays(items)} dias úteis`}
+          extraLines={gift.on && gift.wrap ? [{ label: 'Embrulho de presente', value: formatMoney(GIFT_WRAP_CENTS) }] : []}
+          total={formatMoney(subtotal + (shippingCents ?? 0) + (gift.on && gift.wrap ? GIFT_WRAP_CENTS : 0))}
+          cta={{ label: 'Finalizar compra', type: 'submit', form: FORM_ID, loading: order.isPending }}
+          footer={
+            <>
+              <p className={styles.small}>Valores estimados. O total final é confirmado pelo servidor no pedido.</p>
+              <Link to="/carrinho" className={styles.back}>
+                Voltar para o carrinho
+              </Link>
+            </>
+          }
+        />
+      </aside>
+    </main>
+  );
+}

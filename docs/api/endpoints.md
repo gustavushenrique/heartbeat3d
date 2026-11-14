@@ -1,0 +1,296 @@
+# API — Endpoints v1
+
+> **Contrato.** Nenhuma rota existe ainda; cada grupo entra com o módulo indicado no
+> [cronograma](../cronograma-backend.md). Toda resposta segue o envelope de
+> [`conventions.md`](./conventions.md); toda regra citada está em
+> [`../regras/regras-de-negocio.md`](../regras/regras-de-negocio.md).
+>
+> A versão legível por máquina, com os mesmos dados, é `api/openapi.yaml`, preenchida
+> módulo a módulo ([`../base/stack.md`](../base/stack.md#testes)).
+>
+> A coluna **Mock** mostra a rota que o front chama hoje no MSW
+> ([`contrato-mock.md`](./contrato-mock.md)). Quando o módulo migra, o front passa a chamar a
+> rota v1 e o handler do mock é apagado ([`../front/integracao-com-a-api.md`](../front/integracao-com-a-api.md)).
+
+## Convenções gerais
+
+| Aspecto | Valor |
+|---|---|
+| Base | `/api/v1` (desenvolvimento: `http://localhost:8080/api/v1`, pelo proxy do Vite) |
+| Content-Type | `application/json; charset=utf-8`; `multipart/form-data` só onde há arquivo |
+| Autenticação | `Authorization: Bearer <access_token>` **e** cookie `hb3d_fgp` (RN-011) |
+| Refresh | Cookie `hb3d_refresh`, `HttpOnly`, `SameSite=Strict`, Path `/api/v1/auth` |
+| Versionamento | Quebra de contrato vai para `/v2`, com a v1 mantida em paralelo |
+| Caminhos | Em português, como o modelo. Exceção: `/auth`, vocabulário de protocolo |
+| Limites | Qualquer rota pode responder 429 com `Retry-After`; `/auth`, `/carrinho/calcular`, `/newsletter`, `/orcamentos` e `/avise-me` têm teto menor (RN-154) |
+
+O front chama a API com credenciais (`credentials: 'include'`), porque os cookies são do
+servidor. O `access_token` vem no corpo e fica **só em memória**.
+
+---
+
+## Acesso
+
+Módulo 1 · feature [`acesso.md`](../features/acesso.md) · RN-001 a RN-016
+
+### Resposta de sessão
+
+Login, verificação do cadastro, verificação de código e refresh respondem com:
+
+```json
+{
+  "access_token": "<jwt>",
+  "expira_em_segundos": 900,
+  "usuario": { "id": "019a…", "nome": "Ana Souza", "email": "ana@exemplo.com", "papel": "CLIENTE", "tem_senha": true }
+}
+```
+
+| Método | Rota | Mock | Corpo → Resposta | Erros |
+|---|---|---|---|---|
+| POST | `/auth/cadastro` | `POST /auth/register` | `{ nome, email, senha }` → **202** `{ reenvio_em_segundos, validade_em_minutos }`, igual exista ou não o e-mail (RN-006) | `ERR_VALIDACAO`, `ERR_SENHA_FRACA`, `ERR_REENVIO_CEDO_DEMAIS` |
+| POST | `/auth/cadastro/verificar` | — (novo) | `{ email, codigo }` → **200** sessão | `ERR_CODIGO_INVALIDO`, `ERR_CODIGO_EXPIRADO`, `ERR_EMAIL_EM_USO` |
+| POST | `/auth/cadastro/reenviar-codigo` | — (novo) | `{ email }` → **202** | `ERR_REENVIO_CEDO_DEMAIS` |
+| POST | `/auth/login` | `POST /auth/login` | `{ email, senha }` → **200** sessão | `ERR_CREDENCIAIS_INVALIDAS`, `ERR_CONTA_SEM_SENHA`, `ERR_EMAIL_NAO_VERIFICADO` |
+| POST | `/auth/codigo` | `POST /auth/password/code` | `{ email }` → **202** sempre (RN-006, RN-009) | `ERR_REENVIO_CEDO_DEMAIS` |
+| POST | `/auth/codigo/verificar` | `POST /auth/password/verify` | `{ email, codigo }` → **200** sessão; desfaz o bloqueio de senha (RN-008) | `ERR_CODIGO_INVALIDO`, `ERR_CODIGO_EXPIRADO` |
+| POST | `/auth/refresh` | — (novo) | cookies → **200** sessão + refresh novo | `ERR_NAO_AUTENTICADO`, `ERR_SESSAO_EXPIRADA`, `ERR_SESSAO_REVOGADA` |
+| POST | `/auth/logout` | `POST /auth/logout` | → **200**, idempotente; apaga os cookies | |
+| PUT | `/sessao/senha` | `PUT /me/password` | `{ senha_atual?, nova_senha }` → **200**. `senha_atual` dispensada na janela de RN-009 e em conta sem senha. Encerra as outras sessões (RN-013) | `ERR_SENHA_FRACA`, `ERR_SENHA_ATUAL_INCORRETA` |
+
+**`ERR_SENHA_FRACA`** traz `data.campos.senha` com a lista do que falta: `"Falta: letra
+maiúscula, caractere especial"`.
+
+---
+
+## Sessão e dados do cliente
+
+Módulo 2 · feature [`clientes.md`](../features/clientes.md) · RN-016, RN-020 a RN-024
+
+| Método | Rota | Mock | Descrição |
+|---|---|---|---|
+| GET | `/sessao` | `GET /me` | Usuário com `cpf`, `telefones[]`, `enderecos[]`, `tem_senha` |
+| PUT | `/sessao` | `PUT /me` | `{ nome, cpf?, telefones[], enderecos[] }`. Listas substituem as atuais |
+| GET | `/sessao/pedidos` | `GET /me/orders` | Paginada. Módulo 7 |
+| GET | `/sessao/chamados` | `GET /me/tickets` | Módulo 10 |
+
+Erros: `ERR_VALIDACAO` (caminho completo: `enderecos[1].cep`), `ERR_DOCUMENTO_INVALIDO`.
+
+---
+
+## Catálogo
+
+Módulo 3 · feature [`catalogo-e-produtos.md`](../features/catalogo-e-produtos.md),
+[`personalizacao.md`](../features/personalizacao.md) · RN-030 a RN-053. Públicas.
+
+| Método | Rota | Mock | Descrição |
+|---|---|---|---|
+| GET | `/categorias` | — (hoje fixo no front) | Árvore com subcategorias e contagem de produtos |
+| GET | `/produtos` | `GET /products` | Filtros: `categoria`, `subcategoria`, `profissao`, `busca`. Só `ATIVO` e visível (RN-031) |
+| GET | `/produtos/:slug` | `GET /products/:slug` | Detalhe: opções, materiais, paletas disponíveis, especificações, imagens, personalização, `cupons_destaque[]` (RN-065). Oculto responde; inativo e rascunho são 404 |
+| GET | `/paletas` | `GET /palettes` | Com `disponivel` por material (RN-038) |
+| GET | `/cores` | `GET /filaments` | Cores disponíveis, com materiais e hex |
+| GET | `/profissoes` | `GET /professions` | Com contagem |
+| GET | `/montador` | `GET /builder` | Formatos, acabamentos, materiais, frases, limites da frase própria, padrões |
+| GET | `/kits` | `GET /kits` | Kits à venda, com `preco_centavos`, `preco_avulso_centavos`, `economia_centavos` |
+| GET | `/kits/:slug` | `GET /kits/:slug` | |
+
+Card de produto (item de `GET /produtos`):
+
+```json
+{
+  "id": "019a…", "slug": "http-200-ok", "titulo": "HTTP/1.1 200 OK", "tipo": "PLACA",
+  "tipo_rotulo": "Placa de porta", "categoria": "decoracao", "subcategoria": "porta",
+  "linhas_previa": ["HTTP/1.1 200 OK", "…"], "ilustracao": null,
+  "acabamento": { "slug": "texturizada", "nome": "Texturizada" },
+  "paleta_padrao": "deep", "paletas": ["dark", "light", "deep"],
+  "preco_a_partir_de_centavos": 7990, "quantidade_opcoes": 2,
+  "disponibilidade": "DISPONIVEL", "previsao_texto": null,
+  "selo": null, "profissoes": [], "imagem_capa": null
+}
+```
+
+---
+
+## Carrinho, frete e pedidos
+
+Módulos 6 e 7 · feature [`pedidos.md`](../features/pedidos.md),
+[`cupons.md`](../features/cupons.md) · RN-060 a RN-079
+
+### Item no corpo
+
+```json
+{ "tipo": "PRODUTO", "produto_opcao_id": "019a…", "material": "PETG", "paleta": "deep",
+  "texto_personalizado": "Location: /quarto", "quantidade": 1 }
+```
+
+`tipo: "KIT"` leva `kit_id` e `paleta`; `tipo: "PLACA_MONTADA"` leva `placa` (formato,
+material, acabamento, três cores, frase pronta ou `linhas[]`). **Nenhum item leva preço.**
+
+| Método | Rota | Mock | Corpo → Resposta | Erros |
+|---|---|---|---|---|
+| POST | `/carrinho/calcular` | — (novo; hoje o front estima) | `{ itens[], cupom?, cep? }` → **200** `{ itens[] com preço, subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, embrulho_centavos, total_estimado_centavos, avisos[] }` | `ERR_ITEM_INDISPONIVEL`, `ERR_PLACA_INVALIDA`, `ERR_TEXTO_INVALIDO` |
+| POST | `/frete/cotacao` | `POST /shipping/quote` | `{ cep, itens[] }` → **200** `{ cotacao_id, opcoes[{ id, servico, nome, prazo_dias, valor_centavos }] }` | `ERR_CEP_INVALIDO`, `ERR_SERVICO_INDISPONIVEL` |
+| POST | `/pedidos` | `POST /orders` | Header `Idempotency-Key`. `{ cliente{nome,email,cpf,telefone}, entrega{…}, cotacao_id, frete_opcao_id, forma_pagamento, itens[], cupom?, presente? }` → **201** pedido + `token_acompanhamento` | todos os do carrinho, `ERR_COTACAO_EXPIRADA`, `ERR_CUPOM_*`, `ERR_DOCUMENTO_INVALIDO` |
+| GET | `/pedidos/:id` | `GET /orders/:id` | Sessão do dono ou `?token=` → pedido com itens (cópia), linha do tempo, pagamento | `ERR_PEDIDO_NAO_ENCONTRADO` |
+| GET | `/sessao/pedidos` | `GET /me/orders` | Paginada | |
+
+---
+
+## Pagamentos
+
+Módulo 8 · feature [`pagamentos.md`](../features/pagamentos.md) · RN-080 a RN-084
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| POST | `/pedidos/:id/pagamento` | dono ou token | Cria a cobrança na forma do pedido. Cartão: `{ token_cartao, parcelas }` (tokenizado no navegador, RN-084). → Pix (copia e cola, QR, expiração), boleto ou situação do cartão |
+| GET | `/pedidos/:id/pagamento` | dono ou token | Situação atual (a tela consulta a cada poucos segundos enquanto pendente) |
+| POST | `/webhooks/pagamentos` | assinatura | Evento do gateway. Idempotente pelo id do evento (RN-081) |
+| POST | `/admin/pedidos/:id/estornos` | admin | `{ valor_centavos, motivo }` |
+
+---
+
+## Admin: pedidos e produção
+
+Módulo 9 · feature [`producao.md`](../features/producao.md) · RN-077, RN-090 a RN-094
+
+| Método | Rota | Mock | Descrição |
+|---|---|---|---|
+| GET | `/admin/pedidos` | `GET /admin/orders` | Paginada. Filtros `status`, `busca` (número, nome, e-mail), `atrasado` |
+| GET | `/admin/pedidos/:id` | `GET /admin/orders/:id` | Com dados de produção (cores, acabamento, texto, gramas) |
+| PATCH | `/admin/pedidos/:id/status` | `PATCH /admin/orders/:id/status` | `{ status, rastreio_codigo?, observacao? }` |
+| GET | `/admin/producao/lotes` | `GET /admin/production/batches` | Lotes derivados (RN-090) |
+| POST | `/admin/pedidos/:id/arquivos-impressao` | `POST /admin/orders/:id/svg` | → **202** `{ id, situacao }` |
+| GET | `/admin/arquivos-impressao/:id` | — (novo) | Situação e link assinado de download quando pronto |
+| GET | `/fila` | `GET /queue/public` | **Público.** Fila sem dado pessoal (RN-092) |
+
+---
+
+## Admin: personalização
+
+Módulo 4 · feature [`personalizacao.md`](../features/personalizacao.md) · RN-040, RN-041
+
+| Método | Rota | Mock |
+|---|---|---|
+| GET · POST | `/admin/cores` | `/admin/filaments` |
+| PATCH · DELETE | `/admin/cores/:id` | `/admin/filaments/:id` |
+| GET · POST | `/admin/formatos` | `/admin/shapes` |
+| PATCH · DELETE | `/admin/formatos/:id` | `/admin/shapes/:id` |
+| GET · POST | `/admin/acabamentos` | `/admin/finishes` |
+| PATCH · DELETE | `/admin/acabamentos/:id` | `/admin/finishes/:id` |
+| GET · PUT | `/admin/montador` | — (novo) — preço base, limites, padrões, frases |
+| GET · POST · PATCH · DELETE | `/admin/paletas[/:id]` | — `[DEFINIR · PN-022]` |
+
+`DELETE` de item em uso responde `ERR_EM_USO` (RN-041).
+
+---
+
+## Admin: produtos, kits e profissões
+
+Módulo 5 · feature [`catalogo-e-produtos.md`](../features/catalogo-e-produtos.md) · RN-030
+a RN-039, RN-050 a RN-053. **Tudo novo:** o mock não tem cadastro de produtos.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/admin/produtos` | Todos os status. Filtros `status`, `visivel`, `disponibilidade`, `categoria`, `busca` |
+| POST | `/admin/produtos` | Cria em `RASCUNHO` (campos mínimos: título, categoria, tipo) |
+| GET | `/admin/produtos/:id` | Completo, com dados internos (origem e licença do modelo 3D, gramas, minutos) |
+| PUT | `/admin/produtos/:id` | Atualiza dados, opções, materiais, paletas, profissões e especificações, inteiros |
+| POST | `/admin/produtos/:id/publicar` | `RASCUNHO`/`INATIVO` → `ATIVO`. Confere RN-033; erro `ERR_PRODUTO_INCOMPLETO` com os campos |
+| POST | `/admin/produtos/:id/inativar` | → `INATIVO` (RN-030) |
+| PATCH | `/admin/produtos/:id/vitrine` | `{ visivel?, disponibilidade?, previsao_texto? }`. `EM_BREVE` → `DISPONIVEL` dispara o aviso (RN-121) |
+| POST | `/admin/produtos/:id/duplicar` | Cópia em `RASCUNHO`, com slug `-copia`. Atalho para "um chaveiro novo igual àquele" |
+| DELETE | `/admin/produtos/:id` | Só se nunca vendido (RN-039); senão `ERR_EM_USO` |
+| POST | `/admin/produtos/:id/imagens` | `multipart`: arquivo + `texto_alternativo` |
+| PATCH · DELETE | `/admin/produtos/:id/imagens/:imagem_id` | Ordem, texto alternativo, remoção |
+| GET · POST | `/admin/kits` | |
+| GET · PUT · DELETE | `/admin/kits/:id` | Inclui itens e paletas |
+| GET · POST | `/admin/profissoes` | |
+| PATCH · DELETE | `/admin/profissoes/:id` | |
+| GET · PATCH | `/admin/categorias[/:id]` | Textos e ordem |
+
+**Por que publicar e inativar são rotas próprias**, e não um campo no `PUT`: elas têm
+pré-condição (RN-033) e efeito colateral (aviso, auditoria com ação `STATUS`). Num `PUT`
+genérico, a mudança de status vira um campo entre trinta, e a pré-condição fica escondida.
+
+---
+
+## Admin: cupons
+
+Módulo 7 · feature [`cupons.md`](../features/cupons.md) · RN-060 a RN-069. **Tudo novo.**
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/admin/cupons` | Filtros `ativo`, `aplicacao`, `busca`. Com `usos_confirmados` e `usos_reservados` |
+| POST | `/admin/cupons` | Cria. Escopo com `produto_ids[]` ou `categoria_ids[]` |
+| GET | `/admin/cupons/:id` | |
+| PUT | `/admin/cupons/:id` | Com uso confirmado, código, tipo e valor não mudam (`ERR_CUPOM_COM_USO`) |
+| POST | `/admin/cupons/:id/desativar` | |
+| GET | `/admin/cupons/:id/usos` | Paginada: pedido, cliente, desconto, situação |
+| DELETE | `/admin/cupons/:id` | Só sem uso |
+
+---
+
+## Suporte
+
+Módulo 10 · feature [`suporte.md`](../features/suporte.md) · RN-100 a RN-103
+
+| Método | Rota | Mock | Descrição |
+|---|---|---|---|
+| GET | `/sessao/chamados` | `GET /me/tickets` | |
+| POST | `/sessao/chamados` | `POST /me/tickets` | **`multipart/form-data`**: `categoria`, `pedido_id?`, `mensagem`, `prefere_whatsapp`, `whatsapp_numero?`, `anexos[]` (até 5) |
+| GET | `/sessao/chamados/:id` | `GET /me/tickets/:id` | Com mensagens e links temporários dos anexos |
+| GET | `/admin/chamados` | `GET /admin/tickets` | Paginada. Filtros `categoria`, `status` |
+| GET | `/admin/chamados/:id` | — | |
+| POST | `/admin/chamados/:id/mensagens` | `POST /admin/tickets/:id/replies` | `{ canal, texto }` |
+| PATCH | `/admin/chamados/:id` | `PATCH /admin/tickets/:id` | `{ status }` |
+
+---
+
+## Admin: financeiro
+
+Módulo 11 · feature [`financeiro.md`](../features/financeiro.md) · RN-110 a RN-113
+
+| Método | Rota | Mock |
+|---|---|---|
+| GET | `/admin/financeiro/vendas?de=&ate=` | `GET /admin/reports/sales` |
+| GET | `/admin/financeiro/estoque` | `GET /admin/stock` |
+| GET · POST | `/admin/financeiro/compras` | `/admin/purchases` |
+| DELETE | `/admin/financeiro/compras/:id` | `/admin/purchases/:id` |
+| GET · POST | `/admin/financeiro/pesagens` | `/admin/stock-adjustments` |
+| GET · PUT | `/admin/financeiro/custos` | `/admin/settings/costs` |
+
+---
+
+## Comunidade
+
+Módulo 12 · feature [`comunidade.md`](../features/comunidade.md) · RN-120 a RN-124
+
+| Método | Rota | Mock | Descrição |
+|---|---|---|---|
+| POST | `/produtos/:slug/avise-me` | `POST /products/:slug/notify` | `{ email }` → `{ pessoas_esperando }` |
+| POST | `/newsletter` | `POST /newsletter` | `{ email, consentimento: true, consentimento_texto }` → **201** ou **200** se já inscrito |
+| GET | `/newsletter/descadastrar?token=` | — (novo) | Sem login (RN-122) |
+| GET | `/changelog` | `GET /changelog` | Só publicadas |
+| GET | `/admin/lista-espera` | `GET /admin/waitlist` | Por produto, com contagem |
+| GET · POST · PATCH · DELETE | `/admin/changelog[/:id]` | — (novo) | |
+
+---
+
+## Orçamentos
+
+Módulo 13 · feature [`orcamentos.md`](../features/orcamentos.md) · RN-130 a RN-132
+
+| Método | Rota | Mock | Descrição |
+|---|---|---|---|
+| POST | `/orcamentos` | `POST /b2b/quotes` | **`multipart/form-data`** (anexo opcional) → **201** `{ numero, contato_email }` |
+| GET | `/admin/orcamentos` | `GET /admin/quotes` | Paginada |
+| PATCH | `/admin/orcamentos/:id` | `PATCH /admin/quotes/:id` | `{ status?, observacao_interna? }` |
+
+---
+
+## Infraestrutura
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/health` | Processo vivo. Sem banco. Fora de `/api/v1` |
+| GET | `/ready` | Banco e armazenamento respondendo. Fora de `/api/v1` |

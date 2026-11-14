@@ -1,0 +1,119 @@
+# Decisões tomadas até agora
+
+Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido ou informado por ele. **Hipótese** = precisa ser validada.
+
+## Contexto do negócio (fatos)
+
+- 5 a 10 h por semana disponíveis para o negócio, além do trabalho principal.
+- Já tem CNPJ no Simples Nacional, com CNAE de comércio/indústria.
+- Orçamento até a validação: R$ 1.500 a 3.000, sem contar impressora e filamento.
+- Meta para 12 meses: renda extra pequena.
+- Já vendeu algumas placas (de porta HTTP e de humor/profissão), por até R$ 40, para colegas e por indicação. **Hipótese:** esse preço está abaixo do sustentável; falta o cálculo de custo.
+- Ainda não tem audiência online relevante.
+- Bambu Lab A1 com AMS Lite. Já levantou tempo de impressão, gramas e custo/kg por peça (os números ainda não foram passados).
+- **A loja não abre em 2026.** Agora o foco é design e front-end com mocks; a API (Go) vem depois.
+- Loja própria: React no front, Go na API (era .NET / C#; trocado em 13/11/2026), PostgreSQL, hospedagem na OCI. Motivo: evitar mensalidade de plataforma. **Atenção:** o gateway de pagamento cobra taxa de qualquer jeito, e frete, nota fiscal e antifraude viram código que ele vai manter sozinho. Reavaliar perto do lançamento.
+- Personalização no MVP: **só campo de texto**. O SVG de produção é gerado depois, pelo script Python que ele já tem (fontTools + Shapely). Sem editor visual.
+
+## Monte sua placa (12/11/2026)
+
+- **Fato:** o cliente pode montar a placa: escolhe o **formato** (retangular, quadrado, círculo; a lista vem da API), as **cores** da base, da fonte e a principal (borda + 1ª linha) entre os filamentos disponíveis, uma **frase** pronta e o **acabamento** (lisa, texturizada, fibra de carbono, diamante). A prévia muda ao vivo.
+- **Atenção:** isso substitui a decisão anterior "personalização só por campo de texto, sem editor visual" **para este produto**. Os produtos do catálogo continuam com o campo de texto.
+- Regras no front e no servidor: fonte ≠ base (bloqueia); contraste fonte/base abaixo de 4,5:1 só avisa; borda igual à base só avisa; frase que não cabe no formato bloqueia.
+- **Hipótese:** preços, limites de linhas/caracteres por formato, lista de frases e acréscimo por textura são fictícios.
+- **Fato (12/11):** **todas as placas** (catálogo e montador) são impressas **de cabeça para baixo**: o acabamento da placa de impressão sai na face da frente, e o texto e a borda ficam **rentes à superfície, sem relevo** (cor trocada nas primeiras camadas pelo AMS). Substitui o "texto e borda +1,2 mm" das especificações.
+- **Fato:** 4 acabamentos, nesta ordem: **lisa, texturizada, fibra de carbono, diamante**. Vêm das placas de impressão PEI.
+- **Fato (12/11):** nomes exibidos: "Diamante" (antes "Diamantada", que lembra lixa/disco de corte) e "Efeito fibra de carbono" (deixa claro que é visual, não o material).
+- **Fato:** os produtos do catálogo têm **acabamento fixo**, informado no card e na página do produto (o cliente não escolhe). No montador, o cliente escolhe. **Hipótese:** o acabamento de cada produto no mock é fictício.
+- **Fato:** impressora Bambu Lab **A1**. Os limites de área de impressão não importam agora: o objetivo desta etapa é o visual.
+- **Fato:** o "Próximo lote" do admin agrupa também por **textura** (uma placa de impressão por lote), além das cores.
+- **Pendente:** material (PLA/PETG) no montador (hoje fixo em PLA); se o cliente pode digitar uma frase própria.
+
+## Categorias e linha de produtos (12/11/2026, revisão)
+
+- **Fato:** 6 categorias: **Decoração** (placas de porta e de mesa), **Placas personalizáveis** (inclui o montador), **Chaveiros personalizados**, **Escritório e produtividade**, **Setup gamer** e **Utilidades do dia a dia**.
+- **Fato:** placas e chaveiros podem ter muitas opções de frase. **Produtos específicos** (suportes, organizadores, abridor, porta-copos, porta-post-it…) têm **no máximo 3 opções**: **Essencial** (mais barata e menor), **Padrão** (intermediária, a que deve vender mais) e **Premium** (mais cara, poucos clientes). A Padrão vem selecionada e marcada como "Mais escolhido".
+- **Fato:** entrou o **abridor de garrafa e lata**, com 3 opções. Itens que eram variações do mesmo tipo foram juntados nas 3 opções (ex.: suporte de controle de parede, de mesa e duplo).
+- **Fato:** ordem de trabalho: 1) fichas de todos os produtos (feito: [catalogo.md](catalogo.md)); 2) telas; 3) modelos 3D, seguindo o [cronograma](cronograma-produtos.md) de 3 produtos por dia útil.
+- **Fato:** modelos 3D podem ser próprios, criados do zero, prontos do MakerWorld ou remixados do MakerWorld com a marca. **Antes de vender, conferir a licença de cada modelo de terceiros** (uso comercial e obras derivadas).
+- **Hipótese:** preços, medidas e descrições das 3 opções de cada produto são uma proposta, com valores de teste.
+
+## Cadastro de personalização no admin (12/11/2026)
+
+- **Fato:** o admin tem a página **Personalização**, com 3 cadastros: **Cores** (nome, hex aproximado, PLA/PETG, disponível), **Formatos** das placas personalizáveis (medidas, contorno redondo, limites de texto, acréscimo, disponível) e **Acabamentos** (as placas de impressão: descrição, acréscimo, disponível).
+- **Fato:** a loja só oferece o que está disponível. Uma paleta some se qualquer cor dela ficar indisponível. Não dá para excluir cor usada em paleta nem acabamento fixo de produto: marca-se como indisponível.
+- **Fato:** o hex de cada cor vem do cadastro e substitui os `fil-*` do design system em tempo de execução. Continua sendo estimativa até calibrar com foto.
+- **Pendente:** cadastro de **paletas** pelo admin (hoje as 4 paletas são fixas; só a disponibilidade é calculada); cadastro de produtos e de frases do montador.
+
+## Financeiro do admin (12/11/2026)
+
+- **Fato:** 3 telas novas: **Faturamento** (por período, mais vendidos, por categoria, custo e lucro estimados), **Estoque e compras** de filamento e **Calculadora** de preço.
+- **Fato:** é **estimativa para o dia a dia**, não contabilidade. Perde-se filamento em purga, falha e umidade; isso entra como uma **perda estimada em %**. Não há registro de cada impressão: o consumo vem das peças vendidas. Quando quiser, o dono **pesa os rolos** e o saldo recomeça do valor real.
+- **Fato:** o objetivo do estoque é saber **quando comprar** cada cor e quanto falta para atender os pedidos em aberto.
+- **Hipótese:** parâmetros de custo (tarifa, consumo da A1, valor da hora, embalagem, taxas, impostos, margem) e gramas/horas por peça são **valores de exemplo**. Ajustar na calculadora e com o teste de impressão de cada produto (cronograma).
+- **Pendente:** histórico de vendas real vem dos pedidos da API; o mock gera 120 dias fictícios.
+
+## Minha conta e suporte (12/11/2026)
+
+- **Fato:** login com e-mail e senha; "esqueci minha senha" manda **código de 6 dígitos** por e-mail; com o código válido o cliente entra e pode (ou precisa) criar senha nova.
+- **Fato:** **compra sem cadastro cria a conta automaticamente** ao finalizar o pedido, sem senha. No próximo acesso o cliente cria a senha pelo fluxo do código (o login já avisa e leva para lá).
+- **Fato:** área logada com pedidos, dados pessoais, **vários telefones** (com marca de WhatsApp e principal) e **vários endereços** (o principal preenche o checkout).
+- **Fato:** **suporte por chamados, não chat.** O cliente escolhe a categoria (pagamento duplicado, não recebi, danificado, não corresponde às fotos, produto errado, texto personalizado errado, atraso, outro), escreve, anexa até 5 fotos e pode marcar **"prefiro ser respondido pelo WhatsApp"**. O dono responde pelo admin (o cliente lê na conta) ou registra que falou por WhatsApp, ligação ou e-mail; a conversa nesses canais fica fora da plataforma.
+- **Pendente:** envio real de e-mail (código, aviso de resposta); trocar e-mail da conta; login do admin (hoje aberto no mock).
+
+## Decisões de 13/11/2026
+
+- **Fato:** o montador oferece **PLA e PETG** (PETG com acréscimo); as cores mostradas dependem do material (cadastro de cores → "Tenho em"). **Sem pintura manual:** as cores são só as do filamento; acabamento manual só quando necessário.
+- **Fato:** **abridor de garrafa e lata: 100% PETG**, sem peça de metal.
+- **Fato:** no montador o cliente pode **escrever a própria frase, curta**: até 2 linhas de até 20 caracteres (o formato pode limitar mais; o círculo aceita 14), só letras, números e pontuação comum, sem emoji. O texto aparece no admin para conferência.
+- **Fato:** **Profissões** viram um **menu próprio**, transversal às categorias: chaveiros, placas de porta e de mesa da mesma profissão (ex.: gerente de operações). O produto continua na sua categoria e ganha a marca de profissão (`professions`).
+- **Fato:** a loja ganha **personalidade própria, não cara de marketplace**: faixa "Na fila agora", página "Quem faz", "Ver na minha porta" (foto local, não sai do navegador), link para compartilhar a placa montada, opção "É presente" no checkout, kits prontos, changelog com newsletter, "Me avise quando sair" para produtos em breve, terminal com Ctrl+K e easter eggs, e página de pedidos para empresas com orçamento no admin.
+- **Fato:** **API em Go**, com **JWT** e senhas em **Argon2id**. Senha com no mínimo 8 caracteres, 1 maiúscula, 1 minúscula, 1 número e 1 caractere especial. O cadastro passa a **validar o e-mail com código de 6 dígitos** antes de ativar a conta.
+- **Fato:** o back-end é feito **um módulo por vez, de ponta a ponta** (back-end completo + integração com o front + testes), na ordem de [cronograma-backend.md](../cronograma-backend.md). Começa por cadastro e login.
+- **Fato:** repositório único com `app/` (front), `api/` (Go) e `docs/`. A documentação segue o padrão dos projetos AGIIT e immoo (base, features, regras numeradas, api), e as pendências se dividem em **técnicas** (PT) e **de negócio** (PN).
+- **Fato:** a API segue o padrão dos outros projetos: envelope `{ success, message, data, error }`, códigos `ERR_*`, campos em português `snake_case`, rotas `/api/v1` em português. O front é adaptado módulo a módulo.
+- **Fato:** **dinheiro em centavos inteiros** (não string decimal como no AGIIT); percentual em decimal.
+- **Fato:** front, API e banco sobem juntos desde o início. Cada módulo pronto **apaga os mocks dele**; o resto continua no mock sem mudar nada.
+- **Fato:** **cadastro de produtos no admin**: criar, editar, publicar, inativar (parar de vender), mostrar ou ocultar no site, marcar "em breve". **Cupons de desconto**: por código, automáticos (primeira compra), por produto ou categoria, com destaque na página do produto. Tudo validado no back-end.
+- **Fato:** infraestrutura recomendada: VM ARM da OCI (Always Free) com Docker Compose e Caddy, Postgres em container com backup no Object Storage. MySQL HeatWave e EasyPanel avaliados e não adotados agora ([infraestrutura](../infra/infraestrutura.md)).
+- **Fato (13/11):** a marca é **Heartbeat 3D**, forma curta **`hb3d`** (domínio `hb3d.com.br`, `@hb3d`). Sentido duplo: o sinal de "estou vivo" de um sistema e o batimento do coração, que fala de presente e de feito à mão. O nome inteiro sempre aparece junto da sigla. Busca no INPI em 13/11: "heartbeat" em vigor só nas classes 09, 16, 41 e 42, de terceiros; a classe 35 está extinta. O domínio será registrado no CPF e transferido para o CNPJ depois (PN-085).
+- **Fato (14/11):** **o sistema primeiro.** Banco, back-end, front, cadastros, produtos e impressões ficam prontos no ambiente local antes de infraestrutura de produção, marca e lançamento. Ordem completa em [cronograma geral](../cronograma-geral.md), sem prazos.
+- **Pendente:** ver [pendências](../pendencias/negocio.md) (revisão das 3 opções, valores reais e o resto).
+
+## Design
+
+- **Opção de cor A: marinho + verde.** A marca é feita das cores do filamento.
+- **Verde (`verde`) só para:** ação principal, links e status "Enviado". Seleção usa borda `ink` + fundo `surface-sunken`.
+- **Marinho:** `marinho` para texto e detalhes; `marinho-fill` (igual nos dois temas) para fundos preenchidos com texto branco.
+- **Fundo:** `#fafbfb`. Na loja (home, produto, carrinho, checkout, confirmação, 404), veios de mármore em SVG vetorial (`MarbleBackground`). O admin fica liso.
+- **Cards de produto:** `shadow-card` em repouso. No hover/foco, sobem 6px, ganham `shadow-card-hover`, e a placa cresce 4% e inclina -1°, em 200ms. Respeitar `prefers-reduced-motion`.
+- **Temas: claro e escuro desde o lançamento.** Toda cor vem de token.
+- **Desktop primeiro**, com contêiner de 1200px. **Mobile fica por último**, mas o layout não pode quebrar em tela estreita (flex-wrap, grids `auto-fill`).
+- **Tipografia:** Space Grotesk (interface) e JetBrains Mono (rótulos, IDs, código e o texto das placas), ambas Google Fonts sob licença OFL.
+- **Ícones:** SVG de traço 1.75px, em `currentColor`. Nada de emoji, nem de logo oficial de tecnologia.
+
+## Paletas de produto (nomes aprovados)
+
+| Paleta | id | Base | Texto | Borda | 1ª linha |
+|---|---|---|---|---|---|
+| Dark Mode | `dark` | preto | branco | verde | verde |
+| Light Mode | `light` | branco | preto | verde | verde |
+| Build Passing | `build` | verde | branco | preto | branco |
+| Deep Blue | `deep` | marinho | branco | verde | branco |
+
+- Nada de nome de time: os nomes antigos foram descartados por risco de marca registrada.
+- **A testar impresso:** primeira linha da Deep Blue em branco vs. verde, e a Build Passing fora da placa de porta (está fora da página de produto da placa de porta).
+- Sugestão exibida ao cliente: madeira escura → Deep Blue ou Light Mode; porta clara → Dark Mode.
+- As cores `fil-*` são **estimativas**. Vão ser calibradas a partir da foto de uma amostra impressa.
+
+## Telas desenhadas (pasta `telas-referencia/`)
+
+Home e catálogo · Produto · Carrinho (com estado vazio) · Checkout · Pedido confirmado · 404 · Admin (pedidos + próximo lote por paleta). Todas no claro e no escuro.
+
+## Pendências
+
+- ~~Nome da marca. "Placas Nerd" é provisório: deixar num único arquivo de configuração.~~ Decidido: Heartbeat 3D (13/11).
+- Preços, frete, prazos e política de trocas para personalizados. Hoje aparecem como `[PREÇO]`, `[N] dias` e `[DEFINIR]`; os mocks usam valores fictícios.
+- Calibração das cores `fil-*`.
+- Layout mobile (por último).
+- Telas institucionais: prazos e envio, trocas, contato, pedidos para empresas.

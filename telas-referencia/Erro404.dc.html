@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Página não encontrada</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/pn/tokens.css">
+<link rel="stylesheet" href="ds/pn/components/bundle.css">
+<script src="ds/pn/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--verde)}a:hover{color:var(--verde-hover)}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; z-index: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+  <x-import component-from-global-scope="PN.MarbleBackground"></x-import>
+
+  <header style="background: var(--surface); border-bottom: 1px solid var(--line);">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px;">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--marinho);">
+        <span style="font: 800 14px/1 var(--font-mono); background: var(--marinho-fill); color: #ffffff; padding: 6px 8px; border-radius: 4px;">&lt;/&gt;</span>
+        <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em;">Placas Nerd</span>
+      </a>
+      <nav aria-label="Categorias" style="display: flex; flex-wrap: wrap; gap: 20px; flex: 1 1 360px; font-size: 15px; font-weight: 500;">
+        <a href="Main.dc.html" style="color: var(--ink); text-decoration: none;">Placas de porta</a>
+        <a href="Main.dc.html" style="color: var(--ink); text-decoration: none;">Profissões</a>
+        <a href="Main.dc.html" style="color: var(--ink); text-decoration: none;">Personalizadas</a>
+        <a href="Main.dc.html" style="color: var(--ink); text-decoration: none;">Humor</a>
+      </nav>
+      <a href="Carrinho.dc.html" aria-label="Carrinho, 2 itens" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line-strong); color: var(--ink);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2"></path><circle cx="9" cy="20" r="1.3"></circle><circle cx="17" cy="20" r="1.3"></circle></svg>
+        <span style="position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 999px; background: var(--verde); color: var(--on-verde); font: 700 11px/20px var(--font-mono); text-align: center;">2</span>
+      </a>
+    </div>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 64px 24px; display: flex; flex-direction: column; gap: 56px;">
+    <section style="display: flex; flex-wrap: wrap; align-items: center; gap: 48px;">
+      <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+        <code style="font: 700 14px/20px var(--font-mono); color: var(--danger);">HTTP/1.1 404 Not Found</code>
+        <h1 style="margin: 0; font-size: 48px; line-height: 52px; font-weight: 700; letter-spacing: -0.02em;">Essa página foi<br>para o /dev/null.</h1>
+        <p style="margin: 0; font-size: 17px; line-height: 26px; color: var(--ink-muted); max-width: 460px;">O endereço que você abriu não existe, ou o produto saiu do catálogo. Os links abaixo levam para algum lugar que existe.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px;">
+          <a href="Main.dc.html" class="pn-btn pn-btn-primary" style="text-decoration: none;">cd ~ (voltar para a home)</a>
+          <a href="Main.dc.html" class="pn-btn pn-btn-secondary" style="text-decoration: none;">Ver catálogo</a>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 8px; max-width: 420px;">
+          <label for="busca-404" style="font-size: 14px; font-weight: 600;">Ou procure uma placa</label>
+          <input id="busca-404" class="pn-input" placeholder="grep placa…">
+        </div>
+      </div>
+      <div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
+        <x-import component-from-global-scope="PN.PlatePreview" palette="dark" size="lg" lines="{{plateLines}}" style="display: block;"></x-import>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 20px;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span class="pn-eyebrow">Já que você está aqui</span>
+        <h2 style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 700;">Esse erro também vira placa</h2>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(264px, 1fr)); gap: 24px; justify-items: start;">
+        <x-import component-from-global-scope="PN.ProductCard" category="Humor" title="404 – Quarto não encontrado" palette="deep" lines="{{p404}}" palettes="{{pal404}}" href="Produto.dc.html"></x-import>
+        <x-import component-from-global-scope="PN.ProductCard" category="Humor" title="Na minha máquina funciona!" palette="light" lines="{{pMaquina}}" palettes="{{palMaquina}}" href="Produto.dc.html"></x-import>
+        <x-import component-from-global-scope="PN.ProductCard" category="Placa de porta" title="HTTP/1.1 200 OK" palette="dark" lines="{{pHttp}}" palettes="{{palHttp}}" href="Produto.dc.html"></x-import>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":1440,"height":1050}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: (this.props.tema ?? 'claro') === 'escuro' ? 'dark' : 'light',
+      plateLines: ['HTTP/1.1 404 Not Found', 'Location: /lugar-nenhum', 'Retry-After: agora', 'X-Dica: cd ~'],
+      p404: ['404', 'Quarto não encontrado'],
+      pal404: ['deep', 'dark'],
+      pMaquina: ['[!] Erro', 'Na minha máquina funciona!'],
+      palMaquina: ['light', 'dark'],
+      pHttp: ['HTTP/1.1 200 OK', 'Content-Type: visitas/bem-vindas', 'Connection: keep-alive'],
+      palHttp: ['dark', 'light', 'deep']
+    };
+  }
+}
+</script>
+</body>
+</html>

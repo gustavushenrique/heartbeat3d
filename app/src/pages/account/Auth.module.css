@@ -1,0 +1,161 @@
+.page {
+  padding-block: var(--space-12) 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-8) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title {
+  font: var(--text-display);
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  color: var(--ink-muted);
+  font: var(--text-body-sm);
+}
+
+.lead strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.form {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.forgot {
+  align-self: flex-end;
+  margin-top: calc(-1 * var(--space-2));
+  font: var(--text-body-sm);
+}
+
+.footer {
+  max-width: 440px;
+  text-align: center;
+  font: var(--text-body-sm);
+  color: var(--ink-muted);
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font: 600 14px/20px var(--font-sans);
+}
+
+.alert svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.dev {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--marinho-soft);
+  color: var(--ink);
+  font: var(--text-body-sm);
+}
+
+.dev code {
+  font: 700 15px/20px var(--font-mono);
+  letter-spacing: 0.1em;
+}
+
+.linkBtn {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--verde);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkBtn:hover {
+  color: var(--verde-hover);
+}
+
+/* Código: um input só (acessível, aceita colar e o autofill de SMS), desenhado como 6 caixas */
+.codeWrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.codeLabel {
+  font: 600 14px/20px var(--font-sans);
+}
+
+.codeBoxes {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-2);
+}
+
+.codeBox {
+  height: 56px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 24px/1 var(--font-mono);
+}
+
+.codeBoxActive {
+  border: 2px solid var(--ink);
+}
+
+.codeInput {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28px;
+  height: 56px;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px; /* evita zoom no iOS */
+  cursor: text;
+}
+
+.codeWrap:focus-within .codeBoxes {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
+.codeInput[aria-invalid='true'] + .err,
+.err {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--danger);
+  font: 600 13px/18px var(--font-sans);
+}

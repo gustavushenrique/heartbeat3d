@@ -1,0 +1,138 @@
+.fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.legend {
+  font: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.options {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.row {
+  flex-wrap: wrap;
+}
+
+.column {
+  flex-direction: column;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background var(--duration) ease;
+}
+
+.option:hover {
+  background: var(--surface-sunken);
+}
+
+.option:has(.radio:checked) {
+  border: 2px solid var(--ink);
+  background: var(--surface-sunken);
+}
+
+.option:has(.radio:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.radio {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* pill */
+.pill {
+  min-height: 44px;
+  padding: 10px var(--space-4);
+  font: 600 14px/20px var(--font-sans);
+}
+
+.pill:has(.radio:checked) {
+  padding: 9px 15px;
+}
+
+/* card */
+.card {
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+}
+
+.card:has(.radio:checked) {
+  padding: 11px 15px;
+}
+
+.dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.card:has(.radio:checked) .dot {
+  border: 5px solid var(--ink);
+}
+
+.text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.card .label {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.detail {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+.aside {
+  font: 700 15px/20px var(--font-mono);
+}
+
+.error {
+  margin-top: var(--space-2);
+  font: 600 13px/18px var(--font-sans);
+  color: var(--danger);
+}

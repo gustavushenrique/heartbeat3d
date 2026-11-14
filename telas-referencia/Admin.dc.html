@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Admin — pedidos e produção</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/pn/tokens.css">
+<link rel="stylesheet" href="ds/pn/components/bundle.css">
+<script src="ds/pn/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--verde)}a:hover{color:var(--verde-hover)}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); display: flex; flex-wrap: wrap; align-items: stretch;">
+
+  <nav aria-label="Admin" style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; background: var(--marinho-fill); color: #ffffff; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px;">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 8px 20px;">
+      <span style="font: 800 13px/1 var(--font-mono); background: #ffffff; color: #1f2f57; padding: 5px 7px; border-radius: 4px;">&lt;/&gt;</span>
+      <span style="font-size: 17px; font-weight: 700;">Placas Nerd</span>
+      <span style="font: 700 11px/14px var(--font-mono); color: #b9c6e6; margin-left: auto;">admin</span>
+    </div>
+    <a href="#" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; background: rgba(255,255,255,0.12); color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px;">Pedidos</a>
+    <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: #d5dcef; text-decoration: none; font-size: 15px;">Fila de impressão</a>
+    <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: #d5dcef; text-decoration: none; font-size: 15px;">Produtos</a>
+    <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: #d5dcef; text-decoration: none; font-size: 15px;">Filamentos</a>
+    <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: #d5dcef; text-decoration: none; font-size: 15px;">Custos e preços</a>
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: #d5dcef; text-decoration: none; font-size: 15px; margin-top: 16px;">Ver loja →</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px;">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span class="pn-eyebrow">dados de exemplo</span>
+        <h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -0.01em;">Pedidos</h1>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button type="button" class="pn-btn pn-btn-secondary">Exportar CSV</button>
+        <button type="button" class="pn-btn pn-btn-primary">Gerar SVGs da fila</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+        <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
+          <span class="pn-eyebrow">{{k.label}}</span>
+          <span style="{{k.style}}">{{k.value}}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+      <section style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 12px;">
+        <div role="group" aria-label="Filtrar por status" style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <sc-for list="{{filters}}" as="f" hint-placeholder-count="6">
+            <button type="button" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button>
+          </sc-for>
+        </div>
+        <x-import component-from-global-scope="PN.OrdersTable" orders="{{orders}}" style="display: block;"></x-import>
+      </section>
+
+      <aside style="flex: 1 1 280px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <span class="pn-eyebrow">Próximo lote</span>
+          <h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">Agrupado por paleta</h2>
+          <p style="margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted);">Peças da mesma paleta saem juntas no AMS Lite, sem trocar os rolos.</p>
+        </div>
+        <sc-for list="{{batches}}" as="b" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; background: var(--surface-sunken);">
+            <span style="display: inline-flex; gap: 2px;" aria-hidden="true">
+              <span style="{{b.c1}}"></span><span style="{{b.c2}}"></span><span style="{{b.c3}}"></span>
+            </span>
+            <span style="flex: 1; display: flex; flex-direction: column;">
+              <span style="font-weight: 600; font-size: 15px; line-height: 20px;">{{b.name}}</span>
+              <span style="font: 500 12px/16px var(--font-mono); color: var(--ink-muted);">{{b.ids}}</span>
+            </span>
+            <span style="font: 700 15px/20px var(--font-mono);">{{b.count}}</span>
+          </div>
+        </sc-for>
+        <div style="border-top: 1px solid var(--line); padding-top: 12px; display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-muted);">
+          <span>Tempo estimado do lote</span><span style="font-family: var(--font-mono); color: var(--ink);">[h:mm]</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-muted);">
+          <span>Filamento estimado</span><span style="font-family: var(--font-mono); color: var(--ink);">[g]</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { status: 'todos' }; }
+  renderVals() {
+    var all = [
+      { id: '0012', cliente: 'Marina Lopes', produto: 'Nome em JSON', palette: 'alviverde', custom: 'marina', status: 'pago', prazo: '[data]' },
+      { id: '0011', cliente: 'Rafael Dias', produto: 'HTTP/1.1 200 OK', palette: 'marinho', status: 'pago', prazo: '[data]' },
+      { id: '0010', cliente: 'Ana Souza', produto: 'Terminal com nome', palette: 'palmeiras', custom: 'ana', status: 'fila', prazo: '[data]' },
+      { id: '0009', cliente: 'Lucas Prado', produto: 'Developer', palette: 'marinho', status: 'fila', prazo: '[data]' },
+      { id: '0008', cliente: 'Carla Mendes', produto: 'Compilando sono… 99%', palette: 'verdao', status: 'imprimindo', prazo: '[data]' },
+      { id: '0007', cliente: 'Bruno Alves', produto: 'DevOps', palette: 'verdao', status: 'atrasado', prazo: '[data]' },
+      { id: '0006', cliente: 'Ana Souza', produto: '404 – Quarto não encontrado', palette: 'palmeiras', status: 'enviado', prazo: '[data]' }
+    ];
+    var cur = this.state.status;
+    var count = (s) => all.filter((o) => o.status === s).length;
+    var base = { font: '600 13px/18px var(--font-sans)', minHeight: '36px', padding: '8px 14px', borderRadius: '999px', cursor: 'pointer' };
+    var on = { background: 'var(--ink)', color: 'var(--bg)', border: '1px solid var(--ink)' };
+    var off = { background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line-strong)' };
+    var fl = [['todos', 'Todos'], ['pago', 'Pago'], ['fila', 'Na fila'], ['imprimindo', 'Imprimindo'], ['enviado', 'Enviado'], ['atrasado', 'Atrasado']];
+    var num = (c) => ({ font: '700 28px/34px var(--font-mono)', color: c });
+    var FIL = { preto: 'var(--fil-preto)', branco: 'var(--fil-branco)', verde: 'var(--fil-verde)', marinho: 'var(--fil-marinho)' };
+    var chip = (c) => ({ width: '14px', height: '14px', borderRadius: '4px', background: FIL[c], boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.18)', display: 'inline-block' });
+    var pend = all.filter((o) => o.status === 'pago' || o.status === 'fila');
+    var batches = (window.PN ? window.PN.PALETTES : []).map((p) => {
+      var os = pend.filter((o) => o.palette === p.id);
+      return { name: p.name, count: os.length + (os.length === 1 ? ' peça' : ' peças'), ids: os.map((o) => '#' + o.id).join(' '), c1: chip(p.base), c2: chip(p.text), c3: chip(p.accent), n: os.length };
+    }).filter((b) => b.n > 0);
+    return {
+      theme: (this.props.tema ?? 'claro') === 'escuro' ? 'dark' : 'light',
+      kpis: [
+        { label: 'A produzir', value: String(pend.length), style: num('var(--ink)') },
+        { label: 'Imprimindo', value: String(count('imprimindo')), style: num('var(--warn)') },
+        { label: 'Atrasados', value: String(count('atrasado')), style: num('var(--danger)') },
+        { label: 'Enviados', value: String(count('enviado')), style: num('var(--verde)') }
+      ],
+      filters: fl.map((f) => ({ label: f[1] + (f[0] === 'todos' ? '' : ' · ' + count(f[0])), pressed: String(cur === f[0]), style: Object.assign({}, base, cur === f[0] ? on : off), pick: () => this.setState({ status: f[0] }) })),
+      orders: all.filter((o) => cur === 'todos' || o.status === cur),
+      batches: batches
+    };
+  }
+}
+</script>
+</body>
+</html>

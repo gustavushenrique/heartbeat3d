@@ -1,0 +1,194 @@
+.wrap {
+  background: var(--surface-sunken);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+}
+
+.wrapLg {
+  padding: var(--space-12) var(--space-6);
+}
+
+/* Placa fluida: largura até o tamanho do design, proporção pelo formato, texto escala com a placa (cqi). */
+.plate {
+  --plate-font: 5.1cqi;
+  --plate-pad: 5.5cqi 7.4cqi;
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 6px;
+  border: 4px solid var(--plate-accent);
+  background-color: var(--plate-base);
+  color: var(--plate-text);
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--fil-preto) 18%, transparent),
+    0 10px 24px -12px color-mix(in srgb, var(--fil-preto) 35%, transparent);
+  overflow: hidden;
+  flex: none;
+  transition:
+    border-radius 220ms ease,
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease;
+}
+
+.rounded {
+  border-radius: 50%;
+}
+
+.inner {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.4cqi;
+  padding: var(--plate-pad);
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: var(--plate-font);
+  line-height: 1.36;
+}
+
+.centered .inner {
+  align-items: center;
+  text-align: center;
+}
+
+.line {
+  max-width: 100%;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.first {
+  font-size: 1.15em;
+  color: var(--plate-first);
+}
+
+/* Tamanhos: largura máxima. Formatos 1:1 ocupam menos largura para manter a mesma altura visual. */
+.xs {
+  max-width: 80px;
+  border-width: 2px;
+  border-radius: 3px;
+}
+
+.sm {
+  max-width: 160px;
+  border-width: 3px;
+}
+
+.md {
+  max-width: 240px;
+}
+
+.lg {
+  max-width: 480px;
+  border-width: 5px;
+  border-radius: 8px;
+}
+
+.centered.xs {
+  max-width: 48px;
+}
+
+.centered.sm {
+  max-width: 96px;
+}
+
+.centered.md {
+  max-width: 150px;
+}
+
+.centered.lg {
+  max-width: 340px;
+}
+
+.rounded.xs,
+.rounded.sm,
+.rounded.md,
+.rounded.lg {
+  border-radius: 50%;
+}
+
+.skeleton {
+  --plate-base: var(--surface);
+  --plate-text: var(--line);
+  --plate-accent: var(--line);
+  --plate-first: var(--line);
+  box-shadow: none;
+}
+
+/* ---------- Texturas da superfície (só visual; sem hex: tudo a partir dos fil-*) ----------
+   Diamante e efeito fibra de carbono: SVG em TextureLayer. Lisa e texturizada: CSS. */
+.texture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Na base branca, os reflexos somem e as sombras pesam: suaviza. */
+.plate[data-base='branco'] .texture {
+  opacity: 0.6;
+}
+
+/* Com textura, o texto (filamento sólido) ganha um contorno na cor da base para não "afundar" no padrão. */
+.plate[data-texture]:not([data-texture='lisa']) .line {
+  text-shadow:
+    0 0 0.5cqi var(--plate-base),
+    0 0 1.2cqi var(--plate-base);
+}
+
+.plate[data-texture='lisa']::after,
+.plate[data-texture='texturizada']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+/* Lisa: superfície espelhada da placa PEI lisa. Só um reflexo largo, sem padrão. */
+.plate[data-texture='lisa']::after {
+  background-image:
+    linear-gradient(
+      118deg,
+      transparent 18%,
+      color-mix(in srgb, var(--fil-branco) 16%, transparent) 34%,
+      color-mix(in srgb, var(--fil-branco) 4%, transparent) 46%,
+      transparent 58%
+    ),
+    linear-gradient(180deg, color-mix(in srgb, var(--fil-branco) 7%, transparent), transparent 45%);
+}
+
+.plate[data-base='branco'][data-texture='lisa']::after {
+  background-image: linear-gradient(118deg, transparent 18%, color-mix(in srgb, var(--fil-preto) 5%, transparent) 40%, transparent 58%);
+}
+
+/* Texturizada: granulado fosco fino */
+.plate[data-texture='texturizada']::after {
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--fil-branco) 14%, transparent) 0.6px, transparent 0.9px),
+    radial-gradient(color-mix(in srgb, var(--fil-preto) 18%, transparent) 0.6px, transparent 0.9px);
+  background-size:
+    4px 4px,
+    5px 5px;
+  background-position:
+    0 0,
+    2px 3px;
+}
+
+/* Base clara: o granulado precisa de mais sombra para aparecer */
+.plate[data-base='branco'][data-texture='texturizada']::after {
+  filter: contrast(1.6);
+}

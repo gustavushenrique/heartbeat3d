@@ -1,0 +1,82 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { delay, http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { server } from '@/mocks/server';
+import { useToasts } from '@/features/toast/toast';
+import { renderApp } from './renderApp';
+
+const row = (n: string) => screen.getByRole('cell', { name: `#${n}` }).closest('tr')!;
+
+describe('admin de pedidos (MSW)', () => {
+  it('layout sem mármore, indicadores e lotes por cores + acabamento', async () => {
+    const { location, container } = renderApp('/admin');
+    await screen.findByRole('heading', { level: 1, name: 'Pedidos' });
+    expect(location.pathname).toBe('/admin/pedidos');
+    expect(container.querySelector('svg[viewBox="0 0 1440 900"]')).toBeNull(); // sem MarbleBackground
+    expect(screen.getByRole('navigation', { name: 'Admin' })).toBeInTheDocument();
+
+    await screen.findByRole('cell', { name: '#0013' });
+    const kpis = within(screen.getByRole('list', { name: 'Indicadores' }));
+    expect(kpis.getByText('A produzir').parentElement!.parentElement).toHaveTextContent('5');
+    expect(kpis.getByText('Atrasados').parentElement!.parentElement).toHaveTextContent('1');
+
+    const lote = within(screen.getByRole('complementary', { name: 'Por cores e acabamento' }));
+    // Deep Blue texturizada (#0013 #0011) separado de Deep Blue fibra (#0009)
+    expect(await lote.findByText('#0013 #0011')).toBeInTheDocument();
+    expect(lote.getByText('#0009')).toBeInTheDocument();
+  });
+
+  it('filtra por status pela URL', async () => {
+    renderApp('/admin/pedidos?status=atrasado');
+    await screen.findByRole('cell', { name: '#0007' });
+    expect(screen.queryByRole('cell', { name: '#0013' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Atrasado · 1', current: true })).toBeInTheDocument();
+  });
+
+  it('muda status na hora (otimista) e confirma', async () => {
+    let release!: () => void;
+    server.use(
+      http.patch('*/api/admin/orders/:id/status', async () => {
+        await new Promise<void>((r) => (release = r));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/admin/pedidos');
+    await screen.findByRole('cell', { name: '#0012' });
+
+    await user.selectOptions(screen.getByLabelText('Mudar status do pedido #0012'), 'imprimindo');
+    // antes do servidor responder
+    expect(within(row('0012')).getByText('Imprimindo', { selector: 'span' })).toBeInTheDocument();
+    release();
+    await waitFor(() => expect(useToasts.getState().toasts.some((t) => t.title.includes('#0012 agora está "Imprimindo"'))).toBe(true));
+  });
+
+  it('desfaz a mudança se o servidor recusar', async () => {
+    server.use(
+      http.patch('*/api/admin/orders/:id/status', async () => {
+        await delay(20);
+        return HttpResponse.json({ title: 'Erro', status: 500, detail: 'Banco fora do ar' }, { status: 500, headers: { 'Content-Type': 'application/problem+json' } });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/admin/pedidos');
+    await screen.findByRole('cell', { name: '#0012' });
+    await user.selectOptions(screen.getByLabelText('Mudar status do pedido #0012'), 'enviado');
+    expect(within(row('0012')).getByText('Enviado', { selector: 'span' })).toBeInTheDocument();
+    await waitFor(() => expect(within(row('0012')).getByText('Pago', { selector: 'span' })).toBeInTheDocument());
+    expect(await screen.findByText('Não deu para mudar o status do #0012.')).toBeInTheDocument();
+  });
+
+  it('Gerar SVG enfileira o job (202)', async () => {
+    const user = userEvent.setup();
+    renderApp('/admin/pedidos');
+    await screen.findByRole('cell', { name: '#0013' });
+    await user.click(screen.getByRole('button', { name: 'Gerar SVG do pedido #0013' }));
+    expect(await screen.findByText('SVG do #0013 entrou na fila.')).toBeInTheDocument();
+    expect(screen.getByText(/^job job_0013_/)).toBeInTheDocument();
+    // atrasado/enviado não têm o botão
+    expect(screen.queryByRole('button', { name: 'Gerar SVG do pedido #0007' })).not.toBeInTheDocument();
+  });
+});

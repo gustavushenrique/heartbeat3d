@@ -1,0 +1,175 @@
+.wrap {
+  background: var(--surface-sunken);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+}
+
+.wrapLg {
+  padding: var(--space-12) var(--space-6);
+  min-height: 320px;
+}
+
+.bare {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+/* ---------- Ilustração de acessório ---------- */
+.art {
+  --art-base: var(--surface);
+  --art-accent: var(--line);
+  --art-edge: color-mix(in srgb, var(--art-base) 62%, var(--fil-preto));
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Escuro: peça preta sobre fundo quase preto some. Contorno claro na peça impressa. */
+[data-theme='dark'] .art {
+  --art-edge: color-mix(in srgb, var(--art-base) 45%, var(--fil-branco));
+}
+
+.artXs {
+  max-width: 72px;
+}
+
+.artSm {
+  max-width: 140px;
+}
+
+.artMd {
+  max-width: 220px;
+}
+
+.artLg {
+  max-width: 440px;
+}
+
+.art :global(.p) {
+  fill: var(--art-base);
+  stroke: var(--art-edge);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.art :global(.a) {
+  fill: var(--art-accent);
+}
+
+.art :global(.o) {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.art :global(.ol) {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art :global(.t),
+.art :global(.tSmall) {
+  fill: var(--art-accent);
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.art :global(.tSmall) {
+  fill: var(--art-base);
+  font-size: 9px;
+}
+
+.art :global(.tb) {
+  fill: var(--art-base);
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.artEmpty :global(.p),
+.artEmpty :global(.a) {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+
+.floor {
+  stroke: var(--line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* ---------- Chaveiro ---------- */
+.keychain {
+  --k-base: var(--surface);
+  --k-accent: var(--line);
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.ring {
+  flex: none;
+  width: 22%;
+  margin-right: -1.5%;
+  overflow: visible;
+  position: relative;
+  z-index: 1;
+}
+
+.ringMetal {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 3;
+}
+
+.tab {
+  fill: var(--k-base);
+  stroke: var(--k-accent);
+  stroke-width: 2;
+}
+
+.tabEmpty {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+.hole {
+  fill: var(--surface-sunken);
+}
+
+.keyPlate {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.keyPlate > * {
+  max-width: none;
+}
+
+.keyXs {
+  max-width: 72px;
+}
+
+.keySm {
+  max-width: 130px;
+}
+
+.keyMd {
+  max-width: 200px;
+}
+
+.keyLg {
+  max-width: 400px;
+}

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#2b7bb9"/>
+    </marker>
+  </defs>
+  <rect width="640" height="280" rx="8" fill="#ffffff"/>
+
+  <!-- camadas em balanço, cada uma avançando para a direita -->
+  <g fill="#3a4148" stroke="#ffffff" stroke-width="1">
+    <rect x="60"  y="200" width="200" height="20"/>
+    <rect x="60"  y="180" width="210" height="20"/>
+    <rect x="60"  y="160" width="220" height="20"/>
+    <rect x="60"  y="140" width="230" height="20"/>
+  </g>
+  <!-- camada sendo impressa: 25% da largura sem apoio -->
+  <rect x="250" y="120" width="40" height="20" fill="#3a4148" stroke="#ffffff" stroke-width="1"/>
+  <rect x="290" y="120" width="13" height="20" fill="#c8641c"/>
+  <rect x="40" y="220" width="280" height="4" fill="#3a4148"/>
+
+  <!-- bico -->
+  <polygon points="266,30 306,30 306,74 296,74 289,108 283,108 276,74 266,74" fill="#5d666e"/>
+
+  <!-- ventilador -->
+  <circle cx="380" cy="60" r="26" fill="none" stroke="#2b7bb9" stroke-width="2"/>
+  <path d="M380 60 L380 38 M380 60 L399 71 M380 60 L361 71" stroke="#2b7bb9" stroke-width="3"/>
+  <path d="M360 84 L310 118" stroke="#2b7bb9" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+  <path d="M376 90 L320 132" stroke="#2b7bb9" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+  <text x="416" y="54" fill="#2b7bb9" font-weight="bold">ventilador vai a 100%</text>
+  <text x="416" y="72" fill="#5d666e" font-size="12">assim que a saliência passa de 25%</text>
+
+  <!-- cota de 25% -->
+  <line x1="250" y1="150" x2="303" y2="150" stroke="#9aa3ab" stroke-width="1"/>
+  <text x="330" y="134" fill="#c8641c" font-weight="bold" font-family="Menlo, monospace" font-size="12">25% da linha no ar</text>
+  <text x="330" y="152" fill="#5d666e" font-size="12">o plástico esfria e endurece antes de cair</text>
+
+  <text x="40" y="258" fill="#5d666e" font-size="12">Corte de uma parede em balanço (fora de escala). Laranja = parte da linha sem camada embaixo.</text>
+</svg>

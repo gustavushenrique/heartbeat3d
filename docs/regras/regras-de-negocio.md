@@ -1,0 +1,426 @@
+# Regras de negócio
+
+Catálogo único, numerado por bloco. **Regra nova ganha número antes de virar código, e o
+código cita o número** (`// RN-071: ...`). Número removido não é reaproveitado.
+
+Toda regra daqui é **aplicada pelo back-end**. O front repete uma regra só quando isso
+ajuda quem está usando (avisar antes do envio), nunca no lugar do servidor (RN-150).
+
+Onde aparece `[DEFINIR · PN-xxx]`, o valor ou o comportamento ainda depende de uma
+decisão de negócio, registrada em [`../pendencias/negocio.md`](../pendencias/negocio.md).
+Até a decisão, vale o que está escrito.
+
+- `RN-00x` — Cadastro, login e senha
+- `RN-01x` — Sessão e papéis
+- `RN-02x` — Dados do cliente
+- `RN-03x` — Catálogo e cadastro de produtos
+- `RN-04x` — Personalização e montador
+- `RN-05x` — Kits e profissões
+- `RN-06x` — Cupons de desconto
+- `RN-07x` — Pedido e checkout
+- `RN-08x` — Pagamento
+- `RN-09x` — Produção e fila
+- `RN-10x` — Suporte
+- `RN-11x` — Financeiro e estoque
+- `RN-12x` — Comunidade: lista de espera, newsletter, changelog
+- `RN-13x` — Pedidos para empresas
+- `RN-14x` — Auditoria
+- `RN-15x` — Transversais
+
+---
+
+## Cadastro, login e senha
+
+**RN-001** — E-mail de `usuario` é único entre registros não excluídos, sem diferenciar
+maiúscula de minúscula, e sempre gravado sem espaços nas pontas.
+
+**RN-002** — Senha válida tem **de 8 a 128 caracteres**, com pelo menos **uma letra
+maiúscula, uma minúscula, um número e um caractere especial** (qualquer caractere que não
+seja letra nem número). A regra é a mesma no cadastro, na redefinição e na troca. A
+resposta de erro lista tudo o que falta, não só o primeiro item.
+
+**RN-003** — Senha é guardada como **Argon2id sobre o HMAC-SHA256 da senha com o pepper**
+do servidor. Parâmetros mínimos: memória 64 MiB, 3 iterações, paralelismo 2, salt de 16
+bytes, hash de 32 bytes, no formato PHC. Hash com parâmetros abaixo do atual é refeito no
+próximo login que acertar a senha.
+
+**RN-004** — O cadastro tem duas etapas. Na primeira, o usuário nasce
+`PENDENTE_VERIFICACAO` e recebe um código no e-mail. Na segunda, o código correto ativa o
+usuário (`ATIVO`, `email_verificado_em` preenchido) e abre a sessão. Usuário pendente não
+faz login por senha.
+
+**RN-005** — Código de verificação: **6 dígitos** gerados com fonte criptográfica, válido
+por **15 minutos**, de **uso único**, guardado como HMAC com o pepper. **Cinco** tentativas
+erradas invalidam o código. Pedir um código novo invalida o anterior da mesma finalidade.
+Reenvio só depois de **60 segundos**.
+
+**RN-006** — Cadastro, pedido de código e "esqueci minha senha" respondem **igual**,
+exista ou não o e-mail, inclusive no tempo de resposta e no limite de reenvio. Login com
+e-mail inexistente confere a senha contra um hash fictício.
+
+**RN-007** — Falha de login devolve **uma mensagem só** para e-mail inexistente, senha
+errada, usuário inativo ou login bloqueado.
+
+**RN-008** — **Cinco** senhas erradas seguidas para o mesmo e-mail bloqueiam o login por
+senha por **15 minutos**. O acerto zera a contagem. Entrar com código (RN-009) desfaz o
+bloqueio.
+
+**RN-009** — Quem tem acesso ao e-mail pode entrar com código: pede o código, informa os 6
+dígitos e a sessão abre. É o caminho do "esqueci minha senha" e da conta criada numa compra
+sem senha (RN-073). Depois de entrar assim, a pessoa pode definir uma senha nova sem
+informar a atual por **15 minutos**.
+
+**RN-010** — Conta criada numa compra (RN-073) nasce `ATIVO`, **sem senha** e com e-mail
+não verificado. Login por senha nessa conta responde que ela ainda não tem senha, e o front
+leva para o código. Entrar com código verifica o e-mail.
+
+## Sessão e papéis
+
+**RN-011** — A sessão vive no banco. O token de acesso (JWT, **15 minutos**) carrega o id da
+sessão e o hash de um cookie de fingerprint. A cada requisição o servidor confere que a
+sessão está ativa e que o cookie confere. Token válido de sessão encerrada não autoriza
+nada.
+
+**RN-012** — Renovação por **refresh token rotativo** em cookie `HttpOnly`, com validade de
+**30 dias** a partir do último uso. Cada renovação troca o refresh; o anterior que reaparecer
+indica roubo e encerra a sessão, com aviso por e-mail.
+
+**RN-013** — Uma pessoa pode ter **várias sessões** ao mesmo tempo (celular e computador).
+Sair encerra só a sessão atual. Trocar ou redefinir a senha encerra **todas as outras**.
+
+**RN-014** — Dois papéis: `CLIENTE` e `ADMIN`. Toda rota `/admin/*` exige `ADMIN`. O papel é
+lido do banco a cada requisição, não do token: rebaixar alguém vale na próxima requisição.
+
+**RN-015** — Ninguém vira `ADMIN` pela interface. O primeiro admin é criado por comando no
+servidor; os seguintes, pelo mesmo comando.
+
+**RN-016** — Rotas `/sessao/*` só leem e alteram dados do próprio usuário. Id de outro
+usuário no caminho, no corpo ou na query não muda isso: o recurso alheio responde 404.
+
+## Dados do cliente
+
+**RN-020** — Nome completo exige nome e sobrenome. CPF, quando informado, é validado pelo
+dígito verificador e trafega só com dígitos.
+
+**RN-021** — Telefone com DDD, só dígitos, 10 ou 11 números. Cada telefone pode ser marcado
+como WhatsApp.
+
+**RN-022** — Endereço exige CEP (8 dígitos), rua, número, bairro, cidade e UF válida.
+Complemento é opcional.
+
+**RN-023** — Em telefones e em endereços, se a lista não está vazia, **exatamente um** é o
+principal. Removido o principal, o primeiro restante assume. O endereço principal preenche
+o checkout.
+
+**RN-024** — Trocar o e-mail da conta exige código enviado ao **e-mail novo**. `[DEFINIR ·
+PN-030]` se entra agora ou depois.
+
+## Catálogo e cadastro de produtos
+
+**RN-030** — Todo produto tem um **status**: `RASCUNHO`, `ATIVO` ou `INATIVO`.
+- `RASCUNHO`: só o admin vê. Nunca aparece na loja nem vende.
+- `ATIVO`: pode aparecer e vender, conforme RN-031 e RN-032.
+- `INATIVO`: fora de linha. Não aparece, não vende, não aceita "me avise". O link direto
+  responde 404. Pedidos antigos continuam com a cópia do que foi comprado (RN-075).
+
+**RN-031** — Produto `ATIVO` tem a marca **visível no site**. Oculto, ele não aparece em
+listagem, busca, menu, categoria, profissão nem kit público, mas o link direto continua
+funcionando e vendendo (link de campanha, pedido sob encomenda). `[DEFINIR · PN-020]`
+confirmar esse comportamento do oculto.
+
+**RN-032** — Produto `ATIVO` tem uma **disponibilidade**: `DISPONIVEL` ou `EM_BREVE`. Em
+breve aparece com a previsão (`previsao_texto`, ex.: "dezembro"), não vende e aceita "me
+avise quando sair" (RN-120). Passar de `EM_BREVE` para `DISPONIVEL` dispara o aviso
+(RN-121).
+
+**RN-033** — Para publicar (`RASCUNHO` → `ATIVO`), o produto precisa de: título, slug,
+categoria, descrição, pelo menos uma opção ativa com preço maior que zero, material, peso e
+medidas da embalagem (para o frete), e pelo menos uma paleta permitida, quando o produto
+tem cor escolhida pelo cliente.
+
+**RN-034** — Slug é único, em minúsculas, só letras sem acento, números e hífen. Depois da
+primeira publicação o slug não muda: o link já pode estar compartilhado. `[DEFINIR ·
+PN-021]` se a troca deve ser permitida com redirecionamento.
+
+**RN-035** — Produtos específicos (suportes, organizadores, abridor…) têm **no máximo 3
+opções**: Essencial, Padrão e Premium, nesta ordem. A Padrão é a recomendada ("Mais
+escolhido") e vem selecionada. Placas e chaveiros podem ter opções de tamanho em vez das
+três.
+
+**RN-036** — Todo produto do catálogo tem **acabamento fixo**, escolhido no cadastro; o
+cliente não escolhe. Acessórios cuja face não aparece não têm acabamento.
+
+**RN-037** — Material por produto: `PLA`, `PETG` ou ambos, com acréscimo de preço por
+material. O abridor de garrafa e lata é **só PETG**. Não há pintura manual: as cores são
+as do filamento.
+
+**RN-038** — Paleta só é oferecida se **todas** as suas cores estiverem disponíveis no
+material escolhido (RN-040). A paleta Build Passing não é permitida em placa de porta.
+
+**RN-039** — Produto que já foi vendido não é excluído, só inativado. Exclusão (soft) só
+para produto que nunca entrou em pedido.
+
+## Personalização e montador
+
+**RN-040** — Cor de filamento tem nome, hex aproximado, materiais em que existe e
+disponibilidade. Cor indisponível some do montador e das paletas, mas continua nos pedidos
+já feitos.
+
+**RN-041** — Cor, formato ou acabamento em uso por produto ou pedido não é excluído, só
+marcado indisponível.
+
+**RN-042** — No montador: a cor do texto não pode ser igual à da base (bloqueia).
+Contraste abaixo de 4,5:1 entre texto e base, ou borda igual à base, só geram aviso.
+
+**RN-043** — As três cores escolhidas precisam existir no material escolhido (PLA ou PETG).
+
+**RN-044** — Frase própria: até **2 linhas** de até **20 caracteres**, ou menos se o formato
+pedir (o limite é o menor entre o geral e o do formato). Só letras, números, espaço e
+pontuação comum; sem emoji. A mesma regra vale para o texto personalizado dos produtos do
+catálogo, com o limite de cada produto.
+
+**RN-045** — Frase que não cabe no formato bloqueia o pedido.
+
+**RN-046** — O preço da placa montada é o preço base mais os acréscimos de formato,
+material e acabamento, calculado pelo servidor.
+
+**RN-047** — O texto personalizado aparece no admin para conferência antes da impressão.
+`[DEFINIR · PN-012]` se há revisão obrigatória (palavrão, marca, personagem) e se o pedido
+pode ser recusado por isso.
+
+## Kits e profissões
+
+**RN-050** — Kit tem de 2 a 6 itens, uma paleta para o kit inteiro e preço próprio,
+menor que a soma avulsa. A economia mostrada é a diferença calculada pelo servidor.
+
+**RN-051** — Kit com algum item `INATIVO`, `EM_BREVE` ou oculto não vende e sai da vitrine.
+
+**RN-052** — Kit vai ao carrinho e ao pedido como **uma linha**, com o preço do kit. O
+pedido guarda a composição do kit naquele momento.
+
+**RN-053** — Profissão é uma classificação **transversal**: o produto continua na própria
+categoria e pode ter várias profissões.
+
+## Cupons de desconto
+
+**RN-060** — Cupom tem: código (único, sem diferenciar maiúscula, só letras, números e
+hífen), tipo (`PERCENTUAL`, `VALOR_FIXO` ou `FRETE_GRATIS`), valor, início e fim de
+validade, ativo ou não, e as restrições opcionais de RN-061 a RN-065.
+
+**RN-061** — **Escopo:** o cupom vale para o pedido todo, para **produtos escolhidos** ou
+para **categorias escolhidas**. Com escopo restrito, o desconto incide só sobre os itens
+elegíveis.
+
+**RN-062** — **Valor mínimo do pedido** (subtotal dos itens elegíveis, antes do frete).
+
+**RN-063** — **Limite de usos:** total do cupom e por cliente. Cliente é identificado pelo
+usuário **e** pelo CPF do pedido, para que trocar de e-mail não renove o limite.
+
+**RN-064** — **Primeira compra:** cupom marcado assim só vale para quem não tem nenhum
+pedido pago, conferido por usuário e por CPF.
+
+**RN-065** — **Aplicação:** `CODIGO` (o cliente digita) ou `AUTOMATICA` (o servidor aplica
+sozinho quando o pedido é elegível, como o desconto de primeira compra). O cupom pode ser
+**destacado na página dos produtos do escopo** ("Use o cupom PRIMEIRA10"), por um marcador no
+cadastro.
+
+**RN-066** — **Um cupom por pedido.** Se o cliente digitar um código e houver um automático
+elegível, vale o de **maior desconto**, e a tela diz qual foi aplicado. `[DEFINIR · PN-040]`
+confirmar.
+
+**RN-067** — Desconto percentual e de valor fixo incidem sobre os **itens**, nunca sobre o
+frete nem sobre o embrulho de presente. O desconto nunca deixa item com valor negativo. O
+arredondamento é por item, para baixo, em centavos. `[DEFINIR · PN-041]` se acumula com o
+desconto do Pix.
+
+**RN-068** — Kit pode ou não aceitar cupom, por marcador no cadastro do cupom. Padrão:
+não aceita, porque já tem desconto.
+
+**RN-069** — O uso do cupom é **reservado** quando o pedido é criado e **confirmado** quando o
+pagamento é aprovado. Pedido cancelado ou expirado libera a reserva. A conferência de limite
+trava a linha do cupom, para que dois pedidos simultâneos não passem do limite. Cupom com uso
+confirmado não é excluído nem tem código, tipo ou valor alterados; pode ser desativado ou
+ter a validade encerrada.
+
+
+## Pedido e checkout
+
+**RN-070** — **O servidor recalcula tudo**: preço de cada item, acréscimos, kit, cupom,
+frete, embrulho e total. Valor vindo do cliente é ignorado. O carrinho do front é só
+estimativa.
+
+**RN-071** — Item de produto `RASCUNHO`, `INATIVO` ou `EM_BREVE`, opção inativa, cor ou
+paleta indisponível recusam o pedido, com a indicação do item.
+
+**RN-072** — Dados obrigatórios: nome completo, e-mail, CPF válido, telefone, endereço
+completo (quando a entrega não for retirada), opção de frete cotada há no máximo 30 minutos
+e forma de pagamento.
+
+**RN-073** — Compra sem login com e-mail que **não** tem conta cria a conta automaticamente,
+sem senha (RN-010). Com e-mail que **já** tem conta, o pedido entra nessa conta. Em nenhum
+dos dois casos a resposta revela dados da conta.
+
+**RN-074** — **Presente:** mensagem de até 200 caracteres e embrulho opcional, com valor
+próprio somado ao total. `[DEFINIR · PN-050]` se a caixa vai sem preço e como fica a nota
+fiscal.
+
+**RN-075** — O item do pedido guarda **cópia** de título, opção, material, cores, acabamento,
+texto, preço unitário e composição do kit no momento da compra. Mudar o produto depois não
+muda o pedido. O cliente pode corrigir o texto personalizado até o pedido entrar na fila
+(`[DEFINIR · PN-051]` prazo em horas).
+
+**RN-076** — Número do pedido sequencial e legível (`#0014`), sem buracos por
+concorrência. O id interno é UUID.
+
+**RN-077** — Status e transições permitidas:
+
+| De | Para |
+|---|---|
+| `AGUARDANDO_PAGAMENTO` | `PAGO`, `CANCELADO` |
+| `PAGO` | `NA_FILA`, `CANCELADO` (com estorno) |
+| `NA_FILA` | `IMPRIMINDO`, `CANCELADO` (com estorno) |
+| `IMPRIMINDO` | `ENVIADO` |
+| `ENVIADO` | `ENTREGUE` |
+
+`ATRASADO` não é status: é marcação derivada, quando a data prevista de envio passou e o
+pedido ainda não foi enviado. Transição fora da tabela é recusada.
+
+**RN-078** — O cliente acompanha o pedido logado ou pelo link com token enviado no e-mail de
+confirmação. Sem um dos dois, o pedido responde 404.
+
+**RN-079** — "Finalizar compra" é idempotente: a mesma chave de idempotência devolve o
+mesmo pedido, sem criar outro.
+
+## Pagamento
+
+**RN-080** — Formas: Pix, cartão de crédito e boleto. `[DEFINIR · PN-060]` gateway,
+parcelamento e desconto do Pix.
+
+**RN-081** — Só o **webhook do gateway**, com assinatura conferida, muda o pedido para
+`PAGO`. A volta do cliente para a loja não confirma nada. O mesmo evento recebido duas
+vezes é processado uma vez.
+
+**RN-082** — Pix e boleto não pagos expiram (`[DEFINIR · PN-061]` prazos), e o pedido vira
+`CANCELADO`, liberando cupom (RN-069).
+
+**RN-083** — Estorno é feito pelo admin, total ou parcial, e registrado no pedido.
+
+**RN-084** — Nenhum dado de cartão passa pelo servidor da loja: o cartão é tokenizado no
+navegador pelo componente do gateway.
+
+## Produção e fila
+
+**RN-090** — Pedido pago entra em `NA_FILA` e é agrupado em **lotes** por cores e
+acabamento (uma placa de impressão por lote). Pedido com itens diferentes entra no lote do
+primeiro item. `[DEFINIR · PN-013]`
+
+**RN-091** — Prazo exibido = dias de produção + prazo do frete. O "prazo atual" da fila é o
+prazo base mais as peças na fila divididas pela capacidade por dia. `[DEFINIR · PN-002]`
+capacidade.
+
+**RN-092** — A fila pública ("Na fila agora") mostra só tipo de peça, cores e cidade, nunca
+nome, e-mail ou endereço. `[DEFINIR · PN-052]` se a cidade pode aparecer.
+
+**RN-093** — O arquivo de impressão é gerado de forma assíncrona e fica disponível só para o
+admin.
+
+**RN-094** — Ao mudar para `ENVIADO`, o código de rastreio é obrigatório e o cliente recebe
+e-mail.
+
+## Suporte
+
+**RN-100** — Chamado tem categoria (pagamento duplicado, não recebi, danificado, não
+corresponde às fotos, produto errado, texto personalizado errado, atraso, outro), mensagem
+de 10 a 2.000 caracteres, pedido opcional (do próprio cliente) e até **5 fotos** de até 5 MB
+(JPEG, PNG ou WebP, conferidos pelo conteúdo, não pela extensão).
+
+**RN-101** — "Prefiro WhatsApp" exige um número válido.
+
+**RN-102** — O admin responde pelo site (o cliente lê na conta e recebe e-mail) ou registra
+contato feito por WhatsApp, ligação ou e-mail. Status: `ABERTO`, `EM_ANALISE`,
+`RESPONDIDO`, `RESOLVIDO`.
+
+**RN-103** — Fotos do chamado são privadas: acesso só pelo dono do chamado e pelo admin, por
+link temporário.
+
+## Financeiro e estoque
+
+**RN-110** — O financeiro é **estimativa**, não contabilidade. Faturamento soma pedidos
+pagos no período, por data de pagamento, em `America/Sao_Paulo`.
+
+**RN-111** — Lucro estimado = receita − custo de material − energia − máquina − mão de obra
+− embalagem − taxas − impostos, com os parâmetros da configuração de custos.
+
+**RN-112** — Estoque por cor e material = compras − consumo estimado (peças vendidas ×
+gramas da opção × (1 + perda)), recomeçando da última pesagem.
+
+**RN-113** — Status da cor: `OK`, `EM_BREVE` (abaixo dos dias de estoque configurados) e
+`COMPRAR` (abaixo do mínimo). "Dá para ~N peças" usa a média de gramas por peça.
+
+## Comunidade: lista de espera, newsletter, changelog
+
+**RN-120** — "Me avise quando sair" só para produto `EM_BREVE` (RN-032). Um registro por
+e-mail e produto; repetir não duplica.
+
+**RN-121** — Quando o produto passa a `DISPONIVEL`, quem está na lista recebe um e-mail uma
+vez. `[DEFINIR · PN-053]` se é automático ou disparado pelo admin.
+
+**RN-122** — Newsletter exige **consentimento explícito**, guardado com data, IP e o texto
+aceito. Todo e-mail tem link de descadastro, que funciona sem login.
+
+**RN-123** — O cupom de boas-vindas da newsletter é um cupom comum (RN-060), configurado no
+cadastro de cupons.
+
+**RN-124** — Changelog é cadastrado pelo admin e só aparece quando publicado.
+
+## Pedidos para empresas
+
+**RN-130** — Pedido de orçamento exige empresa, contato, e-mail, telefone, tipo, quantidade
+(≥ 1) e mensagem de pelo menos 10 caracteres. CNPJ, quando informado, é validado.
+
+**RN-131** — Status: `NOVO`, `EM_CONTATO`, `PROPOSTA_ENVIADA`, `FECHADO`, `PERDIDO`. O
+dono recebe e-mail a cada pedido novo.
+
+**RN-132** — Anexo (logo, referência) segue as regras de arquivo de RN-100.
+
+## Auditoria
+
+**RN-140** — Toda escrita feita no admin (produto, cupom, preço, status de pedido, cores,
+estorno, configuração) gera um evento de auditoria **na mesma transação**.
+
+**RN-141** — O evento guarda quem, quando, o quê, a origem (`ADMIN`, `CLIENTE`, `SISTEMA`,
+`WEBHOOK`) e só os campos que mudaram, com valor anterior e novo.
+
+**RN-142** — A trilha é só de inclusão: o usuário do banco da aplicação não tem permissão de
+alterar nem apagar eventos.
+
+**RN-143** — Nunca entra na trilha: senha, hash, token, código, dados de cartão.
+
+## Transversais
+
+**RN-150** — **Toda validação e toda proteção existem no back-end.** O front valida para
+responder rápido, nunca para decidir. Preço, desconto, estoque, permissão e status são
+sempre do servidor.
+
+**RN-151** — Dinheiro em **centavos inteiros**. Percentual em decimal com até 4 casas.
+
+**RN-152** — Datas de calendário em `America/Sao_Paulo`; momentos em UTC.
+
+**RN-153** — Exclusão é lógica (`excluido_em`) em tudo que participa de pedido ou
+histórico. O que foi excluído não aparece na API.
+
+**RN-154** — Limite de requisições por IP em todas as rotas, mais baixo nas rotas públicas
+de autenticação, cupom e formulários.
+
+**RN-155** — LGPD: o cliente pode pedir a exportação e a exclusão dos próprios dados.
+Pedidos são mantidos pelo prazo legal fiscal, com os dados pessoais anonimizados.
+`[DEFINIR · PN-070]` (etapa de obrigatoriedades).
+
+**RN-156** — E-mail transacional (código, confirmação de pedido, envio, resposta de chamado,
+aviso de disponibilidade) é **enfileirado na mesma transação** da operação que o origina e
+enviado depois pelo worker. Falha no envio **não desfaz** a operação: o pedido existe mesmo
+que o e-mail de confirmação atrase. O worker tenta até **5 vezes**, com espera crescente, e o
+que esgotar as tentativas fica visível para o admin.
+
+**RN-157** — E-mail nunca leva senha nem dado de cartão. Código e link de acesso têm
+validade (RN-005, RN-078), e o e-mail diz qual.

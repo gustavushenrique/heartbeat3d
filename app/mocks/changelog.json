@@ -1,0 +1,41 @@
+{
+  "_aviso": "Changelog da loja (exemplo).",
+  "entries": [
+    {
+      "version": "v1.4.0",
+      "date": "2026-11-13",
+      "title": "Profissões e frase própria",
+      "items": [
+        "Novo menu Profissões: placas e chaveiros da sua área num lugar só.",
+        "Monte sua placa: agora dá para escrever a sua frase (curta).",
+        "Chegaram o chaveiro Developer e o chaveiro DevOps."
+      ]
+    },
+    {
+      "version": "v1.3.0",
+      "date": "2026-11-12",
+      "title": "Monte sua placa",
+      "items": [
+        "Formato, cores, frase e acabamento, com prévia ao vivo.",
+        "Quatro acabamentos: lisa, texturizada, efeito fibra de carbono e diamante."
+      ]
+    },
+    {
+      "version": "v1.2.0",
+      "date": "2026-11-11",
+      "title": "Setup e utilidades",
+      "items": [
+        "Suportes, organizadores e o abridor de garrafa e lata, cada um em 3 opções.",
+        "Kits curados para presentear."
+      ]
+    },
+    {
+      "version": "v1.0.0",
+      "date": "2026-11-01",
+      "title": "git init",
+      "items": [
+        "Primeiras placas de porta: HTTP/1.1 200 OK e 404 – Quarto não encontrado."
+      ]
+    }
+  ]
+}

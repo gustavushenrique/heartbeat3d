@@ -1,0 +1,294 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { getSalesReport } from '@/api/endpoints';
+import type { SalesReport, SalesTotals } from '@/api/types';
+import { BarChart, type BarDatum } from '@/components/charts/BarChart';
+import { Button, ChipGroup, ChipLink, Icon, type IconName } from '@/components/ds';
+import { formatDate, formatMoney } from '@/lib/format';
+import { categoryChip } from '@/lib/labels';
+import styles from './AdminFinance.module.css';
+
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const back = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return ymd(d);
+};
+
+const PRESETS: { id: string; label: string; range: () => [string, string] }[] = [
+  { id: '7d', label: '7 dias', range: () => [back(6), back(0)] },
+  { id: '30d', label: '30 dias', range: () => [back(29), back(0)] },
+  { id: '90d', label: '90 dias', range: () => [back(89), back(0)] },
+  {
+    id: 'mes',
+    label: 'Este mês',
+    range: () => {
+      const d = new Date();
+      return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), back(0)];
+    },
+  },
+  {
+    id: 'ano',
+    label: 'Este ano',
+    range: () => [`${new Date().getFullYear()}-01-01`, back(0)],
+  },
+];
+
+const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const short = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+export function AdminRevenuePage() {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const custom = params.get('de') && params.get('ate') ? ([params.get('de')!, params.get('ate')!] as [string, string]) : null;
+  const preset = PRESETS.find((p) => p.id === params.get('periodo')) ?? (custom ? undefined : PRESETS[1]!);
+  const [from, to] = custom ?? preset!.range();
+  const [draft, setDraft] = useState({ de: from, ate: to });
+
+  const q = useQuery({ queryKey: ['admin', 'sales', from, to], queryFn: ({ signal }) => getSalesReport(from, to, signal), placeholderData: (prev) => prev });
+  const r = q.data;
+
+  function applyCustom(e: FormEvent) {
+    e.preventDefault();
+    if (draft.de && draft.ate && draft.de <= draft.ate) navigate(`/admin/faturamento?de=${draft.de}&ate=${draft.ate}`);
+  }
+
+  return (
+    <main className={styles.page}>
+      <div className={styles.head}>
+        <div>
+          <span className="eyebrow">dados de exemplo · estimativa</span>
+          <h1 className={styles.title}>Faturamento</h1>
+          <p className={styles.lead}>
+            O que foi vendido no período: peças, valores e o que mais sai. Custo e lucro são <strong>estimados</strong> com os parâmetros da calculadora.
+          </p>
+        </div>
+      </div>
+
+      {/* Filtros: uma linha, acima de tudo */}
+      <div className={styles.filters}>
+        <ChipGroup label="Período">
+          {PRESETS.map((p) => (
+            <ChipLink key={p.id} to={`/admin/faturamento?periodo=${p.id}`} active={!custom && preset?.id === p.id}>
+              {p.label}
+            </ChipLink>
+          ))}
+        </ChipGroup>
+        <form className={styles.range} onSubmit={applyCustom} aria-label="Período personalizado">
+          <label>
+            <span className="visually-hidden">De</span>
+            <input type="date" value={draft.de} max={draft.ate} onChange={(e) => setDraft({ ...draft, de: e.target.value })} className={styles.dateInput} />
+          </label>
+          <span aria-hidden="true">→</span>
+          <label>
+            <span className="visually-hidden">Até</span>
+            <input type="date" value={draft.ate} min={draft.de} onChange={(e) => setDraft({ ...draft, ate: e.target.value })} className={styles.dateInput} />
+          </label>
+          <Button type="submit" variant="secondary" size="sm">
+            Aplicar
+          </Button>
+        </form>
+      </div>
+      <p className={styles.periodNote}>
+        {formatDate(from)} a {formatDate(to)}
+        {r && <> · comparado com {formatDate(r.previous.from)} a {formatDate(r.previous.to)}</>}
+      </p>
+
+      {q.isError && (
+        <p role="alert" className={styles.error}>
+          <Icon name="alert" size={16} /> Não foi possível carregar o relatório.
+        </p>
+      )}
+      {!r ? (
+        !q.isError && <p className={styles.muted}>Carregando…</p>
+      ) : (
+        <div aria-busy={q.isFetching}>
+          <Kpis t={r.totals} prev={r.previous.totals} />
+          <div className={styles.cols}>
+            <section className={`${styles.card} ${styles.wide}`} aria-labelledby="graf">
+              <div className={styles.cardHead}>
+                <h2 id="graf" className={styles.h2}>
+                  Faturamento por {r.series.length > 45 ? 'semana' : 'dia'}
+                </h2>
+                <span className={styles.muted}>passe o mouse nas barras · setas ←/→ no teclado</span>
+              </div>
+              <RevenueChart report={r} />
+            </section>
+            <TopProducts report={r} />
+            <ByCategory report={r} />
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function delta(cur: number, prev: number) {
+  if (!prev) return null;
+  return Math.round(((cur - prev) / prev) * 1000) / 10;
+}
+
+function Kpis({ t, prev }: { t: SalesTotals; prev: SalesTotals }) {
+  const margin = t.revenueCents ? Math.round((t.profitCents / t.revenueCents) * 1000) / 10 : 0;
+  const items: { label: string; value: string; d: number | null; icon: IconName; hint?: string }[] = [
+    { label: 'Faturamento', value: formatMoney(t.revenueCents), d: delta(t.revenueCents, prev.revenueCents), icon: 'cart' },
+    { label: 'Pedidos', value: String(t.orders), d: delta(t.orders, prev.orders), icon: 'file' },
+    { label: 'Peças vendidas', value: String(t.pieces), d: delta(t.pieces, prev.pieces), icon: 'box' },
+    { label: 'Ticket médio', value: formatMoney(t.avgTicketCents), d: delta(t.avgTicketCents, prev.avgTicketCents), icon: 'info' },
+    { label: 'Custo estimado', value: formatMoney(t.costCents), d: delta(t.costCents, prev.costCents), icon: 'clock', hint: 'filamento, energia, máquina, mão de obra, embalagem' },
+    { label: 'Lucro estimado', value: formatMoney(t.profitCents), d: delta(t.profitCents, prev.profitCents), icon: 'check', hint: `margem de ${margin.toLocaleString('pt-BR')}% · já sem taxas e impostos (${formatMoney(t.feesAndTaxCents)})` },
+    { label: 'Compras de filamento', value: formatMoney(t.purchasesCents), d: null, icon: 'download', hint: 'saída de caixa no período' },
+  ];
+  return (
+    <ul className={styles.kpis} aria-label="Indicadores do período">
+      {items.map((k) => (
+        <li key={k.label} className={styles.kpi}>
+          <span className={styles.kpiHead}>
+            <Icon name={k.icon} size={16} />
+            <span className="eyebrow">{k.label}</span>
+          </span>
+          <span className={styles.kpiValue}>{k.value}</span>
+          <span className={styles.kpiFoot}>
+            {k.d !== null && (
+              <span className={k.d >= 0 ? styles.up : styles.down}>
+                <Icon name="arrowRight" size={12} className={k.d >= 0 ? styles.arrowUp : styles.arrowDown} />
+                {k.d > 0 ? '+' : ''}
+                {k.d.toLocaleString('pt-BR')}%<span className="visually-hidden"> em relação ao período anterior</span>
+              </span>
+            )}
+            {k.hint && <span className={styles.kpiHint}>{k.hint}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function RevenueChart({ report }: { report: SalesReport }) {
+  const data: BarDatum[] = useMemo(() => {
+    const s = report.series;
+    if (s.length <= 45)
+      return s.map((d) => {
+        const wd = WD[new Date(`${d.date}T12:00:00`).getDay()];
+        return {
+          key: d.date,
+          label: short(d.date),
+          fullLabel: `${wd}, ${short(d.date)}`,
+          value: d.revenueCents,
+          extra: [`${d.orders} pedido${d.orders === 1 ? '' : 's'} · ${d.pieces} peça${d.pieces === 1 ? '' : 's'}`],
+        };
+      });
+    const weeks: BarDatum[] = [];
+    for (let i = 0; i < s.length; i += 7) {
+      const chunk = s.slice(i, i + 7);
+      const orders = chunk.reduce((a, d) => a + d.orders, 0);
+      weeks.push({
+        key: chunk[0]!.date,
+        label: short(chunk[0]!.date),
+        fullLabel: `${short(chunk[0]!.date)} a ${short(chunk[chunk.length - 1]!.date)}`,
+        value: chunk.reduce((a, d) => a + d.revenueCents, 0),
+        extra: [`${orders} pedido${orders === 1 ? '' : 's'}`],
+      });
+    }
+    return weeks;
+  }, [report]);
+  const best = data.reduce((m, d) => (d.value > m.value ? d : m), data[0]!);
+  return (
+    <BarChart
+      data={data}
+      format={formatMoney}
+      summary={`Faturamento de ${formatMoney(report.totals.revenueCents)} no período. Melhor ${data.length === report.series.length ? 'dia' : 'semana'}: ${best?.fullLabel}, ${formatMoney(best?.value ?? 0)}.`}
+    />
+  );
+}
+
+function TopProducts({ report }: { report: SalesReport }) {
+  const total = Math.max(1, report.totals.revenueCents);
+  return (
+    <section className={`${styles.card} ${styles.wide}`} aria-labelledby="top">
+      <div className={styles.cardHead}>
+        <h2 id="top" className={styles.h2}>
+          Mais vendidos
+        </h2>
+        <span className={styles.muted}>por faturamento no período</span>
+      </div>
+      {report.topProducts.length === 0 ? (
+        <p className={styles.muted}>Nenhuma venda no período.</p>
+      ) : (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Produto</th>
+                <th scope="col" className={styles.num}>
+                  Peças
+                </th>
+                <th scope="col" className={styles.num}>
+                  Faturamento
+                </th>
+                <th scope="col">Participação</th>
+                <th scope="col" className={styles.num}>
+                  Lucro est.
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.topProducts.map((p, i) => {
+                const share = (p.revenueCents / total) * 100;
+                return (
+                  <tr key={p.productId}>
+                    <td className={styles.rank}>{i + 1}</td>
+                    <td>
+                      <span className={styles.prodName}>{p.title}</span>
+                      <span className={styles.prodCat}>{categoryChip[p.category]}</span>
+                    </td>
+                    <td className={styles.num}>{p.pieces}</td>
+                    <td className={styles.num}>{formatMoney(p.revenueCents)}</td>
+                    <td>
+                      <span className={styles.shareRow}>
+                        <span className={styles.track} aria-hidden="true">
+                          <span className={styles.fill} style={{ width: `${Math.max(2, share)}%` }} />
+                        </span>
+                        <span className={styles.shareNum}>{share.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span>
+                      </span>
+                    </td>
+                    <td className={styles.num}>{formatMoney(p.profitCents)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ByCategory({ report }: { report: SalesReport }) {
+  const max = Math.max(1, ...report.byCategory.map((c) => c.revenueCents));
+  return (
+    <section className={styles.card} aria-labelledby="cat">
+      <div className={styles.cardHead}>
+        <h2 id="cat" className={styles.h2}>
+          Por categoria
+        </h2>
+      </div>
+      <ul className={styles.hbars}>
+        {report.byCategory.map((c) => (
+          <li key={c.category} className={styles.hbar}>
+            <span className={styles.hbarLabel}>
+              {categoryChip[c.category]}
+              <span className={styles.muted}> · {c.pieces} peças</span>
+            </span>
+            <span className={styles.track} aria-hidden="true">
+              <span className={styles.fill} style={{ width: `${Math.max(2, (c.revenueCents / max) * 100)}%` }} />
+            </span>
+            <span className={styles.hbarValue}>{formatMoney(c.revenueCents)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

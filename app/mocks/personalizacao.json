@@ -1,0 +1,119 @@
+{
+  "_aviso": "Cadastro do admin (Personalização). Hex são ESTIMATIVAS até calibrar com foto da peça impressa. 'vermelho' é exemplo de cor sem estoque.",
+  "filaments": [
+    {
+      "id": "preto",
+      "name": "Preto",
+      "hex": "#151515",
+      "available": true,
+      "materials": [
+        "pla",
+        "petg"
+      ]
+    },
+    {
+      "id": "branco",
+      "name": "Branco",
+      "hex": "#f4f4f2",
+      "available": true,
+      "materials": [
+        "pla",
+        "petg"
+      ]
+    },
+    {
+      "id": "verde",
+      "name": "Verde",
+      "hex": "#12924f",
+      "available": true,
+      "materials": [
+        "pla",
+        "petg"
+      ]
+    },
+    {
+      "id": "marinho",
+      "name": "Azul-marinho",
+      "hex": "#1f2f57",
+      "available": true,
+      "materials": [
+        "pla",
+        "petg"
+      ]
+    },
+    {
+      "id": "vermelho",
+      "name": "Vermelho",
+      "hex": "#c62828",
+      "available": false,
+      "materials": [
+        "pla"
+      ]
+    }
+  ],
+  "shapes": [
+    {
+      "id": "retangular",
+      "name": "Retangular",
+      "widthCm": 24,
+      "heightCm": 12,
+      "rounded": false,
+      "maxLines": 4,
+      "maxCharsPerLine": 32,
+      "priceDeltaCents": 0,
+      "available": true
+    },
+    {
+      "id": "quadrado",
+      "name": "Quadrado",
+      "widthCm": 15,
+      "heightCm": 15,
+      "rounded": false,
+      "maxLines": 4,
+      "maxCharsPerLine": 18,
+      "priceDeltaCents": -1000,
+      "available": true
+    },
+    {
+      "id": "circulo",
+      "name": "Círculo",
+      "widthCm": 15,
+      "heightCm": 15,
+      "rounded": true,
+      "maxLines": 3,
+      "maxCharsPerLine": 14,
+      "priceDeltaCents": -1000,
+      "available": true
+    }
+  ],
+  "finishes": [
+    {
+      "id": "lisa",
+      "name": "Lisa",
+      "hint": "Superfície lisa e brilhante, com reflexo de vidro.",
+      "priceDeltaCents": 0,
+      "available": true
+    },
+    {
+      "id": "texturizada",
+      "name": "Texturizada",
+      "hint": "Acabamento fosco e granulado. Esconde marcas de dedo.",
+      "priceDeltaCents": 0,
+      "available": true
+    },
+    {
+      "id": "fibra-carbono",
+      "name": "Efeito fibra de carbono",
+      "hint": "Trama em diagonal, visual de peça técnica.",
+      "priceDeltaCents": 1000,
+      "available": true
+    },
+    {
+      "id": "diamante",
+      "name": "Diamante",
+      "hint": "Brilho facetado que muda com a luz.",
+      "priceDeltaCents": 500,
+      "available": true
+    }
+  ]
+}

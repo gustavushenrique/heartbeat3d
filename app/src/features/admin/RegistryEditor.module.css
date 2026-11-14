@@ -1,0 +1,232 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.new {
+  border: 2px dashed var(--line-strong);
+}
+
+.off .preview {
+  opacity: 0.55;
+}
+
+.preview {
+  height: 96px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.name {
+  font: var(--text-title);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usage {
+  font: 400 12px/16px var(--font-sans);
+  color: var(--ink-muted);
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.checkField {
+  justify-content: flex-end;
+}
+
+.label {
+  font: 600 13px/18px var(--font-sans);
+  padding: 0;
+}
+
+.input {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 14px/20px var(--font-sans);
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.input[aria-invalid='true'] {
+  border: 2px solid var(--danger);
+  padding: 7px;
+}
+
+.hexRow,
+.moneyRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.moneyRow > span {
+  font: 600 13px/18px var(--font-mono);
+  color: var(--ink-muted);
+}
+
+.picker {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  font: 500 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+
+.materials {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.materials legend {
+  width: 100%;
+  margin-bottom: 2px;
+}
+
+.hint {
+  font: 400 12px/16px var(--font-sans);
+  color: var(--ink-muted);
+}
+
+.err {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font: 600 12px/16px var(--font-sans);
+  color: var(--danger);
+}
+
+.warn {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font: 400 13px/18px var(--font-sans);
+}
+
+.warn svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--warn);
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.deleteBtn {
+  color: var(--ink-muted);
+}
+
+.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.add {
+  min-height: 200px;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--ink-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font: 600 15px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.add:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+  background: var(--surface);
+}

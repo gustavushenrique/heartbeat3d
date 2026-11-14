@@ -1,0 +1,40 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--marinho-soft);
+  color: var(--ink);
+  font: var(--text-body-sm);
+}
+
+div.box {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+div.box svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--marinho);
+}
+
+.lead strong {
+  color: var(--marinho);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.field {
+  flex: 1 1 220px;
+}
+
+.btn {
+  margin-top: 24px;
+}

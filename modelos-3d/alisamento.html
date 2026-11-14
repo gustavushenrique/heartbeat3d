@@ -1,0 +1,239 @@
+<title>Alisamento na A1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: coluna única de leitura — corte da peça em destaque, depois receita do fatiador, depois onde usar */
+:root {
+  --bg: #f3f4f5;
+  --surface: #ffffff;
+  --ink: #1d2226;
+  --muted: #5d666e;
+  --line: #d5d9dd;
+  --accent: #c8641c;      /* bico quente */
+  --part: #3a4148;        /* filamento preto */
+  --part-soft: #6b747c;
+  --infill: #9aa3ab;
+  --good: #2f7d4f;
+  --bad: #b23b3b;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15181b; --surface: #1e2226; --ink: #e8eaec; --muted: #9aa3ab; --line: #333a40;
+    --accent: #e8843c; --part: #8a939b; --part-soft: #5d666e; --infill: #4a5259;
+    --good: #5cbf85; --bad: #e07070; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15181b; --surface: #1e2226; --ink: #e8eaec; --muted: #9aa3ab; --line: #333a40;
+  --accent: #e8843c; --part: #8a939b; --part-soft: #5d666e; --infill: #4a5259;
+  --good: #5cbf85; --bad: #e07070; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-inline: 16px; padding-block: 32px 56px;
+}
+.wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 40px; }
+
+header { display: grid; gap: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(40px, 8vw, 60px); line-height: 1; margin: 0; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--accent); }
+.lede { margin: 0; color: var(--muted); max-width: 60ch; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.1; margin: 0; text-wrap: balance; }
+section { display: grid; gap: 16px; }
+p { margin: 0; max-width: 65ch; }
+
+/* Corte */
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; overflow-x: auto; }
+.figure svg { display: block; width: 100%; min-width: 520px; height: auto; }
+.cap { font-size: 14px; color: var(--muted); }
+svg text { font-family: var(--font-body); font-size: 13px; fill: var(--ink); }
+svg .lbl-muted { fill: var(--muted); }
+svg .lbl-accent { fill: var(--accent); font-weight: 600; }
+svg .mono { font-family: var(--font-mono); font-size: 12px; }
+
+/* Receita */
+.recipe { display: grid; gap: 12px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: grid; gap: 12px; }
+.path { font-family: var(--font-mono); font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.path b { color: var(--ink); font-weight: 500; }
+.path span[aria-hidden] { color: var(--line); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: baseline; }
+.kv dt { color: var(--ink); }
+.kv dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 18px; color: var(--accent); text-align: right; }
+.why { font-size: 14px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px; }
+
+/* Onde usar */
+.uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.use { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.use svg { width: 100%; height: 84px; display: block; }
+.use h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.use p { font-size: 14px; color: var(--muted); }
+.chip { justify-self: start; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.chip.good { color: var(--good); }
+.chip.bad { color: var(--bad); }
+
+.note { font-size: 14px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; }
+</style>
+
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Bambu Lab A1 · bico 0.4 · camada 0.2 mm · PLA preto 3D Lab</div>
+    <h1>Alisamento <em>(ironing)</em></h1>
+    <p class="lede">Bom para superfícies planas: deixa a peça com um acabamento melhor. Depois da última camada, o bico quente passa de novo por cima soltando só 30% de material, preenche os sulcos entre as linhas e deixa o topo liso.</p>
+  </header>
+
+  <section aria-labelledby="corte">
+    <h2 id="corte">O que acontece dentro da peça</h2>
+    <div class="figure">
+      <svg viewBox="0 0 640 330" role="img" aria-label="Corte de uma peça: preenchimento embaixo, 9 camadas sólidas de topo, e o bico alisando a superfície. À esquerda do bico o topo está liso, à direita ainda tem sulcos.">
+        <!-- paredes -->
+        <rect x="40" y="96" width="16" height="200" style="fill: var(--part)"/>
+        <rect x="584" y="96" width="16" height="200" style="fill: var(--part)"/>
+        <!-- preenchimento -->
+        <rect x="56" y="210" width="528" height="86" style="fill: var(--bg)"/>
+        <path d="M56 296 L100 210 L144 296 L188 210 L232 296 L276 210 L320 296 L364 210 L408 296 L452 210 L496 296 L540 210 L584 296"
+              style="fill: none; stroke: var(--infill); stroke-width: 3"/>
+        <rect x="40" y="296" width="560" height="4" style="fill: var(--part)"/>
+        <!-- 9 camadas de topo, 0.2 mm cada -->
+        <g style="fill: var(--part)">
+          <rect x="56" y="200" width="528" height="9"/>
+          <rect x="56" y="190" width="528" height="9"/>
+          <rect x="56" y="180" width="528" height="9"/>
+          <rect x="56" y="170" width="528" height="9"/>
+          <rect x="56" y="160" width="528" height="9"/>
+          <rect x="56" y="150" width="528" height="9"/>
+          <rect x="56" y="140" width="528" height="9"/>
+          <rect x="56" y="130" width="528" height="9"/>
+          <rect x="56" y="120" width="528" height="9"/>
+        </g>
+        <!-- topo: liso à esquerda, com sulcos à direita -->
+        <rect x="40" y="110" width="290" height="10" style="fill: var(--part)"/>
+        <rect x="40" y="110" width="290" height="2" style="fill: var(--accent); opacity: .55"/>
+        <path d="M330 120 L330 112 Q336 104 342 112 Q348 104 354 112 Q360 104 366 112 Q372 104 378 112 Q384 104 390 112 Q396 104 402 112 Q408 104 414 112 Q420 104 426 112 Q432 104 438 112 Q444 104 450 112 Q456 104 462 112 Q468 104 474 112 Q480 104 486 112 Q492 104 498 112 Q504 104 510 112 Q516 104 522 112 Q528 104 534 112 Q540 104 546 112 Q552 104 558 112 Q564 104 570 112 Q576 104 582 112 Q588 104 594 112 Q597 106 600 110 L600 120 Z"
+              style="fill: var(--part)"/>
+        <!-- bico -->
+        <polygon points="310,20 350,20 350,64 340,64 333,96 327,96 320,64 310,64" style="fill: var(--muted)"/>
+        <rect x="326" y="96" width="8" height="6" style="fill: var(--accent)"/>
+        <path d="M368 52 L300 52" style="stroke: var(--accent); stroke-width: 2; fill: none" marker-end="url(#seta)"/>
+        <defs>
+          <marker id="seta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 Z" style="fill: var(--accent)"/>
+          </marker>
+        </defs>
+        <text x="376" y="48" class="lbl-accent">passada de alisamento</text>
+        <text x="376" y="66" class="mono lbl-muted">60 mm/s · fluxo 30%</text>
+        <!-- rótulos -->
+        <text x="60" y="90" class="lbl-muted">topo liso</text>
+        <text x="520" y="90" class="lbl-muted">ainda com sulcos</text>
+        <text x="614" y="168" class="mono lbl-accent" text-anchor="middle" transform="rotate(90 614 168)">9 camadas · 1,8 mm</text>
+        <text x="320" y="258" text-anchor="middle" class="lbl-muted" style="paint-order: stroke; stroke: var(--bg); stroke-width: 5px">preenchimento</text>
+        <text x="40" y="322" class="cap lbl-muted" style="font-size: 12px">Corte fora de escala. Cada faixa = uma camada de 0,2 mm.</text>
+      </svg>
+    </div>
+    <p class="cap">As 9 camadas de topo formam uma base sólida e grossa. Sem elas, o padrão do preenchimento aparece por baixo ("pillowing") e o bico não tem onde alisar.</p>
+  </section>
+
+  <section aria-labelledby="receita">
+    <h2 id="receita">Configuração no Bambu Studio</h2>
+    <div class="recipe">
+      <div class="step">
+        <div class="path"><b>Qualidade</b><span aria-hidden="true">›</span><b>Engomar</b></div>
+        <dl class="kv">
+          <dt>Tipo de engomar</dt><dd>Superfícies superiores</dd>
+          <dt>Velocidade de passar ferro</dt><dd>60 mm/s</dd>
+          <dt>Fluxo de passar ferro</dt><dd>30%</dd>
+        </dl>
+        <p class="why">Vencedor do teste de alisamento com o PLA preto 3D Lab. Velocidade baixa com fluxo médio dá um topo liso sem excesso de material.</p>
+      </div>
+      <div class="step">
+        <div class="path"><b>Força</b><span aria-hidden="true">›</span><b>Camadas superiores/inferiores</b></div>
+        <dl class="kv">
+          <dt>Camadas de casca superior</dt><dd>9</dd>
+        </dl>
+        <p class="why">9 × 0,2 mm = 1,8 mm de topo sólido. Deixa a superfície firme para o bico passar por cima.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="usos">
+    <h2 id="usos">Onde vale a pena usar</h2>
+    <div class="uses">
+
+      <article class="use">
+        <svg viewBox="0 0 200 84" aria-hidden="true">
+          <rect x="20" y="30" width="160" height="36" rx="3" style="fill: var(--part)"/>
+          <rect x="20" y="30" width="160" height="4" rx="2" style="fill: var(--accent); opacity: .55"/>
+          <rect x="36" y="18" width="128" height="12" rx="2" style="fill: var(--part-soft)"/>
+        </svg>
+        <span class="chip good">Ideal</span>
+        <h3>Tampas de caixas e organizadores</h3>
+        <p>Topo grande e plano, que é o que fica à vista na mesa.</p>
+      </article>
+
+      <article class="use">
+        <svg viewBox="0 0 200 84" aria-hidden="true">
+          <rect x="16" y="24" width="168" height="40" rx="4" style="fill: var(--part)"/>
+          <rect x="16" y="24" width="168" height="4" rx="2" style="fill: var(--accent); opacity: .55"/>
+          <text x="100" y="52" text-anchor="middle" style="font-family: var(--font-display); font-size: 20px; font-weight: 700; fill: var(--bg)">GUSTAVO</text>
+        </svg>
+        <span class="chip good">Ideal</span>
+        <h3>Placas, letreiros e plaquinhas de nome</h3>
+        <p>O fundo liso faz as letras se destacarem. Funciona melhor com o texto em baixo-relevo ou em outra cor.</p>
+      </article>
+
+      <article class="use">
+        <svg viewBox="0 0 200 84" aria-hidden="true">
+          <ellipse cx="100" cy="50" rx="62" ry="18" style="fill: var(--part-soft)"/>
+          <ellipse cx="100" cy="44" rx="62" ry="18" style="fill: var(--part)"/>
+          <ellipse cx="88" cy="40" rx="30" ry="6" style="fill: var(--accent); opacity: .4"/>
+        </svg>
+        <span class="chip good">Ideal</span>
+        <h3>Porta-copos e bases</h3>
+        <p>O copo apoia numa superfície lisa e fácil de limpar.</p>
+      </article>
+
+      <article class="use">
+        <svg viewBox="0 0 200 84" aria-hidden="true">
+          <rect x="60" y="34" width="80" height="22" rx="11" style="fill: var(--part)"/>
+          <circle cx="72" cy="45" r="5" style="fill: var(--bg)"/>
+          <rect x="84" y="34" width="50" height="3" rx="1.5" style="fill: var(--accent); opacity: .55"/>
+        </svg>
+        <span class="chip good">Bom</span>
+        <h3>Chaveiros planos e tags</h3>
+        <p>Peças pequenas e baratas, então o tempo a mais quase não pesa.</p>
+      </article>
+
+      <article class="use">
+        <svg viewBox="0 0 200 84" aria-hidden="true">
+          <circle cx="100" cy="46" r="30" style="fill: var(--part)"/>
+          <path d="M84 30 Q100 22 116 30" style="fill: none; stroke: var(--bad); stroke-width: 2; stroke-dasharray: 4 3"/>
+        </svg>
+        <span class="chip bad">Evite</span>
+        <h3>Topos curvos ou inclinados</h3>
+        <p>Esferas, cabeças e cúpulas. Não há superfície plana para alisar, então só aumenta o tempo.</p>
+      </article>
+
+      <article class="use">
+        <svg viewBox="0 0 200 84" aria-hidden="true">
+          <path d="M70 70 L80 40 L90 52 L100 24 L110 52 L120 40 L130 70 Z" style="fill: var(--part)"/>
+          <circle cx="100" cy="20" r="6" style="fill: var(--part)"/>
+        </svg>
+        <span class="chip bad">Evite</span>
+        <h3>Miniaturas e figuras</h3>
+        <p>Muitos detalhes pequenos e quase nenhuma área plana. O alisamento pode até apagar detalhes.</p>
+      </article>
+
+    </div>
+    <p class="note">Custo: o alisamento aumenta o tempo de impressão, mais ainda em peças com topo grande. Ligue só nos projetos em que o topo fica à vista.</p>
+  </section>
+
+</div>

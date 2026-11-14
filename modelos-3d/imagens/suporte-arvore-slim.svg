@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <rect width="640" height="320" rx="8" fill="#ffffff"/>
+
+  <!-- mesa -->
+  <rect x="30" y="272" width="580" height="6" fill="#3a4148"/>
+
+  <!-- peça: coluna com braço em balanço -->
+  <rect x="80" y="70" width="70" height="202" fill="#3a4148"/>
+  <rect x="150" y="70" width="300" height="40" fill="#3a4148"/>
+
+  <!-- interface (5 camadas) colada sob o braço, com folga Z -->
+  <g fill="#2f7d4f">
+    <rect x="230" y="118" width="160" height="3"/>
+    <rect x="230" y="122" width="160" height="3"/>
+    <rect x="230" y="126" width="160" height="3"/>
+    <rect x="230" y="130" width="160" height="3"/>
+    <rect x="230" y="134" width="160" height="3"/>
+  </g>
+
+  <!-- árvore slim: tronco fino e galhos -->
+  <g stroke="#9aa3ab" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M310 272 L310 190"/>
+    <path d="M310 190 L250 140"/>
+    <path d="M310 190 L310 140"/>
+    <path d="M310 190 L370 140"/>
+  </g>
+
+  <!-- folga Z (0,3 mm) entre peça e interface -->
+  <line x1="410" y1="110" x2="410" y2="118" stroke="#c8641c" stroke-width="2"/>
+  <line x1="404" y1="110" x2="416" y2="110" stroke="#c8641c" stroke-width="1.5"/>
+  <line x1="404" y1="118" x2="416" y2="118" stroke="#c8641c" stroke-width="1.5"/>
+  <text x="424" y="120" fill="#c8641c" font-weight="bold" font-family="Menlo, monospace" font-size="12">Z superior 0,3 mm</text>
+  <text x="424" y="137" fill="#5d666e" font-size="12">folga: o suporte desgruda fácil</text>
+
+  <text x="398" y="158" fill="#2f7d4f" font-weight="bold" font-family="Menlo, monospace" font-size="12">5 camadas de interface</text>
+  <text x="398" y="175" fill="#5d666e" font-size="12">base lisa e densa embaixo da peça</text>
+
+  <!-- distância XY (1 mm) da parede -->
+  <line x1="150" y1="200" x2="200" y2="200" stroke="#c8641c" stroke-width="2"/>
+  <line x1="150" y1="193" x2="150" y2="207" stroke="#c8641c" stroke-width="1.5"/>
+  <line x1="200" y1="193" x2="200" y2="207" stroke="#c8641c" stroke-width="1.5"/>
+  <text x="160" y="224" fill="#c8641c" font-weight="bold" font-family="Menlo, monospace" font-size="12">XY 1 mm</text>
+  <text x="160" y="241" fill="#5d666e" font-size="12">longe da parede</text>
+
+  <text x="330" y="250" fill="#5d666e" font-size="12">árvore slim: galhos finos,</text>
+  <text x="330" y="266" fill="#5d666e" font-size="12">poucos pontos de contato</text>
+
+  <text x="30" y="40" fill="#1d2226" font-weight="bold">Suporte árvore slim sob um braço em balanço</text>
+  <text x="30" y="306" fill="#5d666e" font-size="12">Corte fora de escala. Folgas aumentadas para ficarem visíveis.</text>
+</svg>

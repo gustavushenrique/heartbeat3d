@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <rect width="640" height="260" rx="8" fill="#ffffff"/>
+
+  <!-- Esquerda: linhas redondas, com buracos (mal assentada) -->
+  <text x="160" y="34" text-anchor="middle" fill="#1d2226" font-weight="bold">Mal assentada</text>
+  <text x="160" y="52" text-anchor="middle" fill="#b23b3b" font-size="12">linhas redondas, buracos, pouco contato</text>
+  <g fill="#3a4148">
+    <circle cx="62"  cy="146" r="14"/>
+    <circle cx="98"  cy="146" r="14"/>
+    <circle cx="134" cy="146" r="14"/>
+    <circle cx="170" cy="146" r="14"/>
+    <circle cx="206" cy="146" r="14"/>
+    <circle cx="242" cy="146" r="14"/>
+  </g>
+  <g fill="#b23b3b">
+    <rect x="76" y="156" width="8" height="4"/><rect x="112" y="156" width="8" height="4"/>
+    <rect x="148" y="156" width="8" height="4"/><rect x="184" y="156" width="8" height="4"/>
+    <rect x="220" y="156" width="8" height="4"/>
+  </g>
+
+  <!-- Direita: linhas achatadas e coladas -->
+  <text x="480" y="34" text-anchor="middle" fill="#1d2226" font-weight="bold">Bem assentada</text>
+  <text x="480" y="52" text-anchor="middle" fill="#2f7d4f" font-size="12">linhas achatadas e coladas, base firme</text>
+  <g fill="#3a4148" stroke="#ffffff" stroke-width="1">
+    <rect x="370" y="140" width="40" height="20" rx="8"/>
+    <rect x="406" y="140" width="40" height="20" rx="8"/>
+    <rect x="442" y="140" width="40" height="20" rx="8"/>
+    <rect x="478" y="140" width="40" height="20" rx="8"/>
+    <rect x="514" y="140" width="40" height="20" rx="8"/>
+    <rect x="550" y="140" width="40" height="20" rx="8"/>
+  </g>
+  <line x1="370" y1="124" x2="410" y2="124" stroke="#c8641c" stroke-width="2"/>
+  <line x1="370" y1="118" x2="370" y2="130" stroke="#c8641c" stroke-width="1.5"/>
+  <line x1="410" y1="118" x2="410" y2="130" stroke="#c8641c" stroke-width="1.5"/>
+  <text x="418" y="112" fill="#c8641c" font-weight="bold" font-family="Menlo, monospace" font-size="12">linha 0.5 mm · 30–40 mm/s</text>
+  <text x="418" y="128" fill="#c8641c" font-family="Menlo, monospace" font-size="12">bico 220 °C</text>
+
+  <!-- placa texturizada (aquecida) -->
+  <path d="M40 160 L52 160 L55 166 L58 160 L70 160 L73 166 L76 160 L88 160 L91 166 L94 160 L106 160 L109 166 L112 160 L124 160 L127 166 L130 160 L142 160 L145 166 L148 160 L160 160 L163 166 L166 160 L178 160 L181 166 L184 160 L196 160 L199 166 L202 160 L214 160 L217 166 L220 160 L232 160 L235 166 L238 160 L250 160 L253 166 L256 160 L268 160 L268 176 L40 176 Z" fill="#9aa3ab"/>
+  <path d="M362 160 L374 160 L377 166 L380 160 L392 160 L395 166 L398 160 L410 160 L413 166 L416 160 L428 160 L431 166 L434 160 L446 160 L449 166 L452 160 L464 160 L467 166 L470 160 L482 160 L485 166 L488 160 L500 160 L503 166 L506 160 L518 160 L521 166 L524 160 L536 160 L539 166 L542 160 L554 160 L557 166 L560 160 L572 160 L575 166 L578 160 L590 160 L598 160 L598 176 L362 176 Z" fill="#9aa3ab"/>
+  <!-- plástico preenchendo a textura à direita -->
+  <g fill="#3a4148">
+    <path d="M374 160 L377 166 L380 160 Z"/><path d="M392 160 L395 166 L398 160 Z"/>
+    <path d="M410 160 L413 166 L416 160 Z"/><path d="M428 160 L431 166 L434 160 Z"/>
+    <path d="M446 160 L449 166 L452 160 Z"/><path d="M464 160 L467 166 L470 160 Z"/>
+    <path d="M482 160 L485 166 L488 160 Z"/><path d="M500 160 L503 166 L506 160 Z"/>
+    <path d="M518 160 L521 166 L524 160 Z"/><path d="M536 160 L539 166 L542 160 Z"/>
+    <path d="M554 160 L557 166 L560 160 Z"/><path d="M572 160 L575 166 L578 160 Z"/>
+  </g>
+  <rect x="40" y="176" width="228" height="5" fill="#c8641c" opacity=".7"/>
+  <rect x="362" y="176" width="236" height="5" fill="#c8641c" opacity=".7"/>
+  <text x="480" y="200" text-anchor="middle" fill="#c8641c" font-size="12">placa texturizada a 65 °C · plástico entra na textura</text>
+
+  <text x="40" y="240" fill="#5d666e" font-size="12">Corte da primeira camada vista de frente (fora de escala). Vermelho = espaços sem contato com a placa.</text>
+</svg>

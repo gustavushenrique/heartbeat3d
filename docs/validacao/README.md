@@ -1,0 +1,26 @@
+# Checklists de validação
+
+Um arquivo por módulo, conferido **no navegador**, com front, API e banco locais
+(`docker compose up -d`), antes de dar o módulo por concluído. É o roteiro manual que os
+testes automáticos não substituem: e-mail chegando no Mailpit, cookie no navegador, a tela
+mostrando a mensagem certa.
+
+Padrão trazido do adois.
+
+## Como usar
+
+- Marque o que estiver certo. O que falhar vira item em
+  [`../bugs-encontrados.md`](../bugs-encontrados.md) (se é defeito de outro módulo) ou é
+  corrigido no próprio módulo antes de fechar.
+- Item que depende de decisão do dono não é marcado nem corrigido por conta própria: vira
+  `PN-xxx` em [`../pendencias/negocio.md`](../pendencias/negocio.md).
+- Cada checklist termina com **"Verificado automaticamente"**: o que os testes e o build já
+  garantem, para ninguém conferir à mão.
+- O checklist é escrito **junto com o módulo**, a partir das regras (RN) e das telas. Não se
+  escreve checklist de módulo que ainda não começou.
+
+## Arquivos
+
+| Módulo | Checklist |
+|---|---|
+| 1 Acesso | [`modulo-01-acesso.md`](./modulo-01-acesso.md) |

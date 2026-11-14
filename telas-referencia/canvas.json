@@ -1,0 +1,37 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-11T13:50:00Z" },
+  "title": "Placas Nerd — Loja e peças",
+  "launch": { "view": "canvas", "page": "loja" },
+  "pages": [
+    { "id": "loja", "name": "Loja" },
+    { "id": "pecas", "name": "Peças" },
+    { "id": "cores", "name": "Cores" }
+  ],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 1900, "title": "Home e catálogo", "page": "loja", "expand": "fill", "is_interactive": true },
+    "Produto.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 1100, "title": "Página de produto", "page": "loja", "expand": "fill", "is_interactive": true },
+    "Carrinho.dc.html": { "x": 3040, "y": 0, "w": 1440, "h": 1000, "title": "Carrinho", "page": "loja", "expand": "fill", "is_interactive": true },
+    "Checkout.dc.html": { "x": 4560, "y": 0, "w": 1440, "h": 1150, "title": "Checkout", "page": "loja", "expand": "fill", "is_interactive": true },
+    "Confirmacao.dc.html": { "x": 6080, "y": 0, "w": 1440, "h": 1150, "title": "Pedido confirmado", "page": "loja", "expand": "fill", "is_interactive": true },
+    "Erro404.dc.html": { "x": 7600, "y": 0, "w": 1440, "h": 1050, "title": "404 — página não encontrada", "page": "loja", "expand": "fill", "is_interactive": true },
+    "Admin.dc.html": { "x": 9120, "y": 0, "w": 1440, "h": 900, "title": "Admin — pedidos e produção", "page": "loja", "expand": "fill", "is_interactive": true },
+    "MainEscuro.dc.html": { "x": 0, "y": 2400, "w": 1440, "h": 1900, "title": "Home e catálogo — escuro", "page": "loja", "expand": "fill", "is_interactive": true },
+    "ProdutoEscuro.dc.html": { "x": 1520, "y": 2400, "w": 1440, "h": 1100, "title": "Página de produto — escuro", "page": "loja", "expand": "fill", "is_interactive": true },
+    "CarrinhoEscuro.dc.html": { "x": 3040, "y": 2400, "w": 1440, "h": 1000, "title": "Carrinho — escuro", "page": "loja", "expand": "fill", "is_interactive": true },
+    "CheckoutEscuro.dc.html": { "x": 4560, "y": 2400, "w": 1440, "h": 1150, "title": "Checkout — escuro", "page": "loja", "expand": "fill", "is_interactive": true },
+    "ConfirmacaoEscuro.dc.html": { "x": 6080, "y": 2400, "w": 1440, "h": 1150, "title": "Pedido confirmado — escuro", "page": "loja", "expand": "fill", "is_interactive": true },
+    "Erro404Escuro.dc.html": { "x": 7600, "y": 2400, "w": 1440, "h": 1050, "title": "404 — escuro", "page": "loja", "expand": "fill", "is_interactive": true },
+    "AdminEscuro.dc.html": { "x": 9120, "y": 2400, "w": 1440, "h": 900, "title": "Admin — escuro", "page": "loja", "expand": "fill", "is_interactive": true },
+    "Cores.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 1180, "title": "Opções de cor — A, B e C", "page": "cores" },
+    "Fundo.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 1000, "title": "Fundo — liso vs. veios em SVG", "page": "cores" }
+  },
+  "order": ["Main.dc.html", "Produto.dc.html", "Carrinho.dc.html", "Checkout.dc.html", "Confirmacao.dc.html", "Erro404.dc.html", "Admin.dc.html", "MainEscuro.dc.html", "ProdutoEscuro.dc.html", "CarrinhoEscuro.dc.html", "CheckoutEscuro.dc.html", "ConfirmacaoEscuro.dc.html", "Erro404Escuro.dc.html", "AdminEscuro.dc.html", "Cores.dc.html", "Fundo.dc.html"],
+  "notes": {
+    "titulo-loja": { "x": 0, "y": -300, "text": "Loja — tema claro (desktop, 1440px)", "kind": "title1", "maxW": 10560, "page": "loja" },
+    "titulo-escuro": { "x": 0, "y": 2100, "text": "Loja — tema escuro", "kind": "title1", "maxW": 10560, "page": "loja" }
+  },
+  "designSystems": [
+    { "title": "Placas Nerd — Design System", "namespace": "pn", "artifact": "https://claude.ai/artifact/L8zhwJCp24g7CrdqfLquhH", "version": "1794408371-b637", "copiedAt": "2026-11-11T14:46:00Z" }
+  ]
+}

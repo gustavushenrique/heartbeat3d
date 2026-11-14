@@ -1,0 +1,92 @@
+{
+  "_aviso": "Kits curados (valores FICTÍCIOS). Preço do kit ≈ 15% abaixo da soma avulsa.",
+  "kits": [
+    {
+      "id": "kit_dev-junior",
+      "slug": "setup-do-dev-junior",
+      "title": "Setup do dev júnior",
+      "tagline": "Primeiro emprego, primeira mesa.",
+      "description": "Placa de mesa Developer, chaveiro Developer e porta-copos para o café que vai rodar o dia inteiro. Bom para quem acabou de entrar no time.",
+      "items": [
+        {
+          "slug": "developer",
+          "quantity": 1
+        },
+        {
+          "slug": "chaveiro-developer",
+          "quantity": 1
+        },
+        {
+          "slug": "porta-copos-nerd",
+          "tierId": "essencial",
+          "quantity": 1
+        }
+      ],
+      "defaultPalette": "deep",
+      "palettes": [
+        "deep",
+        "dark"
+      ],
+      "discountPct": 15
+    },
+    {
+      "id": "kit_home-office",
+      "slug": "home-office-em-paz",
+      "title": "Home office em paz",
+      "tagline": "Reunião na porta, cabos no lugar.",
+      "description": "Placa de porta Em reunião · 503, suporte de notebook (opção Padrão) e organizador de cabos. Para quem trabalha de casa e quer ser deixado em paz às 10h.",
+      "items": [
+        {
+          "slug": "em-reuniao-503",
+          "quantity": 1
+        },
+        {
+          "slug": "suporte-de-notebook",
+          "tierId": "padrao",
+          "quantity": 1
+        },
+        {
+          "slug": "organizador-de-cabos",
+          "tierId": "essencial",
+          "quantity": 1
+        }
+      ],
+      "defaultPalette": "dark",
+      "palettes": [
+        "dark",
+        "deep",
+        "light"
+      ],
+      "discountPct": 15
+    },
+    {
+      "id": "kit_time-de-dados",
+      "slug": "presente-para-o-time-de-dados",
+      "title": "Presente para o time de dados",
+      "tagline": "SELECT * FROM presentes;",
+      "description": "Placa de mesa Analista de dados, porta-canetas com nome e porta-copos. Fecha bem um amigo secreto da firma.",
+      "items": [
+        {
+          "slug": "analista-de-dados",
+          "quantity": 1
+        },
+        {
+          "slug": "porta-canetas-com-nome",
+          "tierId": "essencial",
+          "quantity": 1
+        },
+        {
+          "slug": "porta-copos-nerd",
+          "tierId": "essencial",
+          "quantity": 1
+        }
+      ],
+      "defaultPalette": "dark",
+      "palettes": [
+        "dark",
+        "deep"
+      ],
+      "discountPct": 15
+    }
+  ]
+}

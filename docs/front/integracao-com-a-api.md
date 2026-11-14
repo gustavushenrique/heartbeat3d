@@ -1,0 +1,119 @@
+# Integração do front com a API, módulo a módulo
+
+> Como o `app/` sai do mock para a API real **sem mudar nada no que ainda não migrou**.
+> Ordem dos módulos: [`../cronograma-backend.md`](../cronograma-backend.md). Rotas novas e
+> antigas lado a lado: [`../api/endpoints.md`](../api/endpoints.md).
+
+## A ideia
+
+Hoje tudo é mock. Desde o primeiro dia, **front, API e banco sobem juntos** no ambiente
+local (`docker compose up`, ver [`../infra/infraestrutura.md`](../infra/infraestrutura.md)).
+A API começa só com `/health`; o front continua inteiro no MSW.
+
+Quando um módulo do back-end fica pronto:
+
+1. O front passa a chamar as **rotas v1** daquele módulo.
+2. **Os mocks daquele módulo são apagados**: os handlers do MSW, os dados em `app/mocks/` e
+   o estado em `src/mocks/` que só ele usava.
+3. Todo o resto continua no mock, **sem mudar nada**.
+
+Não há chave liga-desliga por módulo. Mock apagado é mock que não volta a divergir da API.
+
+## Como o MSW e a API convivem
+
+O MSW já sobe com `onUnhandledRequest: 'bypass'` (`src/main.tsx`): requisição sem handler
+segue para a rede. O caminho é este:
+
+```
+navegador ──► MSW tem handler para a rota?
+               ├── sim ──► resposta do mock (módulos que ainda não migraram)
+               └── não ──► Vite proxy /api/v1 ──► API Go :8080 ──► Postgres
+```
+
+- **Rotas antigas e novas não colidem.** O mock responde em `/api/...` em inglês
+  (`/api/products`); a API real responde em `/api/v1/...` em português (`/api/v1/produtos`).
+  Uma rota v1 nunca tem handler no MSW, então sempre chega à API.
+- **O proxy do Vite** (`vite.config.ts`) manda `/api/v1` e `/health` para
+  `http://localhost:8080` no desenvolvimento. Na produção, front e API ficam no mesmo
+  domínio, atrás do mesmo proxy reverso, e não há CORS.
+- `VITE_USE_MOCKS=false` desliga o MSW inteiro. Só faz sentido quando o último módulo
+  migrar; até lá, fica `true`.
+
+## O que muda no código, uma vez só (módulo 0)
+
+1. **Handlers do MSW separados por módulo**, um arquivo por grupo, para apagar um sem
+   tocar nos outros:
+
+   ```
+   src/mocks/handlers/
+     acesso.ts        clientes.ts      catalogo.ts      personalizacao.ts
+     produtos-admin.ts frete.ts        pedidos.ts       producao.ts
+     suporte.ts       financeiro.ts    comunidade.ts    orcamentos.ts
+     index.ts         (junta os que ainda existem)
+   ```
+
+   Hoje é um `handlers.ts` único; a separação não muda comportamento, e os testes
+   continuam passando como estão.
+
+2. **O cliente HTTP entende os dois formatos de resposta.** `src/api/client.ts` passa a
+   reconhecer o envelope (`{ success, message, data, error }`) e o problem+json do mock,
+   e entrega a mesma coisa para as telas: o dado em caso de sucesso, ou um `ApiError` com
+   `status`, `code` (`ERR_*`), `message` e `fieldErrors` (de `data.campos`). Quando o último
+   módulo migrar, o ramo do problem+json é apagado.
+
+3. **Rotas v1 com o prefixo próprio.** As funções novas em `src/api/` usam `/v1/...`; as do
+   mock continuam como estão até o módulo delas.
+
+4. **Proxy do Vite** para `/api/v1` e `/health`.
+
+## O que cada módulo faz no front
+
+Para o módulo N, nesta ordem:
+
+1. **Tipos:** os tipos daquele módulo saem de `src/api/types.ts` e passam a ser **gerados**
+   de `api/openapi.yaml` (`npm run api:tipos`), com os campos do contrato v1
+   (`preco_centavos`, `forma_pagamento`).
+2. **Funções** em `src/api/endpoints.ts` apontando para as rotas v1.
+3. **Telas** ajustadas aos campos novos e aos códigos `ERR_*` (a tela decide pelo `code`,
+   mostra a `message`).
+4. **Apagar o mock:** o arquivo de handlers do módulo, os dados em `app/mocks/` e o estado
+   em `src/mocks/` que só ele usava. Se outro mock ainda usa um dado (ex.: o mock de pedidos
+   usa produtos), ele fica até o último usuário migrar.
+5. **Testes:** os testes de tela do módulo passam a usar handlers de teste **no formato
+   v1**, declarados no próprio teste ou em `src/test/handlers/<módulo>.ts`. Eles simulam a
+   API, não o mock antigo. Teste de integração de verdade (front + API + banco) é o roteiro
+   manual do módulo, no navegador.
+6. `npm run build`, `npm run lint`, `npm run test` passando; fluxo conferido no navegador
+   com a API real.
+
+## Dependências entre módulos
+
+Um módulo pode precisar de dado que outro ainda serve pelo mock. A regra: **quem migra
+passa a ser a fonte; quem ainda é mock lê do mock até migrar.**
+
+| Situação | O que fazer |
+|---|---|
+| Catálogo (3) migrou, pedidos (7) ainda é mock | O mock de pedidos continua com o próprio `produtos.json` até o módulo 7 |
+| Acesso (1) migrou, suporte (10) ainda é mock | O mock de suporte aceita qualquer `Authorization` até o módulo 10, e o token real vai junto |
+| Pedidos (7) migrou, admin de pedidos (9) ainda é mock | Pedido novo vai para o banco e não aparece no admin mockado. Esperado: os dois módulos são seguidos, e o roteiro do 7 confere pelo banco |
+
+## Tabela de migração
+
+Preencher ao concluir cada módulo.
+
+| Módulo | Rotas v1 no ar | Mocks apagados | Data |
+|---|---|---|---|
+| 0 Fundação | `/health`, `/ready` | — | |
+| 1 Acesso | | `handlers/acesso.ts`, contas e sessões de `src/mocks/accounts.ts` | |
+| 2 Clientes | | `handlers/clientes.ts` | |
+| 3 Catálogo | | `handlers/catalogo.ts`, parte de `mocks/produtos.json`, `profissoes.json`, `kits.json`, `montagem.json` | |
+| 4 Personalização | | `handlers/personalizacao.ts`, `personalizacao.json` | |
+| 5 Produtos (admin) | | — (novo) | |
+| 6 Frete | | `handlers/frete.ts` | |
+| 7 Pedidos e cupons | | `handlers/pedidos.ts`, `pedidos.json` | |
+| 8 Pagamento | | — (novo) | |
+| 9 Produção | | `handlers/producao.ts` | |
+| 10 Suporte | | `handlers/suporte.ts`, chamados de `accounts.ts` | |
+| 11 Financeiro | | `handlers/financeiro.ts`, `src/mocks/finance.ts` | |
+| 12 Comunidade | | `handlers/comunidade.ts`, `changelog.json` | |
+| 13 Orçamentos | | `handlers/orcamentos.ts`, `src/mocks/extras.ts` | |

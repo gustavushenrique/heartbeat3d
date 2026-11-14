@@ -1,0 +1,110 @@
+.figure {
+  margin: 0;
+}
+
+.plot {
+  position: relative;
+  padding-bottom: 4px;
+  border-radius: var(--radius-md);
+}
+
+.plot:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 220px;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.base {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.bar {
+  fill: var(--marinho);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.barActive {
+  opacity: 1;
+}
+
+.yAxis {
+  position: absolute;
+  left: 0;
+  width: 60px;
+  pointer-events: none;
+}
+
+.yAxis span {
+  position: absolute;
+  right: 6px;
+  transform: translateY(50%);
+  font: 500 11px/14px var(--font-mono);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.xAxis {
+  position: relative;
+  right: 0;
+  height: 18px;
+  pointer-events: none;
+}
+
+.xAxis span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  font: 500 11px/14px var(--font-mono);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(12px);
+  z-index: 2;
+  min-width: 140px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-card-hover);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: var(--text-body-sm);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.tooltip[data-flip] {
+  transform: translateX(calc(-100% - 12px));
+}
+
+.ttValue {
+  font: 700 16px/22px var(--font-mono);
+}
+
+.ttExtra {
+  font-size: 12px;
+  color: var(--ink-muted);
+}

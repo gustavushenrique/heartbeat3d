@@ -1,0 +1,53 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import { addItem, removeItem, setQuantity, updateCustomText, type CartItem, type NewCartItem } from './rules';
+
+/** localStorage com try/catch: modo privado ou storage bloqueado não quebra a loja. */
+const safeStorage: StateStorage = {
+  getItem: (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+      /* sem persistência */
+    }
+  },
+  removeItem: (k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      /* ignore */
+    }
+  },
+};
+
+export const CART_KEY = 'pn-cart';
+
+interface CartState {
+  items: CartItem[];
+  add: (item: NewCartItem) => void;
+  setQty: (key: string, qty: number) => void;
+  remove: (key: string) => void;
+  setText: (key: string, text: string) => void;
+  clear: () => void;
+}
+
+export const useCart = create<CartState>()(
+  persist(
+    (set) => ({
+      items: [],
+      add: (item) => set((s) => ({ items: addItem(s.items, item) })),
+      setQty: (key, qty) => set((s) => ({ items: setQuantity(s.items, key, qty) })),
+      remove: (key) => set((s) => ({ items: removeItem(s.items, key) })),
+      setText: (key, text) => set((s) => ({ items: updateCustomText(s.items, key, text) })),
+      clear: () => set({ items: [] }),
+    }),
+    { name: CART_KEY, version: 1, storage: createJSONStorage(() => safeStorage) },
+  ),
+);

@@ -1,0 +1,195 @@
+.page {
+  padding-block: 40px 64px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  align-items: flex-start;
+}
+
+.form {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.title {
+  font: var(--text-display);
+  letter-spacing: -0.01em;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.h2 {
+  font: var(--text-title);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+.cepRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.cep {
+  flex: 0 1 200px;
+}
+
+.cepBtn {
+  margin-top: 24px;
+}
+
+.address {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.span2 {
+  grid-column: span 2;
+}
+
+@media (max-width: 640px) {
+  .span2 {
+    grid-column: auto;
+  }
+}
+
+.selectField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  font: 600 14px/20px var(--font-sans);
+}
+
+.select {
+  min-height: 44px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.select[aria-invalid='true'] {
+  border: 2px solid var(--danger);
+  padding: 11px;
+}
+
+.muted {
+  font: var(--text-body-sm);
+  color: var(--ink-muted);
+}
+
+.fieldError {
+  font: 600 13px/18px var(--font-sans);
+  color: var(--danger);
+}
+
+.alert {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.warn {
+  background: var(--warn-soft);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) 20px;
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  font: var(--text-body-sm);
+  color: var(--ink);
+}
+
+.warnIcon {
+  flex: none;
+  color: var(--warn);
+}
+
+.aside {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  position: sticky;
+  top: 96px;
+}
+
+.small {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.back {
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  .aside {
+    position: static;
+  }
+}
+
+.check {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font: 500 15px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+
+.giftField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.textarea {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--text-body);
+  resize: vertical;
+}
