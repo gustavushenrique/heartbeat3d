@@ -18,7 +18,7 @@
 
 | Ordem | Etapa | Frente principal | Status |
 |---|---|---|---|
-| 0 | Preparação do repositório | Infra local | ⬜ |
+| 0 | Preparação do repositório | Infra local | ✅ 14/11/2026 |
 | **A** | **O sistema** | | |
 | A1 | Fundação (módulo 0) | Banco, back, front | ⬜ |
 | A2 | Acesso (módulo 1) | Banco, back, front | ⬜ |

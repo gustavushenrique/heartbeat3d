@@ -68,19 +68,21 @@ abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 ## Onde paramos
 
-**13/11/2026.** Documentação do back-end escrita no padrão novo; repositório reorganizado em
-`app/`, `api/`, `docs/`; `git init` feito, sem commit.
+**14/11/2026.** **Etapa 0 concluída** ([cronograma geral](./cronograma-geral.md)):
 
-Marca decidida: **Heartbeat 3D**. Nomes técnicos dos documentos trocados para `hb3d`
-(banco `hb3d` e `hb3d_app`, cookies `hb3d_refresh` e `hb3d_fgp`, buckets `hb3d-*`). Faltam
-registrar o domínio, a marca e o @ (PN-082 a PN-085).
+- Repositório no GitHub (`gustavushenrique/heartbeat3d`), trabalho na branch `develop`
+  (a `main` nasce na primeira versão estável).
+- Modelos 3D no Git LFS (`*.3mf`, `*.stl`, `*.step`).
+- Pipeline do front no GitHub Actions (lint, build, testes, contraste) verde.
+- Pasta do projeto: `~/projetos/hb3d`.
+- `.claude/settings.json` versionado só com as permissões do projeto; as pessoais ficam no
+  `settings.local.json`, ignorado.
+- Marca **Heartbeat 3D** (`hb3d`); proteções do Cloudflare documentadas
+  ([`infra/cloudflare.md`](./infra/cloudflare.md)).
 
-Plano de execução em [`cronograma-geral.md`](./cronograma-geral.md): **o sistema primeiro**
-(banco, back-end, front, cadastros, produtos e impressões, tudo local), depois acabamento,
-infraestrutura, marca e lançamento.
+Fora da sequência, para você: registrar `hb3d.com.br` e `@hb3d` (PN-082, PN-084) e, se quiser,
+o pedido no INPI (PN-083).
 
-Próximo passo: **etapa 0** (primeiro commit e GitHub), depois **módulo 0 (fundação)** do [cronograma](./cronograma-backend.md), depois de
-o dono aprovar o plano dele.
-
-Repositório limpo: cache antigo do Vite apagado, `app/.env.development` versionado (não tem
-segredo), `.env.local` e demais `.env.*` ignorados. Nenhum commit feito ainda.
+**Próximo passo: etapa A1, módulo 0 (fundação)** do
+[cronograma do back-end](./cronograma-backend.md). Começa com o plano do módulo, apresentado
+para aprovação antes de qualquer arquivo.
