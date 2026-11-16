@@ -20,6 +20,20 @@ npm install
 npm run dev     # http://localhost:5173
 ```
 
-Logins de teste e o resto em [`app/README.md`](./app/README.md). O ambiente completo (front,
-API e banco com `docker compose up`) entra no módulo 0 do
-[cronograma do back-end](./docs/cronograma-backend.md).
+Logins de teste e o resto em [`app/README.md`](./app/README.md).
+
+## Rodar tudo
+
+```bash
+docker compose up -d      # banco, migrações, API, worker, e-mail, arquivos e front
+docker compose down -v    # derruba e apaga o banco e os arquivos
+```
+
+| Endereço | O quê |
+|---|---|
+| `http://localhost:5173` | Loja (ainda sobre mock, módulo a módulo passa para a API) |
+| `http://localhost:8080/health` | API |
+| `http://localhost:8025` | Mailpit: todo e-mail enviado aparece aqui |
+
+Detalhes da API em [`api/README.md`](./api/README.md); do ambiente, em
+[`docs/infra/infraestrutura.md`](./docs/infra/infraestrutura.md).

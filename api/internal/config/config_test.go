@@ -1,0 +1,81 @@
+package config
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func ambienteValido() map[string]string {
+	return map[string]string{
+		"DATABASE_URL":    "postgres://hb3d_app:senha@localhost:5432/hb3d",
+		"JWT_SECRET":      "segredo-de-teste-com-mais-de-32-caracteres",
+		"PASSWORD_PEPPER": "pepper-de-teste-com-mais-de-32-caracteres",
+		"SMTP_ADDR":       "localhost:1025",
+		"SMTP_FROM":       "Loja <loja@exemplo.com.br>",
+		"S3_ENDPOINT":     "http://localhost:9000/",
+		"S3_BUCKET":       "arquivos",
+		"S3_ACCESS_KEY":   "chave",
+		"S3_SECRET_KEY":   "segredo",
+		"APP_URL":         "http://localhost:5173/",
+		"TRUSTED_PROXIES": "127.0.0.1, 172.16.0.0/12",
+	}
+}
+
+func leitor(valores map[string]string) func(string) string {
+	return func(nome string) string { return valores[nome] }
+}
+
+func TestCarregarComAmbienteValido(t *testing.T) {
+	cfg, err := carregar(leitor(ambienteValido()))
+	require.NoError(t, err)
+
+	assert.Equal(t, AmbienteDesenvolvimento, cfg.Ambiente)
+	assert.Equal(t, 8080, cfg.Porta)
+	assert.Equal(t, 120, cfg.LimitePorMinuto)
+	assert.Equal(t, "http://localhost:5173", cfg.AppURL, "a barra final sai")
+	assert.Equal(t, "http://localhost:9000", cfg.S3.Endpoint)
+	assert.Equal(t, []string{"127.0.0.1", "172.16.0.0/12"}, cfg.TrustedProxies)
+	assert.False(t, cfg.EmProducao())
+}
+
+func TestCarregarApontaTodasAsVariaveisQueFaltam(t *testing.T) {
+	_, err := carregar(leitor(map[string]string{}))
+	require.Error(t, err)
+
+	for _, nome := range []string{
+		"DATABASE_URL", "JWT_SECRET", "PASSWORD_PEPPER", "SMTP_ADDR", "SMTP_FROM",
+		"S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY", "APP_URL", "TRUSTED_PROXIES",
+	} {
+		assert.Contains(t, err.Error(), nome+" é obrigatória")
+	}
+}
+
+func TestCarregarRecusaValorInvalido(t *testing.T) {
+	casos := map[string]struct {
+		variavel string
+		valor    string
+		erro     string
+	}{
+		"segredo do JWT curto":      {"JWT_SECRET", "curto", "JWT_SECRET precisa ter pelo menos 32 caracteres"},
+		"pepper curto":              {"PASSWORD_PEPPER", "curto", "PASSWORD_PEPPER precisa ter pelo menos 32 caracteres"},
+		"ambiente desconhecido":     {"APP_ENV", "staging", "APP_ENV precisa ser"},
+		"porta fora da faixa":       {"PORT", "70000", "PORT precisa ser um número"},
+		"limite que não é número":   {"RATE_LIMIT_PER_MINUTE", "muitos", "RATE_LIMIT_PER_MINUTE precisa ser um número"},
+		"URL do front com caminho":  {"APP_URL", "http://localhost:5173/loja", "APP_URL precisa ser uma URL"},
+		"SMTP sem porta":            {"SMTP_ADDR", "localhost", "SMTP_ADDR precisa ter o formato host:porta"},
+		"usuário do SMTP sem senha": {"SMTP_USER", "loja", "SMTP_USER e SMTP_PASSWORD"},
+		"proxy que não é rede":      {"TRUSTED_PROXIES", "qualquer", "TRUSTED_PROXIES tem um valor"},
+		"nível de log desconhecido": {"LOG_LEVEL", "verbose", "LOG_LEVEL precisa ser"},
+	}
+	for nome, c := range casos {
+		t.Run(nome, func(t *testing.T) {
+			ambiente := ambienteValido()
+			ambiente[c.variavel] = c.valor
+			_, err := carregar(leitor(ambiente))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), c.erro)
+		})
+	}
+}

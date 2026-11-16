@@ -118,9 +118,9 @@ Um `compose.yaml` na raiz do repositório sobe tudo:
 | `postgres` | `postgres:18` | 5432 | Banco, em UTC, volume em `/var/lib/postgresql` |
 | `migracoes` | `migrate/migrate` | — | Aplica `api/db/migrations` como dono do banco e termina |
 | `api` | build de `api/` com `air` | 8080 | API com hot reload. Sobe depois das migrações |
-| `worker` | build de `api/` | — | Rotinas agendadas (entra quando a primeira rotina existir) |
+| `worker` | build de `api/` | — | Rotinas agendadas: hoje, a fila de e-mails |
 | `mailpit` | `axllent/mailpit` | 8025 (tela), 1025 (SMTP) | Todo e-mail enviado aparece aqui |
-| `minio` | `minio/minio` | 9000, 9001 | Armazenamento S3 local (fotos, anexos) |
+| `armazenamento` | `versity/versitygw` | 9000 | Armazenamento S3 local (fotos, anexos). O bucket é uma pasta do volume, criada na subida |
 | `app` | build de `app/` | 5173 | Vite com MSW, com proxy de `/api/v1` para a `api` |
 
 ```bash
@@ -136,9 +136,14 @@ O front também roda fora do Compose (`cd app && npm run dev`), apontando o prox
 do Compose. É o modo mais rápido para mexer só em tela.
 
 Variáveis obrigatórias da API (a falta derruba o processo na subida): `DATABASE_URL`,
-`JWT_SECRET` e `PASSWORD_PEPPER` (32+ caracteres), `SMTP_ADDR`, `S3_ENDPOINT`, `S3_BUCKET`,
-`S3_ACCESS_KEY`, `S3_SECRET_KEY`, `APP_URL`, `TRUSTED_PROXIES`. **Trocar o pepper invalida
-todas as senhas.**
+`JWT_SECRET` e `PASSWORD_PEPPER` (32+ caracteres), `SMTP_ADDR`, `SMTP_FROM`, `S3_ENDPOINT`,
+`S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `APP_URL`, `TRUSTED_PROXIES`. **Trocar o pepper
+invalida todas as senhas.** As opcionais e os padrões estão em
+[`../../api/README.md`](../../api/README.md#variáveis-de-ambiente).
+
+O Compose já traz valores de desenvolvimento para todas elas. Para trocar algum, crie um `.env`
+na raiz a partir do `.env.example`. O Postgres recebe também `HB3D_APP_PASSWORD`, lida pelo
+script que cria o usuário da aplicação.
 
 ---
 

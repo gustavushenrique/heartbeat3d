@@ -21,12 +21,16 @@
 | Docker | 24 | `docker --version` |
 | Docker Compose | v2 | `docker compose version` |
 | Make | 3.81 | `make --version` |
-| golang-migrate | v4 | `migrate -version` |
-| sqlc | v1.25 | `sqlc version` |
-| air | recente | `air -v` |
+| golang-migrate | v4 | roda pela imagem `migrate/migrate` do Compose (`make migrar`) |
+| sqlc | v1.25 | `go tool sqlc version` |
+| air | recente | `go tool air -v` |
 
 São pisos, não travas. **`make` 3.81 de propósito:** é o que o macOS traz. `Makefile` com
 `.ONESHELL` ou `$(file ...)` quebra só na máquina de quem não instalou o `gmake`.
+
+**`sqlc` e `air` não se instalam à parte.** As duas ferramentas são fixadas no `api/go.mod`
+(diretiva `tool`) e rodam com `go tool`: a versão é a mesma em toda máquina e no pipeline. O
+`golang-migrate` roda pela imagem do Compose, com a versão fixada no `compose.yaml`.
 
 **Go não tem LTS.** A linguagem dá suporte às duas versões mais recentes; fixar um piso
 antigo é compilar com toolchain sem correção de segurança.
@@ -66,22 +70,22 @@ conceder mais.
 
 | Componente | Escolha | Versão mínima | Em uso |
 |---|---|---|---|
-| Linguagem | Go | 1.26 | — |
-| HTTP | Gin | v1.10 | — |
-| Driver Postgres | pgx | v5 | — |
-| Queries tipadas | sqlc | v1.25 | — |
-| Migrações | golang-migrate | v4 | — |
-| UUID | `google/uuid` | **v1.6+** | — |
+| Linguagem | Go | 1.26 | módulo 0 |
+| HTTP | Gin | v1.10 | módulo 0 |
+| Driver Postgres | pgx | v5 | módulo 0 |
+| Queries tipadas | sqlc | v1.25 | módulo 0 |
+| Migrações | golang-migrate | v4 | módulo 0 |
+| UUID | `google/uuid` | **v1.6+** | módulo 0 |
 | Tokens | `golang-jwt/jwt/v5` | v5 | — |
 | Hash de senha | Argon2id (`golang.org/x/crypto/argon2`) + pepper | — | — |
-| Validação | `go-playground/validator` via `binding` do Gin | v10 | — |
-| Log | `log/slog` | stdlib | — |
-| Agendador | `robfig/cron/v3`, no `cmd/worker` | v3 | — |
-| CORS | `gin-contrib/cors` | v1 | — |
-| Limite de requisições | `golang.org/x/time/rate` | — | — |
-| E-mail | `net/smtp`, enviado pelo worker a partir da fila `email_saida` (outbox); Mailpit no desenvolvimento | stdlib | — |
-| Arquivos | API compatível com S3 (`aws-sdk-go-v2/service/s3`) | v2 | — |
-| Configuração | `os.Getenv` em struct tipada, validada no boot | stdlib | — |
+| Validação | `go-playground/validator` via `binding` do Gin | v10 | módulo 0 |
+| Log | `log/slog` | stdlib | módulo 0 |
+| Agendador | `robfig/cron/v3`, no `cmd/worker` | v3 | módulo 0 |
+| CORS | `gin-contrib/cors` | v1 | módulo 0 |
+| Limite de requisições | `golang.org/x/time/rate` | — | módulo 0 |
+| E-mail | `net/smtp`, enviado pelo worker a partir da fila `email_saida` (outbox); Mailpit no desenvolvimento | stdlib | módulo 0 |
+| Arquivos | API compatível com S3 (`aws-sdk-go-v2/service/s3`) | v2 | módulo 0 |
+| Configuração | `os.Getenv` em struct tipada, validada no boot | stdlib | módulo 0 |
 
 ### Escolhas que não são óbvias
 
@@ -100,8 +104,13 @@ fica para quando houver segunda instância.
 **Configuração sem biblioteca.** Falta de variável obrigatória derruba o processo na
 subida, não no meio de um pedido.
 
+**Versity Gateway no lugar do MinIO.** A imagem oficial `minio/minio` saiu do Docker Hub e do
+Quay (conferido em 15/11/2026), e o plano previa o MinIO só como servidor S3 local. O Versity
+Gateway (`versity/versitygw`, Apache 2.0) tem versão fixável e serve uma pasta como bucket, sem
+container extra para criá-lo. O código fala só a API do S3, então a troca não o alcança.
+
 **Arquivo nunca no disco do container.** Fotos de chamado, anexo de orçamento e imagem de
-produto vão para armazenamento compatível com S3 (MinIO no desenvolvimento, Object Storage
+produto vão para armazenamento compatível com S3 (Versity Gateway no desenvolvimento, Object Storage
 na produção). Disco local some no próximo deploy.
 
 ### `cmd/worker` não é opcional
@@ -176,6 +185,7 @@ api/                        back-end (Go)
   internal/handler/         DTOs, binding e envelope de resposta
   internal/sessao/          usuário e papel no contexto da requisição
   internal/middleware/      autenticação, papel, limite por IP, request id
+  internal/bancoteste/      Postgres descartável dos testes (testcontainers)
   internal/credencial/      Argon2id com pepper, HMAC de código e token
   internal/token/           emissão e validação do JWT
   internal/email/           modelos dos e-mails, fila de saída e envio SMTP
@@ -183,6 +193,7 @@ api/                        back-end (Go)
   internal/pagamento/       cliente do gateway
   internal/frete/           cliente da transportadora
   internal/config/          configuração validada no boot
+  db/init/                  script que cria o usuário hb3d_app na primeira subida do banco
   db/migrations/            golang-migrate
   db/queries/               SQL fonte do sqlc
   db/sqlc/                  gerado, não se edita

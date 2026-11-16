@@ -1,0 +1,145 @@
+# Contrato v1 da API, legível por máquina. A leitura para pessoas é docs/api/endpoints.md.
+# Cada módulo acrescenta as rotas dele aqui. Um teste confere que toda rota registrada na API
+# está neste arquivo, e o front gera os tipos a partir dele (npm run api:tipos).
+openapi: 3.0.3
+info:
+  title: Heartbeat 3D — API
+  version: 1.0.0
+  description: >-
+    API da loja. Toda resposta, de sucesso ou de erro, usa o mesmo envelope
+    (docs/api/conventions.md). O cliente decide o comportamento pelo campo `error`; a
+    `message` é para exibir.
+servers:
+  - url: http://localhost:8080
+    description: Desenvolvimento
+tags:
+  - name: Infraestrutura
+    description: Rotas de saúde, fora de /api/v1.
+paths:
+  /health:
+    get:
+      tags: [Infraestrutura]
+      operationId: verificarProcesso
+      summary: Processo vivo
+      description: Responde sem consultar banco nem armazenamento.
+      responses:
+        "200":
+          description: A API está no ar.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+              example:
+                success: true
+                message: Serviço no ar
+                data: null
+                error: null
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /ready:
+    get:
+      tags: [Infraestrutura]
+      operationId: verificarDependencias
+      summary: Pronta para atender
+      description: Confere que o banco e o armazenamento de arquivos respondem.
+      responses:
+        "200":
+          description: Banco e armazenamento respondendo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+              example:
+                success: true
+                message: Serviço pronto
+                data: null
+                error: null
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+        "503":
+          description: Banco ou armazenamento fora do ar.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaDeErro"
+              example:
+                success: false
+                message: Serviço indisponível no momento. Tente de novo em instantes
+                data: null
+                error: ERR_SERVICO_INDISPONIVEL
+components:
+  responses:
+    LimiteDeRequisicoes:
+      description: Teto de requisições por IP atingido (RN-154).
+      headers:
+        Retry-After:
+          description: Segundos até a próxima requisição ser aceita.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RespostaDeErro"
+          example:
+            success: false
+            message: Muitas requisições em pouco tempo. Aguarde alguns segundos e tente de novo
+            data: null
+            error: ERR_LIMITE_DE_REQUISICOES
+  schemas:
+    RespostaSemDados:
+      type: object
+      description: Sucesso de operação sem retorno. Não existe 204.
+      required: [success, message, data, error]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+          description: Texto em português, para exibir.
+        data:
+          type: object
+          nullable: true
+          enum: [null]
+        error:
+          type: string
+          nullable: true
+          enum: [null]
+    RespostaDeErro:
+      type: object
+      required: [success, message, data, error]
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        message:
+          type: string
+          description: Texto em português, para exibir.
+        data:
+          type: object
+          nullable: true
+          description: Sempre nulo, exceto na validação (ERR_VALIDACAO), que detalha os campos.
+          properties:
+            campos:
+              $ref: "#/components/schemas/CamposInvalidos"
+        error:
+          $ref: "#/components/schemas/CodigoDeErro"
+    CamposInvalidos:
+      type: object
+      description: >-
+        Mensagem por campo. A chave é o nome público com o caminho completo, como
+        `itens[1].quantidade`.
+      additionalProperties:
+        type: string
+    CodigoDeErro:
+      type: string
+      description: Código técnico do erro. Cada módulo acrescenta os dele.
+      enum:
+        - ERR_VALIDACAO
+        - ERR_REGISTRO_NAO_ENCONTRADO
+        - ERR_ROTA_NAO_ENCONTRADA
+        - ERR_LIMITE_DE_REQUISICOES
+        - ERR_CORPO_GRANDE_DEMAIS
+        - ERR_SERVICO_INDISPONIVEL
+        - ERR_INTERNO

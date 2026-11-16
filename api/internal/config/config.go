@@ -1,0 +1,188 @@
+// Package config lê a configuração do ambiente uma vez, na subida, e recusa o que estiver
+// faltando ou errado. Variável obrigatória ausente derruba o processo no boot, e não no meio
+// de um pedido.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"net"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+)
+
+const (
+	AmbienteDesenvolvimento = "development"
+	AmbienteProducao        = "production"
+
+	// Tamanho mínimo dos segredos. Um segredo curto pode ser adivinhado por força bruta.
+	tamanhoMinimoSegredo = 32
+)
+
+// Config é a configuração inteira da API e do worker.
+type Config struct {
+	Ambiente string
+	Porta    int
+	NivelLog string
+
+	DatabaseURL string
+
+	// JWTSecret assina o token de acesso. PasswordPepper entra no hash da senha: trocá-lo
+	// invalida todas as senhas.
+	JWTSecret      string
+	PasswordPepper string
+
+	SMTP SMTP
+	S3   S3
+
+	// AppURL é a origem do front (https://hb3d.com.br). Monta os links dos e-mails e é a única
+	// origem aceita pelo CORS.
+	AppURL string
+
+	// TrustedProxies são as redes de onde a API aceita o cabeçalho com o IP real do visitante.
+	// Fora delas, vale o IP da conexão.
+	TrustedProxies []string
+
+	// LimitePorMinuto é o teto global de requisições por IP (RN-154).
+	LimitePorMinuto int
+}
+
+// SMTP é o servidor de saída de e-mail. Usuário e senha são opcionais: o Mailpit do
+// desenvolvimento não tem autenticação.
+type SMTP struct {
+	Endereco  string
+	Usuario   string
+	Senha     string
+	Remetente string
+}
+
+// S3 é o armazenamento de arquivos, compatível com S3.
+type S3 struct {
+	Endpoint  string
+	Regiao    string
+	Bucket    string
+	AccessKey string
+	SecretKey string
+}
+
+// EmProducao diz se o processo roda em produção.
+func (c Config) EmProducao() bool { return c.Ambiente == AmbienteProducao }
+
+// Carregar lê as variáveis de ambiente do processo.
+func Carregar() (Config, error) {
+	return carregar(os.Getenv)
+}
+
+// carregar recebe a função de leitura para o teste não depender do ambiente do processo.
+// Todos os problemas voltam juntos: quem sobe a aplicação corrige de uma vez.
+func carregar(ler func(string) string) (Config, error) {
+	var problemas []string
+	obrigatoria := func(nome string) string {
+		valor := strings.TrimSpace(ler(nome))
+		if valor == "" {
+			problemas = append(problemas, nome+" é obrigatória")
+		}
+		return valor
+	}
+	opcional := func(nome, padrao string) string {
+		if valor := strings.TrimSpace(ler(nome)); valor != "" {
+			return valor
+		}
+		return padrao
+	}
+	inteiro := func(nome string, padrao, minimo, maximo int) int {
+		texto := strings.TrimSpace(ler(nome))
+		if texto == "" {
+			return padrao
+		}
+		valor, err := strconv.Atoi(texto)
+		if err != nil || valor < minimo || valor > maximo {
+			problemas = append(problemas, fmt.Sprintf("%s precisa ser um número entre %d e %d", nome, minimo, maximo))
+			return padrao
+		}
+		return valor
+	}
+	segredo := func(nome string) string {
+		valor := obrigatoria(nome)
+		if valor != "" && len(valor) < tamanhoMinimoSegredo {
+			problemas = append(problemas, fmt.Sprintf("%s precisa ter pelo menos %d caracteres", nome, tamanhoMinimoSegredo))
+		}
+		return valor
+	}
+
+	cfg := Config{
+		Ambiente:        opcional("APP_ENV", AmbienteDesenvolvimento),
+		Porta:           inteiro("PORT", 8080, 1, 65535),
+		NivelLog:        strings.ToLower(opcional("LOG_LEVEL", "info")),
+		DatabaseURL:     obrigatoria("DATABASE_URL"),
+		JWTSecret:       segredo("JWT_SECRET"),
+		PasswordPepper:  segredo("PASSWORD_PEPPER"),
+		AppURL:          strings.TrimRight(obrigatoria("APP_URL"), "/"),
+		LimitePorMinuto: inteiro("RATE_LIMIT_PER_MINUTE", 120, 1, 100000),
+		SMTP: SMTP{
+			Endereco:  obrigatoria("SMTP_ADDR"),
+			Usuario:   opcional("SMTP_USER", ""),
+			Senha:     ler("SMTP_PASSWORD"),
+			Remetente: obrigatoria("SMTP_FROM"),
+		},
+		S3: S3{
+			Endpoint:  strings.TrimRight(obrigatoria("S3_ENDPOINT"), "/"),
+			Regiao:    opcional("S3_REGION", "us-east-1"),
+			Bucket:    obrigatoria("S3_BUCKET"),
+			AccessKey: obrigatoria("S3_ACCESS_KEY"),
+			SecretKey: obrigatoria("S3_SECRET_KEY"),
+		},
+	}
+
+	if cfg.Ambiente != AmbienteDesenvolvimento && cfg.Ambiente != AmbienteProducao {
+		problemas = append(problemas, "APP_ENV precisa ser development ou production")
+	}
+	switch cfg.NivelLog {
+	case "debug", "info", "warn", "error":
+	default:
+		problemas = append(problemas, "LOG_LEVEL precisa ser debug, info, warn ou error")
+	}
+	if cfg.AppURL != "" && !urlHTTP(cfg.AppURL) {
+		problemas = append(problemas, "APP_URL precisa ser uma URL http ou https, sem caminho")
+	}
+	if cfg.S3.Endpoint != "" && !urlHTTP(cfg.S3.Endpoint) {
+		problemas = append(problemas, "S3_ENDPOINT precisa ser uma URL http ou https, sem caminho")
+	}
+	if cfg.SMTP.Endereco != "" {
+		if _, _, err := net.SplitHostPort(cfg.SMTP.Endereco); err != nil {
+			problemas = append(problemas, "SMTP_ADDR precisa ter o formato host:porta")
+		}
+	}
+	if (cfg.SMTP.Usuario == "") != (cfg.SMTP.Senha == "") {
+		problemas = append(problemas, "SMTP_USER e SMTP_PASSWORD vêm juntas ou não vêm")
+	}
+
+	proxies := obrigatoria("TRUSTED_PROXIES")
+	for _, parte := range strings.Split(proxies, ",") {
+		parte = strings.TrimSpace(parte)
+		if parte == "" {
+			continue
+		}
+		if _, _, err := net.ParseCIDR(parte); err != nil && net.ParseIP(parte) == nil {
+			problemas = append(problemas, "TRUSTED_PROXIES tem um valor que não é IP nem rede: "+parte)
+			continue
+		}
+		cfg.TrustedProxies = append(cfg.TrustedProxies, parte)
+	}
+
+	if len(problemas) > 0 {
+		return Config{}, errors.New("configuração inválida: " + strings.Join(problemas, "; "))
+	}
+	return cfg, nil
+}
+
+// urlHTTP confere que o valor é uma origem: esquema http ou https, host e nenhum caminho.
+func urlHTTP(valor string) bool {
+	u, err := url.Parse(valor)
+	if err != nil {
+		return false
+	}
+	return (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && u.Path == "" && u.RawQuery == ""
+}

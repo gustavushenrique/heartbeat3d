@@ -143,6 +143,7 @@ o cupom recusado é 422, porque ali o cliente pediu explicitamente para pagar co
 |---|---|---|
 | 429 | `ERR_LIMITE_DE_REQUISICOES` | Teto por IP. Header `Retry-After` em segundos (RN-154) |
 | 413 | `ERR_CORPO_GRANDE_DEMAIS` | Acima do limite da rota (1 MB em JSON; 30 MB em multipart) |
+| 404 | `ERR_ROTA_NAO_ENCONTRADA` | Caminho ou método que a API não tem |
 | 503 | `ERR_SERVICO_INDISPONIVEL` | Gateway, frete ou e-mail fora do ar, quando a operação depende deles |
 | 500 | `ERR_INTERNO` | Qualquer erro não mapeado |
 

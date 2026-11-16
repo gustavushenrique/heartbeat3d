@@ -1,0 +1,158 @@
+# Ambiente local: banco, API, worker, e-mail, arquivos e front, tudo junto desde o primeiro
+# dia (docs/infra/infraestrutura.md §3).
+#
+#   docker compose up -d        sobe tudo
+#   docker compose down -v      derruba e apaga o banco e os arquivos
+#
+# Os valores padrão abaixo são de desenvolvimento e não servem para produção. Para trocar
+# algum, crie um .env a partir do .env.example.
+
+name: hb3d
+
+x-ambiente-da-api: &ambiente-da-api
+  APP_ENV: development
+  LOG_LEVEL: debug
+  # A API e o worker conectam como hb3d_app, nunca como dono das tabelas.
+  DATABASE_URL: postgres://hb3d_app:${HB3D_APP_PASSWORD:-hb3d-dev-app}@postgres:5432/hb3d?sslmode=disable
+  JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-troque-em-producao-0000}
+  PASSWORD_PEPPER: ${PASSWORD_PEPPER:-dev-pepper-troque-em-producao-00000000}
+  SMTP_ADDR: mailpit:1025
+  SMTP_FROM: Heartbeat 3D <nao-responda@hb3d.localhost>
+  S3_ENDPOINT: http://armazenamento:9000
+  S3_BUCKET: hb3d-arquivos
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-hb3d-dev}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-hb3d-dev-segredo-do-armazenamento}
+  APP_URL: http://localhost:5173
+  # O IP do visitante chega pelo proxy do Vite. No desenvolvimento, qualquer rede privada é
+  # proxy confiável; na produção é só a rede interna do Compose.
+  TRUSTED_PROXIES: 127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+  RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+
+x-codigo-da-api: &codigo-da-api
+  build:
+    context: ./api
+    target: dev
+  volumes:
+    - ./api:/src
+    - go-modulos:/go/pkg/mod
+    - go-compilacao:/root/.cache/go-build
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: hb3d
+      # Dono do banco: é quem roda as migrações.
+      POSTGRES_USER: hb3d
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hb3d-dev-dono}
+      # Lida pelo script que cria o papel da aplicação.
+      HB3D_APP_PASSWORD: ${HB3D_APP_PASSWORD:-hb3d-dev-app}
+      # O banco roda em UTC (RN-152).
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      # O Postgres 18 monta o volume em /var/lib/postgresql, e não em .../data.
+      - postgres-dados:/var/lib/postgresql
+      # Roda uma vez, na criação do volume: cria o papel hb3d_app.
+      - ./api/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hb3d -d hb3d"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migracoes:
+    image: migrate/migrate:v4.20.1
+    # Aplica o que estiver pendente, como dono do banco, e termina.
+    command:
+      - -path=/migrations
+      - -database=postgres://hb3d:${POSTGRES_PASSWORD:-hb3d-dev-dono}@postgres:5432/hb3d?sslmode=disable
+      - up
+    volumes:
+      - ./api/db/migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *codigo-da-api
+    environment:
+      <<: *ambiente-da-api
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      migracoes:
+        condition: service_completed_successfully
+      armazenamento:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+      start_period: 90s
+
+  worker:
+    <<: *codigo-da-api
+    command: ["go", "run", "./cmd/worker"]
+    environment:
+      <<: *ambiente-da-api
+    depends_on:
+      migracoes:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+
+  mailpit:
+    # Todo e-mail enviado no desenvolvimento aparece em http://localhost:8025.
+    image: axllent/mailpit:v1.29
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  armazenamento:
+    # Servidor S3 local (Versity Gateway) sobre uma pasta do volume. No backend posix cada
+    # pasta da raiz é um bucket: criar a pasta na subida cria o bucket.
+    image: versity/versitygw:v1.11.0
+    entrypoint: ["sh", "-c", "mkdir -p /dados/hb3d-arquivos && exec versitygw posix /dados"]
+    environment:
+      ROOT_ACCESS_KEY: ${S3_ACCESS_KEY:-hb3d-dev}
+      ROOT_SECRET_KEY: ${S3_SECRET_KEY:-hb3d-dev-segredo-do-armazenamento}
+      VGW_PORT: ":9000"
+    ports:
+      - "9000:9000"
+    volumes:
+      - armazenamento-dados:/dados
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "9000"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: ./app
+    environment:
+      # Dentro do Compose a API é alcançada pelo nome do serviço.
+      API_PROXY_TARGET: http://api:8080
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./app:/app
+      # As dependências ficam no volume do container: as da máquina são de outro sistema.
+      - app-node-modules:/app/node_modules
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-dados:
+  armazenamento-dados:
+  go-modulos:
+  go-compilacao:
+  app-node-modules:

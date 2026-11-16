@@ -1,15 +1,113 @@
 # API
 
-API em Go da loja. **Ainda não há código:** a construção começa pelo módulo 0 (fundação) do
-[cronograma](../docs/cronograma-backend.md).
+API em Go da loja, sobre PostgreSQL 18. Construída um módulo por vez, na ordem do
+[cronograma](../docs/cronograma-backend.md). Hoje existe a **fundação (módulo 0)**.
 
 | O quê | Onde |
 |---|---|
 | Stack, versões e layout de pastas | [`../docs/base/stack.md`](../docs/base/stack.md) |
 | Modelo de dados | [`../docs/base/conventions.md`](../docs/base/conventions.md) e [`../docs/features/`](../docs/features/) |
-| Contrato HTTP | [`../docs/api/conventions.md`](../docs/api/conventions.md) e [`../docs/api/endpoints.md`](../docs/api/endpoints.md) |
+| Contrato HTTP | [`../docs/api/conventions.md`](../docs/api/conventions.md), [`../docs/api/endpoints.md`](../docs/api/endpoints.md) e [`openapi.yaml`](./openapi.yaml) |
 | Regras de negócio | [`../docs/regras/regras-de-negocio.md`](../docs/regras/regras-de-negocio.md) |
 | Ambiente local e produção | [`../docs/infra/infraestrutura.md`](../docs/infra/infraestrutura.md) |
 
-Este arquivo passa a ter, conforme os módulos entram: como rodar, as variáveis de ambiente,
-o que foi decidido na implementação e a lista de rotas existentes.
+## Rodar
+
+Precisa de Docker e de Go 1.26. Nada mais se instala: `sqlc` e `air` são fixados no `go.mod`
+e rodam com `go tool`.
+
+```bash
+docker compose up -d      # na raiz do repositório: banco, migrações, API, worker e o resto
+curl localhost:8080/health
+```
+
+A API sobe com hot reload: salvar um arquivo Go recompila e reinicia. O worker não tem hot
+reload; depois de mexer nele, `docker compose restart worker`.
+
+| Comando (em `api/`) | O que faz |
+|---|---|
+| `make testar` | Todos os testes. Precisa do Docker: Postgres, Mailpit e servidor S3 dos testes são reais |
+| `make verificar` | Formatação, `go vet`, código do sqlc em dia e testes |
+| `make gerar` | Regenera `db/sqlc` depois de mudar `db/queries` ou `db/migrations` |
+| `make migracao nome=cria_usuario` | Cria o par de arquivos da próxima migração |
+| `make migrar` | Aplica as migrações pendentes no banco local |
+| `make logs` | Acompanha o log da API e do worker |
+
+**Banco do zero:** `docker compose down -v && docker compose up -d`. O usuário `hb3d_app` é
+criado pelo script de `db/init/`, que só roda quando o volume está vazio.
+
+## Variáveis de ambiente
+
+A falta de uma obrigatória, ou um valor inválido, derruba o processo na subida, com a lista de
+tudo o que está errado. O Compose já traz valores de desenvolvimento para todas.
+
+| Variável | Obrigatória | Padrão | Para quê |
+|---|---|---|---|
+| `DATABASE_URL` | sim | | Conexão como `hb3d_app`, nunca como dono das tabelas |
+| `JWT_SECRET` | sim | | Assina o token de acesso. 32 caracteres ou mais |
+| `PASSWORD_PEPPER` | sim | | Entra no hash da senha. 32 caracteres ou mais. **Trocar invalida todas as senhas** |
+| `SMTP_ADDR` | sim | | Servidor de saída, `host:porta` |
+| `SMTP_FROM` | sim | | Remetente dos e-mails, como `Nome <endereco@dominio>` |
+| `SMTP_USER`, `SMTP_PASSWORD` | não | | Vêm juntas ou não vêm. A senha só é enviada por conexão com TLS |
+| `S3_ENDPOINT` | sim | | URL do armazenamento, sem caminho |
+| `S3_BUCKET` | sim | | |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | sim | | |
+| `S3_REGION` | não | `us-east-1` | |
+| `APP_URL` | sim | | Origem do front: links dos e-mails e única origem aceita pelo CORS |
+| `TRUSTED_PROXIES` | sim | | Redes (CIDR ou IP, separadas por vírgula) de onde a API aceita o cabeçalho com o IP real do visitante |
+| `RATE_LIMIT_PER_MINUTE` | não | `120` | Teto global de requisições por IP (RN-154) |
+| `APP_ENV` | não | `development` | `production` liga o log em JSON e o modo de produção do Gin |
+| `LOG_LEVEL` | não | `info` | `debug`, `info`, `warn` ou `error` |
+| `PORT` | não | `8080` | |
+
+## Rotas existentes
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/health` | Processo vivo, sem consultar dependência |
+| GET | `/ready` | Banco e armazenamento respondendo |
+
+Toda rota registrada precisa estar no `openapi.yaml`: um teste compara os dois.
+
+## Rotinas do worker
+
+| Rotina | Frequência | Regra |
+|---|---|---|
+| Enviar e-mails pendentes | 10 s | RN-156 |
+| Devolver à fila e-mail preso em envio há mais de 10 min | 1 min | RN-156 |
+| Apagar e-mails enviados (código: 1 dia; demais: 90 dias) | 1 h | [`emails.md`](../docs/features/emails.md) |
+
+## Decisões da implementação
+
+**Rotas montadas em `cmd/api`.** Os middlewares usam o envelope de `internal/handler` para
+responder erro, então `handler` não pode importar `middleware`. Quem conhece os dois é o
+binário, que registra as rotas em `cmd/api/rotas.go`.
+
+**Papel do banco no script de inicialização, e não em migração.** O `hb3d_app` nasce em
+`db/init/01-papel-app.sql`, com `ALTER DEFAULT PRIVILEGES`: tabela nova já nasce com `SELECT`,
+`INSERT` e `UPDATE`, sem `GRANT` a cada migração. O que foge disso é dito na migração da
+tabela: `GRANT DELETE` nas filas que o worker limpa e `REVOKE UPDATE` nas tabelas de evento.
+A senha do papel vem de `HB3D_APP_PASSWORD`, lida pelo `psql`.
+
+**Request id sempre gerado no servidor.** O que o cliente manda em `X-Request-Id` é ignorado:
+aceitar o valor deixaria qualquer um escrever no log.
+
+**IP do visitante.** A API lê `CF-Connecting-IP` e depois `X-Forwarded-For`, e só quando a
+conexão vem de uma rede de `TRUSTED_PROXIES`. De fora delas vale o IP da conexão. É o que
+impede alguém de ganhar um limite novo a cada requisição forjando o cabeçalho.
+
+**Limite por IP em memória.** Cada IP tem um balde de `RATE_LIMIT_PER_MINUTE` fichas, que se
+repõe nesse ritmo. Quem esvazia recebe 429 com `Retry-After` e volta a passar sozinho. Vale
+para uma instância (DT-01).
+
+**Erro de e-mail gravado sem o endereço.** O servidor SMTP costuma repetir o destinatário na
+resposta; antes de gravar em `ultimo_erro` e de logar, o endereço é trocado por
+`[destinatário]`.
+
+**Servidor S3 local: Versity Gateway.** Substitui o MinIO do plano original, cuja imagem saiu
+dos registros públicos. No backend `posix` cada pasta da raiz é um bucket, e o Compose cria a
+pasta na subida.
+
+**Testes com dependências reais.** `internal/bancoteste` sobe um Postgres 18 por pacote de
+teste, com o mesmo script de inicialização e as mesmas migrações do ambiente local. Os testes
+preparam dados como dono e exercitam o código como `hb3d_app`.

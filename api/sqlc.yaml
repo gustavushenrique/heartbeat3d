@@ -1,0 +1,25 @@
+# SQL escrito à mão em db/queries, tipado pelo sqlc em db/sqlc (gerado, não se edita).
+version: "2"
+sql:
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries
+    gen:
+      go:
+        package: sqlc
+        out: db/sqlc
+        sql_package: pgx/v5
+        emit_interface: false
+        emit_empty_slices: true
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: uuid
+            nullable: true
+            go_type:
+              import: github.com/google/uuid
+              type: NullUUID
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: citext
+            go_type: string
