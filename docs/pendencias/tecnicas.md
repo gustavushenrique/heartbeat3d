@@ -29,7 +29,9 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
   §3.1): a resposta própria revela que o e-mail comprou na loja. Avaliar trocar por uma
   resposta neutra que ofereça o código em todo login falho.
 - [ ] **PT-011 · Comando `create-admin`** (RN-015).
-- [ ] **PT-012 · Limites por rota** (RN-154): valores de cada grupo.
+- [ ] **PT-012 · Limites por rota** (RN-154): valores de cada grupo. O teto global está
+  definido: 120 requisições por minuto por IP, ajustável por `RATE_LIMIT_PER_MINUTE`
+  (15/11/2026). Faltam os tetos menores de `/auth`, `/carrinho/calcular` e formulários.
 - [ ] **PT-013 · Cabeçalhos de segurança** no Caddy: CSP, HSTS, `X-Content-Type-Options`,
   `Referrer-Policy`. A CSP precisa liberar o script do gateway de pagamento (módulo 8).
 - [ ] **PT-014 · Verificação de dependências** (`govulncheck`, `npm audit`) no pipeline.
@@ -48,18 +50,26 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-020 · Seed** do banco a partir de `app/mocks/*.json` (catálogo, cores, formatos,
   acabamentos, kits, profissões), para o banco nascer com o conteúdo de hoje.
 - [ ] **PT-021 · Teste de sincronia dos enums** (`oneof` × constantes do domínio).
-- [ ] **PT-022 · Teste de permissões do usuário `hb3d_app`** (sem DDL, sem `DELETE`,
-  auditoria só de inclusão).
+- [x] ~~**PT-022 · Teste de permissões do usuário `hb3d_app`** (sem DDL, sem `DELETE`,
+  auditoria só de inclusão).~~ Feito em 15/11/2026: o teste falha se uma migração conceder
+  mais do que o combinado.
 - [ ] **PT-023 · Script de geração do SVG** (Python, fontTools + Shapely) chamado pelo
   worker: empacotar como container ou reescrever em Go? Decidir no módulo 9.
 - [ ] **PT-024 · Gerador do `catalogo.md`** a partir do banco (substitui
   `app/scripts/catalogo-md.mjs` no módulo 5).
 
+- [ ] **PT-025 · API no pipeline** do GitHub Actions: formatação, `go vet`, `sqlc diff` e
+  `go test ./...` a cada push em `api/` (o `make verificar` já reúne os quatro). O pipeline de
+  hoje cobre só o front.
+- [ ] **PT-026 · Endereço público do armazenamento.** O link temporário de arquivo é assinado
+  com o `S3_ENDPOINT`, que no Compose é o nome interno do serviço e o navegador não alcança.
+  Resolver no módulo 10 (fotos de chamado), o primeiro que entrega link ao cliente.
+
 ## PT-03x · Front-end
 
-- [ ] **PT-030 · Handlers do MSW por módulo**, cliente HTTP com os dois formatos e geração de
-  tipos a partir do `api/openapi.yaml` (`npm run api:tipos`) (módulo 0, [`../front/integracao-com-a-api.md`](../front/integracao-com-a-api.md)).
-- [ ] **PT-031 · Proxy do Vite** para `/api/v1` e `/health`.
+- [x] ~~**PT-030 · Handlers do MSW por módulo**, cliente HTTP com os dois formatos e geração de
+  tipos a partir do `api/openapi.yaml` (`npm run api:tipos`) (módulo 0, [`../front/integracao-com-a-api.md`](../front/integracao-com-a-api.md)).~~ Feito em 15/11/2026.
+- [x] ~~**PT-031 · Proxy do Vite** para `/api/v1` e `/health`.~~ Feito em 15/11/2026.
 - [ ] **PT-032 · Sessão em memória** com renovação automática pelo refresh (módulo 1).
 - [ ] **PT-033 · Telas novas** listadas em [`../front/orientacoes.md`](../front/orientacoes.md#telas-que-ainda-não-existem).
 - [ ] **PT-034 · Rastreio sem login** pelo link do e-mail (página própria de acompanhamento).

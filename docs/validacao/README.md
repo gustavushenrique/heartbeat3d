@@ -23,4 +23,5 @@ Padrão trazido do adois.
 
 | Módulo | Checklist |
 |---|---|
+| 0 Fundação | [`modulo-00-fundacao.md`](./modulo-00-fundacao.md) |
 | 1 Acesso | [`modulo-01-acesso.md`](./modulo-01-acesso.md) |

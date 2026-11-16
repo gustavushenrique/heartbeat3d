@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "docs:catalogo": "node scripts/catalogo-md.mjs",
-    "a11y:contraste": "node scripts/contraste.mjs"
+    "a11y:contraste": "node scripts/contraste.mjs",
+    "api:tipos": "openapi-typescript ../api/openapi.yaml -o src/api/v1.gerado.ts"
   },
   "msw": {
     "workerDirectory": [
@@ -47,6 +48,7 @@
     "globals": "^15.15.0",
     "jsdom": "^25.0.1",
     "msw": "^2.15.0",
+    "openapi-typescript": "7.13.0",
     "typescript": "~5.6",
     "typescript-eslint": "^8.72.2",
     "vite": "^6.4.6",

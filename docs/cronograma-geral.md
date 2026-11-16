@@ -20,7 +20,7 @@
 |---|---|---|---|
 | 0 | Preparação do repositório | Infra local | ✅ 14/11/2026 |
 | **A** | **O sistema** | | |
-| A1 | Fundação (módulo 0) | Banco, back, front | ⬜ |
+| A1 | Fundação (módulo 0) | Banco, back, front | ✅ 15/11/2026 |
 | A2 | Acesso (módulo 1) | Banco, back, front | ⬜ |
 | A3 | Dados do cliente (módulo 2) | Banco, back, front | ⬜ |
 | A4 | Catálogo (módulo 3) | Banco, back, front | ⬜ |
@@ -78,8 +78,8 @@ os produtos** precisam entregar junto.
 
 | Frente | Entrega |
 |---|---|
-| Infra local | `compose.yaml` na raiz: Postgres, migrações, API, worker, Mailpit, MinIO, front |
-| Banco | Migração inicial: extensões, usuário `hb3d_app`, auditoria, fila de e-mails |
+| Infra local | `compose.yaml` na raiz: Postgres, migrações, API, worker, Mailpit, armazenamento S3 (Versity Gateway), front |
+| Banco | Script de inicialização com o usuário `hb3d_app`; migração inicial: extensões, auditoria, fila de e-mails |
 | Back-end | Esqueleto da API: envelope, erros, validação, middlewares, `/health`, `/ready`, `openapi.yaml` |
 | Front | Handlers do MSW separados por módulo, cliente HTTP com os dois formatos, proxy do Vite, geração de tipos (PT-030, PT-031) |
 

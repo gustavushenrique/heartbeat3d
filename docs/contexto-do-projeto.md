@@ -12,8 +12,8 @@ demanda (Bambu Lab A1 com AMS Lite, PLA e PETG, sem pintura manual), em Uberlân
 abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 - **Front** (`app/`): React 18 + Vite + TypeScript, ~30 telas da loja, da conta e do admin.
-  Roda **inteiro sobre mock** (MSW). 108 testes, axe-core em todas as rotas.
-- **API** (`api/`): Go + PostgreSQL 18. **Ainda sem código.** Construída módulo a módulo.
+  Roda **inteiro sobre mock** (MSW). 114 testes, axe-core em todas as rotas.
+- **API** (`api/`): Go + PostgreSQL 18. Fundação pronta (módulo 0); construída módulo a módulo.
 - **Documentação** (`docs/`): padrão AGIIT (base, features, regras numeradas, api) com o que o
   adois tem de melhor (este contexto, checklists de validação, outbox, OpenAPI).
 
@@ -52,6 +52,13 @@ abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
   `npm run a11y:contraste` confere.
 - Data `AAAA-MM-DD` com `new Date()` mostra o dia anterior no Brasil. Quebrar à mão.
 
+**Back-end (do módulo 0)**
+- O `go mod tidy` apaga do `go.mod` a dependência que nenhum arquivo importa ainda: baixe a
+  biblioteca junto com o código que a usa.
+- `go tool sqlc` compila o sqlc na primeira vez (alguns minutos, com cgo); depois é imediato.
+- O papel `hb3d_app` nasce no script de inicialização, que só roda com o volume vazio. Mudou o
+  script? `docker compose down -v` antes de subir.
+
 **Back-end (herdadas do AGIIT e do adois)**
 - Postgres 18 monta o volume em `/var/lib/postgresql`, não em `.../data`.
 - A extensão (`citext`) precisa ser criada antes da tabela que a usa.
@@ -68,21 +75,29 @@ abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 ## Onde paramos
 
-**14/11/2026.** **Etapa 0 concluída** ([cronograma geral](./cronograma-geral.md)):
+**15/11/2026.** **Etapa A1 concluída: módulo 0 (fundação)** do
+[cronograma do back-end](./cronograma-backend.md).
 
-- Repositório no GitHub (`gustavushenrique/heartbeat3d`), trabalho na branch `develop`
-  (a `main` nasce na primeira versão estável).
-- Modelos 3D no Git LFS (`*.3mf`, `*.stl`, `*.step`).
-- Pipeline do front no GitHub Actions (lint, build, testes, contraste) verde.
-- Pasta do projeto: `~/projetos/hb3d`.
-- `.claude/settings.json` versionado só com as permissões do projeto; as pessoais ficam no
-  `settings.local.json`, ignorado.
-- Marca **Heartbeat 3D** (`hb3d`); proteções do Cloudflare documentadas
-  ([`infra/cloudflare.md`](./infra/cloudflare.md)).
+- `docker compose up -d` sobe banco, migrações, API, worker, Mailpit, armazenamento e front. A
+  API responde `/health` e `/ready`, também pelo proxy do front (`localhost:5173/health`).
+- API em `api/`: configuração validada no boot, envelope, tradutor de erros, validação com
+  `data.campos`, os seis middlewares, fila de e-mails com o worker e armazenamento S3. Como
+  rodar, variáveis e decisões em [`api/README.md`](../api/README.md).
+- Front: handlers do MSW em `src/mocks/handlers/`, um arquivo por módulo; cliente HTTP lê o
+  envelope e o problem+json do mock; tipos gerados com `npm run api:tipos`. Nenhuma tela mudou.
+- Testes: `go test ./...` com Postgres, Mailpit e servidor S3 reais em container; 114 testes no
+  front.
+- Skills do Claude Code em `.claude/skills/`: `commit` (em uso) e `criar-task` (pronta, sem uso).
+
+**Falta conferir no navegador** o checklist de
+[`validacao/modulo-00-fundacao.md`](./validacao/modulo-00-fundacao.md).
+
+Decisões desta etapa: o armazenamento local é o Versity Gateway, porque a imagem do MinIO saiu
+dos registros públicos ([`base/stack.md`](./base/stack.md)); o teto global é de 120 requisições
+por minuto por IP (PT-012); a API ainda não entrou no pipeline (PT-025).
 
 Fora da sequência, para você: registrar `hb3d.com.br` e `@hb3d` (PN-082, PN-084) e, se quiser,
 o pedido no INPI (PN-083).
 
-**Próximo passo: etapa A1, módulo 0 (fundação)** do
-[cronograma do back-end](./cronograma-backend.md). Começa com o plano do módulo, apresentado
-para aprovação antes de qualquer arquivo.
+**Próximo passo: etapa A2, módulo 1 (acesso).** Começa com o plano do módulo, apresentado para
+aprovação antes de qualquer arquivo.

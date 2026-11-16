@@ -47,13 +47,14 @@ navegador ──► MSW tem handler para a rota?
    ```
    src/mocks/handlers/
      acesso.ts        clientes.ts      catalogo.ts      personalizacao.ts
-     produtos-admin.ts frete.ts        pedidos.ts       producao.ts
-     suporte.ts       financeiro.ts    comunidade.ts    orcamentos.ts
+     frete.ts         pedidos.ts       producao.ts      suporte.ts
+     financeiro.ts    comunidade.ts    orcamentos.ts
+     comum.ts         (o que mais de um mock usa; sai com o último)
      index.ts         (junta os que ainda existem)
    ```
 
-   Hoje é um `handlers.ts` único; a separação não muda comportamento, e os testes
-   continuam passando como estão.
+   A separação não mudou comportamento: os testes continuaram passando como estavam. Os
+   módulos 5 (cadastro de produtos) e 8 (pagamento) são novos e não têm mock para apagar.
 
 2. **O cliente HTTP entende os dois formatos de resposta.** `src/api/client.ts` passa a
    reconhecer o envelope (`{ success, message, data, error }`) e o problem+json do mock,
@@ -65,7 +66,12 @@ navegador ──► MSW tem handler para a rota?
 3. **Rotas v1 com o prefixo próprio.** As funções novas em `src/api/` usam `/v1/...`; as do
    mock continuam como estão até o módulo delas.
 
-4. **Proxy do Vite** para `/api/v1` e `/health`.
+4. **Proxy do Vite** para `/api/v1` e `/health`. O destino é `http://localhost:8080`, ou o
+   valor de `API_PROXY_TARGET` (dentro do Compose, `http://api:8080`).
+
+5. **Tipos gerados do contrato.** `npm run api:tipos` lê `api/openapi.yaml` e escreve
+   `src/api/v1.gerado.ts`, que é versionado e não se edita. Rode de novo sempre que o
+   contrato mudar.
 
 ## O que cada módulo faz no front
 
@@ -104,7 +110,7 @@ Preencher ao concluir cada módulo.
 
 | Módulo | Rotas v1 no ar | Mocks apagados | Data |
 |---|---|---|---|
-| 0 Fundação | `/health`, `/ready` | — | |
+| 0 Fundação | `/health`, `/ready` | — | 15/11/2026 |
 | 1 Acesso | | `handlers/acesso.ts`, contas e sessões de `src/mocks/accounts.ts` | |
 | 2 Clientes | | `handlers/clientes.ts` | |
 | 3 Catálogo | | `handlers/catalogo.ts`, parte de `mocks/produtos.json`, `profissoes.json`, `kits.json`, `montagem.json` | |

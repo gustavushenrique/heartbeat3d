@@ -62,27 +62,28 @@ externa. Medida relativa, não estimativa de dias.
 
 O mínimo para o módulo 1 rodar de ponta a ponta.
 
-- [ ] `api/` com o layout de [`base/stack.md`](base/stack.md#layout-do-repositório), `go.mod`,
+- [x] `api/` com o layout de [`base/stack.md`](base/stack.md#layout-do-repositório), `go.mod`,
   `Makefile`, `sqlc.yaml`, `.air.toml`, `Dockerfile`.
-- [ ] Configuração tipada e validada no boot.
-- [ ] Envelope de resposta, tradutor de erros, validação com `data.campos` em português e
+- [x] Configuração tipada e validada no boot.
+- [x] Envelope de resposta, tradutor de erros, validação com `data.campos` em português e
   caminho completo ([`api/conventions.md`](api/conventions.md)).
-- [ ] Middlewares: request id, log estruturado, recuperação de pânico, CORS do
+- [x] Middlewares: request id, log estruturado, recuperação de pânico, CORS do
   desenvolvimento, limite por IP, limite de tamanho do corpo.
-- [ ] `GET /health` e `GET /ready`.
-- [ ] Migração inicial: extensões, usuário `hb3d_app` e suas permissões,
-  `evento_auditoria`.
-- [ ] Fila de e-mails `email_saida` com o worker enviando por claim-then-send (Mailpit), e
-  armazenamento S3 (MinIO), atrás de interfaces ([`features/emails.md`](features/emails.md)).
-- [ ] `api/openapi.yaml` com `/health` e `/ready`, validado no teste; geração de tipos no
+- [x] `GET /health` e `GET /ready`.
+- [x] Script de inicialização do banco (`api/db/init/01-papel-app.sql`): usuário `hb3d_app` e
+  suas permissões. Migração inicial: extensões, `evento_auditoria` e `email_saida`.
+- [x] Fila de e-mails `email_saida` com o worker enviando por claim-then-send (Mailpit), e
+  armazenamento S3 (Versity Gateway), atrás de interfaces ([`features/emails.md`](features/emails.md)).
+- [x] `api/openapi.yaml` com `/health` e `/ready`, validado no teste; geração de tipos no
   front configurada.
-- [ ] `compose.yaml` na raiz: postgres, migracoes, api, mailpit, minio, app
+- [x] `compose.yaml` na raiz: postgres, migracoes, api, worker, mailpit, armazenamento, app
   ([`infra/infraestrutura.md`](infra/infraestrutura.md#3-ambiente-local-desenvolvimento)).
-- [ ] Front: handlers do MSW separados por módulo, cliente HTTP com os dois formatos, proxy do
+- [x] Front: handlers do MSW separados por módulo, cliente HTTP com os dois formatos, proxy do
   Vite (PT-030, PT-031). **Nenhum comportamento muda.**
 
 **Pronto quando:** `docker compose up -d` sobe tudo, `/health` responde pelo proxy do front, e
-os 108 testes do front continuam passando.
+os 108 testes do front continuam passando. **Concluído em 15/11/2026**; falta só a conferência
+no navegador ([`validacao/modulo-00-fundacao.md`](validacao/modulo-00-fundacao.md)).
 
 ---
 

@@ -2,7 +2,7 @@
 
 Front-end do e-commerce de placas, chaveiros e acessórios impressos em 3D. Marca **Heartbeat 3D** (`hb3d`), definida só em `src/config/brand.ts`.
 
-Hoje roda **inteiro com dados fictícios** servidos pelo [MSW](https://mswjs.io/) no próprio navegador. A API real (Go) vai seguir o contrato em [`../docs/api/contrato-mock.md`](../docs/api/contrato-mock.md).
+Hoje roda **inteiro com dados fictícios** servidos pelo [MSW](https://mswjs.io/) no próprio navegador. A API real (Go, em [`../api/`](../api/README.md)) entra módulo a módulo: cada módulo que migra passa a chamar as rotas `/api/v1` e apaga o mock dele ([`../docs/front/integracao-com-a-api.md`](../docs/front/integracao-com-a-api.md)).
 
 ## Rodar
 
@@ -24,6 +24,7 @@ Abra em `http://localhost:5173`. Pelo IP da rede (`http://192.168…`) o MSW **n
 | `npm run test` | testes (Vitest + Testing Library + MSW + axe-core) |
 | `npm run a11y:contraste` | confere o contraste das cores do tema claro e escuro |
 | `npm run docs:catalogo` | gera `../docs/negocio/catalogo.md` a partir de `mocks/produtos.json` |
+| `npm run api:tipos` | gera `src/api/v1.gerado.ts` a partir de `../api/openapi.yaml` |
 
 ## Logins de teste (mock)
 
@@ -56,10 +57,12 @@ VITE_API_URL=https://api.exemplo.com.br   # sem barra no final; vazio = mesma or
 Todas as chamadas passam por `src/api/` (`client.ts` + `endpoints.ts`). O cliente:
 - monta a URL `VITE_API_URL + /api + rota`;
 - envia `Authorization: Bearer <token>` quando o cliente está logado;
-- transforma erros `application/problem+json` (RFC 7807) em `ApiError`, com `fieldErrors` por campo nos `422`;
+- entende os dois formatos de resposta: o envelope da API real (`{ success, message, data, error }`) e o `application/problem+json` do mock. Nos dois o erro vira `ApiError`, com `status`, `message`, `code` (`ERR_*`, só na API real) e `fieldErrors` por campo nos `422`;
 - limpa a sessão local se uma rota `/me` responder `401`.
 
-Componentes nunca chamam `fetch` direto. Para trocar o comportamento de um endpoint no mock, edite `src/mocks/handlers.ts`. Os dados ficam em `mocks/*.json`.
+Componentes nunca chamam `fetch` direto. Para trocar o comportamento de um endpoint no mock, edite o arquivo do módulo em `src/mocks/handlers/`. Os dados ficam em `mocks/*.json`.
+
+As rotas da API real (`/api/v1/...`) e o `/health` passam pelo proxy do Vite para `http://localhost:8080` (ou `API_PROXY_TARGET`). O jeito mais simples de ter a API no ar é `docker compose up -d` na raiz do repositório.
 
 ## Onde está cada coisa
 
@@ -72,7 +75,7 @@ src/
   features/       carrinho (Zustand), conta/sessão, montador, tema, avisos (toast), admin
   layouts/        loja (com mármore + mega menu), checkout, admin (sem mármore)
   lib/            dinheiro/datas, máscaras, validadores, paletas, personalização, preço (pricing.ts)
-  mocks/          MSW: handlers e "bancos" em memória (db, finance, accounts)
+  mocks/          MSW: handlers por módulo (handlers/) e "bancos" em memória (db, finance, accounts)
   pages/          telas da loja, conta, admin e /dev/componentes
   styles/         tokens.css (cópia do design system) e CSS global
 mocks/            dados fictícios: produtos, pedidos, montador, personalização, profissões

@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'public/mockServiceWorker.js', 'node_modules'] },
+  // O arquivo de tipos da API é gerado (npm run api:tipos): não se edita nem se confere no lint.
+  { ignores: ['dist', 'public/mockServiceWorker.js', 'node_modules', 'src/api/v1.gerado.ts'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],
