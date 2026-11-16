@@ -1,14 +1,10 @@
-// Contas de cliente, sessões, códigos de 6 dígitos e chamados de suporte (mock, em memória).
-// Senhas em texto puro SÓ no mock. A API real guarda hash (ASP.NET Identity ou similar).
+// Dados do cliente e chamados de suporte (mock, em memória). Cadastro, login, código e sessão
+// já são da API real (módulo 1): aqui não há mais senha, sessão nem código.
 import type { Address, CreateOrderRequest, Customer, Phone, SavedAddress, Ticket, TicketCategory } from '@/api/types';
+import { useSession } from '@/features/account/session';
 import { adminRows } from './db';
 
-interface Account extends Customer {
-  password?: string;
-}
-
-const CODE_TTL = 10 * 60; // segundos
-const MAX_ATTEMPTS = 5;
+type Account = Customer;
 
 let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36)}${Date.now().toString(36).slice(-3)}`;
@@ -35,7 +31,7 @@ function seedAccounts(): Account[] {
           ]
         : [],
     hasPassword: name === 'Ana Souza',
-    ...(name === 'Ana Souza' ? { password: 'senha123', cpf: '529.982.247-25' } : {}),
+    ...(name === 'Ana Souza' ? { cpf: '529.982.247-25' } : {}),
     createdAt: '2026-10-01T12:00:00Z',
   }));
 }
@@ -70,7 +66,7 @@ function seedTickets(accounts: Account[]): Ticket[] {
   ];
 }
 
-// No navegador, o mock guarda contas, sessões e chamados no localStorage para sobreviver ao F5.
+// No navegador, o mock guarda contas e chamados no localStorage para sobreviver ao F5.
 // (Nos testes, não persiste.) Para zerar: apague a chave "pn-mock-contas" no DevTools.
 const MOCK_KEY = 'pn-mock-contas';
 const canPersist = () => typeof window !== 'undefined' && import.meta.env.MODE !== 'test';
@@ -79,8 +75,6 @@ const fresh = () => {
   const accounts = seedAccounts();
   return {
     accounts,
-    sessions: new Map<string, string>(),
-    codes: new Map<string, { code: string; expiresAt: number; attempts: number }>(),
     tickets: seedTickets(accounts),
   };
 };
@@ -91,8 +85,8 @@ function load(): ReturnType<typeof fresh> {
   try {
     const raw = localStorage.getItem(MOCK_KEY);
     if (!raw) return base;
-    const saved = JSON.parse(raw) as { accounts: Account[]; tickets: Ticket[]; sessions: [string, string][] };
-    return { ...base, accounts: saved.accounts, tickets: saved.tickets, sessions: new Map(saved.sessions) };
+    const saved = JSON.parse(raw) as { accounts: Account[]; tickets: Ticket[] };
+    return { ...base, accounts: saved.accounts, tickets: saved.tickets };
   } catch {
     return base;
   }
@@ -104,7 +98,7 @@ export const store = load();
 export function persistAccounts() {
   if (!canPersist()) return;
   try {
-    localStorage.setItem(MOCK_KEY, JSON.stringify({ accounts: store.accounts, tickets: store.tickets, sessions: [...store.sessions] }));
+    localStorage.setItem(MOCK_KEY, JSON.stringify({ accounts: store.accounts, tickets: store.tickets }));
   } catch {
     /* sem espaço ou bloqueado: segue só em memória */
   }
@@ -114,67 +108,31 @@ export function resetAccounts() {
   Object.assign(store, fresh());
 }
 
-export const publicCustomer = (a: Account): Customer => {
-  const { password: _p, ...c } = a;
-  void _p;
-  return c;
-};
+export const publicCustomer = (a: Account): Customer => a;
 
 export const findByEmail = (email: string) => store.accounts.find((a) => a.email.toLowerCase() === email.trim().toLowerCase());
 
-export function startSession(a: Account) {
-  const token = `tok_${crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
-  store.sessions.set(token, a.id);
-  persistAccounts();
-  return { token, customer: publicCustomer(a) };
-}
-
+/**
+ * Quem é o dono da requisição, para os mocks que ainda existem (dados do cliente, pedidos,
+ * suporte). O login já é da API real, e o mock não tem como conferir o token dela: ele aceita
+ * qualquer `Authorization` e acha, pelo e-mail do usuário da sessão, a conta mock correspondente
+ * (criando uma vazia para quem se cadastrou agora). Os handlers do MSW rodam na própria página,
+ * e por isso leem a store da sessão. Sai junto com o último mock que usa conta (módulo 10).
+ */
 export function accountFromRequest(request: Request): Account | undefined {
-  const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
-  const id = token ? store.sessions.get(token) : undefined;
-  return id ? store.accounts.find((a) => a.id === id) : undefined;
-}
+  if (!request.headers.get('Authorization')) return undefined;
+  const usuario = useSession.getState().usuario;
+  if (!usuario) return undefined;
 
-export function endSession(request: Request) {
-  const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
-  if (token) store.sessions.delete(token);
-  persistAccounts();
-}
-
-export function register(name: string, email: string, password: string): Account {
-  const a: Account = { id: nid('cli'), name: name.trim(), email: email.trim().toLowerCase(), phones: [], addresses: [], hasPassword: true, password, createdAt: new Date().toISOString() };
-  store.accounts.push(a);
+  let a = findByEmail(usuario.email);
+  if (!a) {
+    a = { id: nid('cli'), name: usuario.nome, email: usuario.email.trim().toLowerCase(), phones: [], addresses: [], hasPassword: usuario.tem_senha, createdAt: new Date().toISOString() };
+    store.accounts.push(a);
+  }
+  a.hasPassword = usuario.tem_senha;
   persistAccounts();
   return a;
 }
-
-export function setPassword(a: Account, password: string) {
-  a.password = password;
-  a.hasPassword = true;
-  persistAccounts();
-}
-
-/** Gera o código de 6 dígitos (no mock, devolvido na resposta como devCode). */
-export function issueCode(email: string): string {
-  const code = String(Math.floor(100000 + Math.random() * 900000));
-  store.codes.set(email.trim().toLowerCase(), { code, expiresAt: Date.now() + CODE_TTL * 1000, attempts: 0 });
-  return code;
-}
-
-export function checkCode(email: string, code: string): 'ok' | 'invalid' | 'expired' | 'blocked' {
-  const key = email.trim().toLowerCase();
-  const c = store.codes.get(key);
-  if (!c || Date.now() > c.expiresAt) return 'expired';
-  if (c.attempts >= MAX_ATTEMPTS) return 'blocked';
-  if (c.code !== code.trim()) {
-    c.attempts += 1;
-    return c.attempts >= MAX_ATTEMPTS ? 'blocked' : 'invalid';
-  }
-  store.codes.delete(key);
-  return 'ok';
-}
-
-export const CODE_TTL_SECONDS = CODE_TTL;
 
 /**
  * Compra sem cadastro: o pedido pago cria (ou completa) a conta pelo e-mail, sem senha.

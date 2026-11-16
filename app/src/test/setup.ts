@@ -1,12 +1,14 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { server } from '@/mocks/server';
 import { resetDb } from '@/mocks/db';
 import { resetAccounts } from '@/mocks/accounts';
 import { resetExtras } from '@/mocks/extras';
+import { useSession } from '@/features/account/session';
 import { useCart } from '@/features/cart/store';
 import { useToasts } from '@/features/toast/toast';
+import { acessoDeTeste, resetAcessoDeTeste, TOKEN_HUMANO_DE_TESTE } from './handlers/acesso';
 
 // jsdom não tem matchMedia
 if (!window.matchMedia) {
@@ -25,6 +27,17 @@ if (!window.matchMedia) {
   });
 }
 
+// Widget falso do Turnstile: entrega um token na hora, sem carregar o script do Cloudflare. A
+// conferência de verdade é do servidor (RN-158) e é testada na API.
+window.turnstile = {
+  render: (_caixa, opcoes) => {
+    queueMicrotask(() => opcoes.callback(TOKEN_HUMANO_DE_TESTE));
+    return 'widget-de-teste';
+  },
+  reset: () => {},
+  remove: () => {},
+};
+
 // jsdom não implementa rolagem
 window.scrollTo = () => {};
 Element.prototype.scrollIntoView = () => {};
@@ -40,9 +53,14 @@ beforeAll(() => {
     return mswFetch(input, rest);
   };
 });
+// O acesso já é da API real: nos testes de tela, quem responde /api/v1/auth é o simulador de
+// src/test/handlers/acesso.ts. Ele entra a cada teste porque o resetHandlers o remove.
+beforeEach(() => server.use(...acessoDeTeste));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  resetAcessoDeTeste();
+  useSession.getState().signOut();
   resetDb();
   resetAccounts();
   resetExtras();

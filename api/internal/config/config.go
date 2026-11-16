@@ -11,6 +11,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -33,6 +34,11 @@ type Config struct {
 	// invalida todas as senhas.
 	JWTSecret      string
 	PasswordPepper string
+	// ValidadeDoToken é quanto vale o token de acesso (RN-011: 15 minutos). Só é encurtada
+	// para conferir a renovação automática no navegador.
+	ValidadeDoToken time.Duration
+
+	Turnstile Turnstile
 
 	SMTP SMTP
 	S3   S3
@@ -47,6 +53,19 @@ type Config struct {
 
 	// LimitePorMinuto é o teto global de requisições por IP (RN-154).
 	LimitePorMinuto int
+	// LimiteAuthPorMinuto é o teto, mais baixo, das rotas de /auth (RN-154).
+	LimiteAuthPorMinuto int
+}
+
+// Turnstile é a verificação humana dos formulários públicos (RN-158).
+type Turnstile struct {
+	// Segredo é a chave secreta do widget. No desenvolvimento é a chave de teste do
+	// Cloudflare, que aceita qualquer token.
+	Segredo string
+	// Hostnames são os domínios onde o widget roda. Com a lista preenchida, o domínio e a ação
+	// do token são conferidos. É obrigatória na produção; as chaves de teste respondem com
+	// domínio fictício, e por isso ela fica vazia no desenvolvimento.
+	Hostnames []string
 }
 
 // SMTP é o servidor de saída de e-mail. Usuário e senha são opcionais: o Mailpit do
@@ -104,6 +123,18 @@ func carregar(ler func(string) string) (Config, error) {
 		}
 		return valor
 	}
+	duracao := func(nome string, padrao, minimo, maximo time.Duration) time.Duration {
+		texto := strings.TrimSpace(ler(nome))
+		if texto == "" {
+			return padrao
+		}
+		valor, err := time.ParseDuration(texto)
+		if err != nil || valor < minimo || valor > maximo {
+			problemas = append(problemas, fmt.Sprintf("%s precisa ser uma duração entre %s e %s, como 15m", nome, minimo, maximo))
+			return padrao
+		}
+		return valor
+	}
 	segredo := func(nome string) string {
 		valor := obrigatoria(nome)
 		if valor != "" && len(valor) < tamanhoMinimoSegredo {
@@ -119,8 +150,13 @@ func carregar(ler func(string) string) (Config, error) {
 		DatabaseURL:     obrigatoria("DATABASE_URL"),
 		JWTSecret:       segredo("JWT_SECRET"),
 		PasswordPepper:  segredo("PASSWORD_PEPPER"),
-		AppURL:          strings.TrimRight(obrigatoria("APP_URL"), "/"),
-		LimitePorMinuto: inteiro("RATE_LIMIT_PER_MINUTE", 120, 1, 100000),
+		ValidadeDoToken: duracao("JWT_TTL", 15*time.Minute, 10*time.Second, time.Hour),
+		Turnstile: Turnstile{
+			Segredo: obrigatoria("TURNSTILE_SECRET"),
+		},
+		AppURL:              strings.TrimRight(obrigatoria("APP_URL"), "/"),
+		LimitePorMinuto:     inteiro("RATE_LIMIT_PER_MINUTE", 120, 1, 100000),
+		LimiteAuthPorMinuto: inteiro("RATE_LIMIT_AUTH_PER_MINUTE", 20, 1, 100000),
 		SMTP: SMTP{
 			Endereco:  obrigatoria("SMTP_ADDR"),
 			Usuario:   opcional("SMTP_USER", ""),
@@ -157,6 +193,15 @@ func carregar(ler func(string) string) (Config, error) {
 	}
 	if (cfg.SMTP.Usuario == "") != (cfg.SMTP.Senha == "") {
 		problemas = append(problemas, "SMTP_USER e SMTP_PASSWORD vêm juntas ou não vêm")
+	}
+
+	for _, parte := range strings.Split(ler("TURNSTILE_HOSTNAMES"), ",") {
+		if parte = strings.TrimSpace(parte); parte != "" {
+			cfg.Turnstile.Hostnames = append(cfg.Turnstile.Hostnames, parte)
+		}
+	}
+	if cfg.EmProducao() && len(cfg.Turnstile.Hostnames) == 0 {
+		problemas = append(problemas, "TURNSTILE_HOSTNAMES é obrigatória em produção")
 	}
 
 	proxies := obrigatoria("TRUSTED_PROXIES")

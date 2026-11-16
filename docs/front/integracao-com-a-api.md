@@ -101,8 +101,25 @@ passa a ser a fonte; quem ainda é mock lê do mock até migrar.**
 | Situação | O que fazer |
 |---|---|
 | Catálogo (3) migrou, pedidos (7) ainda é mock | O mock de pedidos continua com o próprio `produtos.json` até o módulo 7 |
-| Acesso (1) migrou, suporte (10) ainda é mock | O mock de suporte aceita qualquer `Authorization` até o módulo 10, e o token real vai junto |
+| Acesso (1) migrou; clientes (2), pedidos (7) e suporte (10) ainda são mock | O mock aceita qualquer `Authorization` e acha a conta mock pelo **e-mail de quem está logado** (lido da store da sessão, porque os handlers do MSW rodam na própria página); se não existir, cria uma vazia. É `accountFromRequest`, em `src/mocks/accounts.ts`, e sai com o último mock que usa conta |
 | Pedidos (7) migrou, admin de pedidos (9) ainda é mock | Pedido novo vai para o banco e não aparece no admin mockado. Esperado: os dois módulos são seguidos, e o roteiro do 7 confere pelo banco |
+
+## Sessão e chamadas autenticadas (desde o módulo 1)
+
+- **O token de acesso vive só em memória** (`src/features/account/session.ts`), nunca no
+  `localStorage`. Quem sobrevive ao F5 é o cookie de refresh, `HttpOnly`: ao abrir, o app pede a
+  renovação. Uma marca sem segredo (`hb3d-sessao`) evita essa chamada para quem nunca entrou e
+  avisa as outras abas de um logout.
+- **Enquanto a renovação da abertura não responde, o estado é `carregando`.** Tela que exige
+  login espera esse estado acabar antes de mandar para `/conta/entrar`.
+- **O cliente HTTP renova sozinho.** Em `ERR_SESSAO_EXPIRADA` ele renova uma vez e repete a
+  requisição; em `ERR_SESSAO_REVOGADA` ou `ERR_NAO_AUTENTICADO`, limpa a sessão local.
+- **Só uma renovação por vez**, na aba e entre abas (`navigator.locks`): o refresh é rotativo, e
+  dois pedidos com o mesmo cookie derrubariam a sessão (RN-012).
+- **Turnstile:** `useTurnstile('acao')` entrega o token e o widget. O token é de uso único:
+  chame `reset()` depois de cada envio.
+- **Testes de tela** usam o simulador de `src/test/handlers/acesso.ts`, com contas prontas
+  (`entrarComo`, `entrarComoAdmin`) e a leitura do código enviado (`codigoEnviadoPara`).
 
 ## Tabela de migração
 
@@ -111,7 +128,7 @@ Preencher ao concluir cada módulo.
 | Módulo | Rotas v1 no ar | Mocks apagados | Data |
 |---|---|---|---|
 | 0 Fundação | `/health`, `/ready` | — | 15/11/2026 |
-| 1 Acesso | | `handlers/acesso.ts`, contas e sessões de `src/mocks/accounts.ts` | |
+| 1 Acesso | `/auth/*`, `PUT /sessao/senha`, `GET /admin/sessao` | `handlers/acesso.ts`; senhas, sessões e códigos de `src/mocks/accounts.ts` | 16/11/2026 |
 | 2 Clientes | | `handlers/clientes.ts` | |
 | 3 Catálogo | | `handlers/catalogo.ts`, parte de `mocks/produtos.json`, `profissoes.json`, `kits.json`, `montagem.json` | |
 | 4 Personalização | | `handlers/personalizacao.ts`, `personalizacao.json` | |

@@ -1,9 +1,15 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { entrarComoAdmin } from './handlers/acesso';
 import { renderApp } from './renderApp';
 
 describe('admin · financeiro', () => {
+  // As telas do admin exigem o papel (RN-014).
+  beforeEach(() => {
+    entrarComoAdmin();
+  });
+
   it('faturamento: indicadores, gráfico, mais vendidos e troca de período', async () => {
     const user = userEvent.setup();
     renderApp('/admin/faturamento');

@@ -3,7 +3,9 @@ package handler
 import (
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 
@@ -22,6 +24,23 @@ const (
 	CodigoInterno               = "ERR_INTERNO"
 )
 
+// Códigos do acesso (docs/api/conventions.md §3.1).
+const (
+	CodigoCredenciaisInvalidas = "ERR_CREDENCIAIS_INVALIDAS"
+	CodigoContaSemSenha        = "ERR_CONTA_SEM_SENHA"
+	CodigoEmailNaoVerificado   = "ERR_EMAIL_NAO_VERIFICADO"
+	CodigoNaoAutenticado       = "ERR_NAO_AUTENTICADO"
+	CodigoSessaoExpirada       = "ERR_SESSAO_EXPIRADA"
+	CodigoSessaoRevogada       = "ERR_SESSAO_REVOGADA"
+	CodigoSemPermissao         = "ERR_SEM_PERMISSAO"
+	CodigoSenhaFraca           = "ERR_SENHA_FRACA"
+	CodigoSenhaAtualIncorreta  = "ERR_SENHA_ATUAL_INCORRETA"
+	CodigoCodigoInvalido       = "ERR_CODIGO_INVALIDO"
+	CodigoCodigoExpirado       = "ERR_CODIGO_EXPIRADO"
+	CodigoReenvioCedoDemais    = "ERR_REENVIO_CEDO_DEMAIS"
+	CodigoVerificacaoHumana    = "ERR_VERIFICACAO_HUMANA"
+)
+
 // Mensagens que mais de um ponto da borda usa.
 const (
 	MensagemErroInterno         = "Algo deu errado do nosso lado. Tente de novo em instantes"
@@ -34,22 +53,68 @@ type traducao struct {
 	status   int
 	codigo   string
 	mensagem string
+	// campo, quando preenchido, repete a mensagem em data.campos, para o formulário destacar
+	// o campo certo.
+	campo string
 }
 
 // traducoes liga cada erro de domínio à resposta HTTP. Código novo entra aqui e na tabela
 // de docs/api/conventions.md §3, no mesmo commit.
 var traducoes = []traducao{
-	{domain.ErrRegistroNaoEncontrado, http.StatusNotFound, CodigoRegistroNaoEncontrado, "Registro não encontrado"},
-	{domain.ErrServicoIndisponivel, http.StatusServiceUnavailable, CodigoServicoIndisponivel, mensagemServicoIndisponivel},
+	{erro: domain.ErrRegistroNaoEncontrado, status: http.StatusNotFound, codigo: CodigoRegistroNaoEncontrado, mensagem: "Registro não encontrado"},
+	{erro: domain.ErrServicoIndisponivel, status: http.StatusServiceUnavailable, codigo: CodigoServicoIndisponivel, mensagem: mensagemServicoIndisponivel},
+
+	// RN-007: uma mensagem só, que não diz qual dos dois está errado.
+	{erro: domain.ErrCredenciaisInvalidas, status: http.StatusUnauthorized, codigo: CodigoCredenciaisInvalidas, mensagem: "E-mail ou senha incorretos"},
+	{erro: domain.ErrContaSemSenha, status: http.StatusConflict, codigo: CodigoContaSemSenha, mensagem: "Sua conta ainda não tem senha. Entre com um código enviado para o seu e-mail"},
+	{erro: domain.ErrEmailNaoVerificado, status: http.StatusForbidden, codigo: CodigoEmailNaoVerificado, mensagem: "Falta confirmar o seu e-mail com o código que enviamos"},
+	{erro: domain.ErrNaoAutenticado, status: http.StatusUnauthorized, codigo: CodigoNaoAutenticado, mensagem: "Entre na sua conta para continuar"},
+	{erro: domain.ErrSessaoExpirada, status: http.StatusUnauthorized, codigo: CodigoSessaoExpirada, mensagem: "Sua sessão expirou. Entre de novo"},
+	{erro: domain.ErrSessaoRevogada, status: http.StatusUnauthorized, codigo: CodigoSessaoRevogada, mensagem: "Sua sessão foi encerrada. Entre de novo"},
+	{erro: domain.ErrSemPermissao, status: http.StatusForbidden, codigo: CodigoSemPermissao, mensagem: "Você não tem permissão para acessar esta área"},
+	{erro: domain.ErrSenhaAtualIncorreta, status: http.StatusUnprocessableEntity, codigo: CodigoSenhaAtualIncorreta, mensagem: "A senha atual não confere", campo: "senha_atual"},
+	{erro: domain.ErrCodigoInvalido, status: http.StatusUnprocessableEntity, codigo: CodigoCodigoInvalido, mensagem: "Código incorreto. Confira o e-mail e tente de novo", campo: "codigo"},
+	{erro: domain.ErrCodigoExpirado, status: http.StatusUnprocessableEntity, codigo: CodigoCodigoExpirado, mensagem: "Este código não vale mais. Peça um novo", campo: "codigo"},
+	{erro: domain.ErrVerificacaoHumana, status: http.StatusUnprocessableEntity, codigo: CodigoVerificacaoHumana, mensagem: "Não conseguimos confirmar que você é uma pessoa. Tente de novo"},
 }
 
 // Erro traduz um erro vindo do serviço para a resposta HTTP. O que não tem tradução vira 500
 // e é logado com a rota: o texto do erro é técnico e nunca chega ao cliente.
 func Erro(c *gin.Context, err error) {
+	ErroDeSenha(c, err, "senha")
+}
+
+// ErroDeSenha é o Erro para a rota cujo campo de senha tem outro nome: a troca de senha
+// recebe "nova_senha", e é nele que a lista do que falta precisa aparecer (RN-002).
+func ErroDeSenha(c *gin.Context, err error, campoDaSenha string) {
+	var senhaFraca *domain.ErroSenhaFraca
+	if errors.As(err, &senhaFraca) {
+		falhaComDados(c, http.StatusUnprocessableEntity, CodigoSenhaFraca, "A senha não atende aos requisitos",
+			gin.H{"campos": map[string]string{campoDaSenha: senhaFraca.Mensagem()}})
+		return
+	}
+	var deValidacao *domain.ErroDeValidacao
+	if errors.As(err, &deValidacao) {
+		falhaComDados(c, http.StatusUnprocessableEntity, CodigoValidacao, mensagemDadosInvalidos, gin.H{"campos": deValidacao.Campos})
+		return
+	}
+	var cedoDemais *domain.ErroReenvioCedoDemais
+	if errors.As(err, &cedoDemais) {
+		// RN-005: o Retry-After diz quanto falta dos 60 segundos.
+		segundos := int(math.Ceil(cedoDemais.Espera.Seconds()))
+		c.Header("Retry-After", strconv.Itoa(max(segundos, 1)))
+		Falha(c, http.StatusTooManyRequests, CodigoReenvioCedoDemais, "Aguarde um pouco antes de pedir outro código")
+		return
+	}
+
 	for _, t := range traducoes {
 		if errors.Is(err, t.erro) {
 			if t.status >= http.StatusInternalServerError {
 				slog.ErrorContext(c.Request.Context(), "dependência indisponível", "rota", c.FullPath(), "erro", err)
+			}
+			if t.campo != "" {
+				falhaComDados(c, t.status, t.codigo, t.mensagem, gin.H{"campos": map[string]string{t.campo: t.mensagem}})
+				return
 			}
 			Falha(c, t.status, t.codigo, t.mensagem)
 			return

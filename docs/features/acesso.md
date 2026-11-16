@@ -56,7 +56,13 @@ redefinição, e a troca de senha sem a atual vale só nos 15 minutos seguintes.
 
 **Notas**
 - `PENDENTE_VERIFICACAO` que não verificou em 7 dias é apagado pelo worker: e-mail digitado
-  errado não pode travar o cadastro de quem é dono dele.
+  errado não pode travar o cadastro de quem é dono dele. A aplicação não tem `DELETE` em
+  `usuario`: quem apaga é a função `apagar_cadastros_pendentes_vencidos()`, que roda como o dono
+  do banco e só alcança esse caso.
+- Quem repete o cadastro antes de verificar recomeça: valem o último nome e a última senha, e o
+  código anterior morre.
+- O admin criado pelo `create-admin` nasce `ATIVO` e **sem senha**: entra pela primeira vez com
+  código (RN-009, RN-015).
 - `BLOQUEADO` é ação do admin (fraude, estorno abusivo). Não confundir com o bloqueio
   temporário do login por senha, que é `senha_bloqueada_ate`.
 
@@ -78,8 +84,13 @@ redefinição, e a troca de senha sem a atual vale só nos 15 minutos seguintes.
 **Índices**
 - `unique (usuario_id, finalidade) where usado_em is null and invalidado_em is null`
 
-**Nota:** a tentativa errada é gravada **antes** de o erro sair: a transação faz commit e o
-erro volta depois. Com rollback, a contagem de RN-005 nunca subiria.
+**Notas**
+- A tentativa errada é gravada **antes** de o erro sair: a transação faz commit e o erro volta
+  depois. Com rollback, a contagem de RN-005 nunca subiria.
+- **Os 60 s do reenvio são contados em memória**, por e-mail, e não por `criado_em`: a espera
+  precisa valer também para o e-mail que não tem conta, senão a resposta "cedo demais" contaria
+  quem tem (RN-006). Com mais de uma instância da API, cada uma conta a sua (DT-01).
+- O worker apaga o código um dia depois de usado, substituído ou vencido.
 
 ---
 
@@ -101,6 +112,7 @@ erro volta depois. Com rollback, a contagem de RN-005 nunca subiria.
 
 **Índices**
 - `unique (refresh_hash)`
+- `index (refresh_anterior_hash) where refresh_anterior_hash is not null` (a busca do reuso)
 - `index (usuario_id) where revogada_em is null`
 
 **Notas**
@@ -110,3 +122,8 @@ erro volta depois. Com rollback, a contagem de RN-005 nunca subiria.
 - Cookies: `hb3d_refresh` (Path `/api/v1/auth`) e `hb3d_fgp` (Path `/api/v1`), ambos
   `HttpOnly`, `SameSite=Strict` e `Secure` fora do desenvolvimento; com o prefixo
   `__Secure-` na produção.
+- **Duas abas e o refresh rotativo:** se duas abas renovassem ao mesmo tempo com o mesmo cookie,
+  a segunda pareceria roubo. O front usa uma trava entre abas (`navigator.locks`), e a segunda
+  renova com o cookie que a primeira acabou de receber. O servidor não tem tolerância.
+- O worker apaga a sessão 30 dias depois de vencida ou revogada: até lá ela serve para
+  reconhecer o reuso de um refresh antigo.

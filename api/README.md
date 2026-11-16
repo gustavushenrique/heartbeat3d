@@ -1,7 +1,7 @@
 # API
 
 API em Go da loja, sobre PostgreSQL 18. Construída um módulo por vez, na ordem do
-[cronograma](../docs/cronograma-backend.md). Hoje existe a **fundação (módulo 0)**.
+[cronograma](../docs/cronograma-backend.md). Hoje existem a **fundação (módulo 0)** e o **acesso (módulo 1)**.
 
 | O quê | Onde |
 |---|---|
@@ -31,6 +31,7 @@ reload; depois de mexer nele, `docker compose restart worker`.
 | `make gerar` | Regenera `db/sqlc` depois de mudar `db/queries` ou `db/migrations` |
 | `make migracao nome=cria_usuario` | Cria o par de arquivos da próxima migração |
 | `make migrar` | Aplica as migrações pendentes no banco local |
+| `make admin email=ana@exemplo.com nome="Ana Souza"` | Cria ou promove um admin no banco local (RN-015) |
 | `make logs` | Acompanha o log da API e do worker |
 
 **Banco do zero:** `docker compose down -v && docker compose up -d`. O usuário `hb3d_app` é
@@ -55,7 +56,11 @@ tudo o que está errado. O Compose já traz valores de desenvolvimento para toda
 | `S3_REGION` | não | `us-east-1` | |
 | `APP_URL` | sim | | Origem do front: links dos e-mails e única origem aceita pelo CORS |
 | `TRUSTED_PROXIES` | sim | | Redes (CIDR ou IP, separadas por vírgula) de onde a API aceita o cabeçalho com o IP real do visitante |
+| `TURNSTILE_SECRET` | sim | | Chave secreta do Turnstile (RN-158). No desenvolvimento, a de teste do Cloudflare |
+| `TURNSTILE_HOSTNAMES` | em produção | | Domínios do widget, separados por vírgula. Preenchida, liga a conferência de domínio e de ação |
+| `JWT_TTL` | não | `15m` | Validade do token de acesso (RN-011), de `10s` a `1h` |
 | `RATE_LIMIT_PER_MINUTE` | não | `120` | Teto global de requisições por IP (RN-154) |
+| `RATE_LIMIT_AUTH_PER_MINUTE` | não | `20` | Teto das rotas de `/auth` por IP (RN-154) |
 | `APP_ENV` | não | `development` | `production` liga o log em JSON e o modo de produção do Gin |
 | `LOG_LEVEL` | não | `info` | `debug`, `info`, `warn` ou `error` |
 | `PORT` | não | `8080` | |
@@ -66,6 +71,12 @@ tudo o que está errado. O Compose já traz valores de desenvolvimento para toda
 |---|---|---|
 | GET | `/health` | Processo vivo, sem consultar dependência |
 | GET | `/ready` | Banco e armazenamento respondendo |
+| POST | `/api/v1/auth/cadastro` · `/cadastro/verificar` · `/cadastro/reenviar-codigo` | Cadastro em duas etapas (RN-004) |
+| POST | `/api/v1/auth/login` | Login por senha (RN-007, RN-008) |
+| POST | `/api/v1/auth/codigo` · `/codigo/verificar` | Entrar com código (RN-009) |
+| POST | `/api/v1/auth/refresh` · `/logout` | Renovar e encerrar a sessão (RN-012, RN-013) |
+| PUT | `/api/v1/sessao/senha` | Trocar a senha |
+| GET | `/api/v1/admin/sessao` | Conferir o papel de admin (RN-014) |
 
 Toda rota registrada precisa estar no `openapi.yaml`: um teste compara os dois.
 
@@ -76,6 +87,22 @@ Toda rota registrada precisa estar no `openapi.yaml`: um teste compara os dois.
 | Enviar e-mails pendentes | 10 s | RN-156 |
 | Devolver à fila e-mail preso em envio há mais de 10 min | 1 min | RN-156 |
 | Apagar e-mails enviados (código: 1 dia; demais: 90 dias) | 1 h | [`emails.md`](../docs/features/emails.md) |
+| Apagar códigos de verificação encerrados há mais de 1 dia | 1 h | RN-005 |
+| Apagar sessões vencidas ou revogadas há mais de 30 dias | 6 h | RN-012 |
+| Apagar cadastros não verificados há 7 dias | 6 h | [`acesso.md`](../docs/features/acesso.md) |
+
+## Criar um admin
+
+Ninguém vira admin pela interface (RN-015). No servidor:
+
+```bash
+create-admin -email ana@exemplo.com -nome "Ana Souza"   # na imagem de produção
+make admin email=ana@exemplo.com nome="Ana Souza"       # no ambiente local
+```
+
+Conta existente é promovida, e vale na requisição seguinte. E-mail novo ganha uma conta **sem
+senha**: a pessoa entra pela loja com "Esqueci minha senha", recebe o código e define a senha.
+Nenhuma senha passa pela linha de comando.
 
 ## Decisões da implementação
 
@@ -99,6 +126,22 @@ impede alguém de ganhar um limite novo a cada requisição forjando o cabeçalh
 **Limite por IP em memória.** Cada IP tem um balde de `RATE_LIMIT_PER_MINUTE` fichas, que se
 repõe nesse ritmo. Quem esvazia recebe 429 com `Retry-After` e volta a passar sozinho. Vale
 para uma instância (DT-01).
+
+**Serviço recebe o repositório já preso à transação.** `cmd/api` entrega ao serviço de acesso
+uma função que abre a transação e monta o repositório sobre ela. O serviço não importa o
+`pgx`, e tudo o que uma operação grava (inclusive o e-mail da fila) é confirmado junto.
+
+**Recusa de negócio depois do commit.** Senha errada e código errado precisam ficar contados
+(RN-005, RN-008). O serviço guarda a recusa, deixa a transação confirmar e só então devolve o
+erro; com rollback a contagem nunca subiria.
+
+**Respostas que não contam se o e-mail existe (RN-006).** O login confere a senha contra um
+hash fictício quando a conta não existe; o cadastro faz o hash antes de olhar o banco; e as
+rotas que mandam código têm um piso de 300 ms de resposta.
+
+**Testes do acesso pela cadeia inteira.** `cmd/api/acesso_test.go` sobe as rotas reais sobre o
+banco de teste, com o Turnstile trocado por um verificador falso e um relógio que o teste
+adianta (60 s do reenvio, 15 min do token, 30 dias da sessão).
 
 **Erro de e-mail gravado sem o endereço.** O servidor SMTP costuma repetir o destinatário na
 resposta; antes de gravar em `ultimo_erro` e de logar, o endereço é trocado por

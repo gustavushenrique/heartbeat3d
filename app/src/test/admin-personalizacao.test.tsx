@@ -1,12 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import * as api from '@/api/endpoints';
+import { entrarComoAdmin } from './handlers/acesso';
 import { renderApp } from './renderApp';
 
 const card = (name: string) => screen.getByRole('article', { name });
 
 describe('admin · personalização', () => {
+  // As telas do admin exigem o papel (RN-014).
+  beforeEach(() => {
+    entrarComoAdmin();
+  });
+
   it('desativar uma cor avisa, salva e tira as paletas e a cor da loja', async () => {
     const user = userEvent.setup();
     renderApp('/admin/personalizacao');

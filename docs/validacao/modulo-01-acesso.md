@@ -3,8 +3,9 @@
 Para conferir depois de `docker compose up -d`, em `http://localhost:5173`, com o Mailpit
 aberto em `http://localhost:8025`. Regras: RN-001 a RN-016.
 
-> **Pré-requisito:** banco limpo (`docker compose down -v && docker compose up -d`) e um
-> admin criado pelo comando `create-admin`.
+> **Pré-requisitos:** banco limpo (`docker compose down -v && docker compose up -d`) e
+> **internet**, porque o Turnstile de teste carrega o script do Cloudflare. O admin é criado na
+> seção 5, depois de a conta existir.
 
 ---
 
@@ -19,8 +20,11 @@ aberto em `http://localhost:8025`. Regras: RN-001 a RN-016.
 - [ ] Código errado 5 vezes → o código morre e a tela oferece pedir outro.
 - [ ] "Reenviar" antes de 60 s fica desabilitado, com a contagem.
 - [ ] Código certo → entra logado, e o header mostra "Oi, {nome}".
-- [ ] Cadastro com e-mail que já tem conta → mensagem de conta existente, com o link
-      "esqueci minha senha".
+- [ ] Cadastro com e-mail que já tem conta → **a mesma tela do código** (RN-006), e chega no
+      Mailpit o e-mail "Você já tem conta", com o caminho do "esqueci minha senha". A senha
+      antiga continua valendo.
+- [ ] Fechar a aba na tela do código e entrar com a senha → volta para a tela do código
+      (falta confirmar o e-mail).
 
 ## 2. Entrar e sair
 
@@ -44,18 +48,33 @@ aberto em `http://localhost:8025`. Regras: RN-001 a RN-016.
 - [ ] Trocar a senha encerra a sessão aberta em outra janela anônima (ela cai no próximo
       clique).
 - [ ] Conta criada numa compra (até o módulo 7, criada à mão no banco com `senha_hash`
-      nulo): o login avisa que não há senha e leva para o código.
+      nulo): o login leva para a tela "Sua conta ainda não tem senha", que manda o código;
+      depois do código, a tela pede para criar a senha.
+
+      ```sql
+      -- docker compose exec postgres psql -U hb3d -d hb3d
+      INSERT INTO usuario (id, nome, email, status, origem)
+      VALUES (gen_random_uuid(), 'Marina Lopes', 'marina@exemplo.com', 'ATIVO', 'CHECKOUT');
+      ```
+- [ ] Trocar a senha mais de 15 minutos depois de entrar com código: a tela passa a pedir a
+      senha atual.
 
 ## 4. Várias sessões
 
 - [ ] Entrar no navegador normal e numa janela anônima: as duas ficam logadas (RN-013).
 - [ ] Sair numa delas não derruba a outra.
+- [ ] Duas abas do mesmo navegador, logadas: F5 nas duas ao mesmo tempo → as duas continuam
+      logadas (a renovação não é confundida com roubo).
+- [ ] Sair numa aba → a outra aba do mesmo navegador também sai.
 
 ## 5. Admin
 
 - [ ] `/admin` deslogado → vai para o login e volta para o admin depois de entrar.
 - [ ] `/admin` como cliente → não entra (mensagem de sem permissão).
-- [ ] `/admin` como admin → entra.
+- [ ] Criar o admin: `cd api && make admin email=<seu e-mail da seção 1>` → "agora é admin".
+- [ ] `/admin` como admin → entra, **sem novo login** (o papel não está no token).
+- [ ] `make admin email=carla@exemplo.com nome="Carla Mendes"` (conta que não existe) → cria sem
+      senha; entrar por "Esqueci minha senha" com o código e definir a senha.
 - [ ] Tirar o papel de admin no banco com o admin logado: o próximo clique no admin já é
       recusado (o papel não está no token).
 
@@ -67,6 +86,12 @@ aberto em `http://localhost:8025`. Regras: RN-001 a RN-016.
       verificação humana, no formulário.
 - [ ] Chamar `POST /api/v1/auth/login` por `curl` sem `turnstile_token`: 422
       `ERR_VERIFICACAO_HUMANA`.
+- [ ] Na tela do código, "mande um código novo" só libera depois da contagem e também passa
+      pelo widget.
+
+> As chaves que sempre falham: `VITE_TURNSTILE_SITE_KEY=2x00000000000000000000AB` (o widget
+> recusa) ou `TURNSTILE_SECRET=2x0000000000000000000000000000000AA` (o servidor recusa). Ponha
+> no `.env` da raiz e rode `docker compose up -d`.
 
 ## 7. Segurança da sessão
 
@@ -81,6 +106,9 @@ aberto em `http://localhost:8025`. Regras: RN-001 a RN-016.
 - `go test ./...` com Postgres real: política de senha, Argon2id com pepper, código (HMAC,
   tentativas gravadas antes do erro, expiração, reenvio), bloqueio, respostas iguais com e
   sem e-mail, rotação e reuso de refresh, papel lido do banco, permissões do `hb3d_app`.
-- `npm run test`: telas de acesso contra handlers de teste no formato v1, axe-core nas rotas.
+- `npm run test`: telas de acesso contra um simulador da API v1 (cadastro em duas etapas, lista
+  de requisitos, renovação do token, proteção do `/admin`), axe-core nas rotas.
+- Conferido por `curl` em 16/11/2026, pelo proxy do front: cadastro, código no Mailpit, cookies,
+  refresh, `create-admin`, reuso de refresh com o e-mail de aviso e token sem o cookie `hb3d_fgp`.
 - `npm run build` e `npm run lint` limpos.
 - Teste que confere que toda rota do Gin está no `openapi.yaml`.

@@ -10,3 +10,30 @@ var (
 	ErrRegistroNaoEncontrado = errors.New("record not found")
 	ErrServicoIndisponivel   = errors.New("dependency unavailable")
 )
+
+// Erros do acesso (docs/api/conventions.md §3.1).
+var (
+	// RN-007: e-mail inexistente, senha errada, usuário bloqueado e login bloqueado são o
+	// mesmo erro, para a resposta não contar qual foi.
+	ErrCredenciaisInvalidas = errors.New("invalid credentials")
+	ErrContaSemSenha        = errors.New("account has no password")
+	ErrEmailNaoVerificado   = errors.New("email not verified")
+	ErrNaoAutenticado       = errors.New("not authenticated")
+	ErrSessaoExpirada       = errors.New("session expired")
+	ErrSessaoRevogada       = errors.New("session revoked")
+	ErrSemPermissao         = errors.New("forbidden")
+	ErrEmailEmUso           = errors.New("email already in use")
+	ErrSenhaAtualIncorreta  = errors.New("current password is wrong")
+	ErrCodigoInvalido       = errors.New("invalid verification code")
+	ErrCodigoExpirado       = errors.New("verification code expired")
+	ErrVerificacaoHumana    = errors.New("human verification failed")
+)
+
+// ErroDeValidacao é a regra de campo que só o serviço consegue conferir. Vira ERR_VALIDACAO,
+// com a mensagem em cada campo, no mesmo formato do erro de binding.
+type ErroDeValidacao struct {
+	// Campos liga o nome público do campo à mensagem para a pessoa.
+	Campos map[string]string
+}
+
+func (e *ErroDeValidacao) Error() string { return "validation failed" }

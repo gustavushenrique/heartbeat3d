@@ -26,8 +26,8 @@ gerar: ## Regenera db/sqlc a partir de db/queries e db/migrations
 	go tool sqlc generate
 
 .PHONY: compilar
-compilar: ## Compila a API e o worker em bin/
-	go build -o bin/ ./cmd/api ./cmd/worker
+compilar: ## Compila a API, o worker e o create-admin em bin/
+	go build -o bin/ ./cmd/api ./cmd/worker ./cmd/create-admin
 
 .PHONY: subir
 subir: ## Sobe o ambiente local inteiro
@@ -45,6 +45,11 @@ migrar: ## Aplica as migrações pendentes no banco local
 migracao: ## Cria um par de arquivos de migração: make migracao nome=cria_usuario
 	@test -n "$(nome)" || (echo "informe o nome: make migracao nome=cria_usuario"; exit 1)
 	$(COMPOSE) run --rm --no-deps --entrypoint migrate migracoes create -ext sql -dir /migrations -seq -digits 6 $(nome)
+
+.PHONY: admin
+admin: ## Cria ou promove um admin no banco local: make admin email=ana@exemplo.com nome="Ana Souza"
+	@test -n "$(email)" || (echo 'informe o e-mail: make admin email=ana@exemplo.com nome="Ana Souza"'; exit 1)
+	$(COMPOSE) exec api go run ./cmd/create-admin -email "$(email)" -nome "$(nome)"
 
 .PHONY: logs
 logs: ## Acompanha o log da API e do worker

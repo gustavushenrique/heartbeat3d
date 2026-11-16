@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
-import { logout, updateMe } from '@/api/endpoints';
+import { sair, updateMe } from '@/api/endpoints';
 import type { Customer, CustomerUpdate, Phone, SavedAddress } from '@/api/types';
 import { Button, ButtonLink, Icon, StatusBadge, TextField, type IconName } from '@/components/ds';
 import { accountKeys, useMe, useMyOrders } from '@/features/account/queries';
@@ -22,6 +22,7 @@ const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
 
 /** Área logada: exige sessão; sem ela, manda para o login e volta depois. */
 export function AccountLayout() {
+  const status = useSession((s) => s.status);
   const token = useSession((s) => s.token);
   const signOut = useSession((s) => s.signOut);
   const me = useMe();
@@ -29,10 +30,14 @@ export function AccountLayout() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
+  // No F5 a sessão volta pelo refresh: enquanto ele não responde, a tela não decide nada.
+  if (status === 'carregando') return <main className={`container ${styles.page}`} aria-busy="true" />;
   if (!token) return <Navigate to={`/conta/entrar?voltar=${encodeURIComponent(location.pathname + location.search)}`} replace />;
 
   async function exit() {
-    await logout().catch(() => undefined);
+    // O servidor encerra só esta sessão (RN-013). Se a chamada falhar, a sessão local sai do
+    // mesmo jeito: a pessoa pediu para sair.
+    await sair().catch(() => undefined);
     signOut();
     qc.removeQueries({ queryKey: ['me'] });
     toast({ tone: 'info', title: 'Você saiu da conta.' });
@@ -115,13 +120,12 @@ export function MyOrdersPage() {
 // ---------- Salvar perfil (dados e endereços usam o mesmo PUT /me) ----------
 function useSaveProfile(onSaved?: () => void) {
   const qc = useQueryClient();
-  const signIn = useSession((s) => s.signIn);
-  const token = useSession((s) => s.token);
+  const rename = useSession((s) => s.rename);
   return useMutation({
     mutationFn: (body: CustomerUpdate) => updateMe(body),
     onSuccess: (c) => {
       qc.setQueryData(accountKeys.me, c);
-      if (token) signIn(token, c.name);
+      rename(c.name);
       toast({ tone: 'success', title: 'Dados salvos.' });
       onSaved?.();
     },

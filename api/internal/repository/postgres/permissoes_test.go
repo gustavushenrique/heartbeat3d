@@ -25,7 +25,9 @@ func exigeSemPermissao(t *testing.T, err error, operacao string) {
 // Tabelas que o worker limpa: as únicas em que a aplicação pode apagar linha
 // (docs/base/stack.md). Tabela nova só entra aqui com o motivo escrito na migração.
 var tabelasComDelete = map[string]bool{
-	"email_saida": true,
+	"email_saida":        true,
+	"codigo_verificacao": true,
+	"sessao":             true,
 }
 
 // Tabelas de evento, só de inclusão: a aplicação não altera nem apaga (RN-142).

@@ -1,14 +1,20 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { server } from '@/mocks/server';
 import { useToasts } from '@/features/toast/toast';
+import { entrarComoAdmin } from './handlers/acesso';
 import { renderApp } from './renderApp';
 
 const row = (n: string) => screen.getByRole('cell', { name: `#${n}` }).closest('tr')!;
 
 describe('admin de pedidos (MSW)', () => {
+  // As telas do admin exigem o papel (RN-014).
+  beforeEach(() => {
+    entrarComoAdmin();
+  });
+
   it('layout sem mármore, indicadores e lotes por cores + acabamento', async () => {
     const { location, container } = renderApp('/admin');
     await screen.findByRole('heading', { level: 1, name: 'Pedidos' });

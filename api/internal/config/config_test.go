@@ -2,6 +2,7 @@ package config
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -9,17 +10,18 @@ import (
 
 func ambienteValido() map[string]string {
 	return map[string]string{
-		"DATABASE_URL":    "postgres://hb3d_app:senha@localhost:5432/hb3d",
-		"JWT_SECRET":      "segredo-de-teste-com-mais-de-32-caracteres",
-		"PASSWORD_PEPPER": "pepper-de-teste-com-mais-de-32-caracteres",
-		"SMTP_ADDR":       "localhost:1025",
-		"SMTP_FROM":       "Loja <loja@exemplo.com.br>",
-		"S3_ENDPOINT":     "http://localhost:9000/",
-		"S3_BUCKET":       "arquivos",
-		"S3_ACCESS_KEY":   "chave",
-		"S3_SECRET_KEY":   "segredo",
-		"APP_URL":         "http://localhost:5173/",
-		"TRUSTED_PROXIES": "127.0.0.1, 172.16.0.0/12",
+		"DATABASE_URL":     "postgres://hb3d_app:senha@localhost:5432/hb3d",
+		"JWT_SECRET":       "segredo-de-teste-com-mais-de-32-caracteres",
+		"PASSWORD_PEPPER":  "pepper-de-teste-com-mais-de-32-caracteres",
+		"SMTP_ADDR":        "localhost:1025",
+		"SMTP_FROM":        "Loja <loja@exemplo.com.br>",
+		"S3_ENDPOINT":      "http://localhost:9000/",
+		"S3_BUCKET":        "arquivos",
+		"S3_ACCESS_KEY":    "chave",
+		"S3_SECRET_KEY":    "segredo",
+		"APP_URL":          "http://localhost:5173/",
+		"TRUSTED_PROXIES":  "127.0.0.1, 172.16.0.0/12",
+		"TURNSTILE_SECRET": "1x0000000000000000000000000000000AA",
 	}
 }
 
@@ -38,6 +40,23 @@ func TestCarregarComAmbienteValido(t *testing.T) {
 	assert.Equal(t, "http://localhost:9000", cfg.S3.Endpoint)
 	assert.Equal(t, []string{"127.0.0.1", "172.16.0.0/12"}, cfg.TrustedProxies)
 	assert.False(t, cfg.EmProducao())
+	assert.Equal(t, 15*time.Minute, cfg.ValidadeDoToken, "RN-011")
+	assert.Equal(t, 20, cfg.LimiteAuthPorMinuto)
+	assert.Empty(t, cfg.Turnstile.Hostnames)
+}
+
+// RN-158: na produção o domínio e a ação do token do Turnstile são conferidos.
+func TestProducaoExigeOsDominiosDoTurnstile(t *testing.T) {
+	ambiente := ambienteValido()
+	ambiente["APP_ENV"] = AmbienteProducao
+	_, err := carregar(leitor(ambiente))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "TURNSTILE_HOSTNAMES é obrigatória em produção")
+
+	ambiente["TURNSTILE_HOSTNAMES"] = "hb3d.com.br, www.hb3d.com.br"
+	cfg, err := carregar(leitor(ambiente))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"hb3d.com.br", "www.hb3d.com.br"}, cfg.Turnstile.Hostnames)
 }
 
 func TestCarregarApontaTodasAsVariaveisQueFaltam(t *testing.T) {
@@ -47,6 +66,7 @@ func TestCarregarApontaTodasAsVariaveisQueFaltam(t *testing.T) {
 	for _, nome := range []string{
 		"DATABASE_URL", "JWT_SECRET", "PASSWORD_PEPPER", "SMTP_ADDR", "SMTP_FROM",
 		"S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY", "APP_URL", "TRUSTED_PROXIES",
+		"TURNSTILE_SECRET",
 	} {
 		assert.Contains(t, err.Error(), nome+" é obrigatória")
 	}
@@ -68,6 +88,8 @@ func TestCarregarRecusaValorInvalido(t *testing.T) {
 		"usuário do SMTP sem senha": {"SMTP_USER", "loja", "SMTP_USER e SMTP_PASSWORD"},
 		"proxy que não é rede":      {"TRUSTED_PROXIES", "qualquer", "TRUSTED_PROXIES tem um valor"},
 		"nível de log desconhecido": {"LOG_LEVEL", "verbose", "LOG_LEVEL precisa ser"},
+		"validade do token longa":   {"JWT_TTL", "24h", "JWT_TTL precisa ser uma duração"},
+		"limite de auth inválido":   {"RATE_LIMIT_AUTH_PER_MINUTE", "0", "RATE_LIMIT_AUTH_PER_MINUTE precisa ser um número"},
 	}
 	for nome, c := range casos {
 		t.Run(nome, func(t *testing.T) {

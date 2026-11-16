@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Imagem da API e do worker. Três estágios: desenvolvimento (com hot reload), compilação e a
-# imagem final, que leva só os dois binários.
+# imagem final, que leva só os binários (api, worker e create-admin).
 
 # ---------- desenvolvimento ----------
 # Usado pelo compose.yaml. O código entra por volume; o air recompila a cada mudança.
@@ -21,12 +21,12 @@ COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=bind,source=.,target=/src \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/api ./cmd/worker
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/api ./cmd/worker ./cmd/create-admin
 
 # ---------- final ----------
 # Distroless: sem shell e sem gerenciador de pacotes, com certificados e fusos horários, e
 # rodando como usuário sem privilégio.
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /out/api /out/worker /usr/local/bin/
+COPY --from=build /out/api /out/worker /out/create-admin /usr/local/bin/
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/api"]

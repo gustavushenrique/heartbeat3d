@@ -21,7 +21,7 @@
 | 0 | Preparação do repositório | Infra local | ✅ 14/11/2026 |
 | **A** | **O sistema** | | |
 | A1 | Fundação (módulo 0) | Banco, back, front | ✅ 15/11/2026 |
-| A2 | Acesso (módulo 1) | Banco, back, front | ⬜ |
+| A2 | Acesso (módulo 1) | Banco, back, front | ✅ 16/11/2026 |
 | A3 | Dados do cliente (módulo 2) | Banco, back, front | ⬜ |
 | A4 | Catálogo (módulo 3) | Banco, back, front | ⬜ |
 | A5 | Personalização (módulo 4) | Banco, back, front | ⬜ |

@@ -28,10 +28,11 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-010 · `ERR_CONTA_SEM_SENHA` e enumeração** ([`../api/conventions.md`](../api/conventions.md)
   §3.1): a resposta própria revela que o e-mail comprou na loja. Avaliar trocar por uma
   resposta neutra que ofereça o código em todo login falho.
-- [ ] **PT-011 · Comando `create-admin`** (RN-015).
-- [ ] **PT-012 · Limites por rota** (RN-154): valores de cada grupo. O teto global está
-  definido: 120 requisições por minuto por IP, ajustável por `RATE_LIMIT_PER_MINUTE`
-  (15/11/2026). Faltam os tetos menores de `/auth`, `/carrinho/calcular` e formulários.
+- [x] ~~**PT-011 · Comando `create-admin`** (RN-015).~~ Feito em 16/11/2026: `make admin email=... nome="..."`.
+- [ ] **PT-012 · Limites por rota** (RN-154): valores de cada grupo. Definidos: teto global de
+  120 requisições por minuto por IP (`RATE_LIMIT_PER_MINUTE`, 15/11/2026) e teto de `/auth` de 20
+  por minuto por IP (`RATE_LIMIT_AUTH_PER_MINUTE`, 16/11/2026). Faltam os de
+  `/carrinho/calcular` e dos formulários.
 - [ ] **PT-013 · Cabeçalhos de segurança** no Caddy: CSP, HSTS, `X-Content-Type-Options`,
   `Referrer-Policy`. A CSP precisa liberar o script do gateway de pagamento (módulo 8).
 - [ ] **PT-014 · Verificação de dependências** (`govulncheck`, `npm audit`) no pipeline.
@@ -41,7 +42,8 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-017 · WAF, rate limiting e bots** no Cloudflare (§5 a §7), com o teste do webhook de
   pagamento com Bot Fight Mode no módulo 8.
 - [ ] **PT-018 · Turnstile** nos formulários públicos, validado no back-end (RN-158, §8):
-  módulos 1, 12 e 13.
+  módulo 1 feito em 16/11/2026 (cadastro, reenvio, login e pedir código); faltam os módulos 12
+  e 13.
 - [ ] **PT-019 · Zero Trust Access** no `/admin`, na homologação e no SSH (§9); deploy pelo
   túnel com token de serviço.
 
@@ -70,7 +72,7 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [x] ~~**PT-030 · Handlers do MSW por módulo**, cliente HTTP com os dois formatos e geração de
   tipos a partir do `api/openapi.yaml` (`npm run api:tipos`) (módulo 0, [`../front/integracao-com-a-api.md`](../front/integracao-com-a-api.md)).~~ Feito em 15/11/2026.
 - [x] ~~**PT-031 · Proxy do Vite** para `/api/v1` e `/health`.~~ Feito em 15/11/2026.
-- [ ] **PT-032 · Sessão em memória** com renovação automática pelo refresh (módulo 1).
+- [x] ~~**PT-032 · Sessão em memória** com renovação automática pelo refresh (módulo 1).~~ Feito em 16/11/2026.
 - [ ] **PT-033 · Telas novas** listadas em [`../front/orientacoes.md`](../front/orientacoes.md#telas-que-ainda-não-existem).
 - [ ] **PT-034 · Rastreio sem login** pelo link do e-mail (página própria de acompanhamento).
 - [ ] **PT-035 · SEO**: títulos e descrições por página, `sitemap.xml`, dados estruturados de
@@ -93,7 +95,8 @@ Escolhas feitas conscientemente, com o custo conhecido. Ficam aqui para não ser
 redescobertas como "bug" (padrão do adois).
 
 - **DT-01 · Limite de requisições em memória.** Com mais de uma instância da API, cada uma
-  conta o próprio teto. Resolver exige Redis; entra com a segunda instância.
+  conta o próprio teto. Resolver exige Redis; entra com a segunda instância. Vale também para
+  a espera de 60 s do reenvio de código (RN-005), contada em memória por e-mail.
 - **DT-02 · Front estático sem pré-renderização.** Páginas de produto dependem de
   JavaScript para aparecer em buscador (PT-035).
 - **DT-03 · Postgres em container, não gerenciado.** Backup, restauração e atualização são

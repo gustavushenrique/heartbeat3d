@@ -44,10 +44,264 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/cadastro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Primeira etapa do cadastro
+         * @description Cria o usuário pendente e manda o código de 6 dígitos por e-mail (RN-004). Responde igual quando o e-mail já tem conta (RN-006).
+         */
+        post: operations["cadastrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/cadastro/verificar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Segunda etapa do cadastro
+         * @description O código correto ativa o usuário e abre a sessão (RN-004).
+         */
+        post: operations["verificarCadastro"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/cadastro/reenviar-codigo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reenvia o código do cadastro
+         * @description Só depois de 60 segundos do envio anterior (RN-005).
+         */
+        post: operations["reenviarCodigoDeCadastro"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login por senha
+         * @description Cinco senhas erradas bloqueiam o login por senha por 15 minutos (RN-008). Toda recusa que poderia revelar algo sobre a conta tem a mesma resposta (RN-007).
+         */
+        post: operations["entrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/codigo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pede um código para entrar
+         * @description "Esqueci minha senha" e conta sem senha (RN-009). Responde igual exista ou não o e-mail (RN-006).
+         */
+        post: operations["pedirCodigo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/codigo/verificar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entra com o código
+         * @description Abre a sessão, desfaz o bloqueio da senha (RN-008) e libera a troca de senha sem a atual por 15 minutos (RN-009).
+         */
+        post: operations["entrarComCodigo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renova a sessão
+         * @description Sem corpo: as credenciais são os cookies de refresh e de fingerprint. Troca o refresh a cada chamada; o anterior que reaparece encerra a sessão (RN-012).
+         */
+        post: operations["renovarSessao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Encerra a sessão atual
+         * @description Idempotente. Identifica a sessão pelo cookie de refresh e apaga os cookies (RN-013).
+         */
+        post: operations["sair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sessao/senha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Troca a senha
+         * @description A senha atual é dispensada na conta sem senha (RN-010) e nos 15 minutos depois de entrar com código (RN-009). Encerra as outras sessões (RN-013).
+         */
+        put: operations["trocarSenha"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sessao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Confere que a sessão é de admin
+         * @description O papel é lido do banco nesta requisição (RN-014).
+         */
+        get: operations["conferirSessaoDeAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Cadastro: {
+            /** @description Nome e sobrenome (RN-020). */
+            nome: string;
+            /** Format: email */
+            email: string;
+            /** @description De 8 a 128 caracteres, com maiúscula, minúscula, número e caractere especial (RN-002). */
+            senha: string;
+            /** @description Token do widget do Turnstile (RN-158). */
+            turnstile_token: string;
+        };
+        PedidoDeCodigo: {
+            /** Format: email */
+            email: string;
+            turnstile_token: string;
+        };
+        VerificacaoDeCodigo: {
+            /** Format: email */
+            email: string;
+            codigo: string;
+        };
+        Login: {
+            /** Format: email */
+            email: string;
+            senha: string;
+            turnstile_token: string;
+        };
+        TrocaDeSenha: {
+            /** @description Dispensada na conta sem senha e na janela de RN-009. */
+            senha_atual?: string;
+            nova_senha: string;
+        };
+        EnvioDeCodigo: {
+            /** @description Espera até poder pedir outro código (RN-005). */
+            reenvio_em_segundos: number;
+            validade_em_minutos: number;
+        };
+        /** @enum {string} */
+        Papel: "CLIENTE" | "ADMIN";
+        Usuario: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: email */
+            email: string;
+            papel: components["schemas"]["Papel"];
+            /** @description Falso na conta criada numa compra, que ainda não definiu senha (RN-010). */
+            tem_senha: boolean;
+        };
+        Sessao: {
+            /** @description JWT. Fica só na memória do front, nunca em localStorage. */
+            access_token: string;
+            expira_em_segundos: number;
+            usuario: components["schemas"]["Usuario"];
+        };
         /** @description Sucesso de operação sem retorno. Não existe 204. */
         RespostaSemDados: {
             /** @enum {boolean} */
@@ -64,7 +318,7 @@ export interface components {
             success: false;
             /** @description Texto em português, para exibir. */
             message: string;
-            /** @description Sempre nulo, exceto na validação (ERR_VALIDACAO), que detalha os campos. */
+            /** @description Nulo, exceto quando o erro aponta campos do formulário (validação, senha fraca, código). */
             data: {
                 campos?: components["schemas"]["CamposInvalidos"];
             } | null;
@@ -78,9 +332,66 @@ export interface components {
          * @description Código técnico do erro. Cada módulo acrescenta os dele.
          * @enum {string}
          */
-        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO";
+        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA";
     };
     responses: {
+        /** @description Requisição recusada. O campo `error` diz o motivo. */
+        Recusada: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["RespostaDeErro"];
+            };
+        };
+        /** @description Pedido aceito. A resposta é a mesma, exista ou não o e-mail (RN-006). */
+        CodigoEnviado: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: components["schemas"]["EnvioDeCodigo"];
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description Sessão aberta ou renovada. Os cookies de refresh e de fingerprint vêm no Set-Cookie. */
+        SessaoAberta: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: components["schemas"]["Sessao"];
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description Dados de quem está autenticado. */
+        UsuarioDaSessao: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: components["schemas"]["Usuario"];
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
         /** @description Teto de requisições por IP atingido (RN-154). */
         LimiteDeRequisicoes: {
             headers: {
@@ -181,6 +492,190 @@ export interface operations {
                     "application/json": components["schemas"]["RespostaDeErro"];
                 };
             };
+        };
+    };
+    cadastrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Cadastro"];
+            };
+        };
+        responses: {
+            202: components["responses"]["CodigoEnviado"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    verificarCadastro: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificacaoDeCodigo"];
+            };
+        };
+        responses: {
+            200: components["responses"]["SessaoAberta"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    reenviarCodigoDeCadastro: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeCodigo"];
+            };
+        };
+        responses: {
+            202: components["responses"]["CodigoEnviado"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    entrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Login"];
+            };
+        };
+        responses: {
+            200: components["responses"]["SessaoAberta"];
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    pedirCodigo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeCodigo"];
+            };
+        };
+        responses: {
+            202: components["responses"]["CodigoEnviado"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    entrarComCodigo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificacaoDeCodigo"];
+            };
+        };
+        responses: {
+            200: components["responses"]["SessaoAberta"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    renovarSessao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["SessaoAberta"];
+            401: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    sair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sessão encerrada, ou não havia sessão. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSemDados"];
+                };
+            };
+            429: components["responses"]["Recusada"];
+        };
+    };
+    trocarSenha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrocaDeSenha"];
+            };
+        };
+        responses: {
+            200: components["responses"]["UsuarioDaSessao"];
+            401: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    conferirSessaoDeAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["UsuarioDaSessao"];
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
         };
     };
 }

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { useCart } from '@/features/cart/store';
+import { entrarComoAdmin } from './handlers/acesso';
 import { renderApp } from './renderApp';
 
 describe('personalidade da loja', () => {
@@ -84,6 +85,7 @@ describe('personalidade da loja', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /Pedido de orçamento #\d+ recebido/ })).toBeInTheDocument();
     unmount();
 
+    entrarComoAdmin();
     renderApp('/admin/orcamentos');
     expect(await screen.findByText('Acme Software')).toBeInTheDocument();
     const select = screen.getAllByRole('combobox', { name: /Status do orçamento/ })[0]!;

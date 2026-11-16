@@ -92,25 +92,26 @@ no navegador ([`validacao/modulo-00-fundacao.md`](validacao/modulo-00-fundacao.m
 **Telas:** `/conta/entrar`, `/conta/cadastro`, `/conta/codigo`, `/conta/esqueci`,
 `/conta/nova-senha`, header, proteção do `/admin`. **Regras:** RN-001 a RN-016.
 
-- [ ] Cadastro em duas etapas, com código de 6 dígitos no e-mail; reenvio após 60 s.
-- [ ] Política de senha (8 a 128, maiúscula, minúscula, número, especial) e Argon2id com
+- [x] Cadastro em duas etapas, com código de 6 dígitos no e-mail; reenvio após 60 s.
+- [x] Política de senha (8 a 128, maiúscula, minúscula, número, especial) e Argon2id com
   pepper.
-- [ ] Login por senha com bloqueio após 5 erros; respostas que não revelam se o e-mail existe.
-- [ ] Entrar com código ("esqueci minha senha" e conta sem senha), com troca de senha sem a
+- [x] Login por senha com bloqueio após 5 erros; respostas que não revelam se o e-mail existe.
+- [x] Entrar com código ("esqueci minha senha" e conta sem senha), com troca de senha sem a
   atual nos 15 minutos seguintes.
-- [ ] JWT de 15 min + refresh rotativo em cookie + fingerprint; detecção de reuso.
-- [ ] Várias sessões por pessoa; troca de senha encerra as outras.
-- [ ] Papel `ADMIN`, comando `create-admin`, `/admin/*` protegido.
-- [ ] Turnstile no cadastro, no reenvio, no login e no pedir código, validado no back-end
+- [x] JWT de 15 min + refresh rotativo em cookie + fingerprint; detecção de reuso.
+- [x] Várias sessões por pessoa; troca de senha encerra as outras.
+- [x] Papel `ADMIN`, comando `create-admin`, `/admin/*` protegido.
+- [x] Turnstile no cadastro, no reenvio, no login e no pedir código, validado no back-end
   (RN-158), com as chaves de teste do Cloudflare no desenvolvimento.
-- [ ] Worker: limpeza de códigos usados, sessões vencidas e cadastros pendentes há 7 dias.
+- [x] Worker: limpeza de códigos usados, sessões vencidas e cadastros pendentes há 7 dias.
 
 **Front:** tela de código também no cadastro; lista de requisitos da senha marcando ✓;
 sessão em memória com refresh automático; `AdminLayout` exige admin; sai o `devCode`.
 
 **Pronto quando:** criar conta recebendo o código no Mailpit, entrar, sair, recuperar a
 senha, entrar no admin só como admin, e o roubo de refresh derrubar a sessão. Tudo pela
-API real.
+API real. **Concluído em 16/11/2026**; falta só a conferência no navegador
+([`validacao/modulo-01-acesso.md`](validacao/modulo-01-acesso.md)).
 
 ---
 

@@ -49,17 +49,26 @@ Login, verificação do cadastro, verificação de código e refresh respondem c
 | Método | Rota | Mock | Corpo → Resposta | Erros |
 |---|---|---|---|---|
 | POST | `/auth/cadastro` ✓T | `POST /auth/register` | `{ nome, email, senha }` → **202** `{ reenvio_em_segundos, validade_em_minutos }`, igual exista ou não o e-mail (RN-006) | `ERR_VALIDACAO`, `ERR_SENHA_FRACA`, `ERR_REENVIO_CEDO_DEMAIS` |
-| POST | `/auth/cadastro/verificar` | — (novo) | `{ email, codigo }` → **200** sessão | `ERR_CODIGO_INVALIDO`, `ERR_CODIGO_EXPIRADO`, `ERR_EMAIL_EM_USO` |
+| POST | `/auth/cadastro/verificar` | — (novo) | `{ email, codigo }` → **200** sessão. E-mail sem cadastro pendente responde como código errado (RN-006) | `ERR_CODIGO_INVALIDO`, `ERR_CODIGO_EXPIRADO` |
 | POST | `/auth/cadastro/reenviar-codigo` ✓T | — (novo) | `{ email }` → **202** | `ERR_REENVIO_CEDO_DEMAIS` |
 | POST | `/auth/login` ✓T | `POST /auth/login` | `{ email, senha }` → **200** sessão | `ERR_CREDENCIAIS_INVALIDAS`, `ERR_CONTA_SEM_SENHA`, `ERR_EMAIL_NAO_VERIFICADO` |
 | POST | `/auth/codigo` ✓T | `POST /auth/password/code` | `{ email }` → **202** sempre (RN-006, RN-009) | `ERR_REENVIO_CEDO_DEMAIS` |
 | POST | `/auth/codigo/verificar` | `POST /auth/password/verify` | `{ email, codigo }` → **200** sessão; desfaz o bloqueio de senha (RN-008) | `ERR_CODIGO_INVALIDO`, `ERR_CODIGO_EXPIRADO` |
 | POST | `/auth/refresh` | — (novo) | cookies → **200** sessão + refresh novo | `ERR_NAO_AUTENTICADO`, `ERR_SESSAO_EXPIRADA`, `ERR_SESSAO_REVOGADA` |
-| POST | `/auth/logout` | `POST /auth/logout` | → **200**, idempotente; apaga os cookies | |
+| POST | `/auth/logout` | `POST /auth/logout` | → **200**, idempotente; apaga os cookies. A sessão é identificada pelo cookie de refresh, sem token de acesso | |
 | PUT | `/sessao/senha` | `PUT /me/password` | `{ senha_atual?, nova_senha }` → **200**. `senha_atual` dispensada na janela de RN-009 e em conta sem senha. Encerra as outras sessões (RN-013) | `ERR_SENHA_FRACA`, `ERR_SENHA_ATUAL_INCORRETA` |
 
+| GET | `/admin/sessao` | — (novo) | Admin → **200** `usuario`. O painel chama a cada tela para conferir o papel, lido do banco (RN-014) | `ERR_NAO_AUTENTICADO`, `ERR_SEM_PERMISSAO` |
+
 **`ERR_SENHA_FRACA`** traz `data.campos.senha` com a lista do que falta: `"Falta: letra
-maiúscula, caractere especial"`.
+maiúscula, caractere especial"`. Em `PUT /sessao/senha` a chave é `nova_senha`, o nome do campo
+da tela.
+
+**Cadastro com e-mail que já tem conta** responde o mesmo 202 (RN-006). Nada muda na conta, e o
+dono recebe um e-mail avisando da tentativa.
+
+**Todas as rotas ✓T** respondem `ERR_VERIFICACAO_HUMANA` sem `turnstile_token` válido, antes de
+qualquer outra regra (RN-158). O token é de uso único: cada envio do formulário pede outro.
 
 ---
 

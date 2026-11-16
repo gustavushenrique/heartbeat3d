@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
 import { brand } from '@/config/brand';
+import { restaurarSessao } from '@/features/account/session';
 import '@/styles/fonts';
 import '@/styles/global.css';
 
@@ -16,6 +17,8 @@ async function enableMocks() {
 document.title = brand.name;
 
 enableMocks().then(() => {
+  // Não espera a resposta: a loja aparece na hora, e só as telas que exigem login aguardam.
+  void restaurarSessao();
   const router = createBrowserRouter(routes);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

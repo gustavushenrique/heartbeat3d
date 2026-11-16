@@ -1,8 +1,7 @@
 import { screen } from '@testing-library/react';
 import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
-import { useSession } from '@/features/account/session';
-import * as api from '@/api/endpoints';
+import { entrarComo, entrarComoAdmin } from './handlers/acesso';
 import { renderApp } from './renderApp';
 
 /**
@@ -35,6 +34,7 @@ const ROUTES: [string, string | RegExp][] = [
   ['/pedido/ord_0013', 'Pedido confirmado!'],
   ['/nao-existe', /dev\/null/],
   ['/conta/entrar', 'Entrar'],
+  ['/conta/cadastro', 'Criar conta'],
   ['/conta/esqueci', 'Esqueci minha senha'],
   ['/conta/codigo?email=ana@exemplo.com', 'Digite o código'],
   ['/admin/pedidos', 'Pedidos'],
@@ -49,6 +49,8 @@ const ROUTES: [string, string | RegExp][] = [
 
 describe('acessibilidade (axe-core)', () => {
   it.each(ROUTES)('%s não tem violações', async (path, title) => {
+    // As telas do admin exigem o papel (RN-014).
+    if (path.startsWith('/admin')) entrarComoAdmin();
     const { container } = renderApp(path);
     await screen.findByRole('heading', { level: 1, name: title });
     // espera os dados chegarem (MSW) antes de auditar
@@ -57,8 +59,7 @@ describe('acessibilidade (axe-core)', () => {
   });
 
   it.each(['/conta', '/conta/dados', '/conta/enderecos', '/conta/suporte', '/conta/suporte/novo', '/conta/suporte/tkt_1'])('%s (logado) não tem violações', async (path) => {
-    const s = await api.login('ana@exemplo.com', 'senha123');
-    useSession.getState().signIn(s.token, s.customer.name);
+    entrarComo('ana@exemplo.com');
     const { container } = renderApp(path);
     await screen.findByRole('heading', { level: 1, name: 'Oi, Ana' });
     await new Promise((r) => setTimeout(r, 80));

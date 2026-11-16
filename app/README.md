@@ -26,16 +26,26 @@ Abra em `http://localhost:5173`. Pelo IP da rede (`http://192.168…`) o MSW **n
 | `npm run docs:catalogo` | gera `../docs/negocio/catalogo.md` a partir de `mocks/produtos.json` |
 | `npm run api:tipos` | gera `src/api/v1.gerado.ts` a partir de `../api/openapi.yaml` |
 
-## Logins de teste (mock)
+## Entrar na loja (API real)
 
-| Quem | Como entrar |
+Cadastro, login, código e sessão já são da API (módulo 1): não há mais conta pronta no mock.
+Suba o ambiente inteiro (`docker compose up -d`, na raiz) e:
+
+| O quê | Como |
 |---|---|
-| Cliente com senha | `ana@exemplo.com` · `senha123` |
-| Cliente que comprou sem cadastro | `marina@exemplo.com` com qualquer senha: o login avisa que a conta não tem senha e manda o código |
-| Código de 6 dígitos | aparece na tela, numa faixa "Ambiente de teste" (o mock não manda e-mail) |
-| Admin | `/admin` (sem login por enquanto) |
+| Criar conta | `/conta/cadastro`. O código de 6 dígitos chega no Mailpit, em `http://localhost:8025` |
+| Virar admin | `cd api && make admin email=<seu e-mail>` |
+| Conta sem senha (compra sem cadastro) | Por enquanto criada à mão no banco: [`modulo-01-acesso.md`](../docs/validacao/modulo-01-acesso.md) |
 
-O mock guarda contas, sessões e chamados no `localStorage` (chave `pn-mock-contas`) para sobreviverem ao F5. Pedidos novos, estoque e cadastros do admin voltam ao estado inicial ao recarregar. Para zerar tudo: DevTools → Application → Local Storage → apagar as chaves `pn-*`.
+"Meus dados", pedidos e suporte ainda são mock: ele acha a conta mock pelo e-mail de quem está
+logado (`ana@exemplo.com` já tem pedidos e chamados de exemplo) ou cria uma vazia. O mock guarda
+contas e chamados no `localStorage` (chave `pn-mock-contas`) para sobreviverem ao F5. Pedidos
+novos, estoque e cadastros do admin voltam ao estado inicial ao recarregar. Para zerar tudo:
+DevTools → Application → Local Storage → apagar as chaves `pn-*`.
+
+O token de acesso fica **só em memória**; o que mantém a sessão depois do F5 é o cookie de
+refresh, `HttpOnly`. O widget do Turnstile usa a chave de teste do Cloudflare
+(`VITE_TURNSTILE_SITE_KEY`) e precisa de internet.
 
 ## Mocks × API real
 

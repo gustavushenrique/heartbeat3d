@@ -3,15 +3,18 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import * as api from '@/api/endpoints';
 import { useSession } from '@/features/account/session';
+import { codigoEnviadoPara, entrarComoAdmin, SENHA_DE_TESTE } from './handlers/acesso';
 import { renderApp } from './renderApp';
 
 async function loginAna(user: ReturnType<typeof userEvent.setup>, path = '/conta') {
   const r = renderApp(path);
   await user.type(await screen.findByLabelText('E-mail'), 'ana@exemplo.com');
-  await user.type(screen.getByLabelText('Senha'), 'senha123');
-  await user.click(screen.getByRole('button', { name: 'Entrar' }));
+  await user.type(screen.getByLabelText('Senha'), SENHA_DE_TESTE);
+  await user.click(await screen.findByRole('button', { name: 'Entrar' }));
   return r;
 }
+
+const outroCodigo = (certo: string) => (certo === '000000' ? '000001' : '000000');
 
 describe('minha conta', () => {
   it('área logada exige login, mostra pedidos e sai', async () => {
@@ -33,42 +36,50 @@ describe('minha conta', () => {
     await user.type(await screen.findByLabelText('E-mail'), 'ana@exemplo.com');
     await user.type(screen.getByLabelText('Senha'), 'errada123');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Confira os dados');
+    // RN-007: uma mensagem só, que não diz qual dos dois está errado.
+    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos');
   });
 
-  it('cliente que comprou sem cadastro: login pede código, cria senha e entra', async () => {
+  it('cliente que comprou sem cadastro: login leva ao código, cria senha e entra', async () => {
     const user = userEvent.setup();
-    // Marina tem pedido mas nunca criou senha
+    // Marina tem pedido mas nunca criou senha (RN-010)
     const { location } = renderApp('/conta/entrar');
     await user.type(await screen.findByLabelText('E-mail'), 'marina@exemplo.com');
-    await user.type(screen.getByLabelText('Senha'), 'qualquer1');
+    await user.type(screen.getByLabelText('Senha'), 'Qualquer@1');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(await screen.findByRole('heading', { name: 'Sua conta ainda não tem senha' })).toBeInTheDocument();
+    expect(screen.getByLabelText('E-mail cadastrado')).toHaveValue('marina@exemplo.com');
+    await user.click(await screen.findByRole('button', { name: 'Enviar código' }));
 
     expect(await screen.findByRole('heading', { name: 'Digite o código' })).toBeInTheDocument();
     expect(screen.getByText(/ainda não tem senha/)).toBeInTheDocument();
-    const dev = within(screen.getByRole('note')).getByText(/^\d{6}$/).textContent!;
+    expect(screen.getByText(/vale por 15 minutos/)).toBeInTheDocument();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument(); // o código não aparece mais na tela
+    const codigo = codigoEnviadoPara('marina@exemplo.com');
 
-    await user.type(screen.getByLabelText('Código de 6 dígitos'), '000000');
+    await user.type(screen.getByLabelText('Código de 6 dígitos'), outroCodigo(codigo));
     expect(await screen.findByText(/Código incorreto/)).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Código de 6 dígitos'), dev);
+    await user.type(screen.getByLabelText('Código de 6 dígitos'), codigo);
 
     expect(await screen.findByRole('heading', { name: 'Crie sua senha' })).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Nova senha'), 'minhasenha');
-    await user.type(screen.getByLabelText('Repita a senha'), 'minhasenha');
+    await user.type(screen.getByLabelText('Nova senha'), 'Minha@Senha1');
+    await user.type(screen.getByLabelText('Repita a senha'), 'Minha@Senha1');
     await user.click(screen.getByRole('button', { name: 'Salvar senha' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Oi, Marina' })).toBeInTheDocument();
     expect(location.pathname).toBe('/conta');
+    expect(useSession.getState().usuario?.tem_senha).toBe(true);
     // agora entra com a senha
-    await expect(api.login('marina@exemplo.com', 'minhasenha')).resolves.toHaveProperty('token');
+    await expect(api.entrar({ email: 'marina@exemplo.com', senha: 'Minha@Senha1', turnstile_token: 'token-de-teste' })).resolves.toHaveProperty('access_token');
   });
 
   it('esqueci a senha: código válido deixa escolher entrar ou trocar a senha', async () => {
     const user = userEvent.setup();
     renderApp('/conta/esqueci');
     await user.type(await screen.findByLabelText('E-mail cadastrado'), 'ana@exemplo.com');
-    await user.click(screen.getByRole('button', { name: 'Enviar código' }));
-    const dev = within(await screen.findByRole('note')).getByText(/^\d{6}$/).textContent!;
-    await user.type(screen.getByLabelText('Código de 6 dígitos'), dev);
+    await user.click(await screen.findByRole('button', { name: 'Enviar código' }));
+    await screen.findByRole('heading', { name: 'Digite o código' });
+    await user.type(screen.getByLabelText('Código de 6 dígitos'), codigoEnviadoPara('ana@exemplo.com'));
     expect(await screen.findByRole('heading', { name: 'Código confirmado' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Entrar sem trocar a senha' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Oi, Ana' })).toBeInTheDocument();
@@ -114,11 +125,11 @@ describe('minha conta', () => {
     expect(tickets).toHaveLength(1);
     expect(tickets[0]!.attachments).toHaveLength(1);
     await api.replyTicket(tickets[0]!.id, { channel: 'whatsapp', text: 'Combinamos a troca.', status: 'resolvido' });
-    useSession.getState().signOut();
   });
 
   it('admin: filtra chamados por categoria e responde pelo site', async () => {
     const user = userEvent.setup();
+    entrarComoAdmin();
     renderApp('/admin/suporte');
     await screen.findByRole('heading', { level: 1, name: 'Suporte' });
     await user.click(await screen.findByRole('link', { name: /Chegou danificado · 1/ }));

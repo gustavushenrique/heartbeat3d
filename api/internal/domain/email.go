@@ -12,6 +12,7 @@ type TipoEmail string
 const (
 	EmailCodigoCadastro    TipoEmail = "CODIGO_CADASTRO"
 	EmailCodigoAcesso      TipoEmail = "CODIGO_ACESSO"
+	EmailContaExistente    TipoEmail = "CONTA_EXISTENTE"
 	EmailSessaoSuspeita    TipoEmail = "SESSAO_SUSPEITA"
 	EmailPedidoConfirmado  TipoEmail = "PEDIDO_CONFIRMADO"
 	EmailPedidoEnviado     TipoEmail = "PEDIDO_ENVIADO"

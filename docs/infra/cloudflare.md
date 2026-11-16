@@ -183,8 +183,20 @@ chama a API direto.
 
 - Um widget para produção e outro para homologação. A chave secreta fica só no servidor
   (`TURNSTILE_SECRET`).
-- **Desenvolvimento e testes** usam as chaves de teste do Cloudflare, que sempre passam ou
-  sempre falham, sem rede.
+- **Desenvolvimento** usa as chaves de teste do Cloudflare, que sempre passam ou sempre falham.
+  Elas funcionam em qualquer domínio, mas **precisam de internet**: o widget carrega o script
+  do Cloudflare e a API chama o `siteverify`. Os testes automáticos não vão à rede: usam um
+  verificador falso na API e um widget falso no front.
+
+  | | Sempre passa | Sempre falha |
+  |---|---|---|
+  | Chave do site (`VITE_TURNSTILE_SITE_KEY`) | `1x00000000000000000000AA` | `2x00000000000000000000AB` |
+  | Chave secreta (`TURNSTILE_SECRET`) | `1x0000000000000000000000000000000AA` | `2x0000000000000000000000000000000AA` |
+
+- **Domínio e ação** só são conferidos quando `TURNSTILE_HOSTNAMES` está preenchida, porque as
+  chaves de teste respondem com domínio fictício. A variável é **obrigatória em produção**: sem
+  ela a API não sobe.
+- **Cloudflare fora do ar:** a API responde 503 e a requisição não passa. Na dúvida, não entra.
 - O checkout **não** leva Turnstile: o pagamento já é a barreira, e cada atrito ali custa venda.
 
 ## 9. Zero Trust Access

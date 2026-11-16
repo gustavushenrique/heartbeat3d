@@ -15,6 +15,10 @@ servers:
 tags:
   - name: Infraestrutura
     description: Rotas de saúde, fora de /api/v1.
+  - name: Acesso
+    description: >-
+      Cadastro, login, código e sessão (RN-001 a RN-016). O token de acesso vai no cabeçalho
+      Authorization; o refresh e o fingerprint, em cookies HttpOnly que o navegador manda sozinho.
 paths:
   /health:
     get:
@@ -67,8 +71,285 @@ paths:
                 message: Serviço indisponível no momento. Tente de novo em instantes
                 data: null
                 error: ERR_SERVICO_INDISPONIVEL
+  /api/v1/auth/cadastro:
+    post:
+      tags: [Acesso]
+      operationId: cadastrar
+      summary: Primeira etapa do cadastro
+      description: >-
+        Cria o usuário pendente e manda o código de 6 dígitos por e-mail (RN-004). Responde
+        igual quando o e-mail já tem conta (RN-006).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Cadastro"
+      responses:
+        "202":
+          $ref: "#/components/responses/CodigoEnviado"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/auth/cadastro/verificar:
+    post:
+      tags: [Acesso]
+      operationId: verificarCadastro
+      summary: Segunda etapa do cadastro
+      description: O código correto ativa o usuário e abre a sessão (RN-004).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerificacaoDeCodigo"
+      responses:
+        "200":
+          $ref: "#/components/responses/SessaoAberta"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/auth/cadastro/reenviar-codigo:
+    post:
+      tags: [Acesso]
+      operationId: reenviarCodigoDeCadastro
+      summary: Reenvia o código do cadastro
+      description: Só depois de 60 segundos do envio anterior (RN-005).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PedidoDeCodigo"
+      responses:
+        "202":
+          $ref: "#/components/responses/CodigoEnviado"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/auth/login:
+    post:
+      tags: [Acesso]
+      operationId: entrar
+      summary: Login por senha
+      description: >-
+        Cinco senhas erradas bloqueiam o login por senha por 15 minutos (RN-008). Toda recusa
+        que poderia revelar algo sobre a conta tem a mesma resposta (RN-007).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Login"
+      responses:
+        "200":
+          $ref: "#/components/responses/SessaoAberta"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/auth/codigo:
+    post:
+      tags: [Acesso]
+      operationId: pedirCodigo
+      summary: Pede um código para entrar
+      description: >-
+        "Esqueci minha senha" e conta sem senha (RN-009). Responde igual exista ou não o
+        e-mail (RN-006).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PedidoDeCodigo"
+      responses:
+        "202":
+          $ref: "#/components/responses/CodigoEnviado"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/auth/codigo/verificar:
+    post:
+      tags: [Acesso]
+      operationId: entrarComCodigo
+      summary: Entra com o código
+      description: >-
+        Abre a sessão, desfaz o bloqueio da senha (RN-008) e libera a troca de senha sem a
+        atual por 15 minutos (RN-009).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerificacaoDeCodigo"
+      responses:
+        "200":
+          $ref: "#/components/responses/SessaoAberta"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/auth/refresh:
+    post:
+      tags: [Acesso]
+      operationId: renovarSessao
+      summary: Renova a sessão
+      description: >-
+        Sem corpo: as credenciais são os cookies de refresh e de fingerprint. Troca o refresh a
+        cada chamada; o anterior que reaparece encerra a sessão (RN-012).
+      responses:
+        "200":
+          $ref: "#/components/responses/SessaoAberta"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/auth/logout:
+    post:
+      tags: [Acesso]
+      operationId: sair
+      summary: Encerra a sessão atual
+      description: Idempotente. Identifica a sessão pelo cookie de refresh e apaga os cookies (RN-013).
+      responses:
+        "200":
+          description: Sessão encerrada, ou não havia sessão.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/sessao/senha:
+    put:
+      tags: [Acesso]
+      operationId: trocarSenha
+      summary: Troca a senha
+      description: >-
+        A senha atual é dispensada na conta sem senha (RN-010) e nos 15 minutos depois de
+        entrar com código (RN-009). Encerra as outras sessões (RN-013).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrocaDeSenha"
+      responses:
+        "200":
+          $ref: "#/components/responses/UsuarioDaSessao"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/sessao:
+    get:
+      tags: [Acesso]
+      operationId: conferirSessaoDeAdmin
+      summary: Confere que a sessão é de admin
+      description: O papel é lido do banco nesta requisição (RN-014).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          $ref: "#/components/responses/UsuarioDaSessao"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
 components:
+  securitySchemes:
+    tokenDeAcesso:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token de acesso de 15 minutos. Vale junto com o cookie de fingerprint (RN-011).
   responses:
+    Recusada:
+      description: Requisição recusada. O campo `error` diz o motivo.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RespostaDeErro"
+    CodigoEnviado:
+      description: Pedido aceito. A resposta é a mesma, exista ou não o e-mail (RN-006).
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                $ref: "#/components/schemas/EnvioDeCodigo"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
+    SessaoAberta:
+      description: Sessão aberta ou renovada. Os cookies de refresh e de fingerprint vêm no Set-Cookie.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                $ref: "#/components/schemas/Sessao"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
+    UsuarioDaSessao:
+      description: Dados de quem está autenticado.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                $ref: "#/components/schemas/Usuario"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
     LimiteDeRequisicoes:
       description: Teto de requisições por IP atingido (RN-154).
       headers:
@@ -87,6 +368,106 @@ components:
             data: null
             error: ERR_LIMITE_DE_REQUISICOES
   schemas:
+    Cadastro:
+      type: object
+      required: [nome, email, senha, turnstile_token]
+      properties:
+        nome:
+          type: string
+          maxLength: 120
+          description: Nome e sobrenome (RN-020).
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        senha:
+          type: string
+          description: De 8 a 128 caracteres, com maiúscula, minúscula, número e caractere especial (RN-002).
+        turnstile_token:
+          type: string
+          description: Token do widget do Turnstile (RN-158).
+    PedidoDeCodigo:
+      type: object
+      required: [email, turnstile_token]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        turnstile_token:
+          type: string
+    VerificacaoDeCodigo:
+      type: object
+      required: [email, codigo]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        codigo:
+          type: string
+          pattern: "^[0-9]{6}$"
+    Login:
+      type: object
+      required: [email, senha, turnstile_token]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        senha:
+          type: string
+        turnstile_token:
+          type: string
+    TrocaDeSenha:
+      type: object
+      required: [nova_senha]
+      properties:
+        senha_atual:
+          type: string
+          description: Dispensada na conta sem senha e na janela de RN-009.
+        nova_senha:
+          type: string
+    EnvioDeCodigo:
+      type: object
+      required: [reenvio_em_segundos, validade_em_minutos]
+      properties:
+        reenvio_em_segundos:
+          type: integer
+          description: Espera até poder pedir outro código (RN-005).
+        validade_em_minutos:
+          type: integer
+    Papel:
+      type: string
+      enum: [CLIENTE, ADMIN]
+    Usuario:
+      type: object
+      required: [id, nome, email, papel, tem_senha]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        email:
+          type: string
+          format: email
+        papel:
+          $ref: "#/components/schemas/Papel"
+        tem_senha:
+          type: boolean
+          description: Falso na conta criada numa compra, que ainda não definiu senha (RN-010).
+    Sessao:
+      type: object
+      required: [access_token, expira_em_segundos, usuario]
+      properties:
+        access_token:
+          type: string
+          description: JWT. Fica só na memória do front, nunca em localStorage.
+        expira_em_segundos:
+          type: integer
+        usuario:
+          $ref: "#/components/schemas/Usuario"
     RespostaSemDados:
       type: object
       description: Sucesso de operação sem retorno. Não existe 204.
@@ -119,7 +500,7 @@ components:
         data:
           type: object
           nullable: true
-          description: Sempre nulo, exceto na validação (ERR_VALIDACAO), que detalha os campos.
+          description: Nulo, exceto quando o erro aponta campos do formulário (validação, senha fraca, código).
           properties:
             campos:
               $ref: "#/components/schemas/CamposInvalidos"
@@ -143,3 +524,16 @@ components:
         - ERR_CORPO_GRANDE_DEMAIS
         - ERR_SERVICO_INDISPONIVEL
         - ERR_INTERNO
+        - ERR_CREDENCIAIS_INVALIDAS
+        - ERR_CONTA_SEM_SENHA
+        - ERR_EMAIL_NAO_VERIFICADO
+        - ERR_NAO_AUTENTICADO
+        - ERR_SESSAO_EXPIRADA
+        - ERR_SESSAO_REVOGADA
+        - ERR_SEM_PERMISSAO
+        - ERR_SENHA_FRACA
+        - ERR_SENHA_ATUAL_INCORRETA
+        - ERR_CODIGO_INVALIDO
+        - ERR_CODIGO_EXPIRADO
+        - ERR_REENVIO_CEDO_DEMAIS
+        - ERR_VERIFICACAO_HUMANA

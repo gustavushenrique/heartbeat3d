@@ -478,29 +478,6 @@ export interface Customer {
 
 export type CustomerUpdate = Pick<Customer, 'name' | 'phones' | 'addresses'> & { cpf?: string };
 
-export interface AuthSession {
-  token: string;
-  customer: Customer;
-}
-
-export interface RegisterRequest {
-  name: string;
-  email: string;
-  password: string;
-}
-
-/** Resposta de POST /api/auth/password/code. `devCode` só existe no mock (não há e-mail de verdade). */
-export interface CodeSent {
-  sentTo: string;
-  expiresInSeconds: number;
-  devCode?: string;
-}
-
-/** Código validado: o cliente já está logado e pode (ou precisa) criar uma senha. */
-export interface CodeVerified extends AuthSession {
-  hasPassword: boolean;
-}
-
 export interface CustomerOrderSummary {
   id: string;
   number: string;

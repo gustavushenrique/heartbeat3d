@@ -12,6 +12,18 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type CodigoVerificacao struct {
+	ID           uuid.UUID
+	UsuarioID    uuid.UUID
+	Finalidade   string
+	CodigoHash   string
+	Tentativas   int32
+	ExpiraEm     time.Time
+	UsadoEm      pgtype.Timestamptz
+	InvalidadoEm pgtype.Timestamptz
+	CriadoEm     time.Time
+}
+
 type EmailSaida struct {
 	ID                 uuid.UUID
 	Tipo               string
@@ -41,4 +53,38 @@ type EventoAuditorium struct {
 	RequestID  pgtype.Text
 	Ip         *netip.Addr
 	CriadoEm   time.Time
+}
+
+type Sessao struct {
+	ID                  uuid.UUID
+	UsuarioID           uuid.UUID
+	RefreshHash         string
+	RefreshAnteriorHash pgtype.Text
+	FingerprintHash     string
+	AbertaPorCodigoEm   pgtype.Timestamptz
+	ExpiraEm            time.Time
+	RevogadaEm          pgtype.Timestamptz
+	MotivoRevogacao     pgtype.Text
+	Ip                  *netip.Addr
+	UserAgent           pgtype.Text
+	CriadoEm            time.Time
+	UltimoUsoEm         time.Time
+}
+
+type Usuario struct {
+	ID                uuid.UUID
+	Nome              string
+	Email             string
+	Cpf               pgtype.Text
+	SenhaHash         pgtype.Text
+	Papel             string
+	Status            string
+	EmailVerificadoEm pgtype.Timestamptz
+	TentativasSenha   int32
+	SenhaBloqueadaAte pgtype.Timestamptz
+	Origem            string
+	UltimoLoginEm     pgtype.Timestamptz
+	CriadoEm          time.Time
+	AtualizadoEm      time.Time
+	ExcluidoEm        pgtype.Timestamptz
 }

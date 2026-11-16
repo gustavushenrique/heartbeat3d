@@ -12,11 +12,17 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/gustavushenrique/heartbeat3d/api/internal/armazenamento"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/config"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/credencial"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/handler"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/middleware"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/verificacaohumana"
 )
 
 // Tempo para as requisições em andamento terminarem depois do sinal de parada.
@@ -54,11 +60,33 @@ func executar() error {
 		SecretKey: cfg.S3.SecretKey,
 	})
 
+	servicoDeAcesso, err := acesso.New(acesso.Dependencias{
+		// O serviço recebe o repositório já preso à transação: tudo o que ele grava numa
+		// operação, inclusive o e-mail da fila, é confirmado junto.
+		Transacao: func(ctx context.Context, operacao func(acesso.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+				return operacao(postgres.NewAcessoRepo(tx))
+			})
+		},
+		Leitura: postgres.NewAcessoRepo(pool),
+		Cofre:   credencial.NewCofre(cfg.PasswordPepper),
+		Emissor: token.NewEmissor(cfg.JWTSecret, cfg.ValidadeDoToken),
+		Humano:  verificacaohumana.NewTurnstile(cfg.Turnstile.Segredo, verificacaohumana.EnderecoDoCloudflare, cfg.Turnstile.Hostnames),
+		AppURL:  cfg.AppURL,
+	})
+	if err != nil {
+		return fmt.Errorf("montar o serviço de acesso: %w", err)
+	}
+	cookies := handler.NewCookies(cfg.EmProducao())
+
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude: handler.NewSaudeHandler(
 			handler.Dependencia{Nome: "banco", Verificador: postgres.NewSaude(pool)},
 			handler.Dependencia{Nome: "armazenamento", Verificador: arquivos},
 		),
+		acesso:       handler.NewAcessoHandler(servicoDeAcesso, cookies),
+		autenticador: servicoDeAcesso,
+		cookies:      cookies,
 	})
 	if err != nil {
 		return fmt.Errorf("montar as rotas: %w", err)

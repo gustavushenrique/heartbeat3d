@@ -11,8 +11,17 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/domain"
 )
 
-// Classe 08 do SQLSTATE: falha de conexão.
-const classeFalhaDeConexao = "08"
+const (
+	// Classe 08 do SQLSTATE: falha de conexão.
+	classeFalhaDeConexao = "08"
+	// SQLSTATE 23505: violação de unicidade.
+	violacaoDeUnicidade = "23505"
+)
+
+// Índices únicos que viram erro de domínio. A chave é o nome do índice na migração.
+var unicidades = map[string]error{
+	"usuario_email_uq": domain.ErrEmailEmUso,
+}
 
 // traduzir é o único lugar onde erro do pgx vira erro de domínio. Sem a tradução, uma
 // situação que é 404 ou 409 chega ao cliente como 500 (docs/api/conventions.md §4). Cada
@@ -33,6 +42,11 @@ func traduzir(err error) error {
 	if errors.As(err, &erroPg) {
 		if len(erroPg.Code) >= 2 && erroPg.Code[:2] == classeFalhaDeConexao {
 			return fmt.Errorf("%w: %w", domain.ErrServicoIndisponivel, err)
+		}
+		if erroPg.Code == violacaoDeUnicidade {
+			if erroDeDominio, conhecido := unicidades[erroPg.ConstraintName]; conhecido {
+				return fmt.Errorf("%w: %w", erroDeDominio, err)
+			}
 		}
 		return err
 	}

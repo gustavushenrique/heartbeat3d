@@ -99,5 +99,41 @@ por minuto por IP (PT-012); a API ainda não entrou no pipeline (PT-025).
 Fora da sequência, para você: registrar `hb3d.com.br` e `@hb3d` (PN-082, PN-084) e, se quiser,
 o pedido no INPI (PN-083).
 
-**Próximo passo: etapa A2, módulo 1 (acesso).** Começa com o plano do módulo, apresentado para
-aprovação antes de qualquer arquivo.
+**Etapa A2, módulo 1 (acesso), concluída em 16/11/2026.** Cadastro em duas etapas, login,
+"esqueci minha senha", sessão e proteção do `/admin` rodam pela API real; o mock de acesso foi
+apagado.
+
+- API: `usuario`, `codigo_verificacao` e `sessao`; Argon2id com pepper; JWT de 15 minutos com
+  refresh rotativo e fingerprint em cookies; detecção de reuso com aviso por e-mail; Turnstile
+  validado no servidor; comando `create-admin`; três rotinas de limpeza no worker.
+- Front: sessão só em memória, recuperada pelo refresh ao abrir; renovação automática do token;
+  lista de requisitos da senha; tela de código também no cadastro; `/admin` exige o papel.
+- Testes: `go test ./...` cobre o módulo pela cadeia inteira, contra Postgres real; 135 testes
+  no front, com um simulador da API v1 em `app/src/test/handlers/acesso.ts`.
+
+**Falta conferir no navegador** os checklists de
+[`validacao/modulo-00-fundacao.md`](./validacao/modulo-00-fundacao.md) e
+[`validacao/modulo-01-acesso.md`](./validacao/modulo-01-acesso.md).
+
+Decisões desta etapa:
+
+- **Cadastro com e-mail que já tem conta responde igual** ao de e-mail novo, e o dono recebe um
+  aviso por e-mail (RN-006). Saiu o `ERR_EMAIL_EM_USO`.
+- **O reenvio de código é contado em memória**, por e-mail, para valer também para quem não tem
+  conta. Com mais de uma instância da API, cada uma conta a sua (DT-01).
+- **Duas abas não renovam a sessão ao mesmo tempo:** o front usa uma trava entre abas. A regra
+  do servidor continua rígida (RN-012): refresh antigo que reaparece encerra a sessão.
+- **`create-admin` não recebe senha.** Conta nova de admin nasce sem senha, e a pessoa entra pela
+  primeira vez com código.
+- **Logout identifica a sessão pelo cookie de refresh**, sem exigir o token de acesso: dá para
+  sair com o token vencido.
+- **Teto de `/auth`: 20 requisições por minuto por IP** (`RATE_LIMIT_AUTH_PER_MINUTE`, PT-012).
+- **Turnstile no desenvolvimento** usa as chaves de teste do Cloudflare e precisa de internet;
+  domínio e ação só são conferidos com `TURNSTILE_HOSTNAMES` preenchida, obrigatória em produção.
+
+**Armadilha até o módulo 2:** "Meus dados", pedidos e suporte ainda são mock. O mock não confere
+o token real: ele acha a conta mock pelo e-mail de quem está logado, ou cria uma vazia
+([`front/integracao-com-a-api.md`](./front/integracao-com-a-api.md#dependências-entre-módulos)).
+
+**Próximo passo: etapa A3, módulo 2 (dados do cliente).** Começa com o plano do módulo,
+apresentado para aprovação antes de qualquer arquivo.

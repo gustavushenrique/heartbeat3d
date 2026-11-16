@@ -1,7 +1,7 @@
 import { request } from './client';
+import type { components } from './v1.gerado';
 import type {
   AdminOrderRow,
-  AuthSession,
   BuilderOptions,
   ChangelogEntry,
   Kit,
@@ -13,13 +13,10 @@ import type {
   QuoteStatus,
   WaitlistResponse,
   WaitlistSummary,
-  CodeSent,
-  CodeVerified,
   Customer,
   CustomerOrderSummary,
   CustomerUpdate,
   NewTicketRequest,
-  RegisterRequest,
   Ticket,
   TicketReplyRequest,
   TicketStatus,
@@ -116,15 +113,28 @@ export const addStockAdjustment = (body: StockAdjustmentInput) => request<StockA
 export const getCostSettings = (signal?: AbortSignal) => request<CostSettings>('/admin/settings/costs', { signal });
 export const saveCostSettings = (body: CostSettings) => request<CostSettings>('/admin/settings/costs', { method: 'PUT', body });
 
-// Conta do cliente (v0.6)
-export const register = (body: RegisterRequest) => request<AuthSession>('/auth/register', { method: 'POST', body });
-export const login = (email: string, password: string) => request<AuthSession>('/auth/login', { method: 'POST', body: { email, password } });
-export const logout = () => request<void>('/auth/logout', { method: 'POST' });
-export const requestCode = (email: string) => request<CodeSent>('/auth/password/code', { method: 'POST', body: { email } });
-export const verifyCode = (email: string, code: string) => request<CodeVerified>('/auth/password/verify', { method: 'POST', body: { email, code } });
+// Acesso (módulo 1): rotas v1 da API real. Os tipos saem do contrato (npm run api:tipos).
+type Esquemas = components['schemas'];
+export type Sessao = Esquemas['Sessao'];
+export type Usuario = Esquemas['Usuario'];
+export type EnvioDeCodigo = Esquemas['EnvioDeCodigo'];
+
+export const cadastrar = (body: Esquemas['Cadastro']) => request<EnvioDeCodigo>('/v1/auth/cadastro', { method: 'POST', body });
+export const verificarCadastro = (body: Esquemas['VerificacaoDeCodigo']) => request<Sessao>('/v1/auth/cadastro/verificar', { method: 'POST', body });
+export const reenviarCodigoDeCadastro = (body: Esquemas['PedidoDeCodigo']) => request<EnvioDeCodigo>('/v1/auth/cadastro/reenviar-codigo', { method: 'POST', body });
+export const entrar = (body: Esquemas['Login']) => request<Sessao>('/v1/auth/login', { method: 'POST', body });
+export const pedirCodigo = (body: Esquemas['PedidoDeCodigo']) => request<EnvioDeCodigo>('/v1/auth/codigo', { method: 'POST', body });
+export const entrarComCodigo = (body: Esquemas['VerificacaoDeCodigo']) => request<Sessao>('/v1/auth/codigo/verificar', { method: 'POST', body });
+/** Sem corpo: as credenciais são os cookies HttpOnly, que o navegador manda sozinho. */
+export const renovarSessao = () => request<Sessao>('/v1/auth/refresh', { method: 'POST' });
+export const sair = () => request<null>('/v1/auth/logout', { method: 'POST' });
+export const trocarSenha = (body: Esquemas['TrocaDeSenha']) => request<Usuario>('/v1/sessao/senha', { method: 'PUT', body });
+/** O painel confere o papel a cada tela: ele é lido do banco na requisição (RN-014). */
+export const conferirSessaoDeAdmin = (signal?: AbortSignal) => request<Usuario>('/v1/admin/sessao', { signal });
+
+// Conta do cliente (mock até o módulo 2)
 export const getMe = (signal?: AbortSignal) => request<Customer>('/me', { signal });
 export const updateMe = (body: CustomerUpdate) => request<Customer>('/me', { method: 'PUT', body });
-export const setMyPassword = (password: string) => request<Customer>('/me/password', { method: 'PUT', body: { password } });
 export const getMyOrders = (signal?: AbortSignal) => request<CustomerOrderSummary[]>('/me/orders', { signal });
 export const getMyTickets = (signal?: AbortSignal) => request<Ticket[]>('/me/tickets', { signal });
 export const getMyTicket = (id: string, signal?: AbortSignal) => request<Ticket>(`/me/tickets/${encodeURIComponent(id)}`, { signal });

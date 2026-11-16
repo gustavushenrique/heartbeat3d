@@ -77,13 +77,19 @@ escrevê-la é o catálogo.
 | 401 | `ERR_SESSAO_EXPIRADA` | Token de acesso vencido: o cliente renova e repete | RN-011 |
 | 401 | `ERR_SESSAO_REVOGADA` | Logout, troca de senha, reuso de refresh | RN-012, RN-013 |
 | 403 | `ERR_SEM_PERMISSAO` | Rota de admin sem papel `ADMIN` | RN-014 |
-| 409 | `ERR_EMAIL_EM_USO` | Cadastro com e-mail que já tem conta verificada | RN-001 |
 | 422 | `ERR_SENHA_FRACA` | Senha fora da política; `data.campos.senha` lista o que falta | RN-002 |
 | 422 | `ERR_SENHA_ATUAL_INCORRETA` | Troca de senha com a atual errada (fora da janela de RN-009) | RN-009 |
 | 422 | `ERR_CODIGO_INVALIDO` | Código errado | RN-005 |
 | 422 | `ERR_CODIGO_EXPIRADO` | Código vencido, usado ou morto por tentativas | RN-005 |
 | 429 | `ERR_REENVIO_CEDO_DEMAIS` | Novo código antes de 60 s, com `Retry-After` | RN-005 |
 | 422 | `ERR_VERIFICACAO_HUMANA` | Token do Turnstile ausente, inválido, vencido ou já usado | RN-158 |
+
+**Erro que aponta campo.** `ERR_SENHA_FRACA`, `ERR_SENHA_ATUAL_INCORRETA`, `ERR_CODIGO_INVALIDO`
+e `ERR_CODIGO_EXPIRADO` trazem `data.campos`, como o `ERR_VALIDACAO`, para o formulário destacar
+o campo certo.
+
+**Não existe `ERR_EMAIL_EM_USO`.** Cadastro com e-mail que já tem conta responde igual ao de
+e-mail novo, e o dono é avisado por e-mail (RN-006).
 
 **Por que `ERR_CONTA_SEM_SENHA` não fere RN-007:** ele só aparece quando a senha não pôde
 ser conferida porque não existe, e a conta foi criada pela própria pessoa ao comprar. A
@@ -228,7 +234,7 @@ type CriarCupomRequest struct {
 | Grupo | Exige |
 |---|---|
 | Vitrine (`/produtos`, `/kits`, `/paletas`…) | Nada |
-| `/auth/*` | Nada, exceto `logout` |
+| `/auth/*` | Nada. `refresh` e `logout` usam os cookies da sessão, sem token de acesso |
 | `/carrinho/calcular`, `/frete/cotacao`, `POST /pedidos` | Nada; com sessão, o pedido entra na conta |
 | `GET /pedidos/:id` | Sessão do dono **ou** `?token=` do e-mail (RN-078) |
 | `/sessao/*` | Sessão. Só dados do próprio usuário (RN-016) |

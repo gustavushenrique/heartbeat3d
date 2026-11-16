@@ -18,7 +18,10 @@ var cabecalhosDeIP = []string{"CF-Connecting-IP", "X-Forwarded-For"}
 
 // dependencias é o que as rotas precisam para existir. Cresce a cada módulo.
 type dependencias struct {
-	saude *handler.SaudeHandler
+	saude        *handler.SaudeHandler
+	acesso       *handler.AcessoHandler
+	autenticador middleware.Autenticador
+	cookies      handler.Cookies
 }
 
 // novoRoteador monta os middlewares e registra as rotas. Toda rota registrada aqui precisa
@@ -50,6 +53,28 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	// Infraestrutura, fora de /api/v1.
 	roteador.GET("/health", deps.saude.Health)
 	roteador.GET("/ready", deps.saude.Ready)
+
+	v1 := roteador.Group("/api/v1")
+	autenticado := middleware.Autenticado(deps.autenticador, deps.cookies)
+
+	// RN-154: as rotas de autenticação têm um teto próprio, mais baixo que o global.
+	auth := v1.Group("/auth", middleware.NewLimitadorPorIP(ctx, cfg.LimiteAuthPorMinuto).Middleware())
+	auth.POST("/cadastro", deps.acesso.Cadastrar)
+	auth.POST("/cadastro/verificar", deps.acesso.VerificarCadastro)
+	auth.POST("/cadastro/reenviar-codigo", deps.acesso.ReenviarCodigoDeCadastro)
+	auth.POST("/login", deps.acesso.Entrar)
+	auth.POST("/codigo", deps.acesso.PedirCodigo)
+	auth.POST("/codigo/verificar", deps.acesso.EntrarComCodigo)
+	auth.POST("/refresh", deps.acesso.Renovar)
+	auth.POST("/logout", deps.acesso.Sair)
+
+	// RN-016: tudo em /sessao é do próprio usuário autenticado.
+	daSessao := v1.Group("/sessao", autenticado)
+	daSessao.PUT("/senha", deps.acesso.TrocarSenha)
+
+	// RN-014: o papel é exigido aqui, no registro do grupo.
+	admin := v1.Group("/admin", autenticado, middleware.ExigeAdmin())
+	admin.GET("/sessao", deps.acesso.SessaoDoAdmin)
 
 	return roteador, nil
 }

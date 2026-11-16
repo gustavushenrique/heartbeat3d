@@ -1,12 +1,13 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
-import { login, register, requestCode, setMyPassword, verifyCode } from '@/api/endpoints';
-import type { AuthSession } from '@/api/types';
+import { cadastrar, entrar, entrarComCodigo, pedirCodigo, reenviarCodigoDeCadastro, trocarSenha, verificarCadastro, type EnvioDeCodigo, type Sessao } from '@/api/endpoints';
 import { Button, Icon, TextField } from '@/components/ds';
-import { accountKeys } from '@/features/account/queries';
+import { PasswordChecklist } from '@/features/account/PasswordChecklist';
+import { senhaAtendeAPolitica } from '@/features/account/senha';
 import { useSession } from '@/features/account/session';
+import { useTurnstile } from '@/features/account/useTurnstile';
 import { toast } from '@/features/toast/toast';
 import styles from './Auth.module.css';
 
@@ -18,9 +19,8 @@ function safeBack(v: string | null) {
 function useSignIn() {
   const signIn = useSession((s) => s.signIn);
   const qc = useQueryClient();
-  return (s: AuthSession) => {
-    signIn(s.token, s.customer.name);
-    qc.setQueryData(accountKeys.me, s.customer);
+  return (s: Sessao) => {
+    signIn(s);
     void qc.invalidateQueries({ queryKey: ['me'] });
   };
 }
@@ -41,7 +41,42 @@ function AuthCard({ eyebrow, title, lead, children, footer }: { eyebrow: string;
   );
 }
 
-const fieldErrors = (e: unknown) => (e instanceof ApiError ? Object.fromEntries(Object.entries(e.fieldErrors).map(([k, v]) => [k, v[0] ?? ''])) : {});
+const fieldErrors = (e: unknown): Record<string, string> => (e instanceof ApiError ? Object.fromEntries(Object.entries(e.fieldErrors).map(([k, v]) => [k, v[0] ?? ''])) : {});
+const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : undefined);
+
+/**
+ * Mensagem do erro que não pertence a um campo. A tela decide o comportamento pelo código
+ * `ERR_*` e mostra a mensagem que o servidor mandou (docs/front/integracao-com-a-api.md).
+ */
+function formError(e: unknown, campos: string[]): string | null {
+  if (!e) return null;
+  if (!(e instanceof ApiError)) return 'Algo deu errado. Recarregue a página e tente de novo.';
+  if (campos.some((campo) => e.fieldErrors[campo])) return null;
+  return e.message;
+}
+
+function FormAlert({ children }: { children: ReactNode }) {
+  if (!children) return null;
+  return (
+    <p className={styles.alert} role="alert">
+      <Icon name="alert" size={16} /> {children}
+    </p>
+  );
+}
+
+/** O que a tela do código precisa saber de quem a chamou. */
+interface CodeState {
+  envio?: EnvioDeCodigo;
+}
+
+type Motivo = 'cadastro' | 'primeiro-acesso';
+
+function codePath(email: string, opts: { motivo?: Motivo | null; voltar?: string | null } = {}) {
+  const q = new URLSearchParams({ email });
+  if (opts.motivo) q.set('motivo', opts.motivo);
+  if (opts.voltar) q.set('voltar', opts.voltar);
+  return `/conta/codigo?${q}`;
+}
 
 // ---------- Entrar ----------
 export function LoginPage() {
@@ -50,35 +85,30 @@ export function LoginPage() {
   const signIn = useSignIn();
   const token = useSession((s) => s.token);
   const [email, setEmail] = useState(params.get('email') ?? '');
-  const [password, setPassword] = useState('');
+  const [senha, setSenha] = useState('');
+  const humano = useTurnstile('login');
   const back = safeBack(params.get('voltar'));
 
   const m = useMutation({
-    mutationFn: () => login(email, password),
+    mutationFn: () => entrar({ email: email.trim(), senha, turnstile_token: humano.token ?? '' }),
     onSuccess: (s) => {
       signIn(s);
-      toast({ tone: 'success', title: `Oi, ${s.customer.name.split(' ')[0]}!` });
+      toast({ tone: 'success', title: `Oi, ${s.usuario.nome.split(' ')[0]}!` });
       navigate(back, { replace: true });
     },
-    onError: async (e) => {
-      // Conta criada no checkout, sem senha: manda o código e segue para o fluxo de criar senha.
-      if (e instanceof ApiError && e.status === 409) {
-        const sent = await requestCode(email).catch(() => null);
-        navigate(`/conta/codigo?${new URLSearchParams({ email, motivo: 'primeiro-acesso', ...(sent?.devCode ? { dev: sent.devCode } : {}) })}`);
-      }
+    onError: (e) => {
+      // O token do Turnstile é de uso único: cada tentativa precisa de outro.
+      humano.reset();
+      // RN-010: conta criada numa compra, ainda sem senha. O caminho é entrar com código.
+      if (codeOf(e) === 'ERR_CONTA_SEM_SENHA') navigate(`/conta/esqueci?${new URLSearchParams({ email: email.trim(), motivo: 'primeiro-acesso' })}`);
+      // RN-004: a senha está certa, mas falta o código do cadastro.
+      if (codeOf(e) === 'ERR_EMAIL_NAO_VERIFICADO') navigate(codePath(email.trim(), { motivo: 'cadastro', voltar: params.get('voltar') }), { state: { envio: { reenvio_em_segundos: 0, validade_em_minutos: 15 } } satisfies CodeState });
     },
   });
 
   if (token) return <Navigate to={back} replace />;
-  // Sempre explica o que houve: senha errada (401) ou qualquer outra falha (servidor/mock fora do ar).
-  const err =
-    m.error instanceof ApiError && m.error.status === 409
-      ? null
-      : m.error instanceof ApiError && m.error.status === 401
-        ? m.error.message
-        : m.error
-          ? `Não foi possível entrar agora (${m.error instanceof ApiError && m.error.status ? `erro ${m.error.status}` : 'sem conexão'}). Recarregue a página e tente de novo.`
-          : null;
+  const redirected = codeOf(m.error) === 'ERR_CONTA_SEM_SENHA' || codeOf(m.error) === 'ERR_EMAIL_NAO_VERIFICADO';
+  const e = fieldErrors(m.error);
 
   return (
     <AuthCard
@@ -95,23 +125,20 @@ export function LoginPage() {
     >
       <form
         className={styles.form}
-        onSubmit={(e) => {
-          e.preventDefault();
+        onSubmit={(ev) => {
+          ev.preventDefault();
           m.mutate();
         }}
         noValidate
       >
-        {err && (
-          <p className={styles.alert} role="alert">
-            <Icon name="alert" size={16} /> {err}
-          </p>
-        )}
-        <TextField label="E-mail" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <TextField label="Senha" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <FormAlert>{redirected ? null : formError(m.error, ['email', 'senha'])}</FormAlert>
+        <TextField label="E-mail" type="email" autoComplete="email" value={email} onChange={(ev) => setEmail(ev.target.value)} error={e.email} required />
+        <TextField label="Senha" type="password" autoComplete="current-password" value={senha} onChange={(ev) => setSenha(ev.target.value)} error={e.senha} required />
         <Link to={`/conta/esqueci${email ? `?email=${encodeURIComponent(email)}` : ''}`} className={styles.forgot}>
           Esqueci minha senha
         </Link>
-        <Button type="submit" block loading={m.isPending} disabled={!email || !password}>
+        {humano.widget}
+        <Button type="submit" block loading={m.isPending} disabled={!email || !senha || !humano.token}>
           Entrar
         </Button>
       </form>
@@ -123,44 +150,52 @@ export function LoginPage() {
 export function RegisterPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const signIn = useSignIn();
-  const [f, setF] = useState({ name: '', email: '', password: '' });
+  const token = useSession((s) => s.token);
+  const [f, setF] = useState({ nome: '', email: '', senha: '' });
+  const [senhaFraca, setSenhaFraca] = useState(false);
+  const humano = useTurnstile('cadastro');
+  const voltar = params.get('voltar');
+
   const m = useMutation({
-    mutationFn: () => register(f),
-    onSuccess: (s) => {
-      signIn(s);
-      toast({ tone: 'success', title: 'Conta criada.', detail: `Bem-vindo(a), ${s.customer.name.split(' ')[0]}.` });
-      navigate(safeBack(params.get('voltar')), { replace: true });
-    },
+    mutationFn: () => cadastrar({ nome: f.nome.trim(), email: f.email.trim(), senha: f.senha, turnstile_token: humano.token ?? '' }),
+    // RN-004: o cadastro tem duas etapas. A conta só existe depois do código.
+    onSuccess: (envio) => navigate(codePath(f.email.trim(), { motivo: 'cadastro', voltar }), { state: { envio } satisfies CodeState }),
+    onError: () => humano.reset(),
   });
+
+  if (token) return <Navigate to={safeBack(voltar)} replace />;
   const e = fieldErrors(m.error);
+
   return (
     <AuthCard eyebrow="useradd --nova-conta" title="Criar conta" footer={<p>Já tem conta? <Link to="/conta/entrar">Entrar</Link></p>}>
       <form
         className={styles.form}
         onSubmit={(ev) => {
           ev.preventDefault();
-          m.mutate();
+          // Resposta rápida para quem digita; quem decide é o servidor (RN-150).
+          const fraca = !senhaAtendeAPolitica(f.senha);
+          setSenhaFraca(fraca);
+          if (!fraca) m.mutate();
         }}
         noValidate
       >
-        <TextField label="Nome completo" autoComplete="name" value={f.name} onChange={(ev) => setF({ ...f, name: ev.target.value })} error={e.name} />
+        <FormAlert>{formError(m.error, ['nome', 'email', 'senha'])}</FormAlert>
+        <TextField label="Nome completo" autoComplete="name" value={f.nome} onChange={(ev) => setF({ ...f, nome: ev.target.value })} error={e.nome} />
         <TextField label="E-mail" type="email" autoComplete="email" value={f.email} onChange={(ev) => setF({ ...f, email: ev.target.value })} error={e.email} />
         <TextField
           label="Senha"
           type="password"
           autoComplete="new-password"
-          value={f.password}
-          onChange={(ev) => setF({ ...f, password: ev.target.value })}
-          error={e.password}
-          hint="Pelo menos 8 caracteres."
+          value={f.senha}
+          onChange={(ev) => {
+            setF({ ...f, senha: ev.target.value });
+            setSenhaFraca(false);
+          }}
+          error={senhaFraca ? 'A senha ainda não atende a todos os requisitos.' : e.senha}
         />
-        {e.email?.includes('Esqueci') && (
-          <Link to={`/conta/esqueci?email=${encodeURIComponent(f.email)}`} className={styles.forgot}>
-            Criar senha com código
-          </Link>
-        )}
-        <Button type="submit" block loading={m.isPending}>
+        <PasswordChecklist senha={f.senha} />
+        {humano.widget}
+        <Button type="submit" block loading={m.isPending} disabled={!f.nome || !f.email || !f.senha || !humano.token}>
           Criar conta
         </Button>
       </form>
@@ -173,16 +208,26 @@ export function ForgotPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [email, setEmail] = useState(params.get('email') ?? '');
+  const firstAccess = params.get('motivo') === 'primeiro-acesso';
+  const humano = useTurnstile('codigo');
+
   const m = useMutation({
-    mutationFn: () => requestCode(email),
-    onSuccess: (r) => navigate(`/conta/codigo?${new URLSearchParams({ email: r.sentTo, ...(r.devCode ? { dev: r.devCode } : {}) })}`),
+    mutationFn: () => pedirCodigo({ email: email.trim(), turnstile_token: humano.token ?? '' }),
+    // RN-006: a resposta é a mesma, exista ou não o e-mail. A tela seguinte também.
+    onSuccess: (envio) => navigate(codePath(email.trim(), { motivo: firstAccess ? 'primeiro-acesso' : null }), { state: { envio } satisfies CodeState }),
+    onError: () => humano.reset(),
   });
   const e = fieldErrors(m.error);
+
   return (
     <AuthCard
-      eyebrow="passwd --reset"
-      title="Esqueci minha senha"
-      lead="Digite o e-mail da sua conta. Vamos mandar um código de 6 dígitos para você entrar e criar uma senha nova."
+      eyebrow={firstAccess ? 'primeiro acesso' : 'passwd --reset'}
+      title={firstAccess ? 'Sua conta ainda não tem senha' : 'Esqueci minha senha'}
+      lead={
+        firstAccess
+          ? 'Ela foi criada na sua compra. Vamos mandar um código de 6 dígitos para o seu e-mail: com ele você entra e cria a senha.'
+          : 'Digite o e-mail da sua conta. Vamos mandar um código de 6 dígitos para você entrar e criar uma senha nova.'
+      }
       footer={<Link to="/conta/entrar">Voltar para entrar</Link>}
     >
       <form
@@ -193,8 +238,10 @@ export function ForgotPage() {
         }}
         noValidate
       >
+        <FormAlert>{formError(m.error, ['email'])}</FormAlert>
         <TextField label="E-mail cadastrado" type="email" autoComplete="email" value={email} onChange={(ev) => setEmail(ev.target.value)} error={e.email} />
-        <Button type="submit" block loading={m.isPending} disabled={!email}>
+        {humano.widget}
+        <Button type="submit" block loading={m.isPending} disabled={!email || !humano.token}>
           Enviar código
         </Button>
       </form>
@@ -202,23 +249,44 @@ export function ForgotPage() {
   );
 }
 
+/** Contagem regressiva, em segundos, até poder pedir outro código (RN-005). */
+function useCountdown(inicial: number) {
+  const [restante, setRestante] = useState(inicial);
+  useEffect(() => {
+    if (restante <= 0) return;
+    const id = window.setTimeout(() => setRestante((r) => r - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [restante]);
+  return [restante, setRestante] as const;
+}
+
 // ---------- Código de 6 dígitos ----------
 export function CodePage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const signIn = useSignIn();
   const email = params.get('email') ?? '';
-  const firstAccess = params.get('motivo') === 'primeiro-acesso';
-  const [devCode, setDevCode] = useState(params.get('dev'));
+  const motivo = params.get('motivo');
+  const isSignup = motivo === 'cadastro';
+  const firstAccess = motivo === 'primeiro-acesso';
+  const envio = (location.state as CodeState | null)?.envio;
+  const [validade, setValidade] = useState(envio?.validade_em_minutos ?? 15);
+  const [espera, setEspera] = useCountdown(envio?.reenvio_em_segundos ?? 60);
   const [code, setCode] = useState('');
   const [verified, setVerified] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  // O reenvio é um formulário público como os outros: também leva Turnstile (RN-158).
+  const humano = useTurnstile(isSignup ? 'reenvio' : 'codigo');
 
   const verify = useMutation({
-    mutationFn: (c: string) => verifyCode(email, c),
-    onSuccess: (r) => {
-      signIn(r);
-      if (!r.hasPassword) navigate('/conta/nova-senha?primeiro=1', { replace: true });
+    mutationFn: (codigo: string) => (isSignup ? verificarCadastro({ email, codigo }) : entrarComCodigo({ email, codigo })),
+    onSuccess: (s) => {
+      signIn(s);
+      if (isSignup) {
+        toast({ tone: 'success', title: 'Conta criada.', detail: `Bem-vindo(a), ${s.usuario.nome.split(' ')[0]}.` });
+        navigate(safeBack(params.get('voltar')), { replace: true });
+      } else if (!s.usuario.tem_senha) navigate('/conta/nova-senha?primeiro=1', { replace: true });
       else setVerified(true);
     },
     onError: () => {
@@ -227,12 +295,18 @@ export function CodePage() {
     },
   });
   const resend = useMutation({
-    mutationFn: () => requestCode(email),
-    onSuccess: (r) => {
-      setDevCode(r.devCode ?? null);
-      verify.reset();
-      toast({ tone: 'info', title: 'Enviamos um código novo.', detail: r.sentTo });
+    mutationFn: () => {
+      const body = { email, turnstile_token: humano.token ?? '' };
+      return isSignup ? reenviarCodigoDeCadastro(body) : pedirCodigo(body);
     },
+    onSuccess: (novo) => {
+      verify.reset();
+      setValidade(novo.validade_em_minutos);
+      setEspera(novo.reenvio_em_segundos);
+      toast({ tone: 'info', title: 'Enviamos um código novo.', detail: email });
+    },
+    onError: (e) => toast({ tone: 'error', title: 'Não deu para reenviar.', detail: e.message }),
+    onSettled: () => humano.reset(),
   });
 
   if (!email) return <Navigate to="/conta/esqueci" replace />;
@@ -253,6 +327,8 @@ export function CodePage() {
   }
 
   const e = fieldErrors(verify.error);
+  // RN-005: código vencido, usado ou morto por cinco erros. Só um novo resolve.
+  const dead = codeOf(verify.error) === 'ERR_CODIGO_EXPIRADO';
   const onChange = (v: string) => {
     const digits = v.replace(/\D/g, '').slice(0, 6);
     setCode(digits);
@@ -261,21 +337,22 @@ export function CodePage() {
 
   return (
     <AuthCard
-      eyebrow={firstAccess ? 'primeiro acesso' : 'verificação'}
+      eyebrow={isSignup ? 'confirme seu e-mail' : firstAccess ? 'primeiro acesso' : 'verificação'}
       title="Digite o código"
       lead={
         <>
           {firstAccess && <>Sua conta foi criada na compra e ainda não tem senha. </>}
-          Mandamos um código de 6 dígitos para <strong>{email}</strong>. Ele vale por 10 minutos.
+          {isSignup && <>Falta só confirmar o seu e-mail. </>}
+          Mandamos um código de 6 dígitos para <strong>{email}</strong>. Ele vale por {validade} minutos.
         </>
       }
       footer={
         <p>
           Não chegou? Veja o spam ou{' '}
-          <button type="button" className={styles.linkBtn} onClick={() => resend.mutate()} disabled={resend.isPending}>
-            mande um código novo
+          <button type="button" className={styles.linkBtn} onClick={() => resend.mutate()} disabled={espera > 0 || resend.isPending || !humano.token}>
+            {espera > 0 ? `mande um código novo em ${espera} s` : 'mande um código novo'}
           </button>
-          . <Link to={`/conta/esqueci?email=${encodeURIComponent(email)}`}>Trocar e-mail</Link>
+          . <Link to={isSignup ? '/conta/cadastro' : `/conta/esqueci?email=${encodeURIComponent(email)}`}>Trocar e-mail</Link>
         </p>
       }
     >
@@ -287,11 +364,7 @@ export function CodePage() {
         }}
         noValidate
       >
-        {devCode && (
-          <p className={styles.dev} role="note">
-            <Icon name="info" size={16} /> Ambiente de teste (sem e-mail de verdade): o código é <code>{devCode}</code>
-          </p>
-        )}
+        <FormAlert>{formError(verify.error, ['codigo'])}</FormAlert>
         <div className={styles.codeWrap}>
           <label htmlFor="codigo" className={styles.codeLabel}>
             Código de 6 dígitos
@@ -313,18 +386,25 @@ export function CodePage() {
             autoComplete="one-time-code"
             maxLength={6}
             autoFocus
-            aria-invalid={e.code ? true : undefined}
-            aria-describedby={e.code ? 'codigo-err' : undefined}
+            aria-invalid={e.codigo ? true : undefined}
+            aria-describedby={e.codigo ? 'codigo-err' : undefined}
           />
-          {e.code && (
+          {e.codigo && (
             <p id="codigo-err" className={styles.err} role="alert">
-              <Icon name="alert" size={14} /> {e.code}
+              <Icon name="alert" size={14} /> {e.codigo}
             </p>
           )}
         </div>
-        <Button type="submit" block loading={verify.isPending} disabled={code.length !== 6}>
-          Confirmar
-        </Button>
+        {humano.widget}
+        {dead ? (
+          <Button type="button" block loading={resend.isPending} disabled={espera > 0 || !humano.token} onClick={() => resend.mutate()}>
+            {espera > 0 ? `Pedir outro código em ${espera} s` : 'Pedir outro código'}
+          </Button>
+        ) : (
+          <Button type="submit" block loading={verify.isPending} disabled={code.length !== 6}>
+            Confirmar
+          </Button>
+        )}
       </form>
     </AuthCard>
   );
@@ -334,38 +414,56 @@ export function CodePage() {
 export function NewPasswordPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const status = useSession((s) => s.status);
   const token = useSession((s) => s.token);
-  const qc = useQueryClient();
+  const setUsuario = useSession((s) => s.setUsuario);
   const location = useLocation();
+  const [atual, setAtual] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
+  // RN-009: a senha atual é dispensada na conta sem senha e nos 15 minutos depois de entrar com
+  // código. Quem sabe se a janela ainda vale é o servidor: o campo só aparece se ele pedir.
+  const [pedeAtual, setPedeAtual] = useState(false);
   const first = params.get('primeiro') === '1';
+
   const m = useMutation({
-    mutationFn: () => setMyPassword(pw),
-    onSuccess: (c) => {
-      qc.setQueryData(accountKeys.me, c);
+    mutationFn: () => trocarSenha({ nova_senha: pw, ...(pedeAtual ? { senha_atual: atual } : {}) }),
+    onSuccess: (usuario) => {
+      setUsuario(usuario);
       toast({ tone: 'success', title: first ? 'Senha criada. Bem-vindo(a)!' : 'Senha alterada.' });
       navigate('/conta', { replace: true });
     },
+    onError: (e) => {
+      if (codeOf(e) === 'ERR_SENHA_ATUAL_INCORRETA') setPedeAtual(true);
+    },
   });
+
+  if (status === 'carregando') return <AuthCard eyebrow="passwd" title="Carregando…">{null}</AuthCard>;
   if (!token) return <Navigate to={`/conta/entrar?voltar=${encodeURIComponent(location.pathname)}`} replace />;
   const e = fieldErrors(m.error);
   const mismatch = pw2.length > 0 && pw !== pw2;
+  const ok = senhaAtendeAPolitica(pw) && pw === pw2 && (!pedeAtual || atual.length > 0);
+  // Na primeira recusa o campo ainda não existia: a mensagem explica por que ele apareceu.
+  const erroDaAtual = e.senha_atual ? (atual ? e.senha_atual : 'Para trocar a senha agora, informe a senha atual.') : undefined;
+
   return (
     <AuthCard
       eyebrow={first ? 'primeiro acesso' : 'passwd'}
       title={first ? 'Crie sua senha' : 'Nova senha'}
-      lead={first ? 'Da próxima vez, é só entrar com o e-mail e esta senha.' : 'Escolha uma senha nova para a sua conta.'}
+      lead={first ? 'Da próxima vez, é só entrar com o e-mail e esta senha.' : 'Escolha uma senha nova para a sua conta. Os outros aparelhos em que você entrou serão desconectados.'}
     >
       <form
         className={styles.form}
         onSubmit={(ev) => {
           ev.preventDefault();
-          if (!mismatch && pw.length >= 8) m.mutate();
+          if (ok) m.mutate();
         }}
         noValidate
       >
-        <TextField label="Nova senha" type="password" autoComplete="new-password" value={pw} onChange={(ev) => setPw(ev.target.value)} hint="Pelo menos 8 caracteres." error={e.password} />
+        <FormAlert>{formError(m.error, ['nova_senha', 'senha_atual'])}</FormAlert>
+        {pedeAtual && <TextField label="Senha atual" type="password" autoComplete="current-password" value={atual} onChange={(ev) => setAtual(ev.target.value)} error={erroDaAtual} />}
+        <TextField label="Nova senha" type="password" autoComplete="new-password" value={pw} onChange={(ev) => setPw(ev.target.value)} error={e.nova_senha} />
+        <PasswordChecklist senha={pw} />
         <TextField
           label="Repita a senha"
           type="password"
@@ -374,7 +472,7 @@ export function NewPasswordPage() {
           onChange={(ev) => setPw2(ev.target.value)}
           error={mismatch ? 'As senhas não são iguais.' : undefined}
         />
-        <Button type="submit" block loading={m.isPending} disabled={pw.length < 8 || pw !== pw2}>
+        <Button type="submit" block loading={m.isPending} disabled={!ok}>
           Salvar senha
         </Button>
       </form>

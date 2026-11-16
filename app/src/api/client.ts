@@ -45,13 +45,20 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
-// Sessão do cliente: a camada de conta registra de onde vem o token e o que fazer com um 401.
+// Sessão do cliente: a camada de conta registra de onde vem o token, como renová-lo e o que
+// fazer quando a sessão acabou. O cliente HTTP não conhece a store, para não criar ciclo.
 let getToken: () => string | null = () => null;
+let refreshSession: () => Promise<boolean> = () => Promise.resolve(false);
 let onUnauthorized: () => void = () => {};
-export function configureAuth(opts: { getToken: () => string | null; onUnauthorized: () => void }) {
+export function configureAuth(opts: { getToken: () => string | null; refreshSession: () => Promise<boolean>; onUnauthorized: () => void }) {
   getToken = opts.getToken;
+  refreshSession = opts.refreshSession;
   onUnauthorized = opts.onUnauthorized;
 }
+
+// As rotas de /auth não renovam nem encerram a sessão por conta própria: quem cuida do
+// resultado delas é a própria camada de conta (um 401 no refresh não pode pedir outro refresh).
+const ROTAS_DE_AUTH = '/v1/auth/';
 
 interface RequestOptions {
   method?: Method;
@@ -106,14 +113,19 @@ function toApiError(res: Response, body: unknown): ApiError {
   return new ApiError({ title: res.statusText || 'Erro na requisição', status: res.status, detail: UNEXPECTED_RESPONSE });
 }
 
-export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+export function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  return send<T>(path, opts, true);
+}
+
+async function send<T>(path: string, opts: RequestOptions, canRefresh: boolean): Promise<T> {
+  const token = getToken();
   let res: Response;
   try {
     res = await fetch(buildUrl(path, opts.query), {
       method: opts.method ?? 'GET',
       headers: {
         Accept: 'application/json, application/problem+json',
-        ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
@@ -126,8 +138,16 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
 
   if (!res.ok) {
     const error = toApiError(res, await readJson(res));
-    // Token vencido/inválido em rota de conta: limpa a sessão local.
-    if (res.status === 401 && getToken() && path.startsWith('/me')) onUnauthorized();
+    if (res.status === 401 && token && !path.startsWith(ROTAS_DE_AUTH)) {
+      // O token de acesso dura 15 minutos (RN-011): vencido, renova uma vez e repete.
+      if (error.code === 'ERR_SESSAO_EXPIRADA' && canRefresh) {
+        if (await refreshSession()) return send<T>(path, opts, false);
+      } else {
+        // Sessão encerrada no servidor (logout, troca de senha, reuso de refresh), ou 401 de
+        // rota de conta que ainda é mock: a sessão local não vale mais.
+        onUnauthorized();
+      }
+    }
     throw error;
   }
   // O mock responde 204 em operação sem retorno; a API real não tem 204 e manda `data: null`.

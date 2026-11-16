@@ -137,8 +137,8 @@ do Compose. É o modo mais rápido para mexer só em tela.
 
 Variáveis obrigatórias da API (a falta derruba o processo na subida): `DATABASE_URL`,
 `JWT_SECRET` e `PASSWORD_PEPPER` (32+ caracteres), `SMTP_ADDR`, `SMTP_FROM`, `S3_ENDPOINT`,
-`S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `APP_URL`, `TRUSTED_PROXIES`. **Trocar o pepper
-invalida todas as senhas.** As opcionais e os padrões estão em
+`S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `APP_URL`, `TRUSTED_PROXIES`, `TURNSTILE_SECRET`
+e, em produção, `TURNSTILE_HOSTNAMES`. **Trocar o pepper invalida todas as senhas.** As opcionais e os padrões estão em
 [`../../api/README.md`](../../api/README.md#variáveis-de-ambiente).
 
 O Compose já traz valores de desenvolvimento para todas elas. Para trocar algum, crie um `.env`

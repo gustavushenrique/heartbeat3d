@@ -56,7 +56,9 @@ Reenvio só depois de **60 segundos**.
 
 **RN-006** — Cadastro, pedido de código e "esqueci minha senha" respondem **igual**,
 exista ou não o e-mail, inclusive no tempo de resposta e no limite de reenvio. Login com
-e-mail inexistente confere a senha contra um hash fictício.
+e-mail inexistente confere a senha contra um hash fictício. No cadastro com um e-mail que
+já tem conta, nada muda na conta, e o dono recebe um e-mail avisando da tentativa: só ele
+fica sabendo.
 
 **RN-007** — Falha de login devolve **uma mensagem só** para e-mail inexistente, senha
 errada, usuário inativo ou login bloqueado.

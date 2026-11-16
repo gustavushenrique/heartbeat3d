@@ -30,6 +30,8 @@ func configDeTeste() config.Config {
 		AppURL:          "http://localhost:5173",
 		TrustedProxies:  []string{"127.0.0.1"},
 		LimitePorMinuto: 3,
+		// Alto de propósito: o teto de /auth tem um teste só dele.
+		LimiteAuthPorMinuto: 1000,
 	}
 }
 

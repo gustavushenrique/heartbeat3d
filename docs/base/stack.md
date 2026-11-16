@@ -179,6 +179,7 @@ app/                        front-end (React)
 api/                        back-end (Go)
   cmd/api/                  binário HTTP
   cmd/worker/               rotinas agendadas
+  cmd/create-admin/         cria ou promove um admin (RN-015)
   internal/domain/          entidades, regras puras e sentinel errors
   internal/repository/postgres/
   internal/service/         regra de negócio e transação, com a auditoria dentro
@@ -188,6 +189,7 @@ api/                        back-end (Go)
   internal/bancoteste/      Postgres descartável dos testes (testcontainers)
   internal/credencial/      Argon2id com pepper, HMAC de código e token
   internal/token/           emissão e validação do JWT
+  internal/verificacaohumana/ conferência do token do Turnstile (RN-158)
   internal/email/           modelos dos e-mails, fila de saída e envio SMTP
   internal/armazenamento/   arquivos (S3)
   internal/pagamento/       cliente do gateway

@@ -16,6 +16,12 @@ x-ambiente-da-api: &ambiente-da-api
   DATABASE_URL: postgres://hb3d_app:${HB3D_APP_PASSWORD:-hb3d-dev-app}@postgres:5432/hb3d?sslmode=disable
   JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-troque-em-producao-0000}
   PASSWORD_PEPPER: ${PASSWORD_PEPPER:-dev-pepper-troque-em-producao-00000000}
+  # Validade do token de acesso (RN-011). Encurte para ver a renovação automática no navegador.
+  JWT_TTL: ${JWT_TTL:-15m}
+  # Chave secreta de teste do Cloudflare, que aceita qualquer token do widget. A que sempre
+  # recusa é 2x0000000000000000000000000000000AA (docs/infra/cloudflare.md §8).
+  TURNSTILE_SECRET: ${TURNSTILE_SECRET:-1x0000000000000000000000000000000AA}
+  TURNSTILE_HOSTNAMES: ${TURNSTILE_HOSTNAMES:-}
   SMTP_ADDR: mailpit:1025
   SMTP_FROM: Heartbeat 3D <nao-responda@hb3d.localhost>
   S3_ENDPOINT: http://armazenamento:9000
@@ -27,6 +33,7 @@ x-ambiente-da-api: &ambiente-da-api
   # proxy confiável; na produção é só a rede interna do Compose.
   TRUSTED_PROXIES: 127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
   RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+  RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-20}
 
 x-codigo-da-api: &codigo-da-api
   build:
@@ -140,6 +147,9 @@ services:
     environment:
       # Dentro do Compose a API é alcançada pelo nome do serviço.
       API_PROXY_TARGET: http://api:8080
+      # Chave pública de teste do Turnstile, que sempre passa. A que sempre falha é
+      # 2x00000000000000000000AB (docs/infra/cloudflare.md §8).
+      VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY:-1x00000000000000000000AA}
     ports:
       - "5173:5173"
     volumes:
