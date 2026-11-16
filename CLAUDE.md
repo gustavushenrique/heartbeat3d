@@ -18,18 +18,24 @@ Valem para toda interação e têm prioridade sobre qualquer outra orientação.
 **1. Melhores práticas primeiro.** Todo plano parte das melhores práticas da linguagem, do
 framework e da arquitetura em uso. Simplicidade e velocidade são secundárias. Quando a melhor
 prática divergir do caminho mais rápido, **declare a diferença e o custo de cada um, e adote
-a correta**. O atalho só com instrução explícita.
+a correta**. O atalho só com instrução explícita. Exemplos: estado global de interface vai
+em store Zustand e estado de servidor em TanStack Query, não em prop drilling; a lista de
+requisitos da senha no front espelha exatamente a política do back-end (RN-002); rota nova
+segue a ordem `domain → repository → service → handler`.
 
 **2. O servidor decide.** Toda validação e toda proteção existem no back-end (RN-150). O front
 cadastra, mostra e avisa; valida só para responder rápido. Preço, desconto, cupom, estoque,
 permissão e status vêm sempre da API.
 
-**3. Documentação de código em português.** Comentários, docstrings e logs em pt-BR;
-identificadores conforme a fronteira de idioma de
-[`docs/base/padroes-de-codigo.md`](./docs/base/padroes-de-codigo.md).
+**3. Documentação de código em português.** Comentários, docstrings e logs em pt-BR, em
+frase completa, explicando **o porquê** e não apenas o que a linha faz. Identificadores
+seguem a fronteira de idioma de
+[`docs/base/padroes-de-codigo.md`](./docs/base/padroes-de-codigo.md): **mecanismo em inglês**
+(`FindByID`, `ctx`, `useQuery`), **domínio em português** (`Pedido`, `PrecoCentavos`,
+`preco_centavos`).
 
-**4. Respostas concisas.** Direto ao ponto, sem recapitular o pedido, sem ressalva ou
-sugestão não pedida.
+**4. Respostas concisas.** Direto ao ponto, sem recapitular o pedido, sem repetir o que já
+foi dito, sem ressalva ou sugestão não pedida.
 
 **5. Perguntar antes de assumir.** Ambiguidade sobre comportamento, contrato de API, modelo
 de dados ou escolha técnica: pergunte. **Regra de negócio indefinida não se inventa:** vira
