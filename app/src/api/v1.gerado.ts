@@ -244,10 +244,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sessao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dados de quem está autenticado
+         * @description Nome, e-mail, CPF, telefones e endereços. Só os dados do próprio usuário (RN-016).
+         */
+        get: operations["obterPerfil"];
+        /**
+         * Edita os dados da conta
+         * @description As listas de telefones e de endereços substituem as atuais: item sem `id` é criado, item com `id` é atualizado, e o que sumiu da lista é excluído. `id` de outro usuário responde 404 e nada é gravado (RN-016). O servidor deixa exatamente um principal em cada lista (RN-023).
+         */
+        put: operations["atualizarPerfil"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ceps/{cep}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Endereço de um CEP
+         * @description Ajuda de preenchimento, e não validação (RN-025). 404 e 503 não impedem salvar um endereço: a pessoa preenche à mão. A resposta pode ser guardada por 24 horas.
+         */
+        get: operations["consultarCep"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Telefone: {
+            /** Format: uuid */
+            id: string;
+            /** @description Só dígitos, com DDD. Celular (11 dígitos, 9 depois do DDD) ou fixo (10 dígitos) (RN-021). */
+            numero: string;
+            /** @description Celular, Casa, Trabalho. */
+            rotulo: string;
+            whatsapp: boolean;
+            principal: boolean;
+        };
+        EdicaoDeTelefone: {
+            /**
+             * Format: uuid
+             * @description Ausente em telefone novo.
+             */
+            id?: string;
+            numero: string;
+            rotulo: string;
+            whatsapp?: boolean;
+            principal?: boolean;
+        };
+        Endereco: {
+            /** Format: uuid */
+            id: string;
+            /** @description Casa, Trabalho. */
+            rotulo: string;
+            destinatario: string;
+            cep: string;
+            logradouro: string;
+            /** @description Texto, para caber "s/n" e "120-A". */
+            numero: string;
+            complemento: string | null;
+            bairro: string;
+            cidade: string;
+            uf: components["schemas"]["UF"];
+            principal: boolean;
+        };
+        EdicaoDeEndereco: {
+            /**
+             * Format: uuid
+             * @description Ausente em endereço novo.
+             */
+            id?: string;
+            rotulo: string;
+            destinatario: string;
+            cep: string;
+            logradouro: string;
+            numero: string;
+            complemento?: string | null;
+            bairro: string;
+            cidade: string;
+            uf: components["schemas"]["UF"];
+            principal?: boolean;
+        };
+        /** @enum {string} */
+        UF: "AC" | "AL" | "AP" | "AM" | "BA" | "CE" | "DF" | "ES" | "GO" | "MA" | "MT" | "MS" | "MG" | "PA" | "PB" | "PR" | "PE" | "PI" | "RJ" | "RN" | "RS" | "RO" | "RR" | "SC" | "SP" | "SE" | "TO";
+        Perfil: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: email */
+            email: string;
+            papel: components["schemas"]["Papel"];
+            tem_senha: boolean;
+            /** @description Só dígitos (RN-020). */
+            cpf: string | null;
+            telefones: components["schemas"]["Telefone"][];
+            enderecos: components["schemas"]["Endereco"][];
+        };
+        EdicaoDoPerfil: {
+            /** @description Nome e sobrenome (RN-020). */
+            nome: string;
+            /** @description Só dígitos. Nulo apaga o CPF. */
+            cpf?: string | null;
+            /** @description Obrigatória, mesmo vazia. Substitui a lista atual. */
+            telefones: components["schemas"]["EdicaoDeTelefone"][];
+            /** @description Obrigatória, mesmo vazia. Substitui a lista atual. */
+            enderecos: components["schemas"]["EdicaoDeEndereco"][];
+        };
+        EnderecoDoCep: {
+            cep: string;
+            logradouro: string;
+            bairro: string;
+            cidade: string;
+            uf: string;
+        };
         Cadastro: {
             /** @description Nome e sobrenome (RN-020). */
             nome: string;
@@ -332,7 +462,7 @@ export interface components {
          * @description Código técnico do erro. Cada módulo acrescenta os dele.
          * @enum {string}
          */
-        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA";
+        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO";
     };
     responses: {
         /** @description Requisição recusada. O campo `error` diz o motivo. */
@@ -371,6 +501,22 @@ export interface components {
                     success: true;
                     message: string;
                     data: components["schemas"]["Sessao"];
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description Dados da conta, com telefones e endereços. */
+        PerfilDoCliente: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: components["schemas"]["Perfil"];
                     /** @enum {string|null} */
                     error: null;
                 };
@@ -676,6 +822,74 @@ export interface operations {
             401: components["responses"]["Recusada"];
             403: components["responses"]["Recusada"];
             429: components["responses"]["Recusada"];
+        };
+    };
+    obterPerfil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PerfilDoCliente"];
+            401: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    atualizarPerfil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDoPerfil"];
+            };
+        };
+        responses: {
+            200: components["responses"]["PerfilDoCliente"];
+            401: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    consultarCep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Os 8 dígitos, sem hífen. */
+                cep: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Endereço encontrado. Rua e bairro vêm vazios em CEP único de cidade. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["EnderecoDoCep"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+            503: components["responses"]["Recusada"];
         };
     };
 }

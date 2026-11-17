@@ -77,6 +77,7 @@ func TestEnumsDoAcessoBatemComOBanco(t *testing.T) {
 		"usuario_status_check":                {string(domain.UsuarioPendente), string(domain.UsuarioAtivo), string(domain.UsuarioBloqueado)},
 		"usuario_origem_check":                {string(domain.OrigemCadastro), string(domain.OrigemCheckout)},
 		"codigo_verificacao_finalidade_check": {string(domain.CodigoCadastro), string(domain.CodigoAcesso), string(domain.CodigoTrocaEmail)},
+		"endereco_uf_check":                   domain.UFs(),
 		"sessao_motivo_revogacao_check": {
 			string(domain.RevogadaPorLogout), string(domain.RevogadaPorSenhaAlterada), string(domain.RevogadaPorSenhaRedefinida),
 			string(domain.RevogadaPorReusoDeRefresh), string(domain.RevogadaPeloAdmin),

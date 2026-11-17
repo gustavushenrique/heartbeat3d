@@ -42,6 +42,24 @@ type EmailSaida struct {
 	AtualizadoEm       time.Time
 }
 
+type Endereco struct {
+	ID           uuid.UUID
+	UsuarioID    uuid.UUID
+	Rotulo       string
+	Destinatario string
+	Cep          string
+	Logradouro   string
+	Numero       string
+	Complemento  pgtype.Text
+	Bairro       string
+	Cidade       string
+	Uf           string
+	Principal    bool
+	CriadoEm     time.Time
+	AtualizadoEm time.Time
+	ExcluidoEm   pgtype.Timestamptz
+}
+
 type EventoAuditorium struct {
 	ID         uuid.UUID
 	Entidade   string
@@ -69,6 +87,18 @@ type Sessao struct {
 	UserAgent           pgtype.Text
 	CriadoEm            time.Time
 	UltimoUsoEm         time.Time
+}
+
+type Telefone struct {
+	ID           uuid.UUID
+	UsuarioID    uuid.UUID
+	Numero       string
+	Rotulo       string
+	Whatsapp     bool
+	Principal    bool
+	CriadoEm     time.Time
+	AtualizadoEm time.Time
+	ExcluidoEm   pgtype.Timestamptz
 }
 
 type Usuario struct {

@@ -42,6 +42,8 @@ func TestCarregarComAmbienteValido(t *testing.T) {
 	assert.False(t, cfg.EmProducao())
 	assert.Equal(t, 15*time.Minute, cfg.ValidadeDoToken, "RN-011")
 	assert.Equal(t, 20, cfg.LimiteAuthPorMinuto)
+	assert.Equal(t, 30, cfg.LimiteCEPPorMinuto)
+	assert.Equal(t, "https://viacep.com.br/ws", cfg.ViaCEPURL)
 	assert.Empty(t, cfg.Turnstile.Hostnames)
 }
 
@@ -78,18 +80,19 @@ func TestCarregarRecusaValorInvalido(t *testing.T) {
 		valor    string
 		erro     string
 	}{
-		"segredo do JWT curto":      {"JWT_SECRET", "curto", "JWT_SECRET precisa ter pelo menos 32 caracteres"},
-		"pepper curto":              {"PASSWORD_PEPPER", "curto", "PASSWORD_PEPPER precisa ter pelo menos 32 caracteres"},
-		"ambiente desconhecido":     {"APP_ENV", "staging", "APP_ENV precisa ser"},
-		"porta fora da faixa":       {"PORT", "70000", "PORT precisa ser um número"},
-		"limite que não é número":   {"RATE_LIMIT_PER_MINUTE", "muitos", "RATE_LIMIT_PER_MINUTE precisa ser um número"},
-		"URL do front com caminho":  {"APP_URL", "http://localhost:5173/loja", "APP_URL precisa ser uma URL"},
-		"SMTP sem porta":            {"SMTP_ADDR", "localhost", "SMTP_ADDR precisa ter o formato host:porta"},
-		"usuário do SMTP sem senha": {"SMTP_USER", "loja", "SMTP_USER e SMTP_PASSWORD"},
-		"proxy que não é rede":      {"TRUSTED_PROXIES", "qualquer", "TRUSTED_PROXIES tem um valor"},
-		"nível de log desconhecido": {"LOG_LEVEL", "verbose", "LOG_LEVEL precisa ser"},
-		"validade do token longa":   {"JWT_TTL", "24h", "JWT_TTL precisa ser uma duração"},
-		"limite de auth inválido":   {"RATE_LIMIT_AUTH_PER_MINUTE", "0", "RATE_LIMIT_AUTH_PER_MINUTE precisa ser um número"},
+		"segredo do JWT curto":       {"JWT_SECRET", "curto", "JWT_SECRET precisa ter pelo menos 32 caracteres"},
+		"pepper curto":               {"PASSWORD_PEPPER", "curto", "PASSWORD_PEPPER precisa ter pelo menos 32 caracteres"},
+		"ambiente desconhecido":      {"APP_ENV", "staging", "APP_ENV precisa ser"},
+		"porta fora da faixa":        {"PORT", "70000", "PORT precisa ser um número"},
+		"limite que não é número":    {"RATE_LIMIT_PER_MINUTE", "muitos", "RATE_LIMIT_PER_MINUTE precisa ser um número"},
+		"URL do front com caminho":   {"APP_URL", "http://localhost:5173/loja", "APP_URL precisa ser uma URL"},
+		"SMTP sem porta":             {"SMTP_ADDR", "localhost", "SMTP_ADDR precisa ter o formato host:porta"},
+		"usuário do SMTP sem senha":  {"SMTP_USER", "loja", "SMTP_USER e SMTP_PASSWORD"},
+		"proxy que não é rede":       {"TRUSTED_PROXIES", "qualquer", "TRUSTED_PROXIES tem um valor"},
+		"nível de log desconhecido":  {"LOG_LEVEL", "verbose", "LOG_LEVEL precisa ser"},
+		"validade do token longa":    {"JWT_TTL", "24h", "JWT_TTL precisa ser uma duração"},
+		"serviço de CEP sem esquema": {"VIACEP_URL", "viacep.com.br/ws", "VIACEP_URL precisa ser uma URL"},
+		"limite de auth inválido":    {"RATE_LIMIT_AUTH_PER_MINUTE", "0", "RATE_LIMIT_AUTH_PER_MINUTE precisa ser um número"},
 	}
 	for nome, c := range casos {
 		t.Run(nome, func(t *testing.T) {

@@ -117,15 +117,17 @@ API real. **Concluído em 16/11/2026**; falta só a conferência no navegador
 
 ## 2. Dados do cliente
 
-**Telas:** `/conta/dados`, `/conta/enderecos`. **Regras:** RN-016, RN-020 a RN-023.
+**Telas:** `/conta/dados`, `/conta/enderecos`. **Regras:** RN-016, RN-020 a RN-023, RN-025.
 
-- [ ] Nome e CPF com dígito verificador.
-- [ ] Vários telefones (WhatsApp, principal) e vários endereços (principal), substituídos
-  em lista.
-- [ ] Recurso de outro usuário responde 404 (teste com dois clientes).
+- [x] Nome e CPF com dígito verificador.
+- [x] Vários telefones (WhatsApp, principal) e vários endereços (principal), substituídos
+  em lista, até 5 de cada.
+- [x] Recurso de outro usuário responde 404 (teste com dois clientes).
+- [x] Consulta de endereço pelo CEP no servidor, com cache e limite próprio (RN-025).
 
 **Pronto quando:** editar dados, telefones e endereços pela API, e o endereço principal
-aparecer no checkout (que ainda é mock no restante).
+aparecer no checkout (que ainda é mock no restante). **Concluído em 17/11/2026**; falta só a
+conferência no navegador ([`validacao/modulo-02-clientes.md`](validacao/modulo-02-clientes.md)).
 
 ---
 

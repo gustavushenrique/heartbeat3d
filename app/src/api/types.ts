@@ -448,36 +448,6 @@ export interface StockReport {
 
 // ---------- v0.6 · Minha conta: autenticação, dados do cliente, pedidos e suporte ----------
 
-export interface Phone {
-  id: string;
-  number: string;
-  label: string;
-  whatsapp: boolean;
-  primary: boolean;
-}
-
-export interface SavedAddress extends Address {
-  id: string;
-  /** "Casa", "Trabalho"… */
-  label: string;
-  recipient: string;
-  primary: boolean;
-}
-
-export interface Customer {
-  id: string;
-  name: string;
-  email: string;
-  cpf?: string;
-  phones: Phone[];
-  addresses: SavedAddress[];
-  /** false = conta criada automaticamente no checkout, ainda sem senha. */
-  hasPassword: boolean;
-  createdAt: string;
-}
-
-export type CustomerUpdate = Pick<Customer, 'name' | 'phones' | 'addresses'> & { cpf?: string };
-
 export interface CustomerOrderSummary {
   id: string;
   number: string;

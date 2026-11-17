@@ -125,7 +125,8 @@ export function NewTicketPage() {
   const [whatsNumber, setWhatsNumber] = useState('');
   const [tried, setTried] = useState(false);
 
-  const whatsPhones = (me.data?.phones ?? []).filter((p) => p.whatsapp);
+  // O perfil vem da API com o número só em dígitos; aqui ele aparece com a máscara.
+  const whatsPhones = (me.data?.telefones ?? []).filter((p) => p.whatsapp).map((p) => ({ id: p.id, number: maskPhone(p.numero), primary: p.principal }));
   const number = whatsNumber || whatsPhones.find((p) => p.primary)?.number || whatsPhones[0]?.number || '';
 
   const m = useMutation({

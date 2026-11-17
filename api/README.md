@@ -1,7 +1,7 @@
 # API
 
 API em Go da loja, sobre PostgreSQL 18. Construída um módulo por vez, na ordem do
-[cronograma](../docs/cronograma-backend.md). Hoje existem a **fundação (módulo 0)** e o **acesso (módulo 1)**.
+[cronograma](../docs/cronograma-backend.md). Hoje existem a **fundação (módulo 0)**, o **acesso (módulo 1)** e os **dados do cliente (módulo 2)**.
 
 | O quê | Onde |
 |---|---|
@@ -61,6 +61,8 @@ tudo o que está errado. O Compose já traz valores de desenvolvimento para toda
 | `JWT_TTL` | não | `15m` | Validade do token de acesso (RN-011), de `10s` a `1h` |
 | `RATE_LIMIT_PER_MINUTE` | não | `120` | Teto global de requisições por IP (RN-154) |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | não | `20` | Teto das rotas de `/auth` por IP (RN-154) |
+| `RATE_LIMIT_CEP_PER_MINUTE` | não | `30` | Teto da consulta de CEP por IP (RN-025) |
+| `VIACEP_URL` | não | `https://viacep.com.br/ws` | Base do serviço de consulta de CEP |
 | `APP_ENV` | não | `development` | `production` liga o log em JSON e o modo de produção do Gin |
 | `LOG_LEVEL` | não | `info` | `debug`, `info`, `warn` ou `error` |
 | `PORT` | não | `8080` | |
@@ -77,6 +79,8 @@ tudo o que está errado. O Compose já traz valores de desenvolvimento para toda
 | POST | `/api/v1/auth/refresh` · `/logout` | Renovar e encerrar a sessão (RN-012, RN-013) |
 | PUT | `/api/v1/sessao/senha` | Trocar a senha |
 | GET | `/api/v1/admin/sessao` | Conferir o papel de admin (RN-014) |
+| GET · PUT | `/api/v1/sessao` | Dados do cliente: nome, CPF, telefones e endereços (RN-016, RN-020 a RN-023) |
+| GET | `/api/v1/ceps/:cep` | Endereço de um CEP, para preencher o formulário (RN-025) |
 
 Toda rota registrada precisa estar no `openapi.yaml`: um teste compara os dois.
 
@@ -142,6 +146,14 @@ rotas que mandam código têm um piso de 300 ms de resposta.
 **Testes do acesso pela cadeia inteira.** `cmd/api/acesso_test.go` sobe as rotas reais sobre o
 banco de teste, com o Turnstile trocado por um verificador falso e um relógio que o teste
 adianta (60 s do reenvio, 15 min do token, 30 dias da sessão).
+
+**Posse conferida no repositório.** Toda consulta de `/sessao` leva o `usuario_id` da sessão no
+`WHERE`. Atualizar um telefone ou endereço de outra pessoa altera zero linhas, e o repositório
+devolve "não encontrado": o handler não tem como esquecer a conferência (RN-016).
+
+**Consulta de CEP atrás de interface, com cache.** `internal/cep` tem o cliente do ViaCEP e um
+cache em memória que o embrulha. A rota é ajuda de preenchimento: salvar endereço nunca passa
+por ela (RN-025).
 
 **Erro de e-mail gravado sem o endereço.** O servidor SMTP costuma repetir o destinatário na
 resposta; antes de gravar em `ultimo_erro` e de logar, o endereço é trocado por

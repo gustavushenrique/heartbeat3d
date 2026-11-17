@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS endereco;
+DROP TABLE IF EXISTS telefone;

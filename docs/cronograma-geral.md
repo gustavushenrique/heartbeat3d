@@ -22,7 +22,7 @@
 | **A** | **O sistema** | | |
 | A1 | Fundação (módulo 0) | Banco, back, front | ✅ 15/11/2026 |
 | A2 | Acesso (módulo 1) | Banco, back, front | ✅ 16/11/2026 |
-| A3 | Dados do cliente (módulo 2) | Banco, back, front | ⬜ |
+| A3 | Dados do cliente (módulo 2) | Banco, back, front | ✅ 17/11/2026 |
 | A4 | Catálogo (módulo 3) | Banco, back, front | ⬜ |
 | A5 | Personalização (módulo 4) | Banco, back, front | ⬜ |
 | A6 | Cadastro de produtos (módulo 5) + **os produtos cadastrados** | Back, front, produtos | ⬜ |

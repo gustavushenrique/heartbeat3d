@@ -45,6 +45,8 @@ type Usuario struct {
 	ID    uuid.UUID
 	Nome  string
 	Email string
+	// CPF só com dígitos; vazio enquanto a pessoa não informa (RN-020).
+	CPF string
 	// SenhaHash vazio é estado válido: conta criada numa compra, ainda sem senha (RN-010).
 	SenhaHash         string
 	Papel             Papel

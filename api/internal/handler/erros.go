@@ -41,6 +41,12 @@ const (
 	CodigoVerificacaoHumana    = "ERR_VERIFICACAO_HUMANA"
 )
 
+// Códigos dos dados do cliente e da consulta de CEP.
+const (
+	CodigoDocumentoInvalido = "ERR_DOCUMENTO_INVALIDO"
+	CodigoCEPNaoEncontrado  = "ERR_CEP_NAO_ENCONTRADO"
+)
+
 // Mensagens que mais de um ponto da borda usa.
 const (
 	MensagemErroInterno         = "Algo deu errado do nosso lado. Tente de novo em instantes"
@@ -75,6 +81,9 @@ var traducoes = []traducao{
 	{erro: domain.ErrSenhaAtualIncorreta, status: http.StatusUnprocessableEntity, codigo: CodigoSenhaAtualIncorreta, mensagem: "A senha atual não confere", campo: "senha_atual"},
 	{erro: domain.ErrCodigoInvalido, status: http.StatusUnprocessableEntity, codigo: CodigoCodigoInvalido, mensagem: "Código incorreto. Confira o e-mail e tente de novo", campo: "codigo"},
 	{erro: domain.ErrCodigoExpirado, status: http.StatusUnprocessableEntity, codigo: CodigoCodigoExpirado, mensagem: "Este código não vale mais. Peça um novo", campo: "codigo"},
+	{erro: domain.ErrDocumentoInvalido, status: http.StatusUnprocessableEntity, codigo: CodigoDocumentoInvalido, mensagem: "CPF inválido. Confira os números", campo: "cpf"},
+	// RN-025: não impede salvar o endereço; a tela pede que a pessoa preencha à mão.
+	{erro: domain.ErrCEPNaoEncontrado, status: http.StatusNotFound, codigo: CodigoCEPNaoEncontrado, mensagem: "Não achamos este CEP. Preencha o endereço à mão"},
 	{erro: domain.ErrVerificacaoHumana, status: http.StatusUnprocessableEntity, codigo: CodigoVerificacaoHumana, mensagem: "Não conseguimos confirmar que você é uma pessoa. Tente de novo"},
 }
 

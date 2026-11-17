@@ -29,6 +29,14 @@ var (
 	ErrVerificacaoHumana    = errors.New("human verification failed")
 )
 
+// Erros dos dados do cliente e da consulta de CEP.
+var (
+	// RN-020: CPF reprovado no dígito verificador.
+	ErrDocumentoInvalido = errors.New("invalid document")
+	// RN-025: o serviço de CEP não conhece o CEP. Não impede salvar o endereço.
+	ErrCEPNaoEncontrado = errors.New("postal code not found")
+)
+
 // ErroDeValidacao é a regra de campo que só o serviço consegue conferir. Vira ERR_VALIDACAO,
 // com a mensagem em cada campo, no mesmo formato do erro de binding.
 type ErroDeValidacao struct {

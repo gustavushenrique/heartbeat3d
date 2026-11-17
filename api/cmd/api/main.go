@@ -15,12 +15,14 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/gustavushenrique/heartbeat3d/api/internal/armazenamento"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/cep"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/config"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/credencial"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/handler"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/middleware"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/verificacaohumana"
 )
@@ -79,12 +81,23 @@ func executar() error {
 	}
 	cookies := handler.NewCookies(cfg.EmProducao())
 
+	servicoDeClientes := clientes.New(
+		func(ctx context.Context, operacao func(clientes.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+				return operacao(postgres.NewClientesRepo(tx))
+			})
+		},
+		postgres.NewClientesRepo(pool),
+	)
+
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude: handler.NewSaudeHandler(
 			handler.Dependencia{Nome: "banco", Verificador: postgres.NewSaude(pool)},
 			handler.Dependencia{Nome: "armazenamento", Verificador: arquivos},
 		),
 		acesso:       handler.NewAcessoHandler(servicoDeAcesso, cookies),
+		clientes:     handler.NewClientesHandler(servicoDeClientes),
+		cep:          handler.NewCEPHandler(cep.NewComCache(cep.NewViaCEP(cfg.ViaCEPURL))),
 		autenticador: servicoDeAcesso,
 		cookies:      cookies,
 	})

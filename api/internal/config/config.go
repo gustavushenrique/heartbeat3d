@@ -55,6 +55,12 @@ type Config struct {
 	LimitePorMinuto int
 	// LimiteAuthPorMinuto é o teto, mais baixo, das rotas de /auth (RN-154).
 	LimiteAuthPorMinuto int
+	// LimiteCEPPorMinuto é o teto da consulta de CEP, que é pública e sai para um serviço
+	// externo (RN-025, RN-154).
+	LimiteCEPPorMinuto int
+
+	// ViaCEPURL é a base do serviço de consulta de CEP.
+	ViaCEPURL string
 }
 
 // Turnstile é a verificação humana dos formulários públicos (RN-158).
@@ -157,6 +163,8 @@ func carregar(ler func(string) string) (Config, error) {
 		AppURL:              strings.TrimRight(obrigatoria("APP_URL"), "/"),
 		LimitePorMinuto:     inteiro("RATE_LIMIT_PER_MINUTE", 120, 1, 100000),
 		LimiteAuthPorMinuto: inteiro("RATE_LIMIT_AUTH_PER_MINUTE", 20, 1, 100000),
+		LimiteCEPPorMinuto:  inteiro("RATE_LIMIT_CEP_PER_MINUTE", 30, 1, 100000),
+		ViaCEPURL:           strings.TrimRight(opcional("VIACEP_URL", "https://viacep.com.br/ws"), "/"),
 		SMTP: SMTP{
 			Endereco:  obrigatoria("SMTP_ADDR"),
 			Usuario:   opcional("SMTP_USER", ""),
@@ -182,6 +190,9 @@ func carregar(ler func(string) string) (Config, error) {
 	}
 	if cfg.AppURL != "" && !urlHTTP(cfg.AppURL) {
 		problemas = append(problemas, "APP_URL precisa ser uma URL http ou https, sem caminho")
+	}
+	if u, err := url.Parse(cfg.ViaCEPURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		problemas = append(problemas, "VIACEP_URL precisa ser uma URL http ou https")
 	}
 	if cfg.S3.Endpoint != "" && !urlHTTP(cfg.S3.Endpoint) {
 		problemas = append(problemas, "S3_ENDPOINT precisa ser uma URL http ou https, sem caminho")

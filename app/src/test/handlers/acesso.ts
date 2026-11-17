@@ -13,7 +13,7 @@ export const SENHA_DE_TESTE = 'Senha@Forte1';
 /** Token que o widget falso do Turnstile entrega (src/test/setup.ts). */
 export const TOKEN_HUMANO_DE_TESTE = 'token-de-teste';
 
-interface Conta extends Usuario {
+export interface Conta extends Usuario {
   senha?: string;
   pendente?: boolean;
 }
@@ -73,7 +73,8 @@ function abrir(conta: Conta): Sessao {
   return { access_token: token, expira_em_segundos: 900, usuario: publico(conta) };
 }
 
-function contaDoToken(request: Request): Conta | undefined {
+/** A conta dona do token da requisição. Os outros simuladores (clientes) usam para saber quem é. */
+export function contaDoToken(request: Request): Conta | undefined {
   const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
   const email = token ? estado.tokens.get(token) : undefined;
   return email ? achar(email) : undefined;

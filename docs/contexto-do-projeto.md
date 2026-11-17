@@ -131,9 +131,43 @@ Decisões desta etapa:
 - **Turnstile no desenvolvimento** usa as chaves de teste do Cloudflare e precisa de internet;
   domínio e ação só são conferidos com `TURNSTILE_HOSTNAMES` preenchida, obrigatória em produção.
 
-**Armadilha até o módulo 2:** "Meus dados", pedidos e suporte ainda são mock. O mock não confere
-o token real: ele acha a conta mock pelo e-mail de quem está logado, ou cria uma vazia
-([`front/integracao-com-a-api.md`](./front/integracao-com-a-api.md#dependências-entre-módulos)).
+**Etapa A3, módulo 2 (dados do cliente), concluída em 17/11/2026.** "Meus dados" e "Endereços"
+rodam pela API real, e o checkout, o suporte e o "me avise" leem o perfil dela; o mock de
+clientes foi apagado.
 
-**Próximo passo: etapa A3, módulo 2 (dados do cliente).** Começa com o plano do módulo,
-apresentado para aprovação antes de qualquer arquivo.
+- API: `telefone` e `endereco`; `GET` e `PUT /sessao`, com as listas substituídas numa transação;
+  CPF pelo dígito verificador; consulta de CEP em `GET /ceps/:cep`, pelo ViaCEP, com cache.
+- Front: telas com os campos do contrato, erro do servidor no campo certo, e o CEP preenchendo
+  rua, bairro, cidade e UF.
+- Testes: 141 no front; na API, o módulo é testado pela cadeia inteira, inclusive com dois
+  clientes (um não alcança o que é do outro).
+
+**Falta conferir no navegador** os checklists dos módulos
+[0](./validacao/modulo-00-fundacao.md), [1](./validacao/modulo-01-acesso.md) e
+[2](./validacao/modulo-02-clientes.md).
+
+Decisões desta etapa:
+
+- **Telefone em formato rígido** (RN-021): celular com 11 dígitos e 9 depois do DDD, ou fixo com
+  10. O banco também confere, por `CHECK`.
+- **Até 5 telefones e 5 endereços** por pessoa.
+- **O servidor corrige o principal** em vez de recusar (RN-023).
+- **Consulta de CEP no servidor, como ajuda e não como validação** (RN-025): CEP desconhecido
+  ou ViaCEP fora do ar não impedem salvar. Cache de 24 horas em memória e teto de 30 consultas
+  por minuto por IP.
+- **CPF livre por enquanto:** o cliente troca, apaga e pode repetir o de outra conta. **Precisa
+  ser decidido antes do módulo 7** (PN-031), por causa do cupom de primeira compra.
+- **Números trafegam só com dígitos** (CPF, telefone, CEP); a máscara é da tela.
+
+**Armadilhas até os próximos módulos:**
+
+- Pedidos e suporte ainda são mock. O mock não confere o token real: ele acha a conta mock pelo
+  e-mail de quem está logado, ou cria uma
+  ([`front/integracao-com-a-api.md`](./front/integracao-com-a-api.md#dependências-entre-módulos)).
+- O checkout ainda é mock: uma compra **não grava** telefone nem endereço no perfil. Isso volta
+  no módulo 7.
+- Todas as consultas de CEP saem do IP do servidor, e o ViaCEP bloqueia abuso por IP. O cache e
+  o limite por visitante reduzem o risco; se virar problema, o provedor troca sem mexer no front.
+
+**Próximo passo: etapa A4, módulo 3 (catálogo).** Começa com o plano do módulo, apresentado para
+aprovação antes de qualquer arquivo.

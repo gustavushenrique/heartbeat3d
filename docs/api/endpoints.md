@@ -83,7 +83,15 @@ Módulo 2 · feature [`clientes.md`](../features/clientes.md) · RN-016, RN-020 
 | GET | `/sessao/pedidos` | `GET /me/orders` | Paginada. Módulo 7 |
 | GET | `/sessao/chamados` | `GET /me/tickets` | Módulo 10 |
 
-Erros: `ERR_VALIDACAO` (caminho completo: `enderecos[1].cep`), `ERR_DOCUMENTO_INVALIDO`.
+| GET | `/ceps/:cep` | — (novo) | Pública. `{ cep, logradouro, bairro, cidade, uf }` de um CEP de 8 dígitos. Ajuda de preenchimento (RN-025) |
+
+Erros: `ERR_VALIDACAO` (caminho completo: `enderecos[1].cep`), `ERR_DOCUMENTO_INVALIDO`,
+`ERR_REGISTRO_NAO_ENCONTRADO` (telefone ou endereço de outro usuário, RN-016). Na consulta de
+CEP: `ERR_CEP_NAO_ENCONTRADO` (404) e `ERR_SERVICO_INDISPONIVEL` (503); nenhum dos dois impede
+salvar o endereço.
+
+`PUT /sessao`: `telefones` e `enderecos` são obrigatórias, mesmo vazias, e têm até 5 itens.
+Item novo vai sem `id`. CPF, telefone e CEP vão só com dígitos; `cpf: null` apaga o CPF.
 
 ---
 

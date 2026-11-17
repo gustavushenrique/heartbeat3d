@@ -118,7 +118,8 @@ descobre que aquele e-mail comprou na loja).
 | 422 | `ERR_PLACA_INVALIDA` | Montador: cor do texto igual à base, cor fora do material, frase que não cabe | RN-042 a RN-045 |
 | 422 | `ERR_TEXTO_INVALIDO` | Texto personalizado ou frase própria fora da regra | RN-044 |
 | 422 | `ERR_COTACAO_EXPIRADA` | Cotação de frete vencida ou de outros itens | RN-072 |
-| 422 | `ERR_CEP_INVALIDO` | CEP inexistente ou sem entrega | RN-022 |
+| 422 | `ERR_CEP_INVALIDO` | CEP inexistente ou sem entrega, no frete | RN-022 |
+| 404 | `ERR_CEP_NAO_ENCONTRADO` | A consulta de CEP não achou o endereço. Não impede salvar | RN-025 |
 | 422 | `ERR_DOCUMENTO_INVALIDO` | CPF ou CNPJ reprovado no dígito verificador | RN-020, RN-130 |
 | 422 | `ERR_TRANSICAO_INVALIDA` | Status fora da tabela | RN-077 |
 | 422 | `ERR_RASTREIO_OBRIGATORIO` | `ENVIADO` sem código de rastreio | RN-094 |

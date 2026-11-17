@@ -13,9 +13,7 @@ import type {
   QuoteStatus,
   WaitlistResponse,
   WaitlistSummary,
-  Customer,
   CustomerOrderSummary,
-  CustomerUpdate,
   NewTicketRequest,
   Ticket,
   TicketReplyRequest,
@@ -132,9 +130,20 @@ export const trocarSenha = (body: Esquemas['TrocaDeSenha']) => request<Usuario>(
 /** O painel confere o papel a cada tela: ele é lido do banco na requisição (RN-014). */
 export const conferirSessaoDeAdmin = (signal?: AbortSignal) => request<Usuario>('/v1/admin/sessao', { signal });
 
-// Conta do cliente (mock até o módulo 2)
-export const getMe = (signal?: AbortSignal) => request<Customer>('/me', { signal });
-export const updateMe = (body: CustomerUpdate) => request<Customer>('/me', { method: 'PUT', body });
+// Dados do cliente (módulo 2): rotas v1. Números (CPF, telefone, CEP) trafegam só com dígitos;
+// a máscara é da tela.
+export type Perfil = Esquemas['Perfil'];
+export type Telefone = Esquemas['Telefone'];
+export type Endereco = Esquemas['Endereco'];
+export type EdicaoDoPerfil = Esquemas['EdicaoDoPerfil'];
+export type EnderecoDoCep = Esquemas['EnderecoDoCep'];
+
+export const obterPerfil = (signal?: AbortSignal) => request<Perfil>('/v1/sessao', { signal });
+export const atualizarPerfil = (body: EdicaoDoPerfil) => request<Perfil>('/v1/sessao', { method: 'PUT', body });
+/** Ajuda de preenchimento (RN-025): 404 e 503 daqui não impedem salvar o endereço. */
+export const consultarCep = (cep: string, signal?: AbortSignal) => request<EnderecoDoCep>(`/v1/ceps/${encodeURIComponent(cep)}`, { signal });
+
+// Pedidos e suporte do cliente (mock até os módulos 7 e 10)
 export const getMyOrders = (signal?: AbortSignal) => request<CustomerOrderSummary[]>('/me/orders', { signal });
 export const getMyTickets = (signal?: AbortSignal) => request<Ticket[]>('/me/tickets', { signal });
 export const getMyTicket = (id: string, signal?: AbortSignal) => request<Ticket>(`/me/tickets/${encodeURIComponent(id)}`, { signal });

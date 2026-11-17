@@ -32,6 +32,7 @@ func configDeTeste() config.Config {
 		LimitePorMinuto: 3,
 		// Alto de propósito: o teto de /auth tem um teste só dele.
 		LimiteAuthPorMinuto: 1000,
+		LimiteCEPPorMinuto:  1000,
 	}
 }
 

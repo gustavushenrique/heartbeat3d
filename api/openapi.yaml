@@ -15,6 +15,10 @@ servers:
 tags:
   - name: Infraestrutura
     description: Rotas de saúde, fora de /api/v1.
+  - name: Clientes
+    description: >-
+      Dados do próprio usuário da sessão (RN-016, RN-020 a RN-023) e a consulta de endereço
+      pelo CEP (RN-025).
   - name: Acesso
     description: >-
       Cadastro, login, código e sessão (RN-001 a RN-016). O token de acesso vai no cabeçalho
@@ -279,6 +283,93 @@ paths:
           $ref: "#/components/responses/Recusada"
         "429":
           $ref: "#/components/responses/Recusada"
+  /api/v1/sessao:
+    get:
+      tags: [Clientes]
+      operationId: obterPerfil
+      summary: Dados de quem está autenticado
+      description: Nome, e-mail, CPF, telefones e endereços. Só os dados do próprio usuário (RN-016).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          $ref: "#/components/responses/PerfilDoCliente"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    put:
+      tags: [Clientes]
+      operationId: atualizarPerfil
+      summary: Edita os dados da conta
+      description: >-
+        As listas de telefones e de endereços substituem as atuais: item sem `id` é criado, item
+        com `id` é atualizado, e o que sumiu da lista é excluído. `id` de outro usuário responde
+        404 e nada é gravado (RN-016). O servidor deixa exatamente um principal em cada lista
+        (RN-023).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDoPerfil"
+      responses:
+        "200":
+          $ref: "#/components/responses/PerfilDoCliente"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/ceps/{cep}:
+    get:
+      tags: [Clientes]
+      operationId: consultarCep
+      summary: Endereço de um CEP
+      description: >-
+        Ajuda de preenchimento, e não validação (RN-025). 404 e 503 não impedem salvar um
+        endereço: a pessoa preenche à mão. A resposta pode ser guardada por 24 horas.
+      parameters:
+        - name: cep
+          in: path
+          required: true
+          description: Os 8 dígitos, sem hífen.
+          schema:
+            type: string
+            pattern: "^[0-9]{8}$"
+      responses:
+        "200":
+          description: Endereço encontrado. Rua e bairro vêm vazios em CEP único de cidade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/EnderecoDoCep"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
 components:
   securitySchemes:
     tokenDeAcesso:
@@ -331,6 +422,25 @@ components:
                 type: string
                 nullable: true
                 enum: [null]
+    PerfilDoCliente:
+      description: Dados da conta, com telefones e endereços.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                $ref: "#/components/schemas/Perfil"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
     UsuarioDaSessao:
       description: Dados de quem está autenticado.
       content:
@@ -368,6 +478,191 @@ components:
             data: null
             error: ERR_LIMITE_DE_REQUISICOES
   schemas:
+    Telefone:
+      type: object
+      required: [id, numero, rotulo, whatsapp, principal]
+      properties:
+        id:
+          type: string
+          format: uuid
+        numero:
+          type: string
+          pattern: "^[1-9]{2}(9[0-9]{8}|[2-5][0-9]{7})$"
+          description: Só dígitos, com DDD. Celular (11 dígitos, 9 depois do DDD) ou fixo (10 dígitos) (RN-021).
+        rotulo:
+          type: string
+          maxLength: 30
+          description: Celular, Casa, Trabalho.
+        whatsapp:
+          type: boolean
+        principal:
+          type: boolean
+    EdicaoDeTelefone:
+      type: object
+      required: [numero, rotulo]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Ausente em telefone novo.
+        numero:
+          type: string
+          pattern: "^[1-9]{2}(9[0-9]{8}|[2-5][0-9]{7})$"
+        rotulo:
+          type: string
+          maxLength: 30
+        whatsapp:
+          type: boolean
+        principal:
+          type: boolean
+    Endereco:
+      type: object
+      required: [id, rotulo, destinatario, cep, logradouro, numero, complemento, bairro, cidade, uf, principal]
+      properties:
+        id:
+          type: string
+          format: uuid
+        rotulo:
+          type: string
+          maxLength: 30
+          description: Casa, Trabalho.
+        destinatario:
+          type: string
+          maxLength: 120
+        cep:
+          type: string
+          pattern: "^[0-9]{8}$"
+        logradouro:
+          type: string
+          maxLength: 160
+        numero:
+          type: string
+          maxLength: 20
+          description: Texto, para caber "s/n" e "120-A".
+        complemento:
+          type: string
+          nullable: true
+          maxLength: 80
+        bairro:
+          type: string
+          maxLength: 80
+        cidade:
+          type: string
+          maxLength: 80
+        uf:
+          $ref: "#/components/schemas/UF"
+        principal:
+          type: boolean
+    EdicaoDeEndereco:
+      type: object
+      required: [rotulo, destinatario, cep, logradouro, numero, bairro, cidade, uf]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Ausente em endereço novo.
+        rotulo:
+          type: string
+          maxLength: 30
+        destinatario:
+          type: string
+          maxLength: 120
+        cep:
+          type: string
+          pattern: "^[0-9]{8}$"
+        logradouro:
+          type: string
+          maxLength: 160
+        numero:
+          type: string
+          maxLength: 20
+        complemento:
+          type: string
+          nullable: true
+          maxLength: 80
+        bairro:
+          type: string
+          maxLength: 80
+        cidade:
+          type: string
+          maxLength: 80
+        uf:
+          $ref: "#/components/schemas/UF"
+        principal:
+          type: boolean
+    UF:
+      type: string
+      enum: [AC, AL, AP, AM, BA, CE, DF, ES, GO, MA, MT, MS, MG, PA, PB, PR, PE, PI, RJ, RN, RS, RO, RR, SC, SP, SE, TO]
+    Perfil:
+      type: object
+      required: [id, nome, email, papel, tem_senha, cpf, telefones, enderecos]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        email:
+          type: string
+          format: email
+        papel:
+          $ref: "#/components/schemas/Papel"
+        tem_senha:
+          type: boolean
+        cpf:
+          type: string
+          nullable: true
+          pattern: "^[0-9]{11}$"
+          description: Só dígitos (RN-020).
+        telefones:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/Telefone"
+        enderecos:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/Endereco"
+    EdicaoDoPerfil:
+      type: object
+      required: [nome, telefones, enderecos]
+      properties:
+        nome:
+          type: string
+          maxLength: 120
+          description: Nome e sobrenome (RN-020).
+        cpf:
+          type: string
+          nullable: true
+          pattern: "^[0-9]{11}$"
+          description: Só dígitos. Nulo apaga o CPF.
+        telefones:
+          type: array
+          maxItems: 5
+          description: Obrigatória, mesmo vazia. Substitui a lista atual.
+          items:
+            $ref: "#/components/schemas/EdicaoDeTelefone"
+        enderecos:
+          type: array
+          maxItems: 5
+          description: Obrigatória, mesmo vazia. Substitui a lista atual.
+          items:
+            $ref: "#/components/schemas/EdicaoDeEndereco"
+    EnderecoDoCep:
+      type: object
+      required: [cep, logradouro, bairro, cidade, uf]
+      properties:
+        cep:
+          type: string
+        logradouro:
+          type: string
+        bairro:
+          type: string
+        cidade:
+          type: string
+        uf:
+          type: string
     Cadastro:
       type: object
       required: [nome, email, senha, turnstile_token]
@@ -537,3 +832,5 @@ components:
         - ERR_CODIGO_EXPIRADO
         - ERR_REENVIO_CEDO_DEMAIS
         - ERR_VERIFICACAO_HUMANA
+        - ERR_DOCUMENTO_INVALIDO
+        - ERR_CEP_NAO_ENCONTRADO

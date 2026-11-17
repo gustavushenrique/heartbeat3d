@@ -31,7 +31,8 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [x] ~~**PT-011 · Comando `create-admin`** (RN-015).~~ Feito em 16/11/2026: `make admin email=... nome="..."`.
 - [ ] **PT-012 · Limites por rota** (RN-154): valores de cada grupo. Definidos: teto global de
   120 requisições por minuto por IP (`RATE_LIMIT_PER_MINUTE`, 15/11/2026) e teto de `/auth` de 20
-  por minuto por IP (`RATE_LIMIT_AUTH_PER_MINUTE`, 16/11/2026). Faltam os de
+  por minuto por IP (`RATE_LIMIT_AUTH_PER_MINUTE`, 16/11/2026); teto da consulta de CEP de 30
+  por minuto por IP (`RATE_LIMIT_CEP_PER_MINUTE`, 17/11/2026). Faltam os de
   `/carrinho/calcular` e dos formulários.
 - [ ] **PT-013 · Cabeçalhos de segurança** no Caddy: CSP, HSTS, `X-Content-Type-Options`,
   `Referrer-Policy`. A CSP precisa liberar o script do gateway de pagamento (módulo 8).
@@ -96,7 +97,8 @@ redescobertas como "bug" (padrão do adois).
 
 - **DT-01 · Limite de requisições em memória.** Com mais de uma instância da API, cada uma
   conta o próprio teto. Resolver exige Redis; entra com a segunda instância. Vale também para
-  a espera de 60 s do reenvio de código (RN-005), contada em memória por e-mail.
+  a espera de 60 s do reenvio de código (RN-005), contada em memória por e-mail, e para o
+  cache da consulta de CEP (RN-025), que cada instância teria o seu.
 - **DT-02 · Front estático sem pré-renderização.** Páginas de produto dependem de
   JavaScript para aparecer em buscador (PT-035).
 - **DT-03 · Postgres em container, não gerenciado.** Backup, restauração e atualização são

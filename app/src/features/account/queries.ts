@@ -11,7 +11,7 @@ export const accountKeys = {
 
 export function useMe() {
   const token = useSession((s) => s.token);
-  return useQuery({ queryKey: accountKeys.me, queryFn: ({ signal }) => api.getMe(signal), enabled: !!token, retry: false });
+  return useQuery({ queryKey: accountKeys.me, queryFn: ({ signal }) => api.obterPerfil(signal), enabled: !!token, retry: false });
 }
 
 export function useMyOrders() {

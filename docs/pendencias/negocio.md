@@ -87,6 +87,10 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 ## PN-03x · Clientes
 
 - [ ] **PN-030 · Troca de e-mail da conta** (RN-024): entra no lançamento ou depois?
+- [ ] **PN-031 · CPF já informado**: o cliente pode trocar ou apagar o CPF depois de salvo? Duas
+  contas podem ter o mesmo CPF? Hoje pode tudo (módulo 2). **Decidir antes do módulo 7**: o
+  cupom de primeira compra confere o CPF (RN-064), e trocar o CPF depois de comprar abriria a
+  porta para usar o cupom de novo.
 
 ## PN-04x · Cupons
 

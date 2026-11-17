@@ -37,11 +37,12 @@ Suba o ambiente inteiro (`docker compose up -d`, na raiz) e:
 | Virar admin | `cd api && make admin email=<seu e-mail>` |
 | Conta sem senha (compra sem cadastro) | Por enquanto criada à mão no banco: [`modulo-01-acesso.md`](../docs/validacao/modulo-01-acesso.md) |
 
-"Meus dados", pedidos e suporte ainda são mock: ele acha a conta mock pelo e-mail de quem está
-logado (`ana@exemplo.com` já tem pedidos e chamados de exemplo) ou cria uma vazia. O mock guarda
-contas e chamados no `localStorage` (chave `pn-mock-contas`) para sobreviverem ao F5. Pedidos
-novos, estoque e cadastros do admin voltam ao estado inicial ao recarregar. Para zerar tudo:
-DevTools → Application → Local Storage → apagar as chaves `pn-*`.
+Dados do cliente e endereços também já são da API (módulo 2). Pedidos e suporte ainda são mock:
+ele acha a conta mock pelo e-mail de quem está logado (`ana@exemplo.com` já tem pedidos e
+chamados de exemplo) ou cria uma. O mock guarda contas e chamados no `localStorage` (chave
+`pn-mock-contas`) para sobreviverem ao F5. Pedidos novos, estoque e cadastros do admin voltam ao
+estado inicial ao recarregar. Para zerar tudo: DevTools → Application → Local Storage → apagar
+as chaves `pn-*`.
 
 O token de acesso fica **só em memória**; o que mantém a sessão depois do F5 é o cookie de
 refresh, `HttpOnly`. O widget do Turnstile usa a chave de teste do Cloudflare

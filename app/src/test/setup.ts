@@ -9,6 +9,7 @@ import { useSession } from '@/features/account/session';
 import { useCart } from '@/features/cart/store';
 import { useToasts } from '@/features/toast/toast';
 import { acessoDeTeste, resetAcessoDeTeste, TOKEN_HUMANO_DE_TESTE } from './handlers/acesso';
+import { clientesDeTeste, resetClientesDeTeste } from './handlers/clientes';
 
 // jsdom não tem matchMedia
 if (!window.matchMedia) {
@@ -53,13 +54,14 @@ beforeAll(() => {
     return mswFetch(input, rest);
   };
 });
-// O acesso já é da API real: nos testes de tela, quem responde /api/v1/auth é o simulador de
-// src/test/handlers/acesso.ts. Ele entra a cada teste porque o resetHandlers o remove.
-beforeEach(() => server.use(...acessoDeTeste));
+// Acesso e dados do cliente já são da API real: nos testes de tela, quem responde /api/v1 são os
+// simuladores de src/test/handlers. Eles entram a cada teste porque o resetHandlers os remove.
+beforeEach(() => server.use(...acessoDeTeste, ...clientesDeTeste));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
   resetAcessoDeTeste();
+  resetClientesDeTeste();
   useSession.getState().signOut();
   resetDb();
   resetAccounts();

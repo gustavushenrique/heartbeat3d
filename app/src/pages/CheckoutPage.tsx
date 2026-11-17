@@ -62,16 +62,17 @@ export function CheckoutPage() {
     const c = me.data;
     if (!c || prefilled.current || getFieldState('name').isDirty) return;
     prefilled.current = true;
-    const phone = c.phones.find((p) => p.whatsapp && p.primary) ?? c.phones.find((p) => p.whatsapp) ?? c.phones[0];
-    const addr = c.addresses.find((a) => a.primary) ?? c.addresses[0];
+    // A API manda os números só com dígitos; o formulário trabalha com a máscara.
+    const phone = c.telefones.find((p) => p.whatsapp && p.principal) ?? c.telefones.find((p) => p.whatsapp) ?? c.telefones[0];
+    const addr = c.enderecos.find((a) => a.principal) ?? c.enderecos[0];
     reset({
       ...emptyCheckout,
-      name: c.name,
+      name: c.nome,
       email: c.email,
-      cpf: c.cpf ?? '',
-      phone: phone?.number ?? '',
+      cpf: c.cpf ? maskCpf(c.cpf) : '',
+      phone: phone ? maskPhone(phone.numero) : '',
       ...(addr
-        ? { cep: addr.cep, street: addr.street, number: addr.number, complement: addr.complement ?? '', district: addr.district, city: addr.city, state: addr.state }
+        ? { cep: maskCep(addr.cep), street: addr.logradouro, number: addr.numero, complement: addr.complemento ?? '', district: addr.bairro, city: addr.cidade, state: addr.uf }
         : {}),
     });
   }, [me.data, reset, getFieldState]);

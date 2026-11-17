@@ -189,6 +189,7 @@ api/                        back-end (Go)
   internal/bancoteste/      Postgres descartável dos testes (testcontainers)
   internal/credencial/      Argon2id com pepper, HMAC de código e token
   internal/token/           emissão e validação do JWT
+  internal/cep/             consulta de endereço pelo CEP, com cache (RN-025)
   internal/verificacaohumana/ conferência do token do Turnstile (RN-158)
   internal/email/           modelos dos e-mails, fila de saída e envio SMTP
   internal/armazenamento/   arquivos (S3)

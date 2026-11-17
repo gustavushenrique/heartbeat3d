@@ -20,6 +20,8 @@ var cabecalhosDeIP = []string{"CF-Connecting-IP", "X-Forwarded-For"}
 type dependencias struct {
 	saude        *handler.SaudeHandler
 	acesso       *handler.AcessoHandler
+	clientes     *handler.ClientesHandler
+	cep          *handler.CEPHandler
 	autenticador middleware.Autenticador
 	cookies      handler.Cookies
 }
@@ -71,6 +73,12 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	// RN-016: tudo em /sessao é do próprio usuário autenticado.
 	daSessao := v1.Group("/sessao", autenticado)
 	daSessao.PUT("/senha", deps.acesso.TrocarSenha)
+	daSessao.GET("", deps.clientes.Obter)
+	daSessao.PUT("", deps.clientes.Atualizar)
+
+	// RN-025: consulta pública, com teto próprio porque cada uma pode sair para um serviço
+	// externo.
+	v1.GET("/ceps/:cep", middleware.NewLimitadorPorIP(ctx, cfg.LimiteCEPPorMinuto).Middleware(), deps.cep.Buscar)
 
 	// RN-014: o papel é exigido aqui, no registro do grupo.
 	admin := v1.Group("/admin", autenticado, middleware.ExigeAdmin())

@@ -101,7 +101,7 @@ passa a ser a fonte; quem ainda é mock lê do mock até migrar.**
 | Situação | O que fazer |
 |---|---|
 | Catálogo (3) migrou, pedidos (7) ainda é mock | O mock de pedidos continua com o próprio `produtos.json` até o módulo 7 |
-| Acesso (1) migrou; clientes (2), pedidos (7) e suporte (10) ainda são mock | O mock aceita qualquer `Authorization` e acha a conta mock pelo **e-mail de quem está logado** (lido da store da sessão, porque os handlers do MSW rodam na própria página); se não existir, cria uma vazia. É `accountFromRequest`, em `src/mocks/accounts.ts`, e sai com o último mock que usa conta |
+| Acesso (1) e clientes (2) migraram; pedidos (7) e suporte (10) ainda são mock | O mock aceita qualquer `Authorization` e acha a conta mock pelo **e-mail de quem está logado** (lido da store da sessão, porque os handlers do MSW rodam na própria página); se não existir, cria uma vazia. É `accountFromRequest`, em `src/mocks/accounts.ts`, e sai com o último mock que usa conta |
 | Pedidos (7) migrou, admin de pedidos (9) ainda é mock | Pedido novo vai para o banco e não aparece no admin mockado. Esperado: os dois módulos são seguidos, e o roteiro do 7 confere pelo banco |
 
 ## Sessão e chamadas autenticadas (desde o módulo 1)
@@ -121,6 +121,18 @@ passa a ser a fonte; quem ainda é mock lê do mock até migrar.**
 - **Testes de tela** usam o simulador de `src/test/handlers/acesso.ts`, com contas prontas
   (`entrarComo`, `entrarComoAdmin`) e a leitura do código enviado (`codigoEnviadoPara`).
 
+## Perfil e números (desde o módulo 2)
+
+- **CPF, telefone e CEP trafegam só com dígitos.** A máscara é aplicada na hora de mostrar
+  (`maskCpf`, `maskPhone`, `maskCep`) e tirada antes de enviar.
+- **`PUT /sessao` manda o perfil inteiro.** "Meus dados" reenvia os endereços como estão, e
+  "Endereços" reenvia nome, CPF e telefones: lista que falta no corpo é erro.
+- **Erro de campo vem com o caminho completo** (`telefones[1].numero`) e aparece no campo.
+- **CEP:** `consultarCep` só é chamado com os 8 dígitos e é ajuda de preenchimento (RN-025).
+  404 e 503 viram um aviso embaixo do campo, e a pessoa preenche à mão.
+- **O checkout ainda é mock:** ele lê o perfil da API para preencher o formulário, mas a compra
+  não grava telefone nem endereço no perfil até o módulo 7.
+
 ## Tabela de migração
 
 Preencher ao concluir cada módulo.
@@ -129,7 +141,7 @@ Preencher ao concluir cada módulo.
 |---|---|---|---|
 | 0 Fundação | `/health`, `/ready` | — | 15/11/2026 |
 | 1 Acesso | `/auth/*`, `PUT /sessao/senha`, `GET /admin/sessao` | `handlers/acesso.ts`; senhas, sessões e códigos de `src/mocks/accounts.ts` | 16/11/2026 |
-| 2 Clientes | | `handlers/clientes.ts` | |
+| 2 Clientes | `GET`/`PUT /sessao`, `GET /ceps/:cep` | `handlers/clientes.ts`; telefones, endereços e CPF de `src/mocks/accounts.ts` | 17/11/2026 |
 | 3 Catálogo | | `handlers/catalogo.ts`, parte de `mocks/produtos.json`, `profissoes.json`, `kits.json`, `montagem.json` | |
 | 4 Personalização | | `handlers/personalizacao.ts`, `personalizacao.json` | |
 | 5 Produtos (admin) | | — (novo) | |

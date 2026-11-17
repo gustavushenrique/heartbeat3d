@@ -1,10 +1,15 @@
-// Dados do cliente e chamados de suporte (mock, em memória). Cadastro, login, código e sessão
-// já são da API real (módulo 1): aqui não há mais senha, sessão nem código.
-import type { Address, CreateOrderRequest, Customer, Phone, SavedAddress, Ticket, TicketCategory } from '@/api/types';
+// Contas e chamados de suporte do mock (em memória). Acesso e dados do cliente já são da API real
+// (módulos 1 e 2): a conta do mock é só o elo entre quem está logado e os pedidos e chamados
+// que ainda são mock.
+import type { CreateOrderRequest, Ticket, TicketCategory } from '@/api/types';
 import { useSession } from '@/features/account/session';
 import { adminRows } from './db';
 
-type Account = Customer;
+interface Account {
+  id: string;
+  name: string;
+  email: string;
+}
 
 let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36)}${Date.now().toString(36).slice(-3)}`;
@@ -12,28 +17,7 @@ export const emailOf = (name: string) => `${name.split(' ')[0]!.toLowerCase()}@e
 
 function seedAccounts(): Account[] {
   const names = [...new Set(adminRows.map((r) => r.customerName))];
-  return names.map((name, i) => ({
-    id: `cli_${i + 1}`,
-    name,
-    email: emailOf(name),
-    phones:
-      name === 'Ana Souza'
-        ? [
-            { id: 'tel_1', number: '(34) 99123-4567', label: 'Celular', whatsapp: true, primary: true },
-            { id: 'tel_2', number: '(34) 3211-0000', label: 'Trabalho', whatsapp: false, primary: false },
-          ]
-        : [],
-    addresses:
-      name === 'Ana Souza'
-        ? [
-            { id: 'end_1', label: 'Casa', recipient: 'Ana Souza', cep: '38400-000', street: 'Rua dos Testes', number: '42', district: 'Centro', city: 'Uberlândia', state: 'MG', primary: true },
-            { id: 'end_2', label: 'Trabalho', recipient: 'Ana Souza', cep: '38408-100', street: 'Av. Exemplo', number: '1000', complement: 'Sala 3', district: 'Santa Mônica', city: 'Uberlândia', state: 'MG', primary: false },
-          ]
-        : [],
-    hasPassword: name === 'Ana Souza',
-    ...(name === 'Ana Souza' ? { cpf: '529.982.247-25' } : {}),
-    createdAt: '2026-10-01T12:00:00Z',
-  }));
+  return names.map((name, i) => ({ id: `cli_${i + 1}`, name, email: emailOf(name) }));
 }
 
 function seedTickets(accounts: Account[]): Ticket[] {
@@ -108,16 +92,14 @@ export function resetAccounts() {
   Object.assign(store, fresh());
 }
 
-export const publicCustomer = (a: Account): Customer => a;
-
 export const findByEmail = (email: string) => store.accounts.find((a) => a.email.toLowerCase() === email.trim().toLowerCase());
 
 /**
- * Quem é o dono da requisição, para os mocks que ainda existem (dados do cliente, pedidos,
- * suporte). O login já é da API real, e o mock não tem como conferir o token dela: ele aceita
- * qualquer `Authorization` e acha, pelo e-mail do usuário da sessão, a conta mock correspondente
- * (criando uma vazia para quem se cadastrou agora). Os handlers do MSW rodam na própria página,
- * e por isso leem a store da sessão. Sai junto com o último mock que usa conta (módulo 10).
+ * Quem é o dono da requisição, para os mocks que ainda existem (pedidos e suporte). O login já
+ * é da API real, e o mock não tem como conferir o token dela: ele aceita qualquer
+ * `Authorization` e acha, pelo e-mail do usuário da sessão, a conta mock correspondente
+ * (criando uma para quem se cadastrou agora). Os handlers do MSW rodam na própria página, e
+ * por isso leem a store da sessão. Sai junto com o último mock que usa conta (módulo 10).
  */
 export function accountFromRequest(request: Request): Account | undefined {
   if (!request.headers.get('Authorization')) return undefined;
@@ -126,36 +108,25 @@ export function accountFromRequest(request: Request): Account | undefined {
 
   let a = findByEmail(usuario.email);
   if (!a) {
-    a = { id: nid('cli'), name: usuario.nome, email: usuario.email.trim().toLowerCase(), phones: [], addresses: [], hasPassword: usuario.tem_senha, createdAt: new Date().toISOString() };
+    a = { id: nid('cli'), name: usuario.nome, email: usuario.email.trim().toLowerCase() };
     store.accounts.push(a);
+    persistAccounts();
   }
-  a.hasPassword = usuario.tem_senha;
-  persistAccounts();
   return a;
 }
 
 /**
- * Compra sem cadastro: o pedido pago cria (ou completa) a conta pelo e-mail, sem senha.
- * Telefone e endereço novos entram na lista do cliente.
+ * Compra sem cadastro: o pedido do mock cria a conta mock pelo e-mail, para o pedido aparecer em
+ * "Meus pedidos". Telefone e endereço da compra só passam a entrar no perfil de verdade quando
+ * o pedido migrar para a API (módulo 7).
  */
 export function ensureAccountFromOrder(body: CreateOrderRequest): Account {
   let a = findByEmail(body.customer.email);
   if (!a) {
-    a = { id: nid('cli'), name: body.customer.name, email: body.customer.email.trim().toLowerCase(), phones: [], addresses: [], hasPassword: false, createdAt: new Date().toISOString() };
+    a = { id: nid('cli'), name: body.customer.name, email: body.customer.email.trim().toLowerCase() };
     store.accounts.push(a);
+    persistAccounts();
   }
-  if (!a.cpf && body.customer.cpf) a.cpf = body.customer.cpf;
-  const digits = (s: string) => s.replace(/\D/g, '');
-  if (body.customer.phone && !a.phones.some((p) => digits(p.number) === digits(body.customer.phone))) {
-    const phone: Phone = { id: nid('tel'), number: body.customer.phone, label: 'Celular', whatsapp: true, primary: a.phones.length === 0 };
-    a.phones.push(phone);
-  }
-  const addr: Address | undefined = body.address;
-  if (addr && !a.addresses.some((x) => digits(x.cep) === digits(addr.cep) && x.number === addr.number)) {
-    const saved: SavedAddress = { ...addr, id: nid('end'), label: a.addresses.length ? 'Outro' : 'Casa', recipient: body.customer.name, primary: a.addresses.length === 0 };
-    a.addresses.push(saved);
-  }
-  persistAccounts();
   return a;
 }
 

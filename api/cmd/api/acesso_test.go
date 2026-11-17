@@ -17,11 +17,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/gustavushenrique/heartbeat3d/api/internal/config"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/credencial"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/domain"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/handler"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
 )
 
@@ -67,6 +69,7 @@ type loja struct {
 	roteador *gin.Engine
 	servico  *acesso.Servico
 	relogio  *relogio
+	cep      *cepFalso
 }
 
 func novaLoja(t *testing.T) *loja {
@@ -74,6 +77,14 @@ func novaLoja(t *testing.T) *loja {
 }
 
 func novaLojaComLimite(t *testing.T, limiteAuth int) *loja {
+	t.Helper()
+	cfg := configDeTeste()
+	cfg.LimitePorMinuto = 100000
+	cfg.LimiteAuthPorMinuto = limiteAuth
+	return novaLojaComConfig(t, cfg)
+}
+
+func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	banco.Limpar(t, "usuario", "email_saida", "evento_auditoria")
@@ -101,18 +112,26 @@ func novaLojaComLimite(t *testing.T, limiteAuth int) *loja {
 	})
 	require.NoError(t, err)
 
-	cfg := configDeTeste()
-	cfg.LimitePorMinuto = 100000
-	cfg.LimiteAuthPorMinuto = limiteAuth
 	cookies := handler.NewCookies(false)
+	servicoDeClientes := clientes.New(
+		func(ctx context.Context, operacao func(clientes.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
+				return operacao(postgres.NewClientesRepo(tx))
+			})
+		},
+		postgres.NewClientesRepo(banco.App),
+	)
+	consultaDeCEP := &cepFalso{}
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude:        handler.NewSaudeHandler(),
 		acesso:       handler.NewAcessoHandler(servico, cookies),
+		clientes:     handler.NewClientesHandler(servicoDeClientes),
+		cep:          handler.NewCEPHandler(consultaDeCEP),
 		autenticador: servico,
 		cookies:      cookies,
 	})
 	require.NoError(t, err)
-	return &loja{t: t, roteador: roteador, servico: servico, relogio: relogio}
+	return &loja{t: t, roteador: roteador, servico: servico, relogio: relogio, cep: consultaDeCEP}
 }
 
 // navegador guarda os cookies e o token de acesso, como o front faz.

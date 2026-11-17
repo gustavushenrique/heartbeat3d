@@ -102,20 +102,31 @@ usuário no caminho, no corpo ou na query não muda isso: o recurso alheio respo
 ## Dados do cliente
 
 **RN-020** — Nome completo exige nome e sobrenome. CPF, quando informado, é validado pelo
-dígito verificador e trafega só com dígitos.
+dígito verificador e trafega só com dígitos. `[DEFINIR · PN-031]` Hoje o cliente troca, apaga e
+pode repetir o CPF de outra conta; isso precisa ser decidido antes dos pedidos e do cupom de
+primeira compra (RN-064).
 
-**RN-021** — Telefone com DDD, só dígitos, 10 ou 11 números. Cada telefone pode ser marcado
-como WhatsApp.
+**RN-021** — Telefone com DDD, só dígitos, em um de dois formatos: **celular**, com 11
+dígitos e o `9` depois do DDD, ou **fixo**, com 10 dígitos e o primeiro número depois do DDD
+entre `2` e `5`. O DDD tem dois dígitos, nenhum deles zero. Cada telefone pode ser marcado
+como WhatsApp. Cada pessoa guarda até **5 telefones**.
 
 **RN-022** — Endereço exige CEP (8 dígitos), rua, número, bairro, cidade e UF válida.
-Complemento é opcional.
+Complemento é opcional. Cada pessoa guarda até **5 endereços**.
 
 **RN-023** — Em telefones e em endereços, se a lista não está vazia, **exatamente um** é o
-principal. Removido o principal, o primeiro restante assume. O endereço principal preenche
-o checkout.
+principal. Removido o principal, o primeiro restante assume. Se a lista chegar com mais de
+um marcado, vale o primeiro marcado; o servidor corrige, não recusa. O endereço principal
+preenche o checkout.
 
 **RN-024** — Trocar o e-mail da conta exige código enviado ao **e-mail novo**. `[DEFINIR ·
 PN-030]` se entra agora ou depois.
+
+**RN-025** — A consulta de endereço pelo CEP é **ajuda de preenchimento, não validação**. Ela
+é feita pelo servidor, que guarda a resposta do serviço externo por 24 horas. CEP não
+encontrado ou serviço fora do ar **não impedem** salvar um endereço: a pessoa preenche à mão,
+e o endereço é validado pelos campos, como chegaram (RN-022). Dizer se um CEP tem entrega é
+do frete (`ERR_CEP_INVALIDO`).
 
 ## Catálogo e cadastro de produtos
 

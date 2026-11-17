@@ -340,6 +340,7 @@ func usuarioDoBanco(l sqlc.Usuario) domain.Usuario {
 		ID:                l.ID,
 		Nome:              l.Nome,
 		Email:             l.Email,
+		CPF:               l.Cpf.String,
 		SenhaHash:         l.SenhaHash.String,
 		Papel:             domain.Papel(l.Papel),
 		Status:            domain.StatusUsuario(l.Status),
