@@ -21,23 +21,23 @@ import {
   type IconName,
 } from '@/components/ds';
 import { formatMoney } from '@/lib/format';
-import { usePaletteMap } from '@/lib/palettes';
+import { coresDaPaleta, coresDoSlug, paletasDosSlugs, usePaletteMap } from '@/lib/palettes';
 import { validateCustomText } from '@/lib/personalization';
-import type { Personalization } from '@/api/types';
+import type { Personalizacao } from '@/api/endpoints';
 import { ThemeToggle } from '@/features/theme/ThemeToggle';
 import styles from './ComponentsPage.module.css';
 
 const STATUSES: OrderStatus[] = ['aguardando_pagamento', 'pago', 'fila', 'imprimindo', 'enviado', 'entregue', 'atrasado', 'cancelado'];
 const ICONS: IconName[] = ['cart', 'check', 'checkDouble', 'alert', 'clock', 'hourglass', 'x', 'lock', 'box', 'truck', 'info', 'search', 'copy', 'file', 'pencil', 'sun', 'moon'];
 
-const TERMINAL: Personalization = {
-  enabled: true,
-  required: true,
-  label: 'Nome no terminal',
-  placeholder: 'marina',
-  defaultMaxChars: 12,
-  pattern: '^[a-z0-9._-]+$',
-  template: '{texto}@quarto:~$',
+const TERMINAL: Personalizacao = {
+  ativa: true,
+  obrigatoria: true,
+  rotulo: 'Nome no terminal',
+  exemplo: 'marina',
+  max_caracteres: 12,
+  padrao: '^[a-z0-9._-]+$',
+  modelo: '{texto}@quarto:~$',
 };
 
 const SAMPLE_ROWS: AdminOrderRow[] = [
@@ -71,7 +71,7 @@ export function ComponentsPage() {
   const [chip, setChip] = useState('todas');
 
   const nameErr = validateCustomText(name, TERMINAL, 12);
-  const lines = [name.trim() ? TERMINAL.template!.replace('{texto}', name.trim()) : 'lucas@quarto:~$', 'whoami'];
+  const lines = [name.trim() ? TERMINAL.modelo!.replace('{texto}', name.trim()) : 'lucas@quarto:~$', 'whoami'];
 
   return (
     <div className={styles.shell}>
@@ -132,15 +132,15 @@ export function ComponentsPage() {
         </Block>
 
         <Block title="PlatePreview" note="lg (produto) · md (card) · sm (carrinho) · xs (resumo) · sem paleta = esqueleto">
-          <PlatePreview palette={map.get(pal)} size="lg" lines={['HTTP/1.1 200 OK', 'Access-Control-Allow-Origin: *', 'Connection: keep-alive', 'Location: /sala-de-estar']} />
+          <PlatePreview palette={coresDoSlug(map, pal)} size="lg" lines={['HTTP/1.1 200 OK', 'Access-Control-Allow-Origin: *', 'Connection: keep-alive', 'Location: /sala-de-estar']} />
           <div className={styles.row}>
             {palettes.map((p) => (
-              <PlatePreview key={p.id} palette={p} size="md" bare lines={['404', 'Quarto não encontrado']} />
+              <PlatePreview key={p.slug} palette={coresDaPaleta(p)} size="md" bare lines={['404', 'Quarto não encontrado']} />
             ))}
           </div>
           <div className={styles.row}>
-            <PlatePreview palette={map.get('dark')} size="sm" bare lines={['ana@quarto:~$', 'whoami']} />
-            <PlatePreview palette={map.get('deep')} size="xs" bare lines={['HTTP/1.1 200 OK', 'Connection: keep-alive']} />
+            <PlatePreview palette={coresDoSlug(map, 'dark')} size="sm" bare lines={['ana@quarto:~$', 'whoami']} />
+            <PlatePreview palette={coresDoSlug(map, 'deep')} size="xs" bare lines={['HTTP/1.1 200 OK', 'Connection: keep-alive']} />
             <PlatePreview size="md" bare lines={['', '']} />
           </div>
         </Block>
@@ -160,20 +160,20 @@ export function ComponentsPage() {
                     lines={['HTTP/1.1 200 OK', `base: ${base}`]}
                   />
                 ))}
-                <PlatePreview bare size="md" texture={t} shape={{ aspectRatio: 1, rounded: true }} palette={map.get('dark')} lines={['Ctrl+S', 'na vida']} />
-                <PlatePreview bare size="md" texture={t} shape={{ aspectRatio: 1, rounded: false }} palette={map.get('deep')} lines={['404', 'Quarto não', 'encontrado']} />
+                <PlatePreview bare size="md" texture={t} shape={{ aspectRatio: 1, rounded: true }} palette={coresDoSlug(map, 'dark')} lines={['Ctrl+S', 'na vida']} />
+                <PlatePreview bare size="md" texture={t} shape={{ aspectRatio: 1, rounded: false }} palette={coresDoSlug(map, 'deep')} lines={['404', 'Quarto não', 'encontrado']} />
               </div>
             </div>
           ))}
           <div className={styles.split}>
-            <PlatePreview size="lg" texture="diamante" palette={map.get('dark')} lines={['HTTP/1.1 200 OK', 'Connection: keep-alive', 'Location: /sala']} />
-            <PlatePreview size="lg" texture="fibra-carbono" palette={map.get('dark')} lines={['HTTP/1.1 200 OK', 'Connection: keep-alive', 'Location: /sala']} />
+            <PlatePreview size="lg" texture="diamante" palette={coresDoSlug(map, 'dark')} lines={['HTTP/1.1 200 OK', 'Connection: keep-alive', 'Location: /sala']} />
+            <PlatePreview size="lg" texture="fibra-carbono" palette={coresDoSlug(map, 'dark')} lines={['HTTP/1.1 200 OK', 'Connection: keep-alive', 'Location: /sala']} />
           </div>
         </Block>
 
         <Block title="PalettePicker" note="Grupo de rádio (setas do teclado). Lista vem de /api/palettes. Na porta, Build Passing some.">
           <PalettePicker palettes={palettes} value={pal} onChange={setPal} />
-          <PalettePicker label="Paleta (placa de porta)" palettes={palettes.filter((p) => p.allowedForDoor)} value={pal} onChange={setPal} />
+          <PalettePicker label="Paleta (placa de porta)" palettes={palettes.filter((p) => p.permitida_em_porta)} value={pal} onChange={setPal} />
         </Block>
 
         <Block title="OptionGroup" note="pill (tamanho/material) · card (frete/pagamento)">
@@ -224,9 +224,9 @@ export function ComponentsPage() {
         <Block title="PersonalizeField" note="Contador, limite por tamanho e regex. Teste com maiúsculas, espaço ou mais de 12 caracteres.">
           <div className={styles.split}>
             <div className={styles.narrow}>
-              <PersonalizeField label={TERMINAL.label} placeholder={TERMINAL.placeholder} required value={name} onChange={setName} max={12} error={nameErr} />
+              <PersonalizeField label={TERMINAL.rotulo!} placeholder={TERMINAL.exemplo!} required value={name} onChange={setName} max={12} error={nameErr} />
             </div>
-            <PlatePreview palette={map.get('dark')} size="md" lines={lines} />
+            <PlatePreview palette={coresDoSlug(map, 'dark')} size="md" lines={lines} />
           </div>
           <div className={styles.split}>
             <div className={styles.narrow}>
@@ -245,16 +245,16 @@ export function ComponentsPage() {
               title="HTTP/1.1 200 OK"
               category="Placa de porta"
               price={formatMoney(9990)}
-              palette={map.get('deep')}
+              palette={coresDoSlug(map, 'deep')}
               lines={['HTTP/1.1 200 OK', 'Connection: keep-alive']}
-              palettes={(['dark', 'light', 'deep'] as const).map((id) => map.get(id)).filter((x) => !!x)}
+              palettes={paletasDosSlugs(map, ['dark', 'light', 'deep'])}
             />
             <ProductCard
               to="/produto/terminal-com-nome"
               title="Terminal com nome"
               category="Personalizada"
               price={formatMoney(6990)}
-              palette={map.get('dark')}
+              palette={coresDoSlug(map, 'dark')}
               lines={['lucas@quarto:~$', 'whoami']}
               badge="Personalizável"
             />
@@ -272,7 +272,7 @@ export function ComponentsPage() {
                     title: 'HTTP/1.1 200 OK',
                     variant: 'Deep Blue · 24 × 12 cm · PETG',
                     price: formatMoney(10990),
-                    palette: map.get('deep'),
+                    palette: coresDoSlug(map, 'deep'),
                     lines: ['HTTP/1.1 200 OK', 'Connection: keep-alive', 'Location: /sala'],
                   },
                   {
@@ -281,7 +281,7 @@ export function ComponentsPage() {
                     variant: 'Dark Mode · 24 × 12 cm · PLA',
                     price: formatMoney(13980),
                     qty: 2,
-                    palette: map.get('dark'),
+                    palette: coresDoSlug(map, 'dark'),
                     lines: ['ana@quarto:~$', 'whoami'],
                     custom: 'ana',
                   },

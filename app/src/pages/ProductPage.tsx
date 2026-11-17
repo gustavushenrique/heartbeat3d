@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
-import { useProduct } from '@/api/queries';
-import type { Material, PaletteId, ProductDetail, TierId } from '@/api/types';
+import type { Produto } from '@/api/endpoints';
+import { useProduto } from '@/api/queries';
+import type { Material } from '@/api/types';
 import { Badge, Button, Icon, OptionGroup, PalettePicker, PersonalizeField, PlatePreview, ProductVisual } from '@/components/ds';
 import { useCart } from '@/features/cart/store';
 import { formatMoney } from '@/lib/format';
-import { categoryLabel } from '@/lib/labels';
-import { palettesForProduct, usePaletteMap } from '@/lib/palettes';
+import { coresDaPaleta, coresDoSlug, paletasDosSlugs, usePaletteMap } from '@/lib/palettes';
 import { applyCustomText, maxCharsFor, validateCustomText } from '@/lib/personalization';
 import { NotFoundPage } from './NotFoundPage';
 import { DoorPreview } from '@/features/preview/DoorPreview';
@@ -17,7 +17,7 @@ import styles from './ProductPage.module.css';
 
 export function ProductPage() {
   const { slug = '' } = useParams();
-  const product = useProduct(slug);
+  const product = useProduto(slug);
 
   if (product.isError) {
     if (product.error instanceof ApiError && product.error.status === 404) return <NotFoundPage />;
@@ -49,72 +49,78 @@ function ProductSkeleton() {
   );
 }
 
-function ProductView({ product }: { product: ProductDetail }) {
+function ProductView({ product }: { product: Produto }) {
   const navigate = useNavigate();
   const add = useCart((s) => s.add);
-  const { palettes: allPalettes, map } = usePaletteMap();
+  const { map } = usePaletteMap();
 
-  const available = useMemo(() => palettesForProduct(allPalettes, product.palettes, product.subcategory?.id === 'porta'), [allPalettes, product]);
-  const isDoor = product.subcategory?.id === 'porta';
-  const isPlate = product.kind !== 'acessorio';
+  const isDoor = product.subcategoria === 'porta';
+  const isPlate = product.tipo !== 'ACESSORIO';
+  const niveis = product.opcoes.filter((o) => o.tipo === 'NIVEL');
+  const tamanhos = product.opcoes.filter((o) => o.tipo === 'TAMANHO');
 
-  const [paletteId, setPaletteId] = useState<PaletteId>(product.defaultPalette);
-  const [sizeId, setSizeId] = useState(product.sizes[0]?.id ?? '');
-  const [materialId, setMaterialId] = useState<Material>(product.materials[0]?.id ?? 'pla');
-  // Abre na opção recomendada (Padrão): é a que deve vender mais.
-  const [tierId, setTierId] = useState<TierId | undefined>((product.tiers?.find((t) => t.recommended) ?? product.tiers?.[0])?.id);
+  // Abre na opção recomendada (Padrão), que é a que deve vender mais (RN-035), e no material
+  // padrão do produto.
+  const [optionId, setOptionId] = useState((product.opcoes.find((o) => o.recomendada) ?? product.opcoes[0])?.id ?? '');
+  const [materialId, setMaterialId] = useState<Material>(((product.materiais.find((m) => m.padrao) ?? product.materiais[0])?.slug ?? 'pla') as Material);
+  const [paletteId, setPaletteId] = useState(product.paleta_padrao ?? '');
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);
 
-  // Se a paleta padrão não estiver disponível (ex.: Build Passing em porta), usa a primeira permitida.
-  const palette = available.find((p) => p.id === paletteId) ?? available[0];
-  const size = product.sizes.find((s) => s.id === sizeId);
-  const material = product.materials.find((m) => m.id === materialId);
-  const tier = product.tiers?.find((t) => t.id === tierId);
-  const perso = product.personalization;
-  const max = maxCharsFor(perso, size);
-  const error = perso.enabled ? validateCustomText(text, perso, max) : null;
+  // RN-038: o servidor diz em quais materiais cada paleta pode ser oferecida.
+  const available = useMemo(
+    () => paletasDosSlugs(map, product.paletas_oferecidas.filter((p) => p.materiais.includes(materialId)).map((p) => p.slug)),
+    [map, product.paletas_oferecidas, materialId],
+  );
+  // Se a paleta escolhida não existe no material, vale a primeira oferecida.
+  const palette = available.find((p) => p.slug === paletteId) ?? available[0];
+  const cores = palette ? coresDaPaleta(palette) : coresDoSlug(map, product.paleta_padrao);
+  const opcao = product.opcoes.find((o) => o.id === optionId);
+  const material = product.materiais.find((m) => m.slug === materialId);
+  const perso = product.personalizacao;
+  const max = maxCharsFor(perso, opcao);
+  const error = perso.ativa ? validateCustomText(text, perso, max) : null;
 
-  const lines = applyCustomText(product.previewLines, perso, text);
-  const price = product.basePriceCents + (size?.priceDeltaCents ?? 0) + (material?.priceDeltaCents ?? 0) + (tier?.priceDeltaCents ?? 0);
+  const lines = applyCustomText(product.linhas_previa, perso, text);
+  // Estimativa da tela: a opção mais o acréscimo do material. Quem cobra é o servidor.
+  const price = (opcao?.preco_centavos ?? 0) + (material?.acrescimo_centavos ?? 0);
+  const ehNivel = opcao?.tipo === 'NIVEL';
 
   function addToCart() {
     setTried(true);
-    if (error || !palette || !size || !material) return;
+    if (error || !palette || !opcao || !material) return;
     add({
       productId: product.id,
       slug: product.slug,
-      title: product.title,
-      category: product.category,
-      paletteId: palette.id,
-      sizeId: size.id,
-      sizeLabel: size.label,
-      materialId: material.id,
-      customText: perso.enabled ? text : undefined,
+      title: product.titulo,
+      typeLabel: product.tipo_rotulo,
+      paletteId: palette.slug,
+      optionId: opcao.id,
+      sizeLabel: ehNivel ? (opcao.medida_texto ?? opcao.nome) : opcao.nome,
+      materialId,
+      customText: perso.ativa ? text : undefined,
       unitPriceCents: price,
-      baseLines: product.previewLines,
-      personalization: perso.enabled ? perso : undefined,
-      maxChars: perso.enabled ? max : undefined,
-      productionDays: product.productionDays,
-      finish: product.finish,
-      kind: product.kind,
-      art: product.art,
-      ...(tier ? { tierId: tier.id, tierLabel: tier.label } : {}),
+      baseLines: product.linhas_previa,
+      personalization: perso.ativa ? perso : undefined,
+      maxChars: perso.ativa ? max : undefined,
+      productionDays: product.dias_producao,
+      finish: product.acabamento,
+      kind: product.tipo,
+      art: product.ilustracao,
+      ...(ehNivel ? { tierLabel: opcao.nome } : {}),
     });
     navigate('/carrinho');
   }
 
-  const photoSlots = product.photos.length
-    ? product.photos
-    : // TODO(decisão): fotos reais da peça.
-      isPlate
-      ? [{ url: '', alt: isDoor ? '[FOTO na porta]' : '[FOTO na mesa]' }, { url: '', alt: '[FOTO detalhe do acabamento]' }, { url: '', alt: '[VÍDEO impressão]' }]
-      : [{ url: '', alt: '[FOTO no setup]' }, { url: '', alt: '[FOTO de perto]' }, { url: '', alt: '[VÍDEO impressão]' }];
+  // TODO(decisão): fotos reais da peça. A API ainda não entrega imagens (módulo 5, PT-026).
+  const photoSlots = isPlate
+    ? [{ alt: isDoor ? '[FOTO na porta]' : '[FOTO na mesa]' }, { alt: '[FOTO detalhe do acabamento]' }, { alt: '[VÍDEO impressão]' }]
+    : [{ alt: '[FOTO no setup]' }, { alt: '[FOTO de perto]' }, { alt: '[VÍDEO impressão]' }];
 
   return (
     <main className={`container ${styles.page}`}>
       <nav aria-label="Caminho" className={styles.crumbs}>
-        <Link to="/">~</Link> / <Link to={`/categoria/${product.category}`}>{product.category}</Link> /{' '}
+        <Link to="/">~</Link> / <Link to={`/categoria/${product.categoria}`}>{product.categoria}</Link> /{' '}
         <span aria-current="page">{product.slug}</span>
       </nav>
 
@@ -122,13 +128,13 @@ function ProductView({ product }: { product: ProductDetail }) {
         <div className={styles.media}>
           <div className={styles.previewBox}>
             <ProductVisual
-              kind={product.kind}
-              art={product.art}
-              palette={palette ?? map.get(product.defaultPalette)}
-              texture={product.finish?.id}
+              kind={product.tipo}
+              art={product.ilustracao ?? undefined}
+              palette={cores}
+              texture={product.acabamento?.slug}
               size="lg"
               lines={lines}
-              label={`${product.title}${tier ? `, opção ${tier.label}` : ''}, cores ${palette?.name ?? ''}`}
+              label={`${product.titulo}${ehNivel ? `, opção ${opcao.nome}` : ''}, cores ${palette?.nome ?? ''}`}
             />
             <span className={styles.previewTag} aria-hidden="true">
               prévia ao vivo
@@ -137,7 +143,7 @@ function ProductView({ product }: { product: ProductDetail }) {
           <ul className={styles.photos}>
             {photoSlots.map((p, i) => (
               <li key={i} className={styles.photo}>
-                {p.url ? <img src={p.url} alt={p.alt} /> : <span>{p.alt}</span>}
+                <span>{p.alt}</span>
               </li>
             ))}
           </ul>
@@ -148,9 +154,9 @@ function ProductView({ product }: { product: ProductDetail }) {
 
         <div className={styles.info}>
           <div className={styles.head}>
-            <span className="eyebrow">{product.typeLabel ?? categoryLabel[product.category]}</span>
-            <h1 className={styles.title}>{product.title}</h1>
-            <p className={styles.desc}>{product.description}</p>
+            <span className="eyebrow">{product.tipo_rotulo}</span>
+            <h1 className={styles.title}>{product.titulo}</h1>
+            <p className={styles.desc}>{product.descricao}</p>
             <span className={styles.price} aria-live="polite">
               {formatMoney(price)}
             </span>
@@ -159,7 +165,7 @@ function ProductView({ product }: { product: ProductDetail }) {
           </div>
 
           <div className={styles.group}>
-            <PalettePicker label={isPlate ? 'Paleta de cores' : 'Cores (base e detalhe)'} palettes={available} value={palette?.id ?? paletteId} onChange={setPaletteId} />
+            <PalettePicker label={isPlate ? 'Paleta de cores' : 'Cores (base e detalhe)'} palettes={available} value={palette?.slug ?? paletteId} onChange={setPaletteId} />
             {isDoor && (
               <p className={styles.tip}>
                 <strong>Onde vai ficar?</strong> Porta de madeira escura: Deep Blue ou Light Mode. Porta branca ou clara: Dark Mode.
@@ -167,19 +173,19 @@ function ProductView({ product }: { product: ProductDetail }) {
             )}
           </div>
 
-          {product.tiers && product.tiers.length > 0 && (
+          {niveis.length > 0 && (
             <OptionGroup
               legend="Escolha a opção"
               variant="card"
               layout="column"
-              value={tierId}
-              onChange={setTierId}
-              options={product.tiers.map((t) => ({
+              value={optionId}
+              onChange={setOptionId}
+              options={niveis.map((t) => ({
                 value: t.id,
                 label: (
                   <span className={styles.tierLabel}>
-                    {t.label}
-                    {t.recommended && (
+                    {t.nome}
+                    {t.recomendada && (
                       <Badge tone="marinho" icon="check">
                         Mais escolhido
                       </Badge>
@@ -188,30 +194,30 @@ function ProductView({ product }: { product: ProductDetail }) {
                 ),
                 detail: (
                   <>
-                    {t.description}
-                    <span className={styles.tierSize}> · {t.sizeLabel}</span>
+                    {t.descricao}
+                    {t.medida_texto && <span className={styles.tierSize}> · {t.medida_texto}</span>}
                   </>
                 ),
-                aside: formatMoney(product.basePriceCents + t.priceDeltaCents + (material?.priceDeltaCents ?? 0)),
+                aside: formatMoney(t.preco_centavos + (material?.acrescimo_centavos ?? 0)),
               }))}
             />
           )}
 
-          {product.finish && (
+          {product.acabamento && (
             <div className={styles.finishRow}>
               <span className="eyebrow">Acabamento</span>
               <span className={styles.finishValue}>
                 <span className={styles.finishSwatch} aria-hidden="true">
-                  <PlatePreview bare size="xs" palette={palette} texture={product.finish.id} lines={['']} />
+                  <PlatePreview bare size="xs" palette={cores} texture={product.acabamento.slug} lines={['']} />
                 </span>
-                <strong>{product.finish.name}</strong>
+                <strong>{product.acabamento.nome}</strong>
                 <span className={styles.hint}>fixo neste modelo · impressa de cabeça para baixo, texto rente</span>
               </span>
             </div>
           )}
 
-          {product.sizes.length > 1 && (
-            <OptionGroup legend="Tamanho" value={sizeId} onChange={setSizeId} options={product.sizes.map((s) => ({ value: s.id, label: s.label }))} />
+          {tamanhos.length > 1 && (
+            <OptionGroup legend="Tamanho" value={optionId} onChange={setOptionId} options={tamanhos.map((s) => ({ value: s.id, label: s.nome }))} />
           )}
 
           <div className={styles.group}>
@@ -219,45 +225,45 @@ function ProductView({ product }: { product: ProductDetail }) {
               legend="Material"
               value={materialId}
               onChange={setMaterialId}
-              options={product.materials.map((m) => ({ value: m.id, label: m.label }))}
+              options={product.materiais.map((m) => ({ value: m.slug as Material, label: m.rotulo }))}
             />
-            <span className={styles.hint}>{material?.hint}</span>
+            <span className={styles.hint}>{material?.dica}</span>
           </div>
 
-          {perso.enabled && (
+          {perso.ativa && (
             <PersonalizeField
-              label={perso.label}
-              placeholder={perso.placeholder}
-              required={perso.required}
+              label={perso.rotulo ?? 'Seu texto'}
+              placeholder={perso.exemplo ?? undefined}
+              required={perso.obrigatoria}
               value={text}
               onChange={setText}
               max={max}
               error={error}
               showError={tried}
-              hint={perso.template ? 'Seu texto entra na primeira linha da placa.' : 'Troca a última linha da placa. Deixe vazio para usar o padrão.'}
+              hint={perso.modelo ? 'Seu texto entra na primeira linha da placa.' : 'Troca a última linha da placa. Deixe vazio para usar o padrão.'}
             />
           )}
 
           <div className={styles.buy}>
-            {product.availability === 'em_breve' ? (
-              <NotifyMe slug={product.slug} title={product.title} expected={product.expectedLabel} />
+            {product.disponibilidade === 'EM_BREVE' ? (
+              <NotifyMe slug={product.slug} title={product.titulo} expected={product.previsao_texto ?? undefined} />
             ) : (
               <Button block onClick={addToCart}>
                 Adicionar ao carrinho
               </Button>
             )}
-            {product.kind !== 'acessorio' && (
+            {isPlate && (
               <DoorPreview
                 label={isDoor ? 'Ver na minha porta' : 'Ver na minha mesa'}
-                widthCm={size?.widthCm}
-                plate={<ProductVisual bare kind={product.kind} palette={palette} texture={product.finish?.id} lines={lines} size="lg" />}
+                widthCm={opcao?.largura_mm ? opcao.largura_mm / 10 : undefined}
+                plate={<ProductVisual bare kind={product.tipo} palette={cores} texture={product.acabamento?.slug} lines={lines} size="lg" />}
               />
             )}
             <QueueStrip variant="inline" />
             <ul className={styles.facts}>
               <li>
                 <Icon name="clock" size={16} />
-                Produção em {product.productionDays} dias úteis depois do pagamento (mais a fila do momento)
+                Produção em {product.dias_producao} dias úteis depois do pagamento (mais a fila do momento)
               </li>
               <li>
                 <Icon name="truck" size={16} />
@@ -279,10 +285,10 @@ function ProductView({ product }: { product: ProductDetail }) {
           Detalhes técnicos
         </h2>
         <dl className={styles.specGrid}>
-          {product.specs.map((s) => (
-            <div key={s.label} className={styles.spec}>
-              <dt className="eyebrow">{s.label}</dt>
-              <dd>{s.value}</dd>
+          {product.especificacoes.map((s) => (
+            <div key={s.rotulo} className={styles.spec}>
+              <dt className="eyebrow">{s.rotulo}</dt>
+              <dd>{s.valor}</dd>
             </div>
           ))}
         </dl>

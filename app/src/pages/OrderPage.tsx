@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
-import { useBuilderOptions, useOrder, useProducts } from '@/api/queries';
+import { useCores, useMontador, useOrder, useProdutos } from '@/api/queries';
 import type { OrderDetail, OrderStatus } from '@/api/types';
 import { ButtonLink, Icon, ProductVisual, StatusBadge } from '@/components/ds';
 import { formatDate, formatMoney } from '@/lib/format';
 import { materialShort, paymentLabel } from '@/lib/labels';
-import { usePaletteMap } from '@/lib/palettes';
-import { buildColors, buildVariant, resolveBuild } from '@/features/builder/builder';
+import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
+import { buildColors, buildVariant, opcoesDaPlaca, resolveBuild, vistaDoFormato } from '@/features/builder/builder';
 import { NotFoundPage } from './NotFoundPage';
 import { useSession } from '@/features/account/session';
 import styles from './OrderPage.module.css';
@@ -47,9 +47,11 @@ export function OrderPage() {
 
 function OrderView({ order }: { order: OrderDetail }) {
   const { map } = usePaletteMap();
-  const builder = useBuilderOptions();
+  const montador = useMontador();
+  const cores = useCores();
+  const builder = { data: montador.data && cores.data ? opcoesDaPlaca(montador.data, cores.data) : undefined };
   const token = useSession((s) => s.token);
-  const catalog = useProducts();
+  const catalog = useProdutos();
   const productById = new Map((catalog.data ?? []).map((p) => [p.id, p]));
   const awaiting = order.status === 'aguardando_pagamento';
   const currentIdx = order.timeline.findIndex((s) => s.current);
@@ -118,15 +120,15 @@ function OrderView({ order }: { order: OrderDetail }) {
               const plate = it.build
                 ? {
                     palette: builder.data ? buildColors(builder.data, it.build) : undefined,
-                    shape: b?.shape ? { aspectRatio: b.shape.aspectRatio, rounded: b.shape.rounded } : undefined,
+                    shape: b?.shape ? vistaDoFormato(b.shape) : undefined,
                     texture: it.build.textureId,
                   }
                 : (() => {
                     const prod = productById.get(it.productId);
-                    return { palette: it.paletteId ? map.get(it.paletteId) : undefined, kind: prod?.kind, art: prod?.art, texture: prod?.finish?.id };
+                    return { palette: coresDoSlug(map, it.paletteId), kind: prod?.tipo, art: prod?.ilustracao ?? undefined, texture: prod?.acabamento?.slug };
                   })();
               const variant =
-                it.build && builder.data ? buildVariant(builder.data, it.build) : `${(it.paletteId && map.get(it.paletteId)?.name) ?? ''} · ${materialShort[it.materialId]}`;
+                it.build && builder.data ? buildVariant(builder.data, it.build) : `${(it.paletteId && map.get(it.paletteId)?.nome) ?? ''} · ${materialShort[it.materialId]}`;
               return (
                 <li key={i} className={styles.item}>
                   <span className={styles.itemThumb}>

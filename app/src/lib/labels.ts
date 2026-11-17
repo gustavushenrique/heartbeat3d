@@ -1,60 +1,6 @@
-import type { CategoryId, ContactChannel, Material, OrderStatus, PaymentMethod, TicketCategory, TicketStatus, QuoteKind, QuoteStatus } from '@/api/types';
+import type { ContactChannel, Material, OrderStatus, PaymentMethod, TicketCategory, TicketStatus, QuoteKind, QuoteStatus } from '@/api/types';
 
-export const CATEGORIES: CategoryId[] = ['decoracao', 'personalizaveis', 'chaveiros', 'escritorio', 'gamer', 'utilidades'];
-
-/** Rótulo no singular (eyebrow do card quando não há tipo). */
-export const categoryLabel: Record<CategoryId, string> = {
-  decoracao: 'Decoração',
-  personalizaveis: 'Personalizável',
-  chaveiros: 'Chaveiro',
-  escritorio: 'Escritório',
-  gamer: 'Setup gamer',
-  utilidades: 'Utilidades',
-};
-
-/** Rótulos curtos (menu, chips). */
-export const categoryChip: Record<CategoryId, string> = {
-  decoracao: 'Decoração',
-  personalizaveis: 'Personalizáveis',
-  chaveiros: 'Chaveiros',
-  escritorio: 'Escritório',
-  gamer: 'Gamer',
-  utilidades: 'Utilidades',
-};
-
-/** Cabeçalho de cada seção: humor no título, descrição normal ao lado (quem não programa também entende). */
-export const categoryInfo: Record<CategoryId, { title: string; command: string; lead: string }> = {
-  decoracao: {
-    title: 'Placas decorativas',
-    command: 'cd ./decoracao',
-    lead: 'Placas prontas para a porta e para a mesa: respostas HTTP, profissões e piadas internas de quem vive de tecnologia.',
-  },
-  personalizaveis: {
-    title: 'Placas personalizáveis',
-    command: 'echo $SEU_NOME',
-    lead: 'Você digita o nome ou monta a placa do zero. A gente imprime do jeito que você vê na prévia.',
-  },
-  chaveiros: {
-    title: 'Chaveiros personalizados',
-    command: 'ls ./chaveiros',
-    lead: 'Pequenos e leves, com as mesmas cores e acabamentos das placas. Bons para presente.',
-  },
-  escritorio: {
-    title: 'Escritório e produtividade',
-    command: 'make mesa-organizada',
-    lead: 'Suportes e organizadores para a mesa de trabalho. Cada um em 3 opções: essencial, padrão e premium.',
-  },
-  gamer: {
-    title: 'Setup gamer',
-    command: './setup --gamer',
-    lead: 'Headset, controle, teclado e mouse no lugar certo. Cada peça em 3 opções.',
-  },
-  utilidades: {
-    title: 'Utilidades do dia a dia',
-    command: 'apt install casa',
-    lead: 'Abridor, porta-copos, prendedor de embalagem e porta-chaves: impressos em PETG para o uso de todo dia.',
-  },
-};
+// As categorias (nome, título, comando e descrição) vêm de GET /categorias desde o módulo 3.
 
 export const statusLabel: Record<OrderStatus, string> = {
   aguardando_pagamento: 'Aguardando pagamento',

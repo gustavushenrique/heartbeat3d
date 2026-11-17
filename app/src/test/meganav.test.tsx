@@ -8,7 +8,8 @@ describe('mega menu de categorias', () => {
     const user = userEvent.setup();
     renderApp('/carrinho');
     const nav = screen.getByRole('navigation', { name: 'Categorias' });
-    const trigger = within(nav).getByRole('button', { name: /Decoração/ });
+    // As categorias vêm de GET /categorias: o menu aparece quando a API responde.
+    const trigger = await within(nav).findByRole('button', { name: /Decoração/ });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(trigger);
@@ -31,7 +32,7 @@ describe('mega menu de categorias', () => {
     const user = userEvent.setup();
     renderApp('/carrinho');
     const nav = screen.getByRole('navigation', { name: 'Categorias' });
-    await user.click(within(nav).getByRole('button', { name: /Escritório/ }));
+    await user.click(await within(nav).findByRole('button', { name: /Escritório/ }));
     await user.keyboard('{ArrowRight}');
     const gamer = within(nav).getByRole('button', { name: /Gamer/ });
     expect(gamer).toHaveFocus();

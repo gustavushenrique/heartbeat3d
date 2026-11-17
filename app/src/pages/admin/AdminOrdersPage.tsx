@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAdminOrders, useProductionBatches } from '@/api/queries';
-import type { AdminOrderRow, OrderStatus, Palette, PaletteId, ProductionBatch } from '@/api/types';
+import type { Paleta } from '@/api/endpoints';
+import type { AdminOrderRow, OrderStatus, ProductionBatch } from '@/api/types';
 import { Button, ChipGroup, ChipLink, Icon, OrdersTable, PlatePreview, Swatches, type IconName } from '@/components/ds';
 import { useChangeStatus, useGenerateSvg } from '@/features/admin/mutations';
 import { formatDate, plural } from '@/lib/format';
 import { statusLabel } from '@/lib/labels';
-import { usePaletteMap } from '@/lib/palettes';
+import { coresDaPaleta, usePaletteMap } from '@/lib/palettes';
 import styles from './AdminOrdersPage.module.css';
 
 const ALL_STATUSES: OrderStatus[] = ['aguardando_pagamento', 'pago', 'fila', 'imprimindo', 'enviado', 'entregue', 'atrasado', 'cancelado'];
@@ -169,7 +170,7 @@ function BatchPanel({
   batches?: ProductionBatch[];
   loading: boolean;
   rows: AdminOrderRow[];
-  palettes: Map<PaletteId, Palette>;
+  palettes: Map<string, Paleta>;
   onGenerate: (rows: AdminOrderRow[]) => void;
   busy: boolean;
 }) {
@@ -205,7 +206,8 @@ function BatchPanel({
       ) : (
         <ol className={styles.batchList}>
           {list.map((b) => {
-            const p = b.paletteId ? palettes.get(b.paletteId) : undefined;
+            const paleta = b.paletteId ? palettes.get(b.paletteId) : undefined;
+            const p = paleta ? coresDaPaleta(paleta) : undefined;
             const colors = p ?? b.colors;
             const plateColors = p ?? (b.colors ? { name: 'cores livres', ...b.colors, highlight: b.colors.accent } : undefined);
             const batchRows = rows.filter((r) => b.orderIds.includes(r.id));
@@ -258,7 +260,7 @@ function BatchTotals({ minutes, grams, nextDue }: { minutes: number | null; gram
   );
 }
 
-function exportCsv(rows: AdminOrderRow[], palettes: Map<PaletteId, Palette>) {
+function exportCsv(rows: AdminOrderRow[], palettes: Map<string, Paleta>) {
   const head = ['pedido', 'cliente', 'produto', 'paleta', 'acabamento', 'texto', 'status', 'prazo'];
   const esc = (v: string) => (/[",;\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const lines = rows.map((r) =>
@@ -266,7 +268,7 @@ function exportCsv(rows: AdminOrderRow[], palettes: Map<PaletteId, Palette>) {
       r.number,
       r.customerName,
       r.productTitle,
-      (r.paletteId && palettes.get(r.paletteId)?.name) || (r.colors ? `${r.colors.base}/${r.colors.text}/${r.colors.accent}` : ''),
+      (r.paletteId && palettes.get(r.paletteId)?.nome) || (r.colors ? `${r.colors.base}/${r.colors.text}/${r.colors.accent}` : ''),
       r.finish?.name ?? '',
       r.customText ?? '',
       statusLabel[r.status],

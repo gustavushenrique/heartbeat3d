@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
-import { useProducts, useProfessions } from '@/api/queries';
-import type { ProductSummary } from '@/api/types';
+import type { ProdutoResumo } from '@/api/endpoints';
+import { useProdutos, useProfissoes } from '@/api/queries';
 import { ChipGroup, ChipLink } from '@/components/ds';
 import { NotFoundPage } from './NotFoundPage';
 import { ProductGrid } from './ProductGrid';
@@ -10,10 +10,10 @@ import styles from './CatalogPage.module.css';
 const GROUP_LABEL: Record<string, string> = { 'Placa de mesa': 'Placas de mesa', 'Placa de porta': 'Placas de porta' };
 const GROUP_ORDER = ['Placas de mesa', 'Placas de porta', 'Chaveiros'];
 
-function groupByType(list: ProductSummary[]) {
-  const groups = new Map<string, ProductSummary[]>();
+function groupByType(list: ProdutoResumo[]) {
+  const groups = new Map<string, ProdutoResumo[]>();
   for (const p of list) {
-    const label = p.kind === 'chaveiro' ? 'Chaveiros' : (GROUP_LABEL[p.typeLabel ?? ''] ?? p.typeLabel ?? 'Outros');
+    const label = p.tipo === 'CHAVEIRO' ? 'Chaveiros' : (GROUP_LABEL[p.tipo_rotulo] ?? p.tipo_rotulo);
     groups.set(label, [...(groups.get(label) ?? []), p]);
   }
   const rank = (l: string) => (GROUP_ORDER.includes(l) ? GROUP_ORDER.indexOf(l) : GROUP_ORDER.length);
@@ -23,13 +23,13 @@ function groupByType(list: ProductSummary[]) {
 /** /profissoes (todas) e /profissao/:slug (uma profissão, produtos de todas as categorias). */
 export function ProfessionsPage() {
   const { slug } = useParams();
-  const professions = useProfessions();
-  const products = useProducts(slug ? { profession: slug } : {});
-  const current = professions.data?.find((p) => p.id === slug);
+  const professions = useProfissoes();
+  const products = useProdutos(slug ? { profissao: slug } : {});
+  const current = professions.data?.find((p) => p.slug === slug);
 
   if (slug && professions.data && !current) return <NotFoundPage />;
 
-  const list = slug ? (products.data ?? []) : (products.data ?? []).filter((p) => p.professions?.length);
+  const list = slug ? (products.data ?? []) : (products.data ?? []).filter((p) => p.profissoes.length);
 
   return (
     <main className={`container ${styles.page}`}>
@@ -45,10 +45,10 @@ export function ProfessionsPage() {
 
       <header className={styles.head}>
         <span className="eyebrow">{slug ? `grep -r "${slug}" ./` : 'ls ./profissoes'}</span>
-        <h1 className={styles.title}>{current ? current.name : 'Profissões'}</h1>
+        <h1 className={styles.title}>{current ? current.nome : 'Profissões'}</h1>
         <p className={styles.lead}>
           {current
-            ? `Tudo para quem é ${current.name.toLowerCase()}: placas de mesa, de porta e chaveiros.`
+            ? (current.descricao ?? `Tudo para quem é ${current.nome.toLowerCase()}: placas de mesa, de porta e chaveiros.`)
             : 'Escolha a profissão e veja chaveiros, placas de porta e de mesa que combinam. Bom para presentear o time inteiro.'}
         </p>
       </header>
@@ -59,8 +59,8 @@ export function ProfessionsPage() {
             Todas
           </ChipLink>
           {(professions.data ?? []).map((p) => (
-            <ChipLink key={p.id} to={`/profissao/${p.id}`} active={slug === p.id}>
-              {p.name} · {p.count}
+            <ChipLink key={p.slug} to={`/profissao/${p.slug}`} active={slug === p.slug}>
+              {p.nome} · {p.quantidade_produtos}
             </ChipLink>
           ))}
         </ChipGroup>

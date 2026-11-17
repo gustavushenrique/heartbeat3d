@@ -1,0 +1,81 @@
+{
+  "_aviso": "Textos da home e do menu, que antes ficavam fixos no front.",
+  "categorias": [
+    {
+      "slug": "decoracao",
+      "nome": "Decoração",
+      "nome_curto": "Decoração",
+      "titulo": "Placas decorativas",
+      "comando": "cd ./decoracao",
+      "descricao": "Placas prontas para a porta e para a mesa: respostas HTTP, profissões e piadas internas de quem vive de tecnologia.",
+      "subcategorias": [
+        {
+          "slug": "porta",
+          "nome": "Porta",
+          "nome_curto": "Porta"
+        },
+        {
+          "slug": "mesa",
+          "nome": "Mesa",
+          "nome_curto": "Mesa"
+        }
+      ]
+    },
+    {
+      "slug": "personalizaveis",
+      "nome": "Personalizáveis",
+      "nome_curto": "Personalizáveis",
+      "titulo": "Placas personalizáveis",
+      "comando": "echo $SEU_NOME",
+      "descricao": "Você digita o nome ou monta a placa do zero. A gente imprime do jeito que você vê na prévia.",
+      "subcategorias": [
+        {
+          "slug": "porta",
+          "nome": "Porta",
+          "nome_curto": "Porta"
+        },
+        {
+          "slug": "mesa",
+          "nome": "Mesa",
+          "nome_curto": "Mesa"
+        }
+      ]
+    },
+    {
+      "slug": "chaveiros",
+      "nome": "Chaveiros",
+      "nome_curto": "Chaveiros",
+      "titulo": "Chaveiros personalizados",
+      "comando": "ls ./chaveiros",
+      "descricao": "Pequenos e leves, com as mesmas cores e acabamentos das placas. Bons para presente.",
+      "subcategorias": []
+    },
+    {
+      "slug": "escritorio",
+      "nome": "Escritório",
+      "nome_curto": "Escritório",
+      "titulo": "Escritório e produtividade",
+      "comando": "make mesa-organizada",
+      "descricao": "Suportes e organizadores para a mesa de trabalho. Cada um em 3 opções: essencial, padrão e premium.",
+      "subcategorias": []
+    },
+    {
+      "slug": "gamer",
+      "nome": "Setup gamer",
+      "nome_curto": "Gamer",
+      "titulo": "Setup gamer",
+      "comando": "./setup --gamer",
+      "descricao": "Headset, controle, teclado e mouse no lugar certo. Cada peça em 3 opções.",
+      "subcategorias": []
+    },
+    {
+      "slug": "utilidades",
+      "nome": "Utilidades",
+      "nome_curto": "Utilidades",
+      "titulo": "Utilidades do dia a dia",
+      "comando": "apt install casa",
+      "descricao": "Abridor, porta-copos, prendedor de embalagem e porta-chaves: impressos em PETG para o uso de todo dia.",
+      "subcategorias": []
+    }
+  ]
+}

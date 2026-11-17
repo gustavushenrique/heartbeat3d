@@ -1,24 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import type { Personalization, SizeOption } from '@/api/types';
+import type { OpcaoDoProduto, Personalizacao } from '@/api/endpoints';
 import { applyCustomText, maxCharsFor, validateCustomText } from './personalization';
 
-const terminal: Personalization = {
-  enabled: true,
-  required: true,
-  label: 'Nome no terminal',
-  defaultMaxChars: 12,
-  pattern: '^[a-z0-9._-]+$',
-  template: '{texto}@quarto:~$',
+const terminal: Personalizacao = {
+  ativa: true,
+  obrigatoria: true,
+  rotulo: 'Nome no terminal',
+  exemplo: 'marina',
+  max_caracteres: 12,
+  padrao: '^[a-z0-9._-]+$',
+  modelo: '{texto}@quarto:~$',
 };
-const http: Personalization = { enabled: true, required: false, label: 'Última linha (opcional)', defaultMaxChars: 28 };
-const g: SizeOption = { id: 'g', label: 'g', widthCm: 24, heightCm: 12, priceDeltaCents: 0, maxCustomChars: 28 };
-const m: SizeOption = { id: 'm', label: 'm', widthCm: 18, heightCm: 9, priceDeltaCents: -2000, maxCustomChars: 22 };
+const http: Personalizacao = { ativa: true, obrigatoria: false, rotulo: 'Última linha (opcional)', exemplo: null, modelo: null, padrao: null, max_caracteres: 28 };
+const opcao = (max: number | null): OpcaoDoProduto => ({
+  id: '019b0000-0000-7000-8000-000000000001',
+  tipo: 'TAMANHO',
+  nivel: null,
+  nome: 'opção',
+  descricao: null,
+  medida_texto: null,
+  preco_centavos: 7990,
+  largura_mm: null,
+  altura_mm: null,
+  max_caracteres: max,
+  recomendada: false,
+});
+const g = opcao(28);
+const m = opcao(22);
 
 describe('personalização', () => {
-  it('limite vem do tamanho, senão do padrão do modelo', () => {
+  it('limite vem da opção, senão do produto', () => {
     expect(maxCharsFor(http, g)).toBe(28);
     expect(maxCharsFor(http, m)).toBe(22);
     expect(maxCharsFor(terminal)).toBe(12);
+    expect(maxCharsFor(terminal, opcao(null))).toBe(12);
   });
 
   it('valida obrigatório, tamanho e regex', () => {
@@ -30,7 +45,7 @@ describe('personalização', () => {
     expect(validateCustomText('x'.repeat(23), http, maxCharsFor(http, m))).toBe('tooLong');
   });
 
-  it('aplica o texto no template ou na última linha', () => {
+  it('aplica o texto no modelo ou na última linha', () => {
     expect(applyCustomText(['lucas@quarto:~$', 'whoami'], terminal, 'ana')).toEqual(['ana@quarto:~$', 'whoami']);
     expect(applyCustomText(['HTTP/1.1 200 OK', 'Location: /sala'], http, 'Location: /quarto')).toEqual(['HTTP/1.1 200 OK', 'Location: /quarto']);
     expect(applyCustomText(['a', 'b'], http, '   ')).toEqual(['a', 'b']);

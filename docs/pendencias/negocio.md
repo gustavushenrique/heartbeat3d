@@ -26,7 +26,9 @@
 - [ ] **PN-003 · Preços reais** de todos os produtos e opções (hoje são de teste).
 - [ ] **PN-004 · Acréscimos do montador**: formatos, acabamentos, PETG.
 - [ ] **PN-005 · Embrulho de presente**: valor (hoje R$ 5,00 de teste).
-- [ ] **PN-006 · Desconto dos kits** (hoje 15%).
+- [ ] **PN-006 · Preço dos kits.** Cada kit tem preço próprio (RN-050), gravado no banco. O
+  seed manteve o valor que o mock calculava (cerca de 15% abaixo da soma avulsa); falta o
+  preço real de cada kit.
 
 ## PN-01x · Desenvolvimento dos produtos
 
@@ -84,6 +86,10 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 - [ ] **PN-023 · Profissões**: lista definitiva e quais produtos entram em cada uma (hoje 4
   de exemplo, com 6 produtos).
 - [ ] **PN-024 · Kits**: quais kits, peças e paletas (hoje 3 de exemplo).
+- [ ] **PN-025 · Dados de produção e de frete de cada opção**: peso da peça, medidas e peso da
+  embalagem, gramas de filamento e minutos de impressão. No banco são opcionais até haver os
+  valores reais (módulo 3); a publicação passa a exigi-los no cadastro (RN-033, módulo 5).
+  **Decidir antes do módulo 6:** a cotação de frete depende de peso e medidas.
 
 ## PN-03x · Clientes
 

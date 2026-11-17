@@ -39,6 +39,14 @@ var (
 	ErrCEPNaoEncontrado = errors.New("postal code not found")
 )
 
+// Erros do catálogo (docs/api/conventions.md §3).
+var (
+	// RN-030: inexistente, excluído, rascunho ou inativo são o mesmo 404 para a loja.
+	ErrProdutoNaoEncontrado = errors.New("product not found")
+	// RN-051: kit com item fora de venda também é 404.
+	ErrKitNaoEncontrado = errors.New("kit not found")
+)
+
 // ErroDeValidacao é a regra de campo que só o serviço consegue conferir. Vira ERR_VALIDACAO,
 // com a mensagem em cada campo, no mesmo formato do erro de binding.
 type ErroDeValidacao struct {

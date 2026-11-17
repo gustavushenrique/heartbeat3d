@@ -1,0 +1,96 @@
+{
+  "_aviso": "Kits de exemplo (PN-024), com o preço que o mock calculava (PN-006).",
+  "kits": [
+    {
+      "slug": "setup-do-dev-junior",
+      "titulo": "Setup do dev júnior",
+      "chamada": "Primeiro emprego, primeira mesa.",
+      "descricao": "Placa de mesa Developer, chaveiro Developer e porta-copos para o café que vai rodar o dia inteiro. Bom para quem acabou de entrar no time.",
+      "itens": [
+        {
+          "produto": "developer",
+          "opcao": "mesa",
+          "quantidade": 1
+        },
+        {
+          "produto": "chaveiro-developer",
+          "opcao": "chaveiro",
+          "quantidade": 1
+        },
+        {
+          "produto": "porta-copos-nerd",
+          "opcao": "essencial",
+          "quantidade": 1
+        }
+      ],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "deep",
+        "dark"
+      ],
+      "preco_centavos": 8490,
+      "dias_producao": 5
+    },
+    {
+      "slug": "home-office-em-paz",
+      "titulo": "Home office em paz",
+      "chamada": "Reunião na porta, cabos no lugar.",
+      "descricao": "Placa de porta Em reunião · 503, suporte de notebook (opção Padrão) e organizador de cabos. Para quem trabalha de casa e quer ser deixado em paz às 10h.",
+      "itens": [
+        {
+          "produto": "em-reuniao-503",
+          "opcao": "g",
+          "quantidade": 1
+        },
+        {
+          "produto": "suporte-de-notebook",
+          "opcao": "padrao",
+          "quantidade": 1
+        },
+        {
+          "produto": "organizador-de-cabos",
+          "opcao": "essencial",
+          "quantidade": 1
+        }
+      ],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light"
+      ],
+      "preco_centavos": 13190,
+      "dias_producao": 5
+    },
+    {
+      "slug": "presente-para-o-time-de-dados",
+      "titulo": "Presente para o time de dados",
+      "chamada": "SELECT * FROM presentes;",
+      "descricao": "Placa de mesa Analista de dados, porta-canetas com nome e porta-copos. Fecha bem um amigo secreto da firma.",
+      "itens": [
+        {
+          "produto": "analista-de-dados",
+          "opcao": "mesa",
+          "quantidade": 1
+        },
+        {
+          "produto": "porta-canetas-com-nome",
+          "opcao": "essencial",
+          "quantidade": 1
+        },
+        {
+          "produto": "porta-copos-nerd",
+          "opcao": "essencial",
+          "quantidade": 1
+        }
+      ],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep"
+      ],
+      "preco_centavos": 9390,
+      "dias_producao": 5
+    }
+  ]
+}

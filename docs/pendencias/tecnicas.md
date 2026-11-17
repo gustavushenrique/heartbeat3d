@@ -54,8 +54,6 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 
 ## PT-02x · Back-end transversal
 
-- [ ] **PT-020 · Seed** do banco a partir de `app/mocks/*.json` (catálogo, cores, formatos,
-  acabamentos, kits, profissões), para o banco nascer com o conteúdo de hoje.
 - [ ] **PT-021 · Teste de sincronia dos enums** (`oneof` × constantes do domínio).
 - [ ] **PT-023 · Script de geração do SVG** (Python, fontTools + Shapely) chamado pelo
   worker: empacotar como container ou reescrever em Go? Decidir no módulo 9.

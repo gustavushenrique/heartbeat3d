@@ -37,7 +37,10 @@ Suba o ambiente inteiro (`docker compose up -d`, na raiz) e:
 | Virar admin | `cd api && make admin email=<seu e-mail>` |
 | Conta sem senha (compra sem cadastro) | Por enquanto criada à mão no banco: [`modulo-01-acesso.md`](../docs/validacao/modulo-01-acesso.md) |
 
-Dados do cliente e endereços também já são da API (módulo 2). Pedidos e suporte ainda são mock:
+Dados do cliente e endereços também já são da API (módulo 2), e o catálogo inteiro (módulo 3):
+vitrine, produto, montador, kits, profissões, mega menu e o terminal (Ctrl+K) leem o banco. O
+admin de personalização ainda é mock, e o que se salva nele não chega à loja até o módulo 4.
+Pedidos e suporte ainda são mock:
 ele acha a conta mock pelo e-mail de quem está logado (`ana@exemplo.com` já tem pedidos e
 chamados de exemplo) ou cria uma. O mock guarda contas e chamados no `localStorage` (chave
 `pn-mock-contas`) para sobreviverem ao F5. Pedidos novos, estoque e cadastros do admin voltam ao
@@ -86,10 +89,11 @@ src/
   features/       carrinho (Zustand), conta/sessão, montador, tema, avisos (toast), admin
   layouts/        loja (com mármore + mega menu), checkout, admin (sem mármore)
   lib/            dinheiro/datas, máscaras, validadores, paletas, personalização, preço (pricing.ts)
-  mocks/          MSW: handlers por módulo (handlers/) e "bancos" em memória (db, finance, accounts)
+  mocks/          MSW: handlers por módulo (handlers/), "bancos" em memória (db, finance, accounts) e catalogoDaApi (o catálogo lido da API pelos mocks)
+  test/handlers/  simuladores da API v1 nos testes (acesso, clientes, catálogo sobre o seed da API)
   pages/          telas da loja, conta, admin e /dev/componentes
   styles/         tokens.css (cópia do design system) e CSS global
-mocks/            dados fictícios: produtos, pedidos, montador, personalização, profissões
+mocks/            dados fictícios dos módulos ainda mock: produtos (pedidos de exemplo, financeiro, comunidade), pedidos, personalização, changelog
 scripts/          gerador do catálogo e checagem de contraste
 ```
 

@@ -1,0 +1,3243 @@
+{
+  "_aviso": "Valores FICTÍCIOS, vindos dos mocks do front (PT-020). Preços reais: PN-003. O seed só cria o que ainda não existe, pelo slug: o que o admin editar não é sobrescrito. Peso, embalagem, filamento e tempo de impressão faltam (PN-025).",
+  "produtos": [
+    {
+      "slug": "http-200-ok",
+      "titulo": "HTTP/1.1 200 OK",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de porta",
+      "categoria": "decoracao/porta",
+      "descricao": "Uma resposta HTTP que vira boas-vindas. Os headers técnicos viram recados para quem chega na sua casa.",
+      "linhas_previa": [
+        "HTTP/1.1 200 OK",
+        "Access-Control-Allow-Origin: *",
+        "Connection: keep-alive",
+        "Location: /sala-de-estar"
+      ],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "dark",
+        "light",
+        "deep"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": true,
+        "obrigatoria": false,
+        "rotulo": "Última linha (opcional)",
+        "max_caracteres": 28,
+        "exemplo": "Location: /sala-de-estar"
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "24 × 12 cm ou 18 × 9 cm · base 3 mm"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Texturizada · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Fixação",
+          "valor": "furos de 5 mm para parafuso e bucha · fita dupla face opcional"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "petg",
+          "rotulo": "PETG · área externa",
+          "dica": "Mais resistente a sol e umidade. Indicado para a porta de entrada.",
+          "acrescimo_centavos": 1000
+        },
+        {
+          "material": "pla",
+          "rotulo": "PLA · área interna",
+          "dica": "Para portas de quarto e escritório, longe do sol direto.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "g",
+          "tipo": "TAMANHO",
+          "nome": "24 × 12 cm · porta",
+          "preco_centavos": 9990,
+          "largura_mm": 240,
+          "altura_mm": 120,
+          "max_caracteres": 28,
+          "recomendada": false
+        },
+        {
+          "chave": "m",
+          "tipo": "TAMANHO",
+          "nome": "18 × 9 cm · quarto",
+          "preco_centavos": 7990,
+          "largura_mm": 180,
+          "altura_mm": 90,
+          "max_caracteres": 22,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "texturizada"
+    },
+    {
+      "slug": "404-quarto-nao-encontrado",
+      "titulo": "404 – Quarto não encontrado",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de porta",
+      "categoria": "decoracao/porta",
+      "descricao": "Para a porta de quem some no quarto. O erro mais famoso da internet, agora avisando que ninguém está em casa.",
+      "linhas_previa": [
+        "404",
+        "Quarto não encontrado"
+      ],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "deep",
+        "dark"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "24 × 12 cm ou 18 × 9 cm · base 3 mm"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Diamante · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Fixação",
+          "valor": "furos de 5 mm para parafuso e bucha · fita dupla face opcional"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "petg",
+          "rotulo": "PETG · área externa",
+          "dica": "Mais resistente a sol e umidade. Indicado para a porta de entrada.",
+          "acrescimo_centavos": 1000
+        },
+        {
+          "material": "pla",
+          "rotulo": "PLA · área interna",
+          "dica": "Para portas de quarto e escritório, longe do sol direto.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "g",
+          "tipo": "TAMANHO",
+          "nome": "24 × 12 cm · porta",
+          "preco_centavos": 4990,
+          "largura_mm": 240,
+          "altura_mm": 120,
+          "max_caracteres": 28,
+          "recomendada": false
+        },
+        {
+          "chave": "m",
+          "tipo": "TAMANHO",
+          "nome": "18 × 9 cm · quarto",
+          "preco_centavos": 2990,
+          "largura_mm": 180,
+          "altura_mm": 90,
+          "max_caracteres": 22,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "diamante"
+    },
+    {
+      "slug": "compilando-sono",
+      "titulo": "Compilando sono… 99%",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de porta",
+      "categoria": "decoracao/porta",
+      "descricao": "Barra de progresso para a porta do quarto: falta só 1% para acordar. Bom aviso para não bater antes das 10h.",
+      "linhas_previa": [
+        "Compilando sono…",
+        "[█████████░] 99%"
+      ],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "24 × 12 cm ou 18 × 9 cm · base 3 mm"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Texturizada · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Fixação",
+          "valor": "furos de 5 mm para parafuso e bucha · fita dupla face opcional"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "petg",
+          "rotulo": "PETG · área externa",
+          "dica": "Mais resistente a sol e umidade. Indicado para a porta de entrada.",
+          "acrescimo_centavos": 1000
+        },
+        {
+          "material": "pla",
+          "rotulo": "PLA · área interna",
+          "dica": "Para portas de quarto e escritório, longe do sol direto.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "g",
+          "tipo": "TAMANHO",
+          "nome": "24 × 12 cm · porta",
+          "preco_centavos": 4990,
+          "largura_mm": 240,
+          "altura_mm": 120,
+          "max_caracteres": 28,
+          "recomendada": false
+        },
+        {
+          "chave": "m",
+          "tipo": "TAMANHO",
+          "nome": "18 × 9 cm · quarto",
+          "preco_centavos": 2990,
+          "largura_mm": 180,
+          "altura_mm": 90,
+          "max_caracteres": 22,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "texturizada"
+    },
+    {
+      "slug": "401-bata-antes",
+      "titulo": "401 – Bata antes de entrar",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de porta",
+      "categoria": "decoracao/porta",
+      "descricao": "Acesso não autorizado sem bater na porta. Para quarto, escritório ou home office com reunião rolando.",
+      "linhas_previa": [
+        "401 Unauthorized",
+        "Bata antes de entrar"
+      ],
+      "paleta_padrao": "light",
+      "paletas": [
+        "light",
+        "dark",
+        "deep"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "24 × 12 cm ou 18 × 9 cm · base 3 mm"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Lisa · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Fixação",
+          "valor": "furos de 5 mm para parafuso e bucha · fita dupla face opcional"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "petg",
+          "rotulo": "PETG · área externa",
+          "dica": "Mais resistente a sol e umidade. Indicado para a porta de entrada.",
+          "acrescimo_centavos": 1000
+        },
+        {
+          "material": "pla",
+          "rotulo": "PLA · área interna",
+          "dica": "Para portas de quarto e escritório, longe do sol direto.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "g",
+          "tipo": "TAMANHO",
+          "nome": "24 × 12 cm · porta",
+          "preco_centavos": 5490,
+          "largura_mm": 240,
+          "altura_mm": 120,
+          "max_caracteres": 28,
+          "recomendada": false
+        },
+        {
+          "chave": "m",
+          "tipo": "TAMANHO",
+          "nome": "18 × 9 cm · quarto",
+          "preco_centavos": 3490,
+          "largura_mm": 180,
+          "altura_mm": 90,
+          "max_caracteres": 22,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "lisa",
+      "selo": "Novo"
+    },
+    {
+      "slug": "em-reuniao-503",
+      "titulo": "Em reunião · 503",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de porta",
+      "categoria": "decoracao/porta",
+      "descricao": "Serviço temporariamente indisponível: o aviso de home office que todo mundo da casa entende.",
+      "linhas_previa": [
+        "status: 503",
+        "Em reunião. Volte em 5 min."
+      ],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "24 × 12 cm ou 18 × 9 cm · base 3 mm"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Texturizada · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Fixação",
+          "valor": "furos de 5 mm para parafuso e bucha · fita dupla face opcional"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "petg",
+          "rotulo": "PETG · área externa",
+          "dica": "Mais resistente a sol e umidade. Indicado para a porta de entrada.",
+          "acrescimo_centavos": 1000
+        },
+        {
+          "material": "pla",
+          "rotulo": "PLA · área interna",
+          "dica": "Para portas de quarto e escritório, longe do sol direto.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "g",
+          "tipo": "TAMANHO",
+          "nome": "24 × 12 cm · porta",
+          "preco_centavos": 5490,
+          "largura_mm": 240,
+          "altura_mm": 120,
+          "max_caracteres": 28,
+          "recomendada": false
+        },
+        {
+          "chave": "m",
+          "tipo": "TAMANHO",
+          "nome": "18 × 9 cm · quarto",
+          "preco_centavos": 3490,
+          "largura_mm": 180,
+          "altura_mm": 90,
+          "max_caracteres": 22,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "texturizada"
+    },
+    {
+      "slug": "developer",
+      "titulo": "Developer",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de mesa",
+      "categoria": "decoracao/mesa",
+      "descricao": "Placa de profissão para a mesa de quem programa. Simples, direta e com a tag mais conhecida da web.",
+      "linhas_previa": [
+        "</>",
+        "Developer"
+      ],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "deep",
+        "dark",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [
+        "developer"
+      ],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "15 × 7,5 cm · com pé de apoio"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Efeito fibra de carbono · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Uso",
+          "valor": "em pé na mesa ou na estante"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "mesa",
+          "tipo": "TAMANHO",
+          "nome": "15 × 7,5 cm · com pé",
+          "preco_centavos": 5990,
+          "largura_mm": 150,
+          "altura_mm": 75,
+          "max_caracteres": 20,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "fibra-carbono"
+    },
+    {
+      "slug": "devops",
+      "titulo": "DevOps",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de mesa",
+      "categoria": "decoracao/mesa",
+      "descricao": "O pipeline inteiro em uma linha. Para a mesa de quem cuida do build, do teste e do deploy.",
+      "linhas_previa": [
+        "build → test → deploy",
+        "DevOps"
+      ],
+      "paleta_padrao": "build",
+      "paletas": [
+        "build",
+        "deep"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [
+        "devops"
+      ],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "15 × 7,5 cm · com pé de apoio"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Lisa · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Uso",
+          "valor": "em pé na mesa ou na estante"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "mesa",
+          "tipo": "TAMANHO",
+          "nome": "15 × 7,5 cm · com pé",
+          "preco_centavos": 5990,
+          "largura_mm": 150,
+          "altura_mm": 75,
+          "max_caracteres": 20,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "lisa"
+    },
+    {
+      "slug": "na-minha-maquina-funciona",
+      "titulo": "Na minha máquina funciona!",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de mesa",
+      "categoria": "decoracao/mesa",
+      "descricao": "A desculpa oficial do desenvolvimento, em versão de mesa. Presente certeiro para o colega de time.",
+      "linhas_previa": [
+        "[!] Erro",
+        "Na minha máquina funciona!"
+      ],
+      "paleta_padrao": "light",
+      "paletas": [
+        "light",
+        "dark"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "15 × 7,5 cm · com pé de apoio"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Lisa · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Uso",
+          "valor": "em pé na mesa ou na estante"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "mesa",
+          "tipo": "TAMANHO",
+          "nome": "15 × 7,5 cm · com pé",
+          "preco_centavos": 4990,
+          "largura_mm": 150,
+          "altura_mm": 75,
+          "max_caracteres": 20,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "lisa"
+    },
+    {
+      "slug": "cafe-loop",
+      "titulo": "while (vivo) { café++ }",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de mesa",
+      "categoria": "decoracao/mesa",
+      "descricao": "Um laço infinito movido a café. Para a mesa de quem não começa o dia sem a primeira xícara.",
+      "linhas_previa": [
+        "while (vivo) {",
+        "  cafe++;",
+        "}"
+      ],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "build",
+        "deep"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "15 × 7,5 cm · com pé de apoio"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Texturizada · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Uso",
+          "valor": "em pé na mesa ou na estante"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "mesa",
+          "tipo": "TAMANHO",
+          "nome": "15 × 7,5 cm · com pé",
+          "preco_centavos": 4990,
+          "largura_mm": 150,
+          "altura_mm": 75,
+          "max_caracteres": 20,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "texturizada"
+    },
+    {
+      "slug": "modo-foco",
+      "titulo": "Modo foco: ON",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de mesa",
+      "categoria": "decoracao/mesa",
+      "descricao": "Aviso de concentração para a mesa: notificações zeradas, por favor não interromper.",
+      "linhas_previa": [
+        "modo_foco = true",
+        "notificações: 0"
+      ],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "deep",
+        "dark",
+        "light"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "15 × 7,5 cm · com pé de apoio"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Diamante · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Uso",
+          "valor": "em pé na mesa ou na estante"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "mesa",
+          "tipo": "TAMANHO",
+          "nome": "15 × 7,5 cm · com pé",
+          "preco_centavos": 4990,
+          "largura_mm": 150,
+          "altura_mm": 75,
+          "max_caracteres": 20,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "diamante",
+      "selo": "Novo"
+    },
+    {
+      "slug": "gerente-operacoes",
+      "titulo": "Gerente de operações",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de mesa",
+      "categoria": "decoracao/mesa",
+      "descricao": "Placa de mesa para quem mantém tudo rodando: processos, prazos e pessoas. Fica bem no escritório e no home office.",
+      "linhas_previa": [
+        "ops.status()",
+        "Gerente de Operações"
+      ],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "deep",
+        "dark",
+        "light"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [
+        "gerente-operacoes"
+      ],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "15 × 7,5 cm · com pé de apoio"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Uso",
+          "valor": "em pé na mesa ou na estante"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Texturizada · impressa de cabeça para baixo · texto rente, sem relevo"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "mesa",
+          "tipo": "TAMANHO",
+          "nome": "15 × 7,5 cm · com pé",
+          "preco_centavos": 5990,
+          "largura_mm": 150,
+          "altura_mm": 75,
+          "max_caracteres": 20,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "texturizada",
+      "selo": "Novo"
+    },
+    {
+      "slug": "analista-de-dados",
+      "titulo": "Analista de dados",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de mesa",
+      "categoria": "decoracao/mesa",
+      "descricao": "A consulta do dia a dia de quem vive de dados. Placa de mesa com a profissão em destaque.",
+      "linhas_previa": [
+        "SELECT * FROM cafe;",
+        "Analista de Dados"
+      ],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [
+        "dados"
+      ],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "15 × 7,5 cm · com pé de apoio"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Uso",
+          "valor": "em pé na mesa ou na estante"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Lisa · impressa de cabeça para baixo · texto rente, sem relevo"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "mesa",
+          "tipo": "TAMANHO",
+          "nome": "15 × 7,5 cm · com pé",
+          "preco_centavos": 5990,
+          "largura_mm": 150,
+          "altura_mm": 75,
+          "max_caracteres": 20,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "lisa"
+    },
+    {
+      "slug": "terminal-com-nome",
+      "titulo": "Terminal com nome",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de porta",
+      "categoria": "personalizaveis/porta",
+      "descricao": "O prompt do terminal com o seu nome. Para a porta do quarto ou para presentear quem vive na linha de comando.",
+      "linhas_previa": [
+        "lucas@quarto:~$",
+        "whoami"
+      ],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "light",
+        "build",
+        "deep"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": true,
+        "obrigatoria": true,
+        "rotulo": "Nome no terminal",
+        "max_caracteres": 12,
+        "exemplo": "marina",
+        "modelo": "{texto}@quarto:~$",
+        "padrao": "^[a-z0-9._-]+$"
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "24 × 12 cm · porta"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Lisa · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Texto",
+          "valor": "conferido no carrinho antes de imprimir"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "petg",
+          "rotulo": "PETG · área externa",
+          "dica": "Mais resistente a sol e umidade. Indicado para a porta de entrada.",
+          "acrescimo_centavos": 1000
+        },
+        {
+          "material": "pla",
+          "rotulo": "PLA · área interna",
+          "dica": "Para portas de quarto e escritório, longe do sol direto.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "g",
+          "tipo": "TAMANHO",
+          "nome": "24 × 12 cm · porta",
+          "preco_centavos": 6990,
+          "largura_mm": 240,
+          "altura_mm": 120,
+          "max_caracteres": 28,
+          "recomendada": false
+        },
+        {
+          "chave": "m",
+          "tipo": "TAMANHO",
+          "nome": "18 × 9 cm · quarto",
+          "preco_centavos": 4990,
+          "largura_mm": 180,
+          "altura_mm": 90,
+          "max_caracteres": 22,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "lisa",
+      "selo": "Personalizável"
+    },
+    {
+      "slug": "nome-em-json",
+      "titulo": "Nome em JSON",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de porta",
+      "categoria": "personalizaveis/porta",
+      "descricao": "Seu nome dentro de um objeto JSON, com café incluso. Para porta ou mesa de quem pensa em chave e valor.",
+      "linhas_previa": [
+        "{",
+        "  \"nome\": \"ana\",",
+        "  \"café\": true }"
+      ],
+      "paleta_padrao": "light",
+      "paletas": [
+        "light",
+        "dark",
+        "deep"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": true,
+        "obrigatoria": true,
+        "rotulo": "Nome",
+        "max_caracteres": 10,
+        "exemplo": "ana"
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "24 × 12 cm · porta"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Texturizada · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Texto",
+          "valor": "conferido no carrinho antes de imprimir"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "petg",
+          "rotulo": "PETG · área externa",
+          "dica": "Mais resistente a sol e umidade. Indicado para a porta de entrada.",
+          "acrescimo_centavos": 1000
+        },
+        {
+          "material": "pla",
+          "rotulo": "PLA · área interna",
+          "dica": "Para portas de quarto e escritório, longe do sol direto.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "g",
+          "tipo": "TAMANHO",
+          "nome": "24 × 12 cm · porta",
+          "preco_centavos": 6990,
+          "largura_mm": 240,
+          "altura_mm": 120,
+          "max_caracteres": 28,
+          "recomendada": false
+        },
+        {
+          "chave": "m",
+          "tipo": "TAMANHO",
+          "nome": "18 × 9 cm · quarto",
+          "preco_centavos": 4990,
+          "largura_mm": 180,
+          "altura_mm": 90,
+          "max_caracteres": 22,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "texturizada",
+      "selo": "Personalizável"
+    },
+    {
+      "slug": "placa-nome-mesa",
+      "titulo": "Placa de nome para mesa",
+      "tipo": "PLACA",
+      "tipo_rotulo": "Placa de mesa",
+      "categoria": "personalizaveis/mesa",
+      "descricao": "Placa de mesa com nome e cargo em forma de código. Para escritório, recepção ou home office.",
+      "linhas_previa": [
+        "const cargo = \"dev\";",
+        "Marina Lopes"
+      ],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "deep",
+        "dark",
+        "light"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 5,
+      "personalizacao": {
+        "ativa": true,
+        "obrigatoria": true,
+        "rotulo": "Nome que vai na placa",
+        "max_caracteres": 20,
+        "exemplo": "Marina Lopes"
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "15 × 7,5 cm · com pé"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Efeito fibra de carbono · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Texto",
+          "valor": "conferido no carrinho antes de imprimir"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "mesa",
+          "tipo": "TAMANHO",
+          "nome": "15 × 7,5 cm · com pé",
+          "preco_centavos": 5990,
+          "largura_mm": 150,
+          "altura_mm": 75,
+          "max_caracteres": 20,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "fibra-carbono",
+      "selo": "Personalizável"
+    },
+    {
+      "slug": "chaveiro-200-ok",
+      "titulo": "Chaveiro 200 OK",
+      "tipo": "CHAVEIRO",
+      "tipo_rotulo": "Chaveiro",
+      "categoria": "chaveiros",
+      "descricao": "Tudo certo com a chave de casa. O status HTTP mais feliz, no bolso.",
+      "linhas_previa": [
+        "200",
+        "OK"
+      ],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "deep",
+        "dark",
+        "light"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 3,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "6 × 3 cm · 4 mm de espessura"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Texturizada · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Argola",
+          "valor": "inclusa"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "chaveiro",
+          "tipo": "TAMANHO",
+          "nome": "6 × 3 cm",
+          "preco_centavos": 1990,
+          "largura_mm": 60,
+          "altura_mm": 30,
+          "max_caracteres": 10,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "texturizada"
+    },
+    {
+      "slug": "chaveiro-ctrl-s",
+      "titulo": "Chaveiro Ctrl+S",
+      "tipo": "CHAVEIRO",
+      "tipo_rotulo": "Chaveiro",
+      "categoria": "chaveiros",
+      "descricao": "Para nunca perder a chave nem o arquivo. Atalho de quem salva tudo duas vezes.",
+      "linhas_previa": [
+        "Ctrl+S"
+      ],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 3,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "6 × 3 cm · 4 mm de espessura"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Diamante · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Argola",
+          "valor": "inclusa"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "chaveiro",
+          "tipo": "TAMANHO",
+          "nome": "6 × 3 cm",
+          "preco_centavos": 1990,
+          "largura_mm": 60,
+          "altura_mm": 30,
+          "max_caracteres": 10,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "diamante"
+    },
+    {
+      "slug": "chaveiro-404",
+      "titulo": "Chaveiro 404",
+      "tipo": "CHAVEIRO",
+      "tipo_rotulo": "Chaveiro",
+      "categoria": "chaveiros",
+      "descricao": "Ironia de bolso: o chaveiro que avisa quando a chave não foi encontrada.",
+      "linhas_previa": [
+        "404"
+      ],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 3,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "6 × 3 cm · 4 mm de espessura"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Efeito fibra de carbono · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Argola",
+          "valor": "inclusa"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "chaveiro",
+          "tipo": "TAMANHO",
+          "nome": "6 × 3 cm",
+          "preco_centavos": 1990,
+          "largura_mm": 60,
+          "altura_mm": 30,
+          "max_caracteres": 10,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "fibra-carbono"
+    },
+    {
+      "slug": "chaveiro-sudo",
+      "titulo": "Chaveiro sudo",
+      "tipo": "CHAVEIRO",
+      "tipo_rotulo": "Chaveiro",
+      "categoria": "chaveiros",
+      "descricao": "Acesso de administrador para a sua casa. Para quem tem a senha de root da família.",
+      "linhas_previa": [
+        "$ sudo"
+      ],
+      "paleta_padrao": "build",
+      "paletas": [
+        "build",
+        "dark"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 3,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "6 × 3 cm · 4 mm de espessura"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Lisa · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Argola",
+          "valor": "inclusa"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "chaveiro",
+          "tipo": "TAMANHO",
+          "nome": "6 × 3 cm",
+          "preco_centavos": 1990,
+          "largura_mm": 60,
+          "altura_mm": 30,
+          "max_caracteres": 10,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "lisa"
+    },
+    {
+      "slug": "chaveiro-com-nome",
+      "titulo": "Chaveiro com nome",
+      "tipo": "CHAVEIRO",
+      "tipo_rotulo": "Chaveiro",
+      "categoria": "chaveiros",
+      "descricao": "Seu nome no formato de usuário do terminal. Bom para presente e para identificar a chave do escritório.",
+      "linhas_previa": [
+        "ana@casa"
+      ],
+      "paleta_padrao": "light",
+      "paletas": [
+        "light",
+        "dark",
+        "deep",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 3,
+      "personalizacao": {
+        "ativa": true,
+        "obrigatoria": true,
+        "rotulo": "Nome no chaveiro",
+        "max_caracteres": 8,
+        "exemplo": "ana",
+        "modelo": "{texto}@casa",
+        "padrao": "^[a-z0-9._-]+$"
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "6 × 3 cm · 4 mm de espessura"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Texturizada · impressa de cabeça para baixo · texto rente, sem relevo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Argola",
+          "valor": "inclusa"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "chaveiro",
+          "tipo": "TAMANHO",
+          "nome": "6 × 3 cm",
+          "preco_centavos": 2490,
+          "largura_mm": 60,
+          "altura_mm": 30,
+          "max_caracteres": 10,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "texturizada",
+      "selo": "Personalizável"
+    },
+    {
+      "slug": "chaveiro-developer",
+      "titulo": "Chaveiro Developer",
+      "tipo": "CHAVEIRO",
+      "tipo_rotulo": "Chaveiro",
+      "categoria": "chaveiros",
+      "descricao": "A tag mais famosa da web no chaveiro. Combina com a placa de mesa Developer.",
+      "linhas_previa": [
+        "</>"
+      ],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "deep",
+        "dark",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 3,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [
+        "developer"
+      ],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "6 × 3 cm · 4 mm de espessura"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Argola",
+          "valor": "inclusa"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Efeito fibra de carbono · impressa de cabeça para baixo · texto rente, sem relevo"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "chaveiro",
+          "tipo": "TAMANHO",
+          "nome": "6 × 3 cm",
+          "preco_centavos": 1990,
+          "largura_mm": 60,
+          "altura_mm": 30,
+          "max_caracteres": 10,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "fibra-carbono"
+    },
+    {
+      "slug": "chaveiro-devops",
+      "titulo": "Chaveiro DevOps",
+      "tipo": "CHAVEIRO",
+      "tipo_rotulo": "Chaveiro",
+      "categoria": "chaveiros",
+      "descricao": "Integração e entrega contínuas, agora presas na chave de casa.",
+      "linhas_previa": [
+        "CI/CD"
+      ],
+      "paleta_padrao": "build",
+      "paletas": [
+        "build",
+        "deep"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 3,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [
+        "devops"
+      ],
+      "especificacoes": [
+        {
+          "rotulo": "Dimensões",
+          "valor": "6 × 3 cm · 4 mm de espessura"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "3 cores, sem pintura"
+        },
+        {
+          "rotulo": "Argola",
+          "valor": "inclusa"
+        },
+        {
+          "rotulo": "Acabamento",
+          "valor": "Lisa · impressa de cabeça para baixo · texto rente, sem relevo"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "chaveiro",
+          "tipo": "TAMANHO",
+          "nome": "6 × 3 cm",
+          "preco_centavos": 1990,
+          "largura_mm": 60,
+          "altura_mm": 30,
+          "max_caracteres": 10,
+          "recomendada": false
+        }
+      ],
+      "acabamento": "lisa"
+    },
+    {
+      "slug": "suporte-de-notebook",
+      "titulo": "Suporte de notebook",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Suporte de notebook",
+      "categoria": "escritorio",
+      "descricao": "Tela na altura certa e teclado mais confortável. Três jeitos de organizar o notebook na mesa.",
+      "linhas_previa": [],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Compatível",
+          "valor": "notebooks de 13\" a 16\""
+        },
+        {
+          "rotulo": "Apoio",
+          "valor": "pés antiderrapantes [DEFINIR]"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Elevador compacto dobrável. Levanta a tela e cabe na mochila.",
+          "medida_texto": "22 × 6 cm dobrado",
+          "preco_centavos": 4990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Inclinação fixa de 15°, com vão para ventilação. Notebooks de até 16\".",
+          "medida_texto": "26 × 24 cm",
+          "preco_centavos": 7990,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Dock vertical duplo: notebook fechado + tablet, liberando a mesa.",
+          "medida_texto": "18 × 10 cm",
+          "preco_centavos": 9990,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "notebook"
+    },
+    {
+      "slug": "suporte-de-celular-e-tablet",
+      "titulo": "Suporte de celular e tablet",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Suporte de celular",
+      "categoria": "escritorio",
+      "descricao": "O celular em pé e à vista, sem ocupar espaço. Funciona deitado ou em pé.",
+      "linhas_previa": [],
+      "paleta_padrao": "light",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Compatível",
+          "valor": "celulares com ou sem capa · tablets até 11\" (Premium)"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Celular em ângulo fixo, para vídeo e notificação.",
+          "medida_texto": "8 × 7 cm",
+          "preco_centavos": 1990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Celular com passagem para o cabo de carga.",
+          "medida_texto": "9 × 9 cm",
+          "preco_centavos": 2990,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Celular e tablet lado a lado.",
+          "medida_texto": "22 × 10 cm",
+          "preco_centavos": 4490,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "celular"
+    },
+    {
+      "slug": "organizador-de-cabos",
+      "titulo": "Organizador de cabos",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Organização de cabos",
+      "categoria": "escritorio",
+      "descricao": "Fim do ninho de cabos atrás do computador. Do clipe simples à canaleta embaixo da mesa.",
+      "linhas_previa": [],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Fixação",
+          "valor": "fita dupla face (Essencial e Padrão) · parafusos (Premium)"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Kit com 6 clipes adesivos para a borda da mesa.",
+          "medida_texto": "2 × 2 cm cada",
+          "preco_centavos": 1990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Bloco de mesa com 5 canais para carregadores.",
+          "medida_texto": "12 × 4 cm",
+          "preco_centavos": 3490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Canaleta passa-cabo de 40 cm para baixo da mesa.",
+          "medida_texto": "40 × 6 cm",
+          "preco_centavos": 5490,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "cabos"
+    },
+    {
+      "slug": "porta-canetas-com-nome",
+      "titulo": "Porta-canetas com nome",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Porta-canetas",
+      "categoria": "escritorio",
+      "descricao": "Porta-canetas com o seu nome na frente, nas cores que você escolher. Bom presente para equipe.",
+      "linhas_previa": [],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": true,
+        "obrigatoria": true,
+        "rotulo": "Nome no porta-canetas",
+        "max_caracteres": 10,
+        "exemplo": "marina"
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Nome",
+          "valor": "até 10 caracteres, rente à superfície"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Copo simples com nome. Até 8 canetas.",
+          "medida_texto": "7 × 9 cm",
+          "preco_centavos": 2990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Copo com nome em destaque e 2 compartimentos. Até 12 canetas.",
+          "medida_texto": "9 × 10 cm",
+          "preco_centavos": 4490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Organizador com nome, porta-celular e gaveta para clipes.",
+          "medida_texto": "16 × 10 cm",
+          "preco_centavos": 6490,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "canetas",
+      "selo": "Personalizável"
+    },
+    {
+      "slug": "organizador-pendrive-sd",
+      "titulo": "Organizador de pendrive e cartão SD",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Organizador",
+      "categoria": "escritorio",
+      "descricao": "Cada pendrive e cartão no seu lugar. Nunca mais procurar o SD da câmera no fundo da gaveta.",
+      "linhas_previa": [],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "EM_BREVE",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Encaixe",
+          "valor": "USB-A, cartões SD e microSD"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "6 pendrives.",
+          "medida_texto": "8 × 4 cm",
+          "preco_centavos": 1490,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "6 pendrives + 6 cartões SD.",
+          "medida_texto": "12 × 5 cm",
+          "preco_centavos": 2490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "12 pendrives, 12 SD e 4 microSD, com tampa.",
+          "medida_texto": "16 × 7 cm",
+          "preco_centavos": 3990,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "pendrive",
+      "previsao_texto": "dezembro"
+    },
+    {
+      "slug": "tampa-de-webcam",
+      "titulo": "Tampa de webcam",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Privacidade",
+      "categoria": "escritorio",
+      "descricao": "Câmera tampada quando não está em reunião. Simples, discreta e sem cola na lente.",
+      "linhas_previa": [],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "EM_BREVE",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Compatível",
+          "valor": "notebooks e webcams externas [DEFINIR lista]"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Kit com 3 tampas deslizantes adesivas para notebook.",
+          "medida_texto": "2 × 1 cm",
+          "preco_centavos": 990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Tampa de encaixe para webcam externa.",
+          "medida_texto": "sob medida [DEFINIR modelos]",
+          "preco_centavos": 1990,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Tampa de encaixe + suporte da webcam no monitor.",
+          "medida_texto": "6 × 4 cm",
+          "preco_centavos": 3490,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "webcam",
+      "previsao_texto": "dezembro"
+    },
+    {
+      "slug": "porta-cartao-de-visita",
+      "titulo": "Porta-cartão de visita",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Mesa",
+      "categoria": "escritorio",
+      "descricao": "Cartões à mão na mesa da recepção ou do home office.",
+      "linhas_previa": [],
+      "paleta_padrao": "light",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Cartões",
+          "valor": "padrão 9 × 5 cm"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Para até 30 cartões.",
+          "medida_texto": "10 × 4 cm",
+          "preco_centavos": 1490,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Para até 60 cartões, com frente inclinada.",
+          "medida_texto": "10 × 6 cm",
+          "preco_centavos": 2490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Duplo: cartões e porta-caneta.",
+          "medida_texto": "14 × 6 cm",
+          "preco_centavos": 3490,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "cartao"
+    },
+    {
+      "slug": "bandeja-organizadora",
+      "titulo": "Bandeja organizadora",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Organizador",
+      "categoria": "escritorio",
+      "descricao": "Clipes, carregadores e chaves organizados na mesa. A modular cresce junto com a bagunça.",
+      "linhas_previa": [],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Uso",
+          "valor": "mesa, gaveta ou estante"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "1 divisória, 15 cm.",
+          "medida_texto": "15 × 8 cm",
+          "preco_centavos": 2490,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "3 divisórias, 25 cm.",
+          "medida_texto": "25 × 10 cm",
+          "preco_centavos": 3990,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Modular: 3 bandejas que se encaixam.",
+          "medida_texto": "3 × 15 × 8 cm",
+          "preco_centavos": 5990,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "bandeja"
+    },
+    {
+      "slug": "aparador-de-livros",
+      "titulo": "Aparador de livros </>",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Estante",
+      "categoria": "escritorio",
+      "descricao": "Os livros de programação em pé, segurados por uma tag de código.",
+      "linhas_previa": [],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "EM_BREVE",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Venda",
+          "valor": "par (2 peças)"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Par simples com </> vazado.",
+          "medida_texto": "12 × 15 cm (cada)",
+          "preco_centavos": 2990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Par com símbolo à escolha: </>, {} ou ;.",
+          "medida_texto": "12 × 15 cm (cada)",
+          "preco_centavos": 3990,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Par em L reforçado para livros grandes.",
+          "medida_texto": "14 × 18 cm (cada)",
+          "preco_centavos": 5490,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "bookend",
+      "previsao_texto": "janeiro"
+    },
+    {
+      "slug": "porta-post-it",
+      "titulo": "Porta-post-it",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Mesa",
+      "categoria": "escritorio",
+      "descricao": "O bloquinho sempre no mesmo lugar, com caneta do lado.",
+      "linhas_previa": [],
+      "paleta_padrao": "light",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Bloco",
+          "valor": "76 × 76 mm (não incluso)"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Bloco de 76 × 76 mm.",
+          "medida_texto": "8 × 8 cm",
+          "preco_centavos": 1490,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Bloco + porta-caneta.",
+          "medida_texto": "14 × 8 cm",
+          "preco_centavos": 2490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Bloco, porta-caneta e porta-celular.",
+          "medida_texto": "20 × 9 cm",
+          "preco_centavos": 3990,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "postit"
+    },
+    {
+      "slug": "suporte-de-oculos",
+      "titulo": "Suporte de óculos",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Mesa",
+      "categoria": "escritorio",
+      "descricao": "Os óculos sempre no mesmo lugar e longe de arranhões.",
+      "linhas_previa": [],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Uso",
+          "valor": "mesa, criado-mudo ou estante"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Para 1 óculos.",
+          "medida_texto": "6 × 8 cm",
+          "preco_centavos": 1490,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "1 óculos + bandeja para chaves e anel.",
+          "medida_texto": "12 × 9 cm",
+          "preco_centavos": 2490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Torre para 3 óculos.",
+          "medida_texto": "10 × 22 cm",
+          "preco_centavos": 3990,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "oculos"
+    },
+    {
+      "slug": "suporte-de-headset",
+      "titulo": "Suporte de headset",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Suporte de headset",
+      "categoria": "gamer",
+      "descricao": "Seu headset para de dormir em cima do teclado. Do gancho escondido à torre completa.",
+      "linhas_previa": [],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Carga",
+          "valor": "[DEFINIR] após teste"
+        },
+        {
+          "rotulo": "Compatível",
+          "valor": "headsets com arco"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Gancho sob a mesa: prende com parafuso ou fita e não ocupa espaço.",
+          "medida_texto": "6 × 8 cm",
+          "preco_centavos": 2990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Torre de mesa com base pesada e topo curvo que não marca a espuma.",
+          "medida_texto": "12 × 26 cm",
+          "preco_centavos": 5990,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Torre com gancho para controle e passagem de cabo.",
+          "medida_texto": "14 × 28 cm",
+          "preco_centavos": 7990,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "headset"
+    },
+    {
+      "slug": "suporte-de-controle",
+      "titulo": "Suporte de controle",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Suporte de controle",
+      "categoria": "gamer",
+      "descricao": "Controle em pé e pronto para a próxima partida, em vez de largado no sofá.",
+      "linhas_previa": [],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Compatível",
+          "valor": "controles de PS5 e Xbox (só texto; sem logos)"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Gancho de parede para 1 controle.",
+          "medida_texto": "6 × 5 cm",
+          "preco_centavos": 1990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Suporte de mesa para 1 controle.",
+          "medida_texto": "10 × 9 cm",
+          "preco_centavos": 3490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Base de mesa para 2 controles.",
+          "medida_texto": "22 × 10 cm",
+          "preco_centavos": 5490,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "controle"
+    },
+    {
+      "slug": "keycap-com-simbolo",
+      "titulo": "Keycap com símbolo",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Teclado",
+      "categoria": "gamer",
+      "descricao": "Teclas com símbolos de código para o seu teclado mecânico.",
+      "linhas_previa": [],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Encaixe",
+          "valor": "haste em cruz, padrão MX [CONFIRMAR]"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "1 tecla (Esc ou Enter) com símbolo.",
+          "medida_texto": "1 tecla",
+          "preco_centavos": 1490,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Kit WASD: 4 teclas com símbolo.",
+          "medida_texto": "4 teclas",
+          "preco_centavos": 2990,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Kit WASD + Esc + Enter: 6 teclas.",
+          "medida_texto": "6 teclas",
+          "preco_centavos": 4490,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "keycap"
+    },
+    {
+      "slug": "organizador-de-jogos",
+      "titulo": "Organizador de jogos (mídia física)",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Organizador",
+      "categoria": "gamer",
+      "descricao": "A coleção de mídia física em pé e à vista, como numa estante de loja.",
+      "linhas_previa": [],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Caixas",
+          "valor": "padrão de jogos de console [CONFIRMAR medida]"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Para 6 jogos.",
+          "medida_texto": "12 × 16 cm",
+          "preco_centavos": 3490,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Para 12 jogos.",
+          "medida_texto": "20 × 16 cm",
+          "preco_centavos": 5490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Para 12 jogos + 2 controles.",
+          "medida_texto": "30 × 16 cm",
+          "preco_centavos": 7990,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "jogos"
+    },
+    {
+      "slug": "bungee-de-mouse",
+      "titulo": "Bungee de mouse",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Mouse",
+      "categoria": "gamer",
+      "descricao": "O cabo do mouse no alto, sem arrastar na mesa.",
+      "linhas_previa": [],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Compatível",
+          "valor": "mouses com cabo"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Base com braço fixo.",
+          "medida_texto": "8 × 10 cm",
+          "preco_centavos": 1990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Braço com mola e base pesada.",
+          "medida_texto": "9 × 12 cm",
+          "preco_centavos": 3490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Braço com mola + espaço para hub USB (hub não incluso).",
+          "medida_texto": "12 × 12 cm",
+          "preco_centavos": 4990,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "bungee"
+    },
+    {
+      "slug": "abridor-de-garrafa-e-lata",
+      "titulo": "Abridor de garrafa e lata",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Cozinha",
+      "categoria": "utilidades",
+      "descricao": "Abre a garrafa e o lacre da lata sem machucar a unha. Do chaveiro ao abridor de parede.",
+      "linhas_previa": [],
+      "paleta_padrao": "dark",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Material",
+          "valor": "100% PETG, sem peça de metal"
+        },
+        {
+          "rotulo": "Uso",
+          "valor": "cozinha, churrasqueira, bar"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "petg",
+          "rotulo": "PETG",
+          "dica": "Resiste a umidade, calor de caneca e uso diário.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Chaveiro abridor de garrafa.",
+          "medida_texto": "7 × 3 cm",
+          "preco_centavos": 1490,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Abridor de mão para garrafa e lata.",
+          "medida_texto": "12 × 4 cm",
+          "preco_centavos": 2490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Abridor de parede com coletor de tampinhas.",
+          "medida_texto": "12 × 20 cm",
+          "preco_centavos": 4490,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "abridor",
+      "selo": "Novo"
+    },
+    {
+      "slug": "porta-copos-nerd",
+      "titulo": "Porta-copos nerd",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Mesa",
+      "categoria": "utilidades",
+      "descricao": "Porta-copos com símbolos de código. Protege a mesa da caneca de café.",
+      "linhas_previa": [],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Estampa",
+          "valor": "</>, {}, ;, #, $, &&"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "petg",
+          "rotulo": "PETG",
+          "dica": "Resiste a umidade, calor de caneca e uso diário.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Kit com 2 porta-copos.",
+          "medida_texto": "9 cm de diâmetro",
+          "preco_centavos": 1990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Kit com 4 + suporte.",
+          "medida_texto": "9 cm de diâmetro",
+          "preco_centavos": 3490,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Kit com 6 + suporte, cada um com um símbolo diferente.",
+          "medida_texto": "9 cm de diâmetro",
+          "preco_centavos": 4990,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "porta-copos"
+    },
+    {
+      "slug": "prendedor-de-embalagem",
+      "titulo": "Prendedor de embalagem",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Cozinha",
+      "categoria": "utilidades",
+      "descricao": "Fecha o pacote de café, de biscoito e de ração. Nada de pacote aberto murchando no armário.",
+      "linhas_previa": [],
+      "paleta_padrao": "build",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "EM_BREVE",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Uso",
+          "valor": "pacotes de até [DEFINIR] cm"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "petg",
+          "rotulo": "PETG",
+          "dica": "Resiste a umidade, calor de caneca e uso diário.",
+          "acrescimo_centavos": 0
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "Kit com 6 prendedores pequenos.",
+          "medida_texto": "6 cm cada",
+          "preco_centavos": 990,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "Kit com 10, pequenos e grandes.",
+          "medida_texto": "6 e 10 cm",
+          "preco_centavos": 1690,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "Kit com 10 + suporte de parede.",
+          "medida_texto": "6 e 10 cm",
+          "preco_centavos": 2790,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "prendedor",
+      "previsao_texto": "dezembro"
+    },
+    {
+      "slug": "porta-chaves-de-parede",
+      "titulo": "Porta-chaves de parede",
+      "tipo": "ACESSORIO",
+      "tipo_rotulo": "Casa",
+      "categoria": "utilidades",
+      "descricao": "As chaves sempre no mesmo lugar, na entrada de casa.",
+      "linhas_previa": [],
+      "paleta_padrao": "deep",
+      "paletas": [
+        "dark",
+        "deep",
+        "light",
+        "build"
+      ],
+      "disponibilidade": "DISPONIVEL",
+      "dias_producao": 4,
+      "personalizacao": {
+        "ativa": false,
+        "obrigatoria": false
+      },
+      "profissoes": [],
+      "especificacoes": [
+        {
+          "rotulo": "Fixação",
+          "valor": "parafuso e bucha ou fita dupla face"
+        },
+        {
+          "rotulo": "Cores",
+          "valor": "2 cores (base + detalhe)"
+        }
+      ],
+      "materiais": [
+        {
+          "material": "pla",
+          "rotulo": "PLA · padrão",
+          "dica": "Firme e com bom acabamento. Ideal para ambientes internos.",
+          "acrescimo_centavos": 0
+        },
+        {
+          "material": "petg",
+          "rotulo": "PETG · reforçado",
+          "dica": "Mais resistente a impacto, calor e umidade.",
+          "acrescimo_centavos": 800
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "essencial",
+          "tipo": "NIVEL",
+          "nivel": "ESSENCIAL",
+          "nome": "Essencial",
+          "descricao": "3 ganchos.",
+          "medida_texto": "15 × 6 cm",
+          "preco_centavos": 2490,
+          "recomendada": false
+        },
+        {
+          "chave": "padrao",
+          "tipo": "NIVEL",
+          "nivel": "PADRAO",
+          "nome": "Padrão",
+          "descricao": "5 ganchos + prateleira para carteira.",
+          "medida_texto": "22 × 10 cm",
+          "preco_centavos": 3990,
+          "recomendada": true
+        },
+        {
+          "chave": "premium",
+          "tipo": "NIVEL",
+          "nivel": "PREMIUM",
+          "nome": "Premium",
+          "descricao": "5 ganchos, prateleira e placa com frase (ex.: git push casa).",
+          "medida_texto": "24 × 16 cm",
+          "preco_centavos": 5990,
+          "recomendada": false
+        }
+      ],
+      "ilustracao": "porta-chaves"
+    }
+  ]
+}

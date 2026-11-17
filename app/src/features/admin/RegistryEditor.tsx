@@ -84,11 +84,10 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
   const used = usage?.(base);
   const turningOff = !isNew && base.available && !draft.available && used;
 
+  // Só o cadastro mock é recarregado. A vitrine já vem da API (módulo 3) e não enxerga o que
+  // este editor grava até o cadastro migrar, no módulo 4.
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: queryKeys.registry(kind) });
-    void qc.invalidateQueries({ queryKey: queryKeys.filaments });
-    void qc.invalidateQueries({ queryKey: queryKeys.palettes });
-    void qc.invalidateQueries({ queryKey: queryKeys.builder });
   };
 
   const onError = (err: Error) => {

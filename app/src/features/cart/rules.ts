@@ -1,4 +1,5 @@
-import type { CartItemInput, CategoryId, Material, PaletteId, Personalization, PlateBuild, ProductKind } from '@/api/types';
+import type { Personalizacao, TipoDeProduto } from '@/api/endpoints';
+import type { CartItemInput, Material, PaletteId, PlateBuild } from '@/api/types';
 import type { PlateColors, PlateShapeView } from '@/components/ds/PlatePreview/PlatePreview';
 
 /** O que a tela precisa para desenhar uma placa montada sem buscar as opções de novo. */
@@ -14,19 +15,22 @@ export interface CartItem extends CartItemInput {
   key: string;
   slug: string;
   title: string;
-  category: CategoryId;
+  /** Tipo mostrado acima do título ("Placa de porta", "Kit"). */
+  typeLabel: string;
+  /** Nome da opção escolhida (tamanho ou nível) ou a descrição da placa montada. */
   sizeLabel: string;
   /** Estimativa. Quem calcula o valor final é o servidor. */
   unitPriceCents: number;
   /** Linhas do modelo, sem o texto do cliente. */
   baseLines: string[];
-  personalization?: Personalization;
+  personalization?: Personalizacao;
   maxChars?: number;
   productionDays: number;
   /** Acabamento fixo do modelo do catálogo (só exibição). */
-  finish?: { id: string; name: string };
-  kind?: ProductKind;
-  art?: string;
+  finish?: { slug: string; nome: string } | null;
+  kind?: TipoDeProduto;
+  art?: string | null;
+  /** Nível escolhido (Essencial, Padrão, Premium), quando a opção é de nível. */
   tierLabel?: string;
   buildView?: BuildView;
 }
@@ -35,15 +39,15 @@ export type NewCartItem = Omit<CartItem, 'key' | 'quantity'> & { quantity?: numb
 
 export const MAX_QTY = 99;
 
-export function itemKey(i: { productId: string; paletteId?: PaletteId; sizeId: string; materialId: Material; customText?: string; tierId?: string; kitId?: string; build?: PlateBuild }) {
+export function itemKey(i: { productId: string; paletteId?: PaletteId; optionId: string; materialId: Material; customText?: string; kitId?: string; build?: PlateBuild }) {
   const b = i.build;
-  const build = b ? [b.shapeId, b.textureId, b.baseColor, b.textColor, b.accentColor, b.phraseId].join(',') : '';
-  return [i.productId, i.paletteId ?? '', i.sizeId, i.materialId, i.tierId ?? '', i.kitId ?? '', (i.customText ?? '').trim(), build].join('|');
+  const build = b ? [b.shapeId, b.textureId, b.baseColor, b.textColor, b.accentColor, b.phraseId, ...(b.customLines ?? [])].join(',') : '';
+  return [i.productId, i.paletteId ?? '', i.optionId, i.materialId, i.kitId ?? '', (i.customText ?? '').trim(), build].join('|');
 }
 
 const clampQty = (n: number) => Math.max(1, Math.min(MAX_QTY, Math.floor(n)));
 
-/** Mesma variação (produto, paleta, tamanho, material e texto) soma quantidade. */
+/** Mesma variação (produto, paleta, opção, material e texto) soma quantidade. */
 export function addItem(items: CartItem[], input: NewCartItem): CartItem[] {
   const customText = input.customText?.trim() || undefined;
   const key = itemKey({ ...input, customText });
@@ -87,9 +91,8 @@ export const toInput = (i: CartItem): CartItemInput => ({
   productId: i.productId,
   ...(i.paletteId ? { paletteId: i.paletteId } : {}),
   ...(i.build ? { build: i.build } : {}),
-  ...(i.tierId ? { tierId: i.tierId } : {}),
   ...(i.kitId ? { kitId: i.kitId } : {}),
-  sizeId: i.sizeId,
+  optionId: i.optionId,
   materialId: i.materialId,
   quantity: i.quantity,
   ...(i.customText ? { customText: i.customText } : {}),

@@ -26,4 +26,15 @@ que foi consertado. Não há seção de resolvidos: o histórico do git já é e
 
 ---
 
-Nenhum bug aberto.
+## 2026-11-17 — Dois testes da fila de e-mail falham de vez em quando
+
+**Onde:** api/internal/repository/postgres/email_saida_test.go:201 (`TestDevolverEmailsPresos`) e
+api/internal/email/email_test.go:170 (`TestDespachanteRecuperaEmailDeWorkerQueMorreu`)
+**Observado:** numa rodada de `make verificar`, os dois falharam juntos; rodados de novo, sozinhos
+ou na suíte inteira, passaram. Os dois envelhecem a linha com o `now()` do banco e comparam com um
+corte calculado pelo `time.Now()` da máquina. Se o relógio da VM do Docker Desktop estiver
+atrasado em relação ao da máquina (acontece depois de suspender o computador), o corte cai do lado
+errado. Causa provável, não confirmada.
+**Impacto:** só nos testes, e de forma intermitente: um `make verificar` vermelho sem defeito no
+código. Passa a pesar quando a API entrar no pipeline (PT-025). Correção provável: calcular o corte
+com o relógio do banco, ou envelhecer a linha a partir do mesmo `time.Now()` do teste.

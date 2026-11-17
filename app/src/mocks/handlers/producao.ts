@@ -2,7 +2,8 @@
 // Sai inteiro quando o módulo migrar para a API (docs/front/integracao-com-a-api.md).
 import { http, HttpResponse } from 'msw';
 import { publicQueue } from '../extras';
-import { adminRows, listPalettes, getOrderDetail, setOrderStatus } from '../db';
+import { paletasDaApi } from '../catalogoDaApi';
+import { adminRows, getOrderDetail, setOrderStatus } from '../db';
 import { API, latency, problem } from './comum';
 import type { OrderStatus, ProductionBatch } from '@/api/types';
 
@@ -28,7 +29,7 @@ export const producaoHandlers = [
     return setOrderStatus(String(params.id), status) ? new HttpResponse(null, { status: 204 }) : problem(404, 'Pedido não encontrado');
   }),
 
-  http.get(`${API}/admin/production/batches`, async () => {
+  http.get(`${API}/admin/production/batches`, async ({ request }) => {
     await latency();
     const pending = adminRows.filter((r) => r.status === 'pago' || r.status === 'fila');
     // Lote = mesmas cores (paleta ou cores livres) + mesmo acabamento (placa de impressão).
@@ -49,7 +50,8 @@ export const producaoHandlers = [
       b.pieces += 1;
       groups.set(key, b);
     }
-    const order = listPalettes().map((p) => p.id as string);
+    // Ordem das paletas do catálogo real (GET /paletas), para os lotes saírem na mesma ordem da loja.
+    const order = (await paletasDaApi(request.url)).map((p) => p.slug);
     const batches = [...groups.values()].sort(
       (a, b) => b.pieces - a.pieces || order.indexOf(a.paletteId ?? 'zz') - order.indexOf(b.paletteId ?? 'zz'),
     );

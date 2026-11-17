@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import type { Palette, ProductKind } from '@/api/types';
+import type { Paleta, TipoDeProduto } from '@/api/endpoints';
 import { Badge, type BadgeTone } from '../Badge/Badge';
-import { PlatePreview } from '../PlatePreview/PlatePreview';
+import { PlatePreview, type PlateColors } from '../PlatePreview/PlatePreview';
 import { ProductVisual } from '../ProductVisual/ProductVisual';
-import { filVar } from '@/lib/palettes';
+import { coresDaPaleta, filVar } from '@/lib/palettes';
 import { Swatches } from '../PalettePicker/Swatches';
 import styles from './ProductCard.module.css';
 
@@ -11,15 +11,15 @@ export interface ProductCardProps {
   title: string;
   category: string;
   price: string;
-  palette?: Palette;
+  palette?: PlateColors;
   lines: string[];
-  /** Paletas disponíveis (swatches). Ignorado se houver badge. */
-  palettes?: Palette[];
+  /** Paletas oferecidas (swatches). Ignorado se houver badge. */
+  palettes?: Paleta[];
   badge?: string;
   badgeTone?: BadgeTone;
-  /** Acabamento fixo do modelo (id da textura e nome). */
-  finish?: { id: string; name: string };
-  kind?: ProductKind;
+  /** Acabamento fixo do modelo (slug da textura e nome). */
+  finish?: { slug: string; nome: string } | null;
+  kind?: TipoDeProduto;
   art?: string;
   /** Quantidade de opções (aparece no lugar do acabamento). */
   tierCount?: number;
@@ -33,11 +33,11 @@ export interface ProductCardProps {
 /** O card inteiro é um link. Hover/foco: sobe 6px, sombra maior, placa cresce 4% e inclina -1°. */
 export function ProductCard({ title, category, price, palette, lines, palettes = [], badge, badgeTone = 'marinho', finish, kind, art, tierCount, headingLevel = 3, comingSoon, to }: ProductCardProps) {
   const Title = headingLevel === 2 ? 'h2' : 'h3';
-  const meta = finish?.name ?? (tierCount && tierCount > 1 ? `${tierCount} opções` : undefined);
+  const meta = finish?.nome ?? (tierCount && tierCount > 1 ? `${tierCount} opções` : undefined);
   return (
     <Link to={to} className={styles.card}>
       <div className={styles.media}>
-        <ProductVisual kind={kind} art={art} palette={palette} lines={lines} size="md" texture={finish?.id} bare className={styles.plate} label={title} />
+        <ProductVisual kind={kind} art={art} palette={palette} lines={lines} size="md" texture={finish?.slug} bare className={styles.plate} label={title} />
       </div>
       <div className={styles.body}>
         <span className="eyebrow">
@@ -55,10 +55,10 @@ export function ProductCard({ title, category, price, palette, lines, palettes =
             <Badge tone={badgeTone}>{badge}</Badge>
           ) : (
             <span className={styles.swatches}>
-              <span className="visually-hidden">{`${palettes.length} paletas: ${palettes.map((p) => p.name).join(', ')}`}</span>
-              {kind === 'acessorio'
-                ? palettes.map((p) => <span key={p.id} className={styles.dot} style={{ background: filVar(p.base) }} aria-hidden="true" />)
-                : palettes.map((p) => <Swatches key={p.id} palette={p} size={12} />)}
+              <span className="visually-hidden">{`${palettes.length} paletas: ${palettes.map((p) => p.nome).join(', ')}`}</span>
+              {kind === 'ACESSORIO'
+                ? palettes.map((p) => <span key={p.slug} className={styles.dot} style={{ background: filVar(p.cor_base) }} aria-hidden="true" />)
+                : palettes.map((p) => <Swatches key={p.slug} palette={coresDaPaleta(p)} size={12} />)}
             </span>
           )}
         </div>

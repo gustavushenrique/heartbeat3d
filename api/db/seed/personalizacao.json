@@ -1,0 +1,167 @@
+{
+  "_aviso": "Valores FICTÍCIOS, vindos dos mocks do front (PT-020). Preços reais: PN-003. O seed só cria o que ainda não existe, pelo slug: o que o admin editar não é sobrescrito. Hex são estimativas até calibrar com foto da peça.",
+  "materiais": [
+    {
+      "slug": "pla",
+      "nome": "PLA"
+    },
+    {
+      "slug": "petg",
+      "nome": "PETG"
+    }
+  ],
+  "cores": [
+    {
+      "slug": "preto",
+      "nome": "Preto",
+      "hex": "#151515",
+      "disponivel": true,
+      "materiais": [
+        "pla",
+        "petg"
+      ]
+    },
+    {
+      "slug": "branco",
+      "nome": "Branco",
+      "hex": "#f4f4f2",
+      "disponivel": true,
+      "materiais": [
+        "pla",
+        "petg"
+      ]
+    },
+    {
+      "slug": "verde",
+      "nome": "Verde",
+      "hex": "#12924f",
+      "disponivel": true,
+      "materiais": [
+        "pla",
+        "petg"
+      ]
+    },
+    {
+      "slug": "marinho",
+      "nome": "Azul-marinho",
+      "hex": "#1f2f57",
+      "disponivel": true,
+      "materiais": [
+        "pla",
+        "petg"
+      ]
+    },
+    {
+      "slug": "vermelho",
+      "nome": "Vermelho",
+      "hex": "#c62828",
+      "disponivel": false,
+      "materiais": [
+        "pla"
+      ]
+    }
+  ],
+  "paletas": [
+    {
+      "slug": "dark",
+      "nome": "Dark Mode",
+      "cor_base": "preto",
+      "cor_texto": "branco",
+      "cor_destaque": "verde",
+      "cor_realce": "verde",
+      "permitida_em_porta": true
+    },
+    {
+      "slug": "light",
+      "nome": "Light Mode",
+      "cor_base": "branco",
+      "cor_texto": "preto",
+      "cor_destaque": "verde",
+      "cor_realce": "verde",
+      "permitida_em_porta": true
+    },
+    {
+      "slug": "build",
+      "nome": "Build Passing",
+      "cor_base": "verde",
+      "cor_texto": "branco",
+      "cor_destaque": "preto",
+      "cor_realce": "branco",
+      "permitida_em_porta": false
+    },
+    {
+      "slug": "deep",
+      "nome": "Deep Blue",
+      "cor_base": "marinho",
+      "cor_texto": "branco",
+      "cor_destaque": "verde",
+      "cor_realce": "branco",
+      "permitida_em_porta": true
+    }
+  ],
+  "formatos": [
+    {
+      "slug": "retangular",
+      "nome": "Retangular",
+      "largura_mm": 240,
+      "altura_mm": 120,
+      "arredondado": false,
+      "max_linhas": 4,
+      "max_caracteres_linha": 32,
+      "acrescimo_centavos": 0,
+      "disponivel": true
+    },
+    {
+      "slug": "quadrado",
+      "nome": "Quadrado",
+      "largura_mm": 150,
+      "altura_mm": 150,
+      "arredondado": false,
+      "max_linhas": 4,
+      "max_caracteres_linha": 18,
+      "acrescimo_centavos": -1000,
+      "disponivel": true
+    },
+    {
+      "slug": "circulo",
+      "nome": "Círculo",
+      "largura_mm": 150,
+      "altura_mm": 150,
+      "arredondado": true,
+      "max_linhas": 3,
+      "max_caracteres_linha": 14,
+      "acrescimo_centavos": -1000,
+      "disponivel": true
+    }
+  ],
+  "acabamentos": [
+    {
+      "slug": "lisa",
+      "nome": "Lisa",
+      "dica": "Superfície lisa e brilhante, com reflexo de vidro.",
+      "acrescimo_centavos": 0,
+      "disponivel": true
+    },
+    {
+      "slug": "texturizada",
+      "nome": "Texturizada",
+      "dica": "Acabamento fosco e granulado. Esconde marcas de dedo.",
+      "acrescimo_centavos": 0,
+      "disponivel": true
+    },
+    {
+      "slug": "fibra-carbono",
+      "nome": "Efeito fibra de carbono",
+      "dica": "Trama em diagonal, visual de peça técnica.",
+      "acrescimo_centavos": 1000,
+      "disponivel": true
+    },
+    {
+      "slug": "diamante",
+      "nome": "Diamante",
+      "dica": "Brilho facetado que muda com a luz.",
+      "acrescimo_centavos": 500,
+      "disponivel": true
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react';
-import type { ProductKind } from '@/api/types';
+import type { TipoDeProduto } from '@/api/endpoints';
 import { filVar } from '@/lib/palettes';
 import { PlatePreview, type PlateColors, type PlateShapeView } from '../PlatePreview/PlatePreview';
 import { ARTS } from './arts';
 import styles from './ProductVisual.module.css';
 
 export interface ProductVisualProps {
-  kind?: ProductKind;
+  kind?: TipoDeProduto;
   /** Ilustração do acessório (chave em ARTS). */
   art?: string;
   palette?: PlateColors;
@@ -21,10 +21,10 @@ export interface ProductVisualProps {
 }
 
 /** Desenha o produto conforme o tipo: placa, chaveiro (placa pequena com argola) ou acessório (ilustração). */
-export function ProductVisual({ kind = 'placa', art, palette, lines, shape, texture, size = 'md', bare, className, label }: ProductVisualProps) {
-  if (kind === 'placa') return <PlatePreview palette={palette} lines={lines} shape={shape} texture={texture} size={size} bare={bare} className={className} />;
+export function ProductVisual({ kind = 'PLACA', art, palette, lines, shape, texture, size = 'md', bare, className, label }: ProductVisualProps) {
+  if (kind === 'PLACA') return <PlatePreview palette={palette} lines={lines} shape={shape} texture={texture} size={size} bare={bare} className={className} />;
 
-  const inner = kind === 'chaveiro' ? <Keychain palette={palette} lines={lines} texture={texture} size={size} /> : <Art art={art} palette={palette} size={size} label={label} />;
+  const inner = kind === 'CHAVEIRO' ? <Keychain palette={palette} lines={lines} texture={texture} size={size} /> : <Art art={art} palette={palette} size={size} label={label} />;
   if (bare) return <div className={[styles.bare, className].filter(Boolean).join(' ')}>{inner}</div>;
   return <div className={[styles.wrap, size === 'lg' && styles.wrapLg, className].filter(Boolean).join(' ')}>{inner}</div>;
 }

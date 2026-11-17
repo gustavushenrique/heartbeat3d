@@ -2,7 +2,7 @@
 // Sai inteiro quando o módulo migrar para a API (docs/front/integracao-com-a-api.md).
 import { http, HttpResponse } from 'msw';
 import { changelog, extras, waitlistSummary } from '../extras';
-import { findProductDetail } from '../db';
+import { produtoDaApi } from '../catalogoDaApi';
 import { API, latency, problem, req, EMAIL } from './comum';
 import type { NewsletterRequest, NewsletterResponse, WaitlistResponse } from '@/api/types';
 import type { Errors } from './comum';
@@ -31,9 +31,10 @@ export const comunidadeHandlers = [
 
   http.post(`${API}/products/:slug/notify`, async ({ params, request }) => {
     await latency();
-    const p = findProductDetail(String(params.slug));
+    // O produto vem da API (módulo 3); a lista de espera continua mock até o módulo 12.
+    const p = await produtoDaApi(String(params.slug), request.url);
     if (!p) return problem(404, 'Produto não encontrado');
-    if ((p as { availability?: string }).availability !== 'em_breve') return problem(422, 'Produto já disponível', 'Este produto já pode ser comprado.');
+    if (p.disponibilidade !== 'EM_BREVE') return problem(422, 'Produto já disponível', 'Este produto já pode ser comprado.');
     const { email = '' } = (await request.json()) as { email?: string };
     if (!EMAIL.test(email)) return problem(422, 'E-mail inválido', undefined, { email: ['E-mail inválido.'] });
     const set = extras.waitlist.get(p.slug) ?? new Set<string>();

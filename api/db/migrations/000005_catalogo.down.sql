@@ -1,0 +1,24 @@
+-- Desfaz o catálogo na ordem inversa das dependências.
+DROP TABLE IF EXISTS kit_paleta;
+DROP TABLE IF EXISTS kit_item;
+DROP TABLE IF EXISTS kit;
+DROP TABLE IF EXISTS produto_imagem;
+DROP TABLE IF EXISTS produto_especificacao;
+DROP TABLE IF EXISTS produto_profissao;
+DROP TABLE IF EXISTS produto_paleta;
+DROP TABLE IF EXISTS produto_material;
+DROP TABLE IF EXISTS produto_opcao;
+DROP TABLE IF EXISTS produto;
+DROP FUNCTION IF EXISTS texto_de_busca(text, text, text[]);
+DROP FUNCTION IF EXISTS sem_acento(text);
+DROP TABLE IF EXISTS profissao;
+DROP TABLE IF EXISTS categoria;
+DROP TABLE IF EXISTS montador_material;
+DROP TABLE IF EXISTS montador_configuracao;
+DROP TABLE IF EXISTS frase_pronta;
+DROP TABLE IF EXISTS acabamento;
+DROP TABLE IF EXISTS formato;
+DROP TABLE IF EXISTS paleta;
+DROP TABLE IF EXISTS cor_filamento_material;
+DROP TABLE IF EXISTS cor_filamento;
+DROP TABLE IF EXISTS material;

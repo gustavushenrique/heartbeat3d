@@ -32,6 +32,7 @@ reload; depois de mexer nele, `docker compose restart worker`.
 | `make migracao nome=cria_usuario` | Cria o par de arquivos da próxima migração |
 | `make migrar` | Aplica as migrações pendentes no banco local |
 | `make admin email=ana@exemplo.com nome="Ana Souza"` | Cria ou promove um admin no banco local (RN-015) |
+| `make seed` | Põe o catálogo inicial no banco local. Só cria o que falta; o Compose já roda sozinho na subida |
 | `make logs` | Acompanha o log da API e do worker |
 
 **Banco do zero:** `docker compose down -v && docker compose up -d`. O usuário `hb3d_app` é
@@ -81,6 +82,9 @@ tudo o que está errado. O Compose já traz valores de desenvolvimento para toda
 | GET | `/api/v1/admin/sessao` | Conferir o papel de admin (RN-014) |
 | GET · PUT | `/api/v1/sessao` | Dados do cliente: nome, CPF, telefones e endereços (RN-016, RN-020 a RN-023) |
 | GET | `/api/v1/ceps/:cep` | Endereço de um CEP, para preencher o formulário (RN-025) |
+| GET | `/api/v1/categorias` · `/produtos` · `/produtos/:slug` | Vitrine: categorias, cards com filtros e busca, detalhe (RN-030 a RN-038, RN-054) |
+| GET | `/api/v1/paletas` · `/cores` · `/profissoes` · `/montador` | Paletas por material, cores, profissões e o "Monte sua placa" (RN-038, RN-040, RN-044, RN-046) |
+| GET | `/api/v1/kits` · `/kits/:slug` | Kits à venda, com soma avulsa e economia (RN-050, RN-051) |
 
 Toda rota registrada precisa estar no `openapi.yaml`: um teste compara os dois.
 
@@ -94,6 +98,17 @@ Toda rota registrada precisa estar no `openapi.yaml`: um teste compara os dois.
 | Apagar códigos de verificação encerrados há mais de 1 dia | 1 h | RN-005 |
 | Apagar sessões vencidas ou revogadas há mais de 30 dias | 6 h | RN-012 |
 | Apagar cadastros não verificados há 7 dias | 6 h | [`acesso.md`](../docs/features/acesso.md) |
+
+## Catálogo inicial (seed)
+
+O banco nasce com o catálogo de hoje: 42 produtos, cores, paletas, formatos, acabamentos,
+frases, categorias, profissões e kits, em `db/seed/*.json` (valores fictícios, PN-003). O
+serviço `seed` do Compose roda depois das migrações, a cada `docker compose up`, e a API só sobe
+depois dele. Na mão: `make seed` (local) ou `seed` (imagem de produção).
+
+O seed **só cria**: item que já existe, pelo slug, fica como está, e com ele o que pende dele.
+Rodar de novo não duplica nada nem desfaz o que o admin editou. Os JSONs entram no binário
+(`embed`), e os testes da API usam o mesmo seed para conferir a vitrine que o dono vai ver.
 
 ## Criar um admin
 
@@ -119,6 +134,19 @@ binário, que registra as rotas em `cmd/api/rotas.go`.
 `INSERT` e `UPDATE`, sem `GRANT` a cada migração. O que foge disso é dito na migração da
 tabela: `GRANT DELETE` nas filas que o worker limpa e `REVOKE UPDATE` nas tabelas de evento.
 A senha do papel vem de `HB3D_APP_PASSWORD`, lida pelo `psql`.
+
+**Catálogo só lê, sem transação.** O serviço do catálogo monta a vitrine com poucas consultas
+por lista de ids (opções, materiais, paletas e profissões de todos os produtos de uma vez), e
+não uma consulta por produto. A regra do que a loja enxerga fica no `WHERE` das consultas.
+
+**Busca sem acento por função imutável.** `sem_acento` fixa o dicionário do `unaccent`, e por
+isso pode entrar no índice GIN de trigramas. Desde o Postgres 17, a criação de índice roda com
+`search_path` restrito: a função chamada dentro do índice precisa vir com o schema
+(`public.sem_acento`).
+
+**Cache da vitrine.** `middleware.CachePublico` guarda o corpo até o handler terminar, calcula o
+`ETag` sobre ele e responde 304 quando o cliente já tem a versão. O ETag muda sozinho quando o
+catálogo muda; não há invalidação manual.
 
 **Request id sempre gerado no servidor.** O que o cliente manda em `X-Request-Id` é ignorado:
 aceitar o valor deixaria qualquer um escrever no log.

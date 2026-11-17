@@ -23,6 +23,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/handler"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
 )
@@ -127,6 +128,7 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		acesso:       handler.NewAcessoHandler(servico, cookies),
 		clientes:     handler.NewClientesHandler(servicoDeClientes),
 		cep:          handler.NewCEPHandler(consultaDeCEP),
+		catalogo:     handler.NewCatalogoHandler(catalogo.New(postgres.NewCatalogoRepo(banco.App))),
 		autenticador: servico,
 		cookies:      cookies,
 	})

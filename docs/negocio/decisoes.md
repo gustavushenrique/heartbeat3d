@@ -96,6 +96,14 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
   técnica, e o vazamento mais provável é o de backup: o dump sai cifrado da VM (PT-006), as
   listas do admin mascaram o CPF (PT-027) e a cifra fica para reavaliar (PT-028).
 - **Fato:** pendência resolvida **sai do arquivo de pendências**; a decisão fica registrada aqui.
+- **Fato (módulo 3):** **o "a partir de" inclui o material mais barato** (RN-054): a opção mais
+  barata somada ao menor acréscimo de material do produto.
+- **Fato (módulo 3):** **peso, embalagem, filamento e tempo de impressão ficam opcionais** no banco
+  até haver os valores reais (PN-025), e a publicação passa a exigi-los no módulo 5.
+- **Fato (módulo 3):** enquanto os pedidos são mock (até o módulo 7), o mock **consulta o catálogo
+  real** para validar e calcular o preço, em vez de aceitar o que o carrinho manda.
+- **Fato (módulo 3):** no ambiente local, o **seed do catálogo roda sozinho** no
+  `docker compose up`, depois das migrações; ele só cria o que falta.
 
 ## Design
 

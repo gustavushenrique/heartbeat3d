@@ -22,7 +22,11 @@ no admin a partir de foto da peça.
 Blue, Light Mode, Build Passing). O montador não usa paleta: o cliente escolhe cada cor.
 
 **As cores chegam ao front como variáveis CSS** (`--fil-<slug>`), injetadas a partir de
-`GET /cores`. Mudar o hex no admin muda a loja inteira sem deploy.
+`GET /cores`. Mudar o hex no admin muda a loja inteira sem deploy. `GET /cores` traz também as
+indisponíveis, marcadas: elas somem do que se oferece, mas o hex ainda pinta pedidos já feitos.
+
+**Paleta, cor, material, formato, acabamento e frase são identificados pelo slug** na API e no
+item do carrinho (`"paleta": "deep"`, `"material": "petg"`). Produto, opção e kit, pelo id.
 
 ---
 
@@ -85,8 +89,8 @@ auditoria. Cada acabamento é uma placa de impressão PEI que o dono tem.
 
 ## `frase_pronta`
 
-`id`, `linhas` (text[]), `grupo` ("porta", "humor"), `ativa`, `ordem`, auditoria. As frases
-oferecidas no montador.
+`id`, `slug` (`localhost`, identifica a frase no item do carrinho), `linhas` (text[], de 1 a 6),
+`grupo` ("porta", "humor"), `ativa`, `ordem`, auditoria. As frases oferecidas no montador.
 
 ## `montador_configuracao`
 
@@ -100,9 +104,17 @@ Uma linha só, com os parâmetros do "Monte sua placa":
 | `frase_propria_max_caracteres` | integer | 20 (RN-044) |
 | `formato_padrao_id`, `acabamento_padrao_id`, `material_padrao_id` | uuid | Escolhas iniciais |
 | `cor_base_padrao_id`, `cor_texto_padrao_id`, `cor_destaque_padrao_id` | uuid | |
+| `frase_padrao_id` | uuid | Frase que abre selecionada |
 
-`montador_material (material_id, acrescimo_centavos, dica)`: materiais oferecidos no
-montador e o acréscimo de cada um.
+A linha é única por `CHECK (id = 1)`. Padrão que ficou indisponível é trocado, na leitura, pelo
+primeiro disponível; as cores são escolhidas dentro do material padrão, e o texto nunca fica
+igual à base (RN-042).
+
+`montador_material (material_id, rotulo, dica, acrescimo_centavos, ordem)`: materiais
+oferecidos no montador e o acréscimo de cada um.
+
+`formato.acrescimo_centavos` pode ser negativo: o quadrado e o círculo gastam menos que o
+retangular, que é a referência do preço base.
 
 **Nota:** a validação da placa montada (RN-042 a RN-045) é uma função pura em
 `internal/domain`, usada na cotação de frete, no cálculo do carrinho e na criação do pedido.

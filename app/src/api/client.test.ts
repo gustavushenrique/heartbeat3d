@@ -91,56 +91,15 @@ describe('client HTTP com o envelope da API real', () => {
   });
 
   it('resposta do mock (problem+json) continua sem code', async () => {
-    const err = (await api.getProduct('nao-existe').catch((e: unknown) => e)) as ApiError;
+    const err = (await api.getOrder('nao-existe').catch((e: unknown) => e)) as ApiError;
     expect(err.status).toBe(404);
     expect(err.code).toBeUndefined();
   });
 });
 
+// O catálogo saiu do mock no módulo 3: o contrato dele é testado na API, contra o banco
+// (api/cmd/api/catalogo_test.go). Aqui ficam só os mocks que ainda existem.
 describe('mocks seguem o contrato', () => {
-  it('lista paletas, com Build Passing fora da porta', async () => {
-    const pal = await api.getPalettes();
-    expect(pal.map((p) => p.id)).toEqual(['dark', 'light', 'build', 'deep']);
-    expect(pal.find((p) => p.id === 'build')?.allowedForDoor).toBe(false);
-  });
-
-  it('lista produtos só com campos de ProductSummary e filtra por categoria', async () => {
-    const all = await api.getProducts();
-    expect(all).toHaveLength(42);
-    expect(all[0]).not.toHaveProperty('sizes');
-    const deco = await api.getProducts({ category: 'decoracao' });
-    expect(deco.length).toBe(12);
-    expect(deco.every((p) => p.category === 'decoracao' && p.subcategory)).toBe(true);
-    // produtos específicos: sempre 3 opções
-    for (const c of ['escritorio', 'gamer', 'utilidades'] as const) {
-      const list = await api.getProducts({ category: c });
-      expect(list.every((p) => p.kind === 'acessorio' && p.art && p.tierCount === 3)).toBe(true);
-    }
-  });
-
-  it('slug inexistente → 404', async () => {
-    await expect(api.getProduct('nao-existe')).rejects.toMatchObject({ status: 404 });
-  });
-
-  it('todo produto tem ficha completa; específicos têm 3 opções com 1 recomendada', async () => {
-    const all = await api.getProducts();
-    for (const p of all) {
-      const d = await api.getProduct(p.slug);
-      expect(d.description.length).toBeGreaterThan(20);
-      expect(d.materials.length).toBeGreaterThan(0);
-      if (p.tierCount) {
-        expect(d.tiers?.map((t) => t.id)).toEqual(['essencial', 'padrao', 'premium']);
-        expect(d.tiers?.filter((t) => t.recommended).map((t) => t.id)).toEqual(['padrao']);
-      }
-    }
-  });
-
-  it('detalhe do http-200-ok', async () => {
-    const p = await api.getProduct('http-200-ok');
-    expect(p.sizes.map((s) => s.id)).toEqual(['g', 'm']);
-    expect(p.personalization.enabled).toBe(true);
-  });
-
   it('CEP inválido → 422', async () => {
     await expect(api.quoteShipping({ cep: '123', items: [] })).rejects.toMatchObject({ status: 422 });
     const ok = await api.quoteShipping({ cep: '38400-000', items: [] });

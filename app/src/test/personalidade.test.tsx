@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { obterKit } from '@/api/endpoints';
 import { describe, expect, it } from 'vitest';
 import { useCart } from '@/features/cart/store';
 import { entrarComoAdmin } from './handlers/acesso';
@@ -21,8 +22,10 @@ describe('personalidade da loja', () => {
     await user.click(screen.getByRole('button', { name: /Adicionar/ }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Carrinho' })).toBeInTheDocument();
     const items = useCart.getState().items;
+    const kit = await obterKit('setup-do-dev-junior');
     expect(items).toHaveLength(1);
-    expect(items[0]?.kitId).toBe('kit_dev-junior');
+    expect(items[0]?.kitId).toBe(kit.id);
+    expect(items[0]?.unitPriceCents).toBe(kit.preco_centavos);
   });
 
   it('produto em breve troca o botão de compra por "me avise"', async () => {

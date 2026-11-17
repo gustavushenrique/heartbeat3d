@@ -1,14 +1,14 @@
 // Tipos do contrato da API (docs/api/contrato-mock.md; a API real segue docs/api/endpoints.md).
 // Mudou lá, muda aqui. Dinheiro sempre em centavos (inteiro); datas em ISO 8601 UTC.
 
-export type PaletteId = 'dark' | 'light' | 'build' | 'deep';
-/** id de uma cor cadastrada no admin (ex.: "preto", "vermelho"). v0.4: deixou de ser lista fixa. */
+// O catálogo (módulo 3) saiu daqui: os tipos dele vêm do contrato v1 (src/api/endpoints.ts).
+// Ficam só os tipos dos módulos que ainda são mock. Paleta, cor e material são o slug do
+// catálogo; produto e opção, o id.
+
+/** Slug de uma cor de filamento do catálogo ("preto", "vermelho"). */
 export type Filament = string;
-export type CategoryId = 'decoracao' | 'personalizaveis' | 'chaveiros' | 'escritorio' | 'gamer' | 'utilidades';
-/** Como o produto é desenhado na loja: placa (PlatePreview), chaveiro (placa pequena com argola) ou acessório (ilustração). */
-export type ProductKind = 'placa' | 'chaveiro' | 'acessorio';
-/** Opções dos produtos específicos: sempre 3 (mais barata/menor, intermediária, mais cara). */
-export type TierId = 'essencial' | 'padrao' | 'premium';
+/** Slug de uma paleta do catálogo ("dark", "deep"). */
+export type PaletteId = string;
 export type Material = 'pla' | 'petg';
 export type OrderStatus =
   | 'aguardando_pagamento'
@@ -21,105 +21,14 @@ export type OrderStatus =
   | 'cancelado';
 export type PaymentMethod = 'pix' | 'cartao' | 'boleto';
 
-export interface Palette {
-  id: PaletteId;
-  name: string;
-  base: Filament;
-  text: Filament;
-  accent: Filament;
-  highlight: Filament;
-  allowedForDoor: boolean; // Build Passing = false
-  /** v0.4: false se alguma das cores da paleta estiver indisponível no admin. A loja esconde. */
-  available: boolean;
-}
-
-export interface SizeOption {
-  id: string;
-  label: string;
-  widthCm: number;
-  heightCm: number;
-  priceDeltaCents: number;
-  maxCustomChars?: number;
-}
-
-export interface MaterialOption {
-  id: Material;
-  label: string;
-  hint: string;
-  priceDeltaCents: number;
-}
-
-export interface Personalization {
-  enabled: boolean;
-  label: string;
-  placeholder?: string;
-  required: boolean;
-  defaultMaxChars: number;
-  pattern?: string;
-  template?: string;
-}
-
-export interface ProductSummary {
-  id: string;
-  slug: string;
-  title: string;
-  category: CategoryId;
-  basePriceCents: number;
-  previewLines: string[];
-  defaultPalette: PaletteId;
-  palettes: PaletteId[];
-  badge?: string;
-  /** Acabamento fixo do modelo (vem da placa de impressão). Ausente quando a face não aparece (acessórios). */
-  finish?: { id: string; name: string };
-  kind: ProductKind;
-  /** Ilustração do acessório (ex.: "headset", "notebook"). Só para kind = acessorio. */
-  art?: string;
-  /** Tipo do produto, mostrado no card ("Suporte de headset"). */
-  typeLabel?: string;
-  /** Subdivisão dentro da categoria (ex.: decoração → porta | mesa). */
-  subcategory?: { id: string; name: string };
-  /** Quantas opções (tiers) o produto tem. Produtos específicos: 3. basePriceCents = a mais barata. */
-  tierCount?: number;  /** v0.7: profissões do produto (classificação transversal: um chaveiro e uma placa de mesa podem ser da mesma profissão). */
-  professions?: string[];
-  /** v0.9: "em_breve" = ainda em desenvolvimento (cronograma); não vende, aceita "me avise". */
-  availability?: Availability;
-  /** v0.9: previsão em texto livre ("dezembro"). */
-  expectedLabel?: string;
-}
-
-export type Availability = 'disponivel' | 'em_breve';
-
-/** Uma das 3 opções do produto específico. A "padrao" é a recomendada (âncora de preço). */
-export interface TierOption {
-  id: TierId;
-  label: string;
-  /** O que muda nesta opção (tamanho, capacidade, recurso extra). */
-  description: string;
-  sizeLabel: string;
-  priceDeltaCents: number;
-  recommended?: boolean;
-}
-
-export interface ProductDetail extends ProductSummary {
-  description: string;
-  sizes: SizeOption[];
-  materials: MaterialOption[];
-  personalization: Personalization;
-  productionDays: number;
-  photos: { url: string; alt: string }[];
-  specs: { label: string; value: string }[];
-  tiers?: TierOption[];
-}
-
 export interface CartItemInput {
   productId: string;
   /** Obrigatório nos produtos do catálogo. Ausente quando o item é uma placa montada (`build`). */
   paletteId?: PaletteId;
-  sizeId: string;
+  /** Opção do produto (tamanho ou nível), pelo id do catálogo. Vazio na placa montada e no kit. */
+  optionId: string;
   materialId: Material;
   customText?: string;
-  /** Opção escolhida (ProductDetail.tiers). Obrigatória quando o produto tem tiers. */
-  tierId?: TierId;
   quantity: number;
   /** Placa montada no "Monte sua placa" (proposta v0.1). */
   build?: PlateBuild;
@@ -192,27 +101,6 @@ export type FilamentOption = FilamentColor;
 export type FilamentColorInput = Omit<FilamentColor, 'id'> & { id?: string };
 export type PlateShapeInput = Omit<PlateShape, 'id' | 'aspectRatio'> & { id?: string };
 export type PlateTextureInput = Omit<PlateTexture, 'id'> & { id?: string };
-
-export interface Phrase {
-  id: string;
-  lines: string[];
-  /** Agrupador na tela, ex.: "porta", "humor". */
-  tag: string;
-}
-
-export interface BuilderOptions {
-  productId: string;
-  basePriceCents: number;
-  productionDays: number;
-  shapes: PlateShape[];
-  textures: PlateTexture[];
-  filaments: FilamentColor[];
-  materials: MaterialOption[];
-  phrases: Phrase[];
-  /** v0.8: frase própria curta. O limite por linha é o menor entre maxChars e o do formato. */
-  customPhrase: { maxLines: number; maxChars: number };
-  defaults: PlateBuild;
-}
 
 export interface ShippingQuoteRequest {
   cep: string;
@@ -386,8 +274,8 @@ export interface SalesReport {
   totals: SalesTotals;
   /** Um ponto por dia do período (dias sem venda vêm com zero). */
   series: { date: string; revenueCents: number; orders: number; pieces: number }[];
-  topProducts: { productId: string; title: string; category: CategoryId; pieces: number; revenueCents: number; costCents: number; profitCents: number }[];
-  byCategory: { category: CategoryId; pieces: number; revenueCents: number }[];
+  topProducts: { productId: string; title: string; category: string; pieces: number; revenueCents: number; costCents: number; profitCents: number }[];
+  byCategory: { category: string; pieces: number; revenueCents: number }[];
 }
 
 export interface FilamentPurchase {
@@ -519,14 +407,6 @@ export interface TicketReplyRequest {
   status?: TicketStatus;
 }
 
-// ---------- v0.7 · Profissões (classificação transversal) ----------
-export interface Profession {
-  id: string;
-  name: string;
-  /** Quantos produtos do catálogo têm essa profissão. */
-  count: number;
-}
-
 // ---------- v0.9 · Personalidade da loja ----------
 
 /** "Na fila agora": vitrine pública da produção, sem dados pessoais. */
@@ -536,35 +416,6 @@ export interface PublicQueue {
   /** Prazo atual estimado de produção, em dias úteis. */
   leadDays: number;
   updatedAt: string;
-}
-
-export interface KitItem {
-  productId: string;
-  slug: string;
-  title: string;
-  tierId?: TierId;
-  tierLabel?: string;
-  quantity: number;
-  kind: ProductKind;
-  art?: string;
-  previewLines: string[];
-  finish?: { id: string; name: string };
-}
-
-export interface Kit {
-  id: string;
-  slug: string;
-  title: string;
-  tagline: string;
-  description: string;
-  items: KitItem[];
-  defaultPalette: PaletteId;
-  palettes: PaletteId[];
-  /** Preço do kit (com desconto). */
-  priceCents: number;
-  /** Soma dos itens avulsos. */
-  fullPriceCents: number;
-  productionDays: number;
 }
 
 export interface ChangelogEntry {

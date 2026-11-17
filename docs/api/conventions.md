@@ -289,6 +289,15 @@ Paginada: `?pagina=1&por_pagina=50` (máximo 100), e a resposta acrescenta `tota
 Filtros comuns: `busca` (texto livre, sem acento), `status` (repetível), `ordenar` (por
 **whitelist** no servidor; fora dela, cai no padrão), `direcao` (`asc` | `desc`).
 
+**`busca`** tem de 2 a 60 caracteres, conta depois de tirar os espaços sobrando, e é procurada
+ao pé da letra: `%` e `_` são escapados no serviço. Fora do tamanho, `ERR_VALIDACAO` com
+`data.campos.busca`.
+
+**Leitura pública que muda pouco** (o catálogo) responde com `ETag` (hash do corpo) e
+`Cache-Control: public, max-age=60, stale-while-revalidate=300`, pelo middleware
+`CachePublico`. Com `If-None-Match` igual, 304 sem corpo. Só a resposta 200 ganha cache. Rota
+autenticada nunca usa esse middleware: a resposta dela é de uma pessoa só.
+
 ---
 
 ## 9. Contexto e acesso a dados

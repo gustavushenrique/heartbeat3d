@@ -23,6 +23,10 @@ tags:
     description: >-
       Cadastro, login, código e sessão (RN-001 a RN-016). O token de acesso vai no cabeçalho
       Authorization; o refresh e o fingerprint, em cookies HttpOnly que o navegador manda sozinho.
+  - name: Catálogo
+    description: >-
+      Vitrine pública: categorias, produtos, paletas, cores, profissões, montador e kits
+      (RN-030 a RN-038, RN-040, RN-050 a RN-054). Respostas com ETag e cache de um minuto.
 paths:
   /health:
     get:
@@ -373,6 +377,177 @@ paths:
           $ref: "#/components/responses/Recusada"
         "503":
           $ref: "#/components/responses/Recusada"
+  /api/v1/categorias:
+    get:
+      tags: [Catálogo]
+      operationId: listarCategorias
+      summary: Categorias da loja
+      description: >-
+        Raízes na ordem do menu, cada uma com as subcategorias. A contagem considera só produtos à venda e, na raiz, soma a das subcategorias.
+      responses:
+        "200":
+          $ref: "#/components/responses/ListaDeCategorias"
+        "304":
+          description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/produtos:
+    get:
+      tags: [Catálogo]
+      operationId: listarProdutos
+      summary: Vitrine
+      description: >-
+        Cards dos produtos ATIVO e visíveis (RN-030, RN-031). O preço é o "a partir de": a opção mais barata mais o menor acréscimo de material (RN-054). As paletas são só as que podem ser oferecidas (RN-038).
+      parameters:
+        - name: categoria
+          in: query
+          description: Slug da categoria raiz. Inclui os produtos das subcategorias dela.
+          schema:
+            type: string
+        - name: subcategoria
+          in: query
+          description: Slug da subcategoria (porta, mesa).
+          schema:
+            type: string
+        - name: profissao
+          in: query
+          description: Slug da profissão (RN-053).
+          schema:
+            type: string
+        - name: busca
+          in: query
+          description: Texto livre, de 2 a 60 caracteres, sem diferenciar acento nem maiúscula. Procura no título, no tipo e nas linhas da prévia.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 60
+      responses:
+        "200":
+          $ref: "#/components/responses/ListaDeProdutos"
+        "304":
+          description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/produtos/{slug}:
+    get:
+      tags: [Catálogo]
+      operationId: obterProduto
+      summary: Página do produto
+      description: >-
+        O produto oculto responde, porque continua vendendo pelo link direto (RN-031, PN-020); rascunho, inativo e inexistente respondem 404 ERR_PRODUTO_NAO_ENCONTRADO (RN-030).
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Slug do produto.
+          schema:
+            type: string
+            pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+      responses:
+        "200":
+          $ref: "#/components/responses/DetalheDoProduto"
+        "304":
+          description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/paletas:
+    get:
+      tags: [Catálogo]
+      operationId: listarPaletas
+      summary: Paletas
+      description: >-
+        A disponibilidade é calculada a cada leitura: a paleta aparece num material só se as quatro cores estiverem disponíveis nele (RN-038, RN-040).
+      responses:
+        "200":
+          $ref: "#/components/responses/ListaDePaletas"
+        "304":
+          description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/cores:
+    get:
+      tags: [Catálogo]
+      operationId: listarCores
+      summary: Cores de filamento
+      description: >-
+        Todas as cores, inclusive as indisponíveis: o hex delas pinta os pedidos já feitos (RN-040). O front oferece só as disponíveis.
+      responses:
+        "200":
+          $ref: "#/components/responses/ListaDeCores"
+        "304":
+          description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/profissoes:
+    get:
+      tags: [Catálogo]
+      operationId: listarProfissoes
+      summary: Profissões
+      description: >-
+        Só as que têm produto à venda (RN-053).
+      responses:
+        "200":
+          $ref: "#/components/responses/ListaDeProfissoes"
+        "304":
+          description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/montador:
+    get:
+      tags: [Catálogo]
+      operationId: obterMontador
+      summary: Monte sua placa
+      description: >-
+        Formatos, acabamentos, materiais e frases disponíveis, os limites da frase própria (RN-044) e os padrões. Padrão indisponível é trocado pelo primeiro disponível. As cores vêm de /cores.
+      responses:
+        "200":
+          $ref: "#/components/responses/DadosDoMontador"
+        "304":
+          description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/kits:
+    get:
+      tags: [Catálogo]
+      operationId: listarKits
+      summary: Kits
+      description: >-
+        Kits ATIVO e visíveis com todas as peças à venda (RN-051), com a soma avulsa e a economia calculadas (RN-050).
+      responses:
+        "200":
+          $ref: "#/components/responses/ListaDeKits"
+        "304":
+          description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/kits/{slug}:
+    get:
+      tags: [Catálogo]
+      operationId: obterKit
+      summary: Um kit
+      description: >-
+        O kit oculto responde. Kit com peça fora de venda responde 404 ERR_KIT_NAO_ENCONTRADO (RN-051).
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Slug do kit.
+          schema:
+            type: string
+            pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+      responses:
+        "200":
+          $ref: "#/components/responses/DetalheDoKit"
+        "304":
+          description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
 components:
   securitySchemes:
     tokenDeAcesso:
@@ -381,6 +556,294 @@ components:
       bearerFormat: JWT
       description: Token de acesso de 15 minutos. Vale junto com o cookie de fingerprint (RN-011).
   responses:
+    ListaDeCategorias:
+      description: Árvore de categorias, com a contagem de produtos à venda.
+      headers:
+        ETag:
+          description: Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou.
+          schema:
+            type: string
+        Cache-Control:
+          description: public, max-age=60, stale-while-revalidate=300.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                type: object
+                required: [itens]
+                properties:
+                  itens:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Categoria"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
+    ListaDeProdutos:
+      description: Cards da vitrine. Só produtos ATIVO e visíveis (RN-031).
+      headers:
+        ETag:
+          description: Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou.
+          schema:
+            type: string
+        Cache-Control:
+          description: public, max-age=60, stale-while-revalidate=300.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                type: object
+                required: [itens]
+                properties:
+                  itens:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProdutoResumo"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
+    DetalheDoProduto:
+      description: Página do produto.
+      headers:
+        ETag:
+          description: Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou.
+          schema:
+            type: string
+        Cache-Control:
+          description: public, max-age=60, stale-while-revalidate=300.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                $ref: "#/components/schemas/Produto"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
+    ListaDePaletas:
+      description: Paletas, com os materiais em que cada uma pode ser oferecida agora (RN-038).
+      headers:
+        ETag:
+          description: Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou.
+          schema:
+            type: string
+        Cache-Control:
+          description: public, max-age=60, stale-while-revalidate=300.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                type: object
+                required: [itens]
+                properties:
+                  itens:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Paleta"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
+    ListaDeCores:
+      description: Todas as cores, disponíveis ou não (RN-040).
+      headers:
+        ETag:
+          description: Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou.
+          schema:
+            type: string
+        Cache-Control:
+          description: public, max-age=60, stale-while-revalidate=300.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                type: object
+                required: [itens]
+                properties:
+                  itens:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Cor"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
+    ListaDeProfissoes:
+      description: Profissões com produto à venda (RN-053).
+      headers:
+        ETag:
+          description: Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou.
+          schema:
+            type: string
+        Cache-Control:
+          description: public, max-age=60, stale-while-revalidate=300.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                type: object
+                required: [itens]
+                properties:
+                  itens:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Profissao"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
+    DadosDoMontador:
+      description: O que o montador oferece agora, com os padrões ajustados ao disponível.
+      headers:
+        ETag:
+          description: Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou.
+          schema:
+            type: string
+        Cache-Control:
+          description: public, max-age=60, stale-while-revalidate=300.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                $ref: "#/components/schemas/Montador"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
+    ListaDeKits:
+      description: Kits à venda (RN-051).
+      headers:
+        ETag:
+          description: Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou.
+          schema:
+            type: string
+        Cache-Control:
+          description: public, max-age=60, stale-while-revalidate=300.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                type: object
+                required: [itens]
+                properties:
+                  itens:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Kit"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
+    DetalheDoKit:
+      description: Um kit à venda.
+      headers:
+        ETag:
+          description: Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou.
+          schema:
+            type: string
+        Cache-Control:
+          description: public, max-age=60, stale-while-revalidate=300.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data, error]
+            properties:
+              success:
+                type: boolean
+                enum: [true]
+              message:
+                type: string
+              data:
+                $ref: "#/components/schemas/Kit"
+              error:
+                type: string
+                nullable: true
+                enum: [null]
     Recusada:
       description: Requisição recusada. O campo `error` diz o motivo.
       content:
@@ -481,6 +944,498 @@ components:
             data: null
             error: ERR_LIMITE_DE_REQUISICOES
   schemas:
+    SlugDeMaterial:
+      type: string
+      description: Slug do material (pla, petg).
+    Categoria:
+      type: object
+      required: [slug, nome, nome_curto, titulo, comando, descricao, quantidade_produtos, subcategorias]
+      properties:
+        slug:
+          type: string
+        nome:
+          type: string
+          description: Nome por extenso ("Setup gamer").
+        nome_curto:
+          type: string
+          description: Rótulo do menu e dos chips ("Gamer").
+        titulo:
+          type: string
+          nullable: true
+          description: Título da seção na home ("Placas decorativas").
+        comando:
+          type: string
+          nullable: true
+          description: Comando decorativo do cabeçalho ("cd ./decoracao").
+        descricao:
+          type: string
+          nullable: true
+        quantidade_produtos:
+          type: integer
+        subcategorias:
+          type: array
+          items:
+            $ref: "#/components/schemas/Subcategoria"
+    Subcategoria:
+      type: object
+      required: [slug, nome, nome_curto, quantidade_produtos]
+      properties:
+        slug:
+          type: string
+          description: Único dentro da categoria raiz (porta, mesa).
+        nome:
+          type: string
+        nome_curto:
+          type: string
+        quantidade_produtos:
+          type: integer
+    TipoDeProduto:
+      type: string
+      enum: [PLACA, CHAVEIRO, ACESSORIO]
+    Disponibilidade:
+      type: string
+      enum: [DISPONIVEL, EM_BREVE]
+      description: EM_BREVE aparece com a previsão, não vende e aceita "me avise" (RN-032).
+    AcabamentoResumo:
+      type: object
+      required: [slug, nome]
+      properties:
+        slug:
+          type: string
+        nome:
+          type: string
+    ProdutoResumo:
+      type: object
+      required: [id, slug, titulo, tipo, tipo_rotulo, categoria, subcategoria, linhas_previa, ilustracao, acabamento, paleta_padrao, paletas, preco_a_partir_de_centavos, quantidade_opcoes, disponibilidade, previsao_texto, selo, profissoes]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        titulo:
+          type: string
+        tipo:
+          $ref: "#/components/schemas/TipoDeProduto"
+        tipo_rotulo:
+          type: string
+          description: Tipo mostrado no card ("Placa de porta").
+        categoria:
+          type: string
+          description: Slug da categoria raiz.
+        subcategoria:
+          type: string
+          nullable: true
+        linhas_previa:
+          type: array
+          items:
+            type: string
+        ilustracao:
+          type: string
+          nullable: true
+          description: Só acessório, até haver foto (headset, notebook).
+        acabamento:
+          allOf:
+            - $ref: "#/components/schemas/AcabamentoResumo"
+          nullable: true
+          description: Fixo do modelo (RN-036). Nulo no acessório sem face visível.
+        paleta_padrao:
+          type: string
+          nullable: true
+        paletas:
+          type: array
+          description: Slugs das paletas que podem ser oferecidas em algum material do produto (RN-038).
+          items:
+            type: string
+        preco_a_partir_de_centavos:
+          type: integer
+          format: int64
+          description: Opção mais barata mais o menor acréscimo de material (RN-054).
+        quantidade_opcoes:
+          type: integer
+        disponibilidade:
+          $ref: "#/components/schemas/Disponibilidade"
+        previsao_texto:
+          type: string
+          nullable: true
+        selo:
+          type: string
+          nullable: true
+        profissoes:
+          type: array
+          items:
+            type: string
+    OpcaoDoProduto:
+      type: object
+      required: [id, tipo, nivel, nome, descricao, medida_texto, preco_centavos, largura_mm, altura_mm, max_caracteres, recomendada]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [TAMANHO, NIVEL]
+        nivel:
+          type: string
+          nullable: true
+          enum: [ESSENCIAL, PADRAO, PREMIUM, null]
+        nome:
+          type: string
+        descricao:
+          type: string
+          nullable: true
+        medida_texto:
+          type: string
+          nullable: true
+        preco_centavos:
+          type: integer
+          format: int64
+          description: Preço desta opção em PLA, sem o acréscimo do material.
+        largura_mm:
+          type: integer
+          nullable: true
+        altura_mm:
+          type: integer
+          nullable: true
+        max_caracteres:
+          type: integer
+          nullable: true
+          description: Limite do texto personalizado nesta opção; nulo usa o do produto.
+        recomendada:
+          type: boolean
+    MaterialDoProduto:
+      type: object
+      required: [slug, nome, rotulo, dica, acrescimo_centavos, padrao]
+      properties:
+        slug:
+          $ref: "#/components/schemas/SlugDeMaterial"
+        nome:
+          type: string
+        rotulo:
+          type: string
+        dica:
+          type: string
+        acrescimo_centavos:
+          type: integer
+          format: int64
+        padrao:
+          type: boolean
+    PaletaOferecida:
+      type: object
+      required: [slug, materiais]
+      properties:
+        slug:
+          type: string
+        materiais:
+          type: array
+          description: Materiais do produto em que a paleta pode ser escolhida.
+          items:
+            $ref: "#/components/schemas/SlugDeMaterial"
+    Especificacao:
+      type: object
+      required: [rotulo, valor]
+      properties:
+        rotulo:
+          type: string
+        valor:
+          type: string
+    Personalizacao:
+      type: object
+      required: [ativa, obrigatoria, rotulo, exemplo, modelo, padrao, max_caracteres]
+      properties:
+        ativa:
+          type: boolean
+        obrigatoria:
+          type: boolean
+        rotulo:
+          type: string
+          nullable: true
+        exemplo:
+          type: string
+          nullable: true
+        modelo:
+          type: string
+          nullable: true
+          description: Molde com {texto} no lugar do que o cliente digita.
+        padrao:
+          type: string
+          nullable: true
+          description: Expressão regular dos caracteres aceitos, quando o produto restringe mais que RN-044.
+        max_caracteres:
+          type: integer
+          nullable: true
+    Produto:
+      allOf:
+        - $ref: "#/components/schemas/ProdutoResumo"
+        - type: object
+          required: [descricao, dias_producao, opcoes, materiais, paletas_oferecidas, especificacoes, personalizacao]
+          properties:
+            descricao:
+              type: string
+            dias_producao:
+              type: integer
+            opcoes:
+              type: array
+              items:
+                $ref: "#/components/schemas/OpcaoDoProduto"
+            materiais:
+              type: array
+              items:
+                $ref: "#/components/schemas/MaterialDoProduto"
+            paletas_oferecidas:
+              type: array
+              items:
+                $ref: "#/components/schemas/PaletaOferecida"
+            especificacoes:
+              type: array
+              items:
+                $ref: "#/components/schemas/Especificacao"
+            personalizacao:
+              $ref: "#/components/schemas/Personalizacao"
+    Paleta:
+      type: object
+      required: [slug, nome, cor_base, cor_texto, cor_destaque, cor_realce, permitida_em_porta, disponivel_em]
+      properties:
+        slug:
+          type: string
+        nome:
+          type: string
+        cor_base:
+          type: string
+        cor_texto:
+          type: string
+        cor_destaque:
+          type: string
+          description: Borda e primeira linha.
+        cor_realce:
+          type: string
+        permitida_em_porta:
+          type: boolean
+        disponivel_em:
+          type: array
+          description: Materiais em que as quatro cores estão disponíveis agora. Vazio, a paleta não é oferecida.
+          items:
+            $ref: "#/components/schemas/SlugDeMaterial"
+    Cor:
+      type: object
+      required: [slug, nome, hex, disponivel, materiais]
+      properties:
+        slug:
+          type: string
+          description: Vira a variável CSS --fil-<slug>.
+        nome:
+          type: string
+        hex:
+          type: string
+          pattern: "^#[0-9a-f]{6}$"
+          description: Aproximado; a cor real é a do filamento.
+        disponivel:
+          type: boolean
+        materiais:
+          type: array
+          items:
+            $ref: "#/components/schemas/SlugDeMaterial"
+    Profissao:
+      type: object
+      required: [slug, nome, descricao, quantidade_produtos]
+      properties:
+        slug:
+          type: string
+        nome:
+          type: string
+        descricao:
+          type: string
+          nullable: true
+        quantidade_produtos:
+          type: integer
+    Formato:
+      type: object
+      required: [slug, nome, largura_mm, altura_mm, arredondado, max_linhas, max_caracteres_linha, acrescimo_centavos]
+      properties:
+        slug:
+          type: string
+        nome:
+          type: string
+        largura_mm:
+          type: integer
+        altura_mm:
+          type: integer
+        arredondado:
+          type: boolean
+        max_linhas:
+          type: integer
+        max_caracteres_linha:
+          type: integer
+        acrescimo_centavos:
+          type: integer
+          format: int64
+          description: Pode ser negativo (formato menor que o de referência).
+    Acabamento:
+      type: object
+      required: [slug, nome, dica, acrescimo_centavos]
+      properties:
+        slug:
+          type: string
+        nome:
+          type: string
+        dica:
+          type: string
+        acrescimo_centavos:
+          type: integer
+          format: int64
+    MaterialDoMontador:
+      type: object
+      required: [slug, nome, rotulo, dica, acrescimo_centavos]
+      properties:
+        slug:
+          $ref: "#/components/schemas/SlugDeMaterial"
+        nome:
+          type: string
+        rotulo:
+          type: string
+        dica:
+          type: string
+        acrescimo_centavos:
+          type: integer
+          format: int64
+    FrasePronta:
+      type: object
+      required: [slug, grupo, linhas]
+      properties:
+        slug:
+          type: string
+        grupo:
+          type: string
+        linhas:
+          type: array
+          items:
+            type: string
+    Montador:
+      type: object
+      required: [preco_base_centavos, dias_producao, frase_propria, formatos, acabamentos, materiais, frases, padroes]
+      properties:
+        preco_base_centavos:
+          type: integer
+          format: int64
+          description: Antes dos acréscimos de formato, material e acabamento (RN-046).
+        dias_producao:
+          type: integer
+        frase_propria:
+          type: object
+          required: [max_linhas, max_caracteres]
+          properties:
+            max_linhas:
+              type: integer
+            max_caracteres:
+              type: integer
+              description: Por linha. Vale o menor entre este e o do formato (RN-044).
+        formatos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Formato"
+        acabamentos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Acabamento"
+        materiais:
+          type: array
+          items:
+            $ref: "#/components/schemas/MaterialDoMontador"
+        frases:
+          type: array
+          items:
+            $ref: "#/components/schemas/FrasePronta"
+        padroes:
+          type: object
+          required: [formato, acabamento, material, cor_base, cor_texto, cor_destaque, frase]
+          properties:
+            formato:
+              type: string
+            acabamento:
+              type: string
+            material:
+              type: string
+            cor_base:
+              type: string
+            cor_texto:
+              type: string
+            cor_destaque:
+              type: string
+            frase:
+              type: string
+    ItemDoKit:
+      type: object
+      required: [produto_id, produto_slug, titulo, tipo, ilustracao, linhas_previa, acabamento, opcao_id, opcao_tipo, opcao_nome, quantidade]
+      properties:
+        produto_id:
+          type: string
+          format: uuid
+        produto_slug:
+          type: string
+        titulo:
+          type: string
+        tipo:
+          $ref: "#/components/schemas/TipoDeProduto"
+        ilustracao:
+          type: string
+          nullable: true
+        linhas_previa:
+          type: array
+          items:
+            type: string
+        acabamento:
+          allOf:
+            - $ref: "#/components/schemas/AcabamentoResumo"
+          nullable: true
+        opcao_id:
+          type: string
+          format: uuid
+        opcao_tipo:
+          type: string
+          enum: [TAMANHO, NIVEL]
+        opcao_nome:
+          type: string
+        quantidade:
+          type: integer
+    Kit:
+      type: object
+      required: [id, slug, titulo, chamada, descricao, preco_centavos, preco_avulso_centavos, economia_centavos, dias_producao, paleta_padrao, paletas, itens]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        titulo:
+          type: string
+        chamada:
+          type: string
+        descricao:
+          type: string
+        preco_centavos:
+          type: integer
+          format: int64
+        preco_avulso_centavos:
+          type: integer
+          format: int64
+          description: Soma das peças compradas uma a uma, no material mais barato de cada (RN-050).
+        economia_centavos:
+          type: integer
+          format: int64
+          description: Diferença entre a soma avulsa e o preço do kit; nunca negativa.
+        dias_producao:
+          type: integer
+        paleta_padrao:
+          type: string
+        paletas:
+          type: array
+          description: Paletas que servem em todas as peças (RN-038).
+          items:
+            type: string
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemDoKit"
     Telefone:
       type: object
       required: [id, numero, rotulo, whatsapp, principal]
@@ -837,3 +1792,6 @@ components:
         - ERR_VERIFICACAO_HUMANA
         - ERR_DOCUMENTO_INVALIDO
         - ERR_CEP_NAO_ENCONTRADO
+        - ERR_CPF_EM_USO
+        - ERR_PRODUTO_NAO_ENCONTRADO
+        - ERR_KIT_NAO_ENCONTRADO

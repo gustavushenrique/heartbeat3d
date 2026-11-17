@@ -2,9 +2,7 @@ import { request } from './client';
 import type { components } from './v1.gerado';
 import type {
   AdminOrderRow,
-  BuilderOptions,
   ChangelogEntry,
-  Kit,
   NewsletterRequest,
   NewsletterResponse,
   PublicQueue,
@@ -31,34 +29,15 @@ import type {
   PlateShapeInput,
   PlateTexture,
   PlateTextureInput,
-  CategoryId,
   CreateOrderRequest,
   OrderDetail,
   OrderStatus,
-  Palette,
-  Profession,
-  ProductDetail,
   ProductionBatch,
-  ProductSummary,
   ShippingOption,
   ShippingQuoteRequest,
 } from './types';
 
-// Loja
-export const getPalettes = (signal?: AbortSignal) => request<Palette[]>('/palettes', { signal });
-
-export const getFilaments = (signal?: AbortSignal) => request<FilamentColor[]>('/filaments', { signal });
-
-export const getBuilderOptions = (signal?: AbortSignal) => request<BuilderOptions>('/builder', { signal });
-
-export const getProfessions = (signal?: AbortSignal) => request<Profession[]>('/professions', { signal });
-
-export const getProducts = (params: { category?: CategoryId; q?: string; profession?: string } = {}, signal?: AbortSignal) =>
-  request<ProductSummary[]>('/products', { query: params, signal });
-
-export const getProduct = (slug: string, signal?: AbortSignal) =>
-  request<ProductDetail>(`/products/${encodeURIComponent(slug)}`, { signal });
-
+// Loja (mock até os módulos 6 e 7)
 export const quoteShipping = (body: ShippingQuoteRequest) =>
   request<ShippingOption[]>('/shipping/quote', { method: 'POST', body });
 
@@ -143,6 +122,52 @@ export const atualizarPerfil = (body: EdicaoDoPerfil) => request<Perfil>('/v1/se
 /** Ajuda de preenchimento (RN-025): 404 e 503 daqui não impedem salvar o endereço. */
 export const consultarCep = (cep: string, signal?: AbortSignal) => request<EnderecoDoCep>(`/v1/ceps/${encodeURIComponent(cep)}`, { signal });
 
+// Catálogo (módulo 3): vitrine pública. Toda coleção chega como { itens }, e a função já
+// entrega a lista. Paleta, cor, material, formato, acabamento e frase são identificados pelo
+// slug; produto, opção e kit, pelo id.
+export type Categoria = Esquemas['Categoria'];
+export type Subcategoria = Esquemas['Subcategoria'];
+export type TipoDeProduto = Esquemas['TipoDeProduto'];
+export type ProdutoResumo = Esquemas['ProdutoResumo'];
+export type Produto = Esquemas['Produto'];
+export type OpcaoDoProduto = Esquemas['OpcaoDoProduto'];
+export type MaterialDoProduto = Esquemas['MaterialDoProduto'];
+export type Personalizacao = Esquemas['Personalizacao'];
+export type Paleta = Esquemas['Paleta'];
+export type Cor = Esquemas['Cor'];
+export type Profissao = Esquemas['Profissao'];
+export type Montador = Esquemas['Montador'];
+export type Formato = Esquemas['Formato'];
+export type Acabamento = Esquemas['Acabamento'];
+export type MaterialDoMontador = Esquemas['MaterialDoMontador'];
+export type FrasePronta = Esquemas['FrasePronta'];
+export type Kit = Esquemas['Kit'];
+export type ItemDoKit = Esquemas['ItemDoKit'];
+
+/** Filtros opcionais da vitrine. A busca tem de 2 a 60 caracteres e ignora acento. */
+export interface FiltroDaVitrine {
+  categoria?: string;
+  subcategoria?: string;
+  profissao?: string;
+  busca?: string;
+}
+
+interface Lista<T> {
+  itens: T[];
+}
+const itens = <T,>(lista: Lista<T>) => lista.itens;
+
+export const listarCategorias = (signal?: AbortSignal) => request<Lista<Categoria>>('/v1/categorias', { signal }).then(itens);
+export const listarProdutos = (filtro: FiltroDaVitrine = {}, signal?: AbortSignal) =>
+  request<Lista<ProdutoResumo>>('/v1/produtos', { query: { ...filtro }, signal }).then(itens);
+export const obterProduto = (slug: string, signal?: AbortSignal) => request<Produto>(`/v1/produtos/${encodeURIComponent(slug)}`, { signal });
+export const listarPaletas = (signal?: AbortSignal) => request<Lista<Paleta>>('/v1/paletas', { signal }).then(itens);
+export const listarCores = (signal?: AbortSignal) => request<Lista<Cor>>('/v1/cores', { signal }).then(itens);
+export const listarProfissoes = (signal?: AbortSignal) => request<Lista<Profissao>>('/v1/profissoes', { signal }).then(itens);
+export const obterMontador = (signal?: AbortSignal) => request<Montador>('/v1/montador', { signal });
+export const listarKits = (signal?: AbortSignal) => request<Lista<Kit>>('/v1/kits', { signal }).then(itens);
+export const obterKit = (slug: string, signal?: AbortSignal) => request<Kit>(`/v1/kits/${encodeURIComponent(slug)}`, { signal });
+
 // Pedidos e suporte do cliente (mock até os módulos 7 e 10)
 export const getMyOrders = (signal?: AbortSignal) => request<CustomerOrderSummary[]>('/me/orders', { signal });
 export const getMyTickets = (signal?: AbortSignal) => request<Ticket[]>('/me/tickets', { signal });
@@ -157,8 +182,6 @@ export const setTicketStatus = (id: string, status: TicketStatus) => request<Tic
 
 // v0.9 · Personalidade
 export const getPublicQueue = (signal?: AbortSignal) => request<PublicQueue>('/queue/public', { signal });
-export const getKits = (signal?: AbortSignal) => request<Kit[]>('/kits', { signal });
-export const getKit = (slug: string, signal?: AbortSignal) => request<Kit>(`/kits/${encodeURIComponent(slug)}`, { signal });
 export const getChangelog = (signal?: AbortSignal) => request<ChangelogEntry[]>('/changelog', { signal });
 export const subscribeNewsletter = (body: NewsletterRequest) => request<NewsletterResponse>('/newsletter', { method: 'POST', body });
 export const notifyMe = (slug: string, email: string) => request<WaitlistResponse>(`/products/${encodeURIComponent(slug)}/notify`, { method: 'POST', body: { email } });

@@ -12,6 +12,35 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Acabamento struct {
+	ID                uuid.UUID
+	Slug              string
+	Nome              string
+	Dica              string
+	AcrescimoCentavos int64
+	Disponivel        bool
+	Ordem             int32
+	CriadoEm          time.Time
+	AtualizadoEm      time.Time
+	ExcluidoEm        pgtype.Timestamptz
+}
+
+type Categorium struct {
+	ID             uuid.UUID
+	Slug           string
+	Nome           string
+	NomeCurto      string
+	Titulo         pgtype.Text
+	Comando        pgtype.Text
+	Descricao      pgtype.Text
+	CategoriaPaiID uuid.NullUUID
+	Ordem          int32
+	Ativa          bool
+	CriadoEm       time.Time
+	AtualizadoEm   time.Time
+	ExcluidoEm     pgtype.Timestamptz
+}
+
 type CodigoVerificacao struct {
 	ID           uuid.UUID
 	UsuarioID    uuid.UUID
@@ -22,6 +51,23 @@ type CodigoVerificacao struct {
 	UsadoEm      pgtype.Timestamptz
 	InvalidadoEm pgtype.Timestamptz
 	CriadoEm     time.Time
+}
+
+type CorFilamento struct {
+	ID           uuid.UUID
+	Slug         string
+	Nome         string
+	Hex          string
+	Disponivel   bool
+	Ordem        int32
+	CriadoEm     time.Time
+	AtualizadoEm time.Time
+	ExcluidoEm   pgtype.Timestamptz
+}
+
+type CorFilamentoMaterial struct {
+	CorFilamentoID uuid.UUID
+	MaterialID     uuid.UUID
 }
 
 type EmailSaida struct {
@@ -71,6 +117,230 @@ type EventoAuditorium struct {
 	RequestID  pgtype.Text
 	Ip         *netip.Addr
 	CriadoEm   time.Time
+}
+
+type Formato struct {
+	ID                 uuid.UUID
+	Slug               string
+	Nome               string
+	LarguraMm          int32
+	AlturaMm           int32
+	Arredondado        bool
+	MaxLinhas          int32
+	MaxCaracteresLinha int32
+	AcrescimoCentavos  int64
+	Disponivel         bool
+	Ordem              int32
+	CriadoEm           time.Time
+	AtualizadoEm       time.Time
+	ExcluidoEm         pgtype.Timestamptz
+}
+
+type FraseProntum struct {
+	ID           uuid.UUID
+	Slug         string
+	Linhas       []string
+	Grupo        string
+	Ativa        bool
+	Ordem        int32
+	CriadoEm     time.Time
+	AtualizadoEm time.Time
+	ExcluidoEm   pgtype.Timestamptz
+}
+
+type Kit struct {
+	ID             uuid.UUID
+	Slug           string
+	Titulo         string
+	Chamada        string
+	Descricao      string
+	PrecoCentavos  int64
+	PaletaPadraoID uuid.UUID
+	DiasProducao   int32
+	Status         string
+	Visivel        bool
+	Ordem          int32
+	CriadoEm       time.Time
+	AtualizadoEm   time.Time
+	ExcluidoEm     pgtype.Timestamptz
+}
+
+type KitItem struct {
+	KitID          uuid.UUID
+	ProdutoOpcaoID uuid.UUID
+	Quantidade     int32
+	Ordem          int32
+}
+
+type KitPaletum struct {
+	KitID    uuid.UUID
+	PaletaID uuid.UUID
+	Ordem    int32
+}
+
+type Material struct {
+	ID           uuid.UUID
+	Slug         string
+	Nome         string
+	Descricao    pgtype.Text
+	Ativo        bool
+	Ordem        int32
+	CriadoEm     time.Time
+	AtualizadoEm time.Time
+	ExcluidoEm   pgtype.Timestamptz
+}
+
+type MontadorConfiguracao struct {
+	ID                        int16
+	PrecoBaseCentavos         int64
+	DiasProducao              int32
+	FrasePropriaMaxLinhas     int32
+	FrasePropriaMaxCaracteres int32
+	FormatoPadraoID           uuid.UUID
+	AcabamentoPadraoID        uuid.UUID
+	MaterialPadraoID          uuid.UUID
+	CorBasePadraoID           uuid.UUID
+	CorTextoPadraoID          uuid.UUID
+	CorDestaquePadraoID       uuid.UUID
+	FrasePadraoID             uuid.UUID
+	AtualizadoEm              time.Time
+}
+
+type MontadorMaterial struct {
+	MaterialID        uuid.UUID
+	Rotulo            string
+	Dica              string
+	AcrescimoCentavos int64
+	Ordem             int32
+}
+
+type Paletum struct {
+	ID               uuid.UUID
+	Slug             string
+	Nome             string
+	CorBaseID        uuid.UUID
+	CorTextoID       uuid.UUID
+	CorDestaqueID    uuid.UUID
+	CorRealceID      uuid.UUID
+	PermitidaEmPorta bool
+	Ordem            int32
+	CriadoEm         time.Time
+	AtualizadoEm     time.Time
+	ExcluidoEm       pgtype.Timestamptz
+}
+
+type Produto struct {
+	ID                          uuid.UUID
+	Slug                        string
+	Titulo                      string
+	TipoRotulo                  string
+	Tipo                        string
+	Ilustracao                  pgtype.Text
+	CategoriaID                 uuid.UUID
+	Descricao                   string
+	LinhasPrevia                []string
+	AcabamentoID                uuid.NullUUID
+	PaletaPadraoID              uuid.NullUUID
+	Selo                        pgtype.Text
+	Status                      string
+	Visivel                     bool
+	Disponibilidade             string
+	PrevisaoTexto               pgtype.Text
+	DiasProducao                int32
+	PersonalizacaoAtiva         bool
+	PersonalizacaoObrigatoria   bool
+	PersonalizacaoRotulo        pgtype.Text
+	PersonalizacaoExemplo       pgtype.Text
+	PersonalizacaoModelo        pgtype.Text
+	PersonalizacaoPadrao        pgtype.Text
+	PersonalizacaoMaxCaracteres pgtype.Int4
+	OrigemModelo3d              pgtype.Text
+	LicencaModelo3d             pgtype.Text
+	UrlModelo3d                 pgtype.Text
+	PublicadoEm                 pgtype.Timestamptz
+	Ordem                       int32
+	CriadoEm                    time.Time
+	AtualizadoEm                time.Time
+	ExcluidoEm                  pgtype.Timestamptz
+}
+
+type ProdutoEspecificacao struct {
+	ID        uuid.UUID
+	ProdutoID uuid.UUID
+	Rotulo    string
+	Valor     string
+	Ordem     int32
+}
+
+type ProdutoImagem struct {
+	ID               uuid.UUID
+	ProdutoID        uuid.UUID
+	ArquivoChave     string
+	TextoAlternativo string
+	Ordem            int32
+	CriadoEm         time.Time
+	ExcluidoEm       pgtype.Timestamptz
+}
+
+type ProdutoMaterial struct {
+	ProdutoID         uuid.UUID
+	MaterialID        uuid.UUID
+	Rotulo            string
+	Dica              string
+	AcrescimoCentavos int64
+	Padrao            bool
+	Ordem             int32
+}
+
+type ProdutoOpcao struct {
+	ID                      uuid.UUID
+	ProdutoID               uuid.UUID
+	Tipo                    string
+	Nivel                   pgtype.Text
+	Nome                    string
+	Descricao               pgtype.Text
+	MedidaTexto             pgtype.Text
+	PrecoCentavos           int64
+	LarguraMm               pgtype.Int4
+	AlturaMm                pgtype.Int4
+	ProfundidadeMm          pgtype.Int4
+	PesoG                   pgtype.Int4
+	EmbalagemLarguraMm      pgtype.Int4
+	EmbalagemAlturaMm       pgtype.Int4
+	EmbalagemProfundidadeMm pgtype.Int4
+	PesoEmbaladoG           pgtype.Int4
+	FilamentoG              pgtype.Int4
+	ImpressaoMin            pgtype.Int4
+	MaxCaracteres           pgtype.Int4
+	Recomendada             bool
+	Ativa                   bool
+	Ordem                   int32
+	CriadoEm                time.Time
+	AtualizadoEm            time.Time
+	ExcluidoEm              pgtype.Timestamptz
+}
+
+type ProdutoPaletum struct {
+	ProdutoID uuid.UUID
+	PaletaID  uuid.UUID
+	Ordem     int32
+}
+
+type ProdutoProfissao struct {
+	ProdutoID   uuid.UUID
+	ProfissaoID uuid.UUID
+}
+
+type Profissao struct {
+	ID           uuid.UUID
+	Slug         string
+	Nome         string
+	Descricao    pgtype.Text
+	Ordem        int32
+	Ativa        bool
+	CriadoEm     time.Time
+	AtualizadoEm time.Time
+	ExcluidoEm   pgtype.Timestamptz
 }
 
 type Sessao struct {

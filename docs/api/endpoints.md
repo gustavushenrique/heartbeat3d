@@ -1,7 +1,8 @@
 # API — Endpoints v1
 
-> **Contrato.** Nenhuma rota existe ainda; cada grupo entra com o módulo indicado no
-> [cronograma](../cronograma-backend.md). Toda resposta segue o envelope de
+> **Contrato.** Cada grupo entra com o módulo indicado no
+> [cronograma](../cronograma-backend.md); no ar até agora: acesso, sessão e dados do cliente,
+> CEP e catálogo (módulos 1 a 3). Toda resposta segue o envelope de
 > [`conventions.md`](./conventions.md); toda regra citada está em
 > [`../regras/regras-de-negocio.md`](../regras/regras-de-negocio.md).
 >
@@ -99,19 +100,20 @@ Item novo vai sem `id`. CPF, telefone e CEP vão só com dígitos; `cpf: null` a
 ## Catálogo
 
 Módulo 3 · feature [`catalogo-e-produtos.md`](../features/catalogo-e-produtos.md),
-[`personalizacao.md`](../features/personalizacao.md) · RN-030 a RN-053. Públicas.
+[`personalizacao.md`](../features/personalizacao.md) · RN-030 a RN-038, RN-040, RN-050 a
+RN-054. Públicas.
 
-| Método | Rota | Mock | Descrição |
+| Método | Rota | Mock (apagado) | Descrição |
 |---|---|---|---|
-| GET | `/categorias` | — (hoje fixo no front) | Árvore com subcategorias e contagem de produtos |
-| GET | `/produtos` | `GET /products` | Filtros: `categoria`, `subcategoria`, `profissao`, `busca`. Só `ATIVO` e visível (RN-031) |
-| GET | `/produtos/:slug` | `GET /products/:slug` | Detalhe: opções, materiais, paletas disponíveis, especificações, imagens, personalização, `cupons_destaque[]` (RN-065). Oculto responde; inativo e rascunho são 404 |
-| GET | `/paletas` | `GET /palettes` | Com `disponivel` por material (RN-038) |
-| GET | `/cores` | `GET /filaments` | Cores disponíveis, com materiais e hex |
-| GET | `/profissoes` | `GET /professions` | Com contagem |
-| GET | `/montador` | `GET /builder` | Formatos, acabamentos, materiais, frases, limites da frase própria, padrões |
-| GET | `/kits` | `GET /kits` | Kits à venda, com `preco_centavos`, `preco_avulso_centavos`, `economia_centavos` |
-| GET | `/kits/:slug` | `GET /kits/:slug` | |
+| GET | `/categorias` | — (era fixo no front) | Raízes na ordem do menu, com `titulo`, `comando`, `descricao` e `subcategorias[]`. Contagem só de produtos à venda; a da raiz soma a das subcategorias |
+| GET | `/produtos` | `GET /products` | Cards. Filtros: `categoria` (raiz, inclui as subcategorias), `subcategoria`, `profissao`, `busca` (2 a 60 caracteres, sem acento). Só `ATIVO` e visível (RN-031) |
+| GET | `/produtos/:slug` | `GET /products/:slug` | Card + `descricao`, `dias_producao`, `opcoes[]`, `materiais[]`, `paletas_oferecidas[]`, `especificacoes[]`, `personalizacao`. Oculto responde; inativo e rascunho são 404 |
+| GET | `/paletas` | `GET /palettes` | Com `disponivel_em[]`: materiais em que as quatro cores estão disponíveis (RN-038) |
+| GET | `/cores` | `GET /filaments` | Todas, com `disponivel`, `materiais[]` e `hex`. A indisponível vem marcada, porque ainda pinta pedidos antigos (RN-040) |
+| GET | `/profissoes` | `GET /professions` | Só as que têm produto à venda, com `quantidade_produtos` |
+| GET | `/montador` | `GET /builder` | Formatos, acabamentos, materiais e frases disponíveis, `frase_propria`, `preco_base_centavos` e `padroes` ajustados ao disponível. As cores vêm de `/cores` |
+| GET | `/kits` | `GET /kits` | Kits à venda (RN-051), com `preco_centavos`, `preco_avulso_centavos`, `economia_centavos` |
+| GET | `/kits/:slug` | `GET /kits/:slug` | Oculto responde; kit com peça fora de venda é 404 |
 
 Card de produto (item de `GET /produtos`):
 
@@ -124,9 +126,25 @@ Card de produto (item de `GET /produtos`):
   "paleta_padrao": "deep", "paletas": ["dark", "light", "deep"],
   "preco_a_partir_de_centavos": 7990, "quantidade_opcoes": 2,
   "disponibilidade": "DISPONIVEL", "previsao_texto": null,
-  "selo": null, "profissoes": [], "imagem_capa": null
+  "selo": null, "profissoes": []
 }
 ```
+
+- **`preco_a_partir_de_centavos`** é a opção ativa mais barata mais o menor acréscimo de
+  material (RN-054). **`paletas`** são só as que podem ser oferecidas em algum material do
+  produto; a padrão que saiu de oferta é trocada pela primeira oferecida.
+- **No detalhe**, cada opção (`TAMANHO` ou `NIVEL`) traz `preco_centavos` em PLA, sem o
+  acréscimo do material; `paletas_oferecidas[]` diz em quais materiais do produto cada paleta
+  pode ser escolhida.
+- **Identificadores:** paleta, cor, material, formato, acabamento e frase pelo slug; produto,
+  opção e kit pelo id.
+- **Cache:** toda rota do catálogo responde com `ETag` e `Cache-Control: public, max-age=60,
+  stale-while-revalidate=300`. Com `If-None-Match` igual, volta 304 sem corpo. Erro não é
+  guardado.
+- **Erros:** `ERR_VALIDACAO` (filtro fora do formato de slug, `busca` curta ou longa demais, em
+  `data.campos`), `ERR_PRODUTO_NAO_ENCONTRADO` e `ERR_KIT_NAO_ENCONTRADO` (404).
+- **Ainda não entram:** `cupons_destaque[]` (módulo 7, RN-065) e as imagens do produto
+  (módulo 5, PT-026). Campo novo não quebra o contrato.
 
 ---
 
@@ -138,7 +156,7 @@ Módulos 6 e 7 · feature [`pedidos.md`](../features/pedidos.md),
 ### Item no corpo
 
 ```json
-{ "tipo": "PRODUTO", "produto_opcao_id": "019a…", "material": "PETG", "paleta": "deep",
+{ "tipo": "PRODUTO", "produto_opcao_id": "019a…", "material": "petg", "paleta": "deep",
   "texto_personalizado": "Location: /quarto", "quantidade": 1 }
 ```
 

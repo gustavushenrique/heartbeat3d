@@ -182,6 +182,11 @@ material escolhido (RN-040). A paleta Build Passing não é permitida em placa d
 **RN-039** — Produto que já foi vendido não é excluído, só inativado. Exclusão (soft) só
 para produto que nunca entrou em pedido.
 
+**RN-054** — O preço **"a partir de"** da vitrine é o da opção ativa mais barata somado ao
+**menor acréscimo** entre os materiais do produto, calculado pelo servidor. Sem o acréscimo, um
+produto vendido só em PETG mostraria um preço que ninguém consegue pagar. A soma avulsa do kit
+(RN-050) usa a mesma conta para cada peça. O número fica fora do bloco 03x, que está cheio.
+
 ## Personalização e montador
 
 **RN-040** — Cor de filamento tem nome, hex aproximado, materiais em que existe e

@@ -1,0 +1,135 @@
+{
+  "_aviso": "Valores FICTÍCIOS, vindos dos mocks do front (PT-020). Preços reais: PN-003. O seed só cria o que ainda não existe, pelo slug: o que o admin editar não é sobrescrito.",
+  "preco_base_centavos": 7990,
+  "dias_producao": 5,
+  "frase_propria": {
+    "max_linhas": 2,
+    "max_caracteres": 20
+  },
+  "materiais": [
+    {
+      "material": "pla",
+      "rotulo": "PLA · área interna",
+      "dica": "Para quarto, escritório e mesa, longe do sol direto.",
+      "acrescimo_centavos": 0
+    },
+    {
+      "material": "petg",
+      "rotulo": "PETG · área externa",
+      "dica": "Mais resistente a sol, calor e umidade. Para a porta de entrada.",
+      "acrescimo_centavos": 800
+    }
+  ],
+  "frases": [
+    {
+      "slug": "http-200",
+      "grupo": "porta",
+      "linhas": [
+        "HTTP/1.1 200 OK",
+        "Connection: keep-alive"
+      ]
+    },
+    {
+      "slug": "localhost",
+      "grupo": "porta",
+      "linhas": [
+        "Home sweet",
+        "localhost"
+      ]
+    },
+    {
+      "slug": "auth",
+      "grupo": "porta",
+      "linhas": [
+        "401",
+        "Bata antes",
+        "de entrar"
+      ]
+    },
+    {
+      "slug": "reuniao",
+      "grupo": "porta",
+      "linhas": [
+        "Em reunião",
+        "status: 503",
+        "volte em 5 min"
+      ]
+    },
+    {
+      "slug": "404",
+      "grupo": "humor",
+      "linhas": [
+        "404",
+        "Quarto não",
+        "encontrado"
+      ]
+    },
+    {
+      "slug": "maquina",
+      "grupo": "humor",
+      "linhas": [
+        "[!] Erro",
+        "Na minha máquina",
+        "funciona!"
+      ]
+    },
+    {
+      "slug": "cafe",
+      "grupo": "humor",
+      "linhas": [
+        "while (vivo) {",
+        "  cafe++;",
+        "}"
+      ]
+    },
+    {
+      "slug": "todo",
+      "grupo": "humor",
+      "linhas": [
+        "// TODO:",
+        "arrumar o quarto"
+      ]
+    },
+    {
+      "slug": "commit",
+      "grupo": "dev",
+      "linhas": [
+        "git commit -m",
+        "\"feito com café\""
+      ]
+    },
+    {
+      "slug": "ping",
+      "grupo": "dev",
+      "linhas": [
+        "$ ping cozinha",
+        "64 bytes: café pronto"
+      ]
+    },
+    {
+      "slug": "deploy",
+      "grupo": "dev",
+      "linhas": [
+        "build → test",
+        "→ deploy"
+      ]
+    },
+    {
+      "slug": "ctrl-s",
+      "grupo": "dev",
+      "linhas": [
+        "Ctrl+S",
+        "na vida"
+      ]
+    }
+  ],
+  "padroes": {
+    "formato": "retangular",
+    "acabamento": "texturizada",
+    "material": "pla",
+    "cor_base": "marinho",
+    "cor_texto": "branco",
+    "cor_destaque": "verde",
+    "frase": "localhost"
+  }
+}

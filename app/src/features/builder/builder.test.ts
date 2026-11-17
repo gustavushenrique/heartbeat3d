@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { getBuilderOptions, priceBuild } from '@/mocks/db';
+import { priceBuild } from '@/mocks/db';
+import { opcoesDaPlacaDeTeste } from '@/test/handlers/catalogo';
+import { buildIssues, cleanLines, customPhraseError, padraoDaPlaca, phraseFits, resolveBuild } from './builder';
 
-const o = getBuilderOptions();
-import { buildIssues, cleanLines, customPhraseError, phraseFits, resolveBuild } from './builder';
-
-const shape = (id: string) => o.shapes.find((s) => s.id === id)!;
-const phrase = (id: string) => o.phrases.find((p) => p.id === id)!;
+// As opções do seed da API, como GET /montador e GET /cores entregam.
+const o = opcoesDaPlacaDeTeste();
+const defaults = padraoDaPlaca(o);
+const shape = (slug: string) => o.montador.formatos.find((s) => s.slug === slug)!;
+const phrase = (slug: string) => o.montador.frases.find((p) => p.slug === slug)!;
 
 describe('monte sua placa', () => {
   it('frase cabe ou não no formato (linhas e caracteres)', () => {
@@ -16,28 +18,28 @@ describe('monte sua placa', () => {
   });
 
   it('preço = base + formato + textura (front e mock concordam)', () => {
-    const b = { ...o.defaults, shapeId: 'circulo', textureId: 'fibra-carbono' };
+    const b = { ...defaults, shapeId: 'circulo', textureId: 'fibra-carbono' };
     const front = resolveBuild(o, b).priceCents;
     expect(front).toBe(7990 - 1000 + 1000);
-    expect(priceBuild(b)).toEqual({ unitPriceCents: front, lines: phrase('localhost').lines });
+    expect(priceBuild(o, b)).toEqual({ unitPriceCents: front, lines: phrase('localhost').linhas });
   });
 
   it('fonte igual à base bloqueia; borda igual à base só avisa', () => {
-    const same = buildIssues(o, { ...o.defaults, textColor: 'marinho', baseColor: 'marinho' });
+    const same = buildIssues(o, { ...defaults, textColor: 'marinho', baseColor: 'marinho' });
     expect(same.some((i) => i.level === 'error' && i.field === 'text')).toBe(true);
-    const accent = buildIssues(o, { ...o.defaults, accentColor: o.defaults.baseColor });
+    const accent = buildIssues(o, { ...defaults, accentColor: defaults.baseColor });
     expect(accent).toEqual([expect.objectContaining({ level: 'warn', field: 'accent' })]);
   });
 
   it('frase que não cabe bloqueia (no front e no servidor)', () => {
-    const b = { ...o.defaults, shapeId: 'circulo', phraseId: 'maquina' };
+    const b = { ...defaults, shapeId: 'circulo', phraseId: 'maquina' };
     expect(buildIssues(o, b).some((i) => i.field === 'phrase' && i.level === 'error')).toBe(true);
-    expect(priceBuild(b)).toHaveProperty('errors');
+    expect(priceBuild(o, b)).toHaveProperty('errors');
   });
 });
 
 describe('frase própria (curta)', () => {
-  const custom = (lines: string[], shapeId = 'retangular') => ({ ...o.defaults, shapeId, phraseId: 'custom', customLines: lines });
+  const custom = (lines: string[], shapeId = 'retangular') => ({ ...defaults, shapeId, phraseId: 'custom', customLines: lines });
 
   it('aceita até 2 linhas curtas e usa o limite do formato', () => {
     expect(customPhraseError(o, ['ana@quarto', 'não perturbe'], shape('retangular'))).toBeNull();
@@ -54,8 +56,8 @@ describe('frase própria (curta)', () => {
   });
 
   it('preço e linhas no servidor; servidor recusa o que o front recusa', () => {
-    expect(priceBuild(custom(['Marina', 'home office']))).toMatchObject({ lines: ['Marina', 'home office'] });
-    expect(priceBuild(custom(['a'.repeat(30)]))).toHaveProperty('errors');
+    expect(priceBuild(o, custom(['Marina', 'home office']))).toMatchObject({ lines: ['Marina', 'home office'] });
+    expect(priceBuild(o, custom(['a'.repeat(30)]))).toHaveProperty('errors');
     expect(buildIssues(o, custom([]))).toEqual(expect.arrayContaining([expect.objectContaining({ field: 'phrase', level: 'error' })]));
   });
 });

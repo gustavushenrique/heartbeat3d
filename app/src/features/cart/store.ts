@@ -48,6 +48,14 @@ export const useCart = create<CartState>()(
       setText: (key, text) => set((s) => ({ items: updateCustomText(s.items, key, text) })),
       clear: () => set({ items: [] }),
     }),
-    { name: CART_KEY, version: 1, storage: createJSONStorage(() => safeStorage) },
+    {
+      name: CART_KEY,
+      // Versão 2 (módulo 3): os itens passaram a guardar o id da opção e os slugs do catálogo
+      // real. Um carrinho antigo aponta para produtos do mock, que não existem na API, e por
+      // isso é descartado em vez de convertido.
+      version: 2,
+      storage: createJSONStorage(() => safeStorage),
+      migrate: (_antigo, versao) => (versao < 2 ? { items: [] } : (_antigo as CartState)) as CartState,
+    },
   ),
 );

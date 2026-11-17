@@ -8,7 +8,6 @@ import { linePlate, lineVariant } from '@/features/cart/cartView';
 import { countItems, MAX_QTY, maxProductionDays, subtotalCents, toInput, type CartItem } from '@/features/cart/rules';
 import { useCart } from '@/features/cart/store';
 import { formatMoney, plural } from '@/lib/format';
-import { categoryLabel } from '@/lib/labels';
 import { maskCep } from '@/lib/masks';
 import { usePaletteMap } from '@/lib/palettes';
 import { customTextMessage, validateCustomText } from '@/lib/personalization';
@@ -127,7 +126,7 @@ function CartLine({ item }: { item: CartItem }) {
   const [draft, setDraft] = useState(item.customText ?? '');
 
   const perso = item.personalization;
-  const max = item.maxChars ?? perso?.defaultMaxChars ?? 0;
+  const max = item.maxChars ?? perso?.max_caracteres ?? 0;
   const draftError = perso ? validateCustomText(draft, perso, max) : null;
 
   function save(e: FormEvent) {
@@ -143,7 +142,7 @@ function CartLine({ item }: { item: CartItem }) {
         <ProductVisual bare size="sm" {...linePlate(item, map)} />
       </div>
       <div className={styles.lineInfo}>
-        <span className="eyebrow">{categoryLabel[item.category]}</span>
+        <span className="eyebrow">{item.typeLabel}</span>
         <Link to={item.buildView ? '/monte-sua-placa' : item.kitId ? `/kit/${item.slug}` : `/produto/${item.slug}`} className={styles.lineTitle}>
           {item.title}
         </Link>
@@ -153,10 +152,10 @@ function CartLine({ item }: { item: CartItem }) {
           (editing ? (
             <form onSubmit={save} className={styles.editForm}>
               <TextField
-                label={perso.label}
+                label={perso.rotulo ?? 'Seu texto'}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={perso.placeholder}
+                placeholder={perso.exemplo ?? undefined}
                 mono
                 autoFocus
                 error={draftError ? customTextMessage(draftError, max) : undefined}

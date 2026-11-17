@@ -1,19 +1,17 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { useProducts, useProfessions } from '@/api/queries';
-import type { CategoryId, ProductSummary } from '@/api/types';
+import type { Categoria, ProdutoResumo } from '@/api/endpoints';
+import { useCategorias, useProdutos, useProfissoes } from '@/api/queries';
 import { Icon, PlatePreview, ProductVisual } from '@/components/ds';
 import { formatMoney } from '@/lib/format';
-import { CATEGORIES, categoryChip, categoryInfo } from '@/lib/labels';
-import { usePaletteMap } from '@/lib/palettes';
+import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
 import styles from './MegaNav.module.css';
 
 const MAX_ITEMS = 8;
 
-/** Menus: as categorias + "Profissões" (classificação transversal). */
-type MenuId = CategoryId | 'profissoes';
-const MENUS: MenuId[] = [...CATEGORIES, 'profissoes'];
-const menuLabel = (m: MenuId) => (m === 'profissoes' ? 'Profissões' : categoryChip[m]);
+/** Menus: o slug de cada categoria (GET /categorias) + "Profissões" (classificação transversal). */
+type MenuId = string;
+const PROFISSOES: MenuId = 'profissoes';
 const OPEN_DELAY = 120;
 const CLOSE_DELAY = 220;
 
@@ -29,7 +27,10 @@ export function MegaNav() {
   const navRef = useRef<HTMLElement>(null);
   const { pathname, search } = useLocation();
   const baseId = useId();
-  const products = useProducts();
+  const products = useProdutos();
+  const categorias = useCategorias();
+  const MENUS: MenuId[] = [...(categorias.data ?? []).map((c) => c.slug), PROFISSOES];
+  const menuLabel = (m: MenuId) => (m === PROFISSOES ? 'Profissões' : (categorias.data?.find((c) => c.slug === m)?.nome_curto ?? m));
   const current = pathname.startsWith('/categoria/') ? pathname.split('/')[2] : pathname.startsWith('/profiss') ? 'profissoes' : null;
 
   /**
@@ -131,10 +132,10 @@ export function MegaNav() {
           onMouseEnter={() => schedule(c, 0)}
         >
           {open === c &&
-            (c === 'profissoes' ? (
+            (c === PROFISSOES ? (
               <ProfessionsPanel products={products.data ?? []} />
             ) : (
-              <Panel category={c} products={(products.data ?? []).filter((p) => p.category === c)} loading={products.isPending} />
+              <Panel category={categorias.data!.find((x) => x.slug === c)!} products={(products.data ?? []).filter((p) => p.categoria === c)} loading={products.isPending} />
             ))}
         </div>
       ))}
@@ -142,18 +143,18 @@ export function MegaNav() {
   );
 }
 
-function Panel({ category, products, loading }: { category: CategoryId; products: ProductSummary[]; loading: boolean }) {
+function Panel({ category: info, products, loading }: { category: Categoria; products: ProdutoResumo[]; loading: boolean }) {
   const { map } = usePaletteMap();
-  const info = categoryInfo[category];
-  const subs = [...new Map(products.filter((p) => p.subcategory).map((p) => [p.subcategory!.id, p.subcategory!])).values()];
+  const category = info.slug;
+  const subs = info.subcategorias.filter((s) => s.quantidade_produtos > 0);
   const shown = products.slice(0, MAX_ITEMS);
 
   return (
     <div className={`container ${styles.panelInner}`}>
       <div className={styles.intro}>
-        <span className="eyebrow">{info.command}</span>
-        <p className={styles.introTitle}>{info.title}</p>
-        <p className={styles.introLead}>{info.lead}</p>
+        <span className="eyebrow">{info.comando}</span>
+        <p className={styles.introTitle}>{info.titulo}</p>
+        <p className={styles.introLead}>{info.descricao}</p>
         <ul className={styles.quick}>
           <li>
             <Link to={`/categoria/${category}`} className={styles.quickAll}>
@@ -162,9 +163,9 @@ function Panel({ category, products, loading }: { category: CategoryId; products
             </Link>
           </li>
           {subs.map((s) => (
-            <li key={s.id}>
-              <Link to={`/categoria/${category}?tipo=${s.id}`} className={styles.quickLink}>
-                Para a {s.name.toLowerCase()} · {products.filter((p) => p.subcategory?.id === s.id).length}
+            <li key={s.slug}>
+              <Link to={`/categoria/${category}?tipo=${s.slug}`} className={styles.quickLink}>
+                Para a {s.nome.toLowerCase()} · {s.quantidade_produtos}
               </Link>
             </li>
           ))}
@@ -186,7 +187,7 @@ function Panel({ category, products, loading }: { category: CategoryId; products
             <li>
               <Link to="/monte-sua-placa" className={`${styles.item} ${styles.itemBuild}`}>
                 <span className={styles.thumb} aria-hidden="true">
-                  <PlatePreview bare size="xs" palette={map.get('build')} texture="fibra-carbono" shape={{ aspectRatio: 1, rounded: true }} lines={['+']} />
+                  <PlatePreview bare size="xs" palette={coresDoSlug(map, 'build')} texture="fibra-carbono" shape={{ aspectRatio: 1, rounded: true }} lines={['+']} />
                 </span>
                 <span className={styles.itemText}>
                   <span className={styles.itemName}>Monte sua placa</span>
@@ -202,19 +203,19 @@ function Panel({ category, products, loading }: { category: CategoryId; products
                   <ProductVisual
                     bare
                     size="xs"
-                    kind={p.kind}
-                    art={p.art}
-                    palette={map.get(p.defaultPalette)}
-                    texture={p.finish?.id}
-                    lines={p.previewLines}
+                    kind={p.tipo}
+                    art={p.ilustracao ?? undefined}
+                    palette={coresDoSlug(map, p.paleta_padrao)}
+                    texture={p.acabamento?.slug}
+                    lines={p.linhas_previa}
                   />
                 </span>
                 <span className={styles.itemText}>
-                  <span className={styles.itemName}>{p.title}</span>
+                  <span className={styles.itemName}>{p.titulo}</span>
                   <span className={styles.itemMeta}>
-                    {p.tierCount ? 'a partir de ' : ''}
-                    {formatMoney(p.basePriceCents)}
-                    {p.finish ? ` · ${p.finish.name}` : ''}
+                    {p.quantidade_opcoes > 1 ? 'a partir de ' : ''}
+                    {formatMoney(p.preco_a_partir_de_centavos)}
+                    {p.acabamento ? ` · ${p.acabamento.nome}` : ''}
                   </span>
                 </span>
               </Link>
@@ -226,8 +227,8 @@ function Panel({ category, products, loading }: { category: CategoryId; products
   );
 }
 
-function ProfessionsPanel({ products }: { products: ProductSummary[] }) {
-  const professions = useProfessions();
+function ProfessionsPanel({ products }: { products: ProdutoResumo[] }) {
+  const professions = useProfissoes();
   const { map } = usePaletteMap();
   return (
     <div className={`container ${styles.panelInner}`}>
@@ -249,19 +250,27 @@ function ProfessionsPanel({ products }: { products: ProductSummary[] }) {
       ) : (
         <ul className={styles.items}>
           {(professions.data ?? []).map((pr) => {
-            const first = products.find((p) => p.professions?.includes(pr.id));
+            const first = products.find((p) => p.profissoes.includes(pr.slug));
             return (
-              <li key={pr.id}>
-                <Link to={`/profissao/${pr.id}`} className={styles.item}>
+              <li key={pr.slug}>
+                <Link to={`/profissao/${pr.slug}`} className={styles.item}>
                   <span className={styles.thumb} aria-hidden="true">
                     {first && (
-                      <ProductVisual bare size="xs" kind={first.kind} art={first.art} palette={map.get(first.defaultPalette)} texture={first.finish?.id} lines={first.previewLines} />
+                      <ProductVisual
+                        bare
+                        size="xs"
+                        kind={first.tipo}
+                        art={first.ilustracao ?? undefined}
+                        palette={coresDoSlug(map, first.paleta_padrao)}
+                        texture={first.acabamento?.slug}
+                        lines={first.linhas_previa}
+                      />
                     )}
                   </span>
                   <span className={styles.itemText}>
-                    <span className={styles.itemName}>{pr.name}</span>
+                    <span className={styles.itemName}>{pr.nome}</span>
                     <span className={styles.itemMeta}>
-                      {pr.count} produto{pr.count === 1 ? '' : 's'}
+                      {pr.quantidade_produtos} produto{pr.quantidade_produtos === 1 ? '' : 's'}
                     </span>
                   </span>
                 </Link>

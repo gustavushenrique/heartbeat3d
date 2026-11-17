@@ -56,6 +56,11 @@ abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 - O `go mod tidy` apaga do `go.mod` a dependência que nenhum arquivo importa ainda: baixe a
   biblioteca junto com o código que a usa.
 - `go tool sqlc` compila o sqlc na primeira vez (alguns minutos, com cgo); depois é imediato.
+- O sqlc não entende `CREATE DOMAIN`: coluna de domínio vira `interface{}`. Use `CHECK` na coluna.
+- Coluna derivada (`CASE`, expressão booleana) sai do sqlc como `interface{}` ou não nula: prefira
+  a coluna crua ou um `LEFT JOIN`, que o sqlc tipa como anulável.
+- Desde o Postgres 17, `CREATE INDEX` roda com `search_path` restrito: função chamada dentro do
+  índice precisa do schema (`public.sem_acento`).
 - O papel `hb3d_app` nasce no script de inicialização, que só roda com o volume vazio. Mudou o
   script? `docker compose down -v` antes de subir.
 
@@ -180,5 +185,42 @@ Decisões desta etapa:
 - **Pendências resolvidas saem do arquivo**; a decisão do dono fica em
   [`negocio/decisoes.md`](./negocio/decisoes.md).
 
-**Próximo passo: etapa A4, módulo 3 (catálogo).** Começa com o plano do módulo, apresentado para
-aprovação antes de qualquer arquivo.
+**Etapa A4, módulo 3 (catálogo), concluída em 17/11/2026.** A loja inteira navega com dados do
+banco: home, catálogo, categorias, busca, produto, montador, kits, profissões, mega menu e o
+terminal (Ctrl+K). O mock do catálogo foi apagado.
+
+- API: migração `000005_catalogo` (18 tabelas), nove rotas públicas em `/api/v1`, busca sem acento
+  por índice de trigramas, paletas filtradas por material, kits com soma avulsa e economia, cache
+  com `ETag`. Seed em `api/db/seed/*.json`, carregado por `cmd/seed` (o Compose roda sozinho).
+- Front: tipos do contrato no catálogo; categorias vindas da API (saíram de `lib/labels.ts`);
+  carrinho na versão 2, com o id da opção; o terminal busca no servidor.
+- Testes: 142 no front, com um simulador do catálogo que lê o seed da API; na API, a vitrine é
+  testada pela cadeia inteira contra o seed de verdade.
+
+**Falta conferir no navegador** os checklists dos módulos
+[0](./validacao/modulo-00-fundacao.md), [1](./validacao/modulo-01-acesso.md),
+[2](./validacao/modulo-02-clientes.md) e [3](./validacao/modulo-03-catalogo.md).
+
+Decisões desta etapa:
+
+- **"A partir de" com o material mais barato** (RN-054, nova).
+- **Dados de produção opcionais** (peso, embalagem, filamento, impressão) até os valores reais
+  (PN-025, antes do módulo 6). A publicação passa a exigi-los no módulo 5.
+- **Subcategoria única dentro da raiz:** porta e mesa existem em Decoração e em Personalizáveis.
+- **Os mocks que ficam leem o catálogo da API** (`src/mocks/catalogoDaApi.ts`): o de pedidos
+  valida e calcula o preço sobre os dados reais.
+- **Seed só cria**, pelo slug: rodar de novo não duplica nem desfaz edição.
+- **Identificadores públicos:** paleta, cor, material, formato, acabamento e frase pelo slug;
+  produto, opção e kit pelo id.
+
+**Armadilhas até os próximos módulos:**
+
+- **O admin de personalização ainda é mock:** o que se salva lá não chega à loja até o módulo 4.
+- **Produto oculto não fecha pedido no mock:** o mock de pedidos acha o produto pela vitrine.
+  Volta a funcionar no módulo 7.
+- **O catálogo fica um minuto em cache** no navegador: mudança feita direto no banco demora até um
+  minuto para aparecer, a não ser com "Disable cache" no DevTools.
+- **Imagens do produto ainda não saem na API** (módulo 5, PT-026); a vitrine usa a prévia gerada.
+
+**Próximo passo: etapa A5, módulo 4 (admin: personalização).** Começa com o plano do módulo,
+apresentado para aprovação antes de qualquer arquivo.

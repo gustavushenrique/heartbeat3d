@@ -1,20 +1,30 @@
 import { useMemo } from 'react';
-import { usePalettes } from '@/api/queries';
-import type { Filament, Palette, PaletteId } from '@/api/types';
+import { usePaletas } from '@/api/queries';
+import type { Paleta } from '@/api/endpoints';
+import type { PlateColors } from '@/components/ds/PlatePreview/PlatePreview';
 
-/** Filamento → token CSS. Os tokens fil-* só existem no preview e nos swatches. */
-export const filVar = (f: Filament) => `var(--fil-${f})`;
+/** Slug da cor → token CSS. Os tokens fil-* só existem no preview e nos swatches. */
+export const filVar = (slug: string) => `var(--fil-${slug})`;
 
-/** Mapa id → paleta a partir de /api/palettes (nunca fixo no código). */
+/** Paleta do catálogo no formato que as prévias desenham: base, texto, borda e 1ª linha. */
+export function coresDaPaleta(p: Paleta): PlateColors {
+  return { name: p.nome, base: p.cor_base, text: p.cor_texto, accent: p.cor_destaque, highlight: p.cor_realce };
+}
+
+/** Mapa slug → paleta, a partir de GET /paletas (nunca fixo no código). */
 export function usePaletteMap() {
-  const q = usePalettes();
-  const map = useMemo(() => new Map<PaletteId, Palette>((q.data ?? []).map((p) => [p.id, p])), [q.data]);
+  const q = usePaletas();
+  const map = useMemo(() => new Map<string, Paleta>((q.data ?? []).map((p) => [p.slug, p])), [q.data]);
   return { map, palettes: q.data ?? [], isPending: q.isPending, isError: q.isError };
 }
 
-/** Só paletas disponíveis (cores em estoque). Placa de porta não aceita allowedForDoor = false (Build Passing). */
-export function palettesForProduct(all: Palette[], allowed: PaletteId[], isDoor: boolean): Palette[] {
-  return allowed
-    .map((id) => all.find((p) => p.id === id))
-    .filter((p): p is Palette => !!p && p.available && (!isDoor || p.allowedForDoor));
+/** Cores para a prévia a partir do slug, ou nada enquanto as paletas não chegam. */
+export function coresDoSlug(map: Map<string, Paleta>, slug?: string | null): PlateColors | undefined {
+  const p = slug ? map.get(slug) : undefined;
+  return p ? coresDaPaleta(p) : undefined;
+}
+
+/** As paletas dos slugs recebidos, na mesma ordem. O servidor já filtrou o que pode ser oferecido (RN-038). */
+export function paletasDosSlugs(map: Map<string, Paleta>, slugs: string[]): Paleta[] {
+  return slugs.map((s) => map.get(s)).filter((p): p is Paleta => !!p);
 }

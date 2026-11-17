@@ -1,14 +1,15 @@
 import { useId } from 'react';
-import type { Filament, FilamentOption } from '@/api/types';
+import type { Cor } from '@/api/endpoints';
 import { filVar } from '@/lib/palettes';
 import { Icon } from '../Icon/Icon';
 import styles from './FilamentPicker.module.css';
 
 export interface FilamentPickerProps {
   legend: string;
-  filaments: FilamentOption[];
-  value: Filament;
-  onChange: (f: Filament) => void;
+  filaments: Cor[];
+  /** Slug da cor escolhida. */
+  value: string;
+  onChange: (slug: string) => void;
   /** Mensagem embaixo do grupo (erro bloqueia; aviso só informa). */
   message?: { level: 'error' | 'warn'; text: string };
 }
@@ -22,10 +23,10 @@ export function FilamentPicker({ legend, filaments, value, onChange, message }: 
       <legend className={styles.legend}>{legend}</legend>
       <div className={styles.options}>
         {filaments.map((f) => (
-          <label key={f.id} className={styles.option}>
-            <input type="radio" name={name} value={f.id} checked={value === f.id} onChange={() => onChange(f.id)} className={styles.radio} />
-            <span className={styles.dot} style={{ background: filVar(f.id) }} aria-hidden="true" />
-            {f.name}
+          <label key={f.slug} className={styles.option}>
+            <input type="radio" name={name} value={f.slug} checked={value === f.slug} onChange={() => onChange(f.slug)} className={styles.radio} />
+            <span className={styles.dot} style={{ background: filVar(f.slug) }} aria-hidden="true" />
+            {f.nome}
           </label>
         ))}
       </div>

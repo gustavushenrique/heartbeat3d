@@ -1,7 +1,8 @@
 // Mock do módulo 4 (personalização): cadastro de cores, formatos e acabamentos no admin.
 // Sai inteiro quando o módulo migrar para a API (docs/front/integracao-com-a-api.md).
 import { http, HttpResponse } from 'msw';
-import { allShapes, palettesUsing, productSummaries, registry, slugify, withAspect } from '../db';
+import { paletasDaApi, produtosDaApi } from '../catalogoDaApi';
+import { allShapes, registry, slugify, withAspect } from '../db';
 import { API, latency, problem, req, MATERIALS } from './comum';
 import type { FilamentColorInput, PlateShapeInput, PlateTextureInput } from '@/api/types';
 import type { Errors } from './comum';
@@ -41,13 +42,14 @@ function adminRegistryHandlers() {
   const validate = { filaments: validateFilament, shapes: validateShape, finishes: validateFinish } as Record<Kind, (b: never) => Errors>;
   const list = (k: Kind) => registry[k] as { id: string; name: string }[];
   const out = (k: Kind) => (k === 'shapes' ? allShapes() : registry[k]);
-  const inUse = (k: Kind, id: string): string | null => {
+  // RN-041: quem usa a cor ou o acabamento é o catálogo real (módulo 3), lido da API.
+  const inUse = async (k: Kind, id: string, origem: string): Promise<string | null> => {
     if (k === 'filaments') {
-      const ps = palettesUsing(id);
+      const ps = (await paletasDaApi(origem)).filter((p) => [p.cor_base, p.cor_texto, p.cor_destaque, p.cor_realce].includes(id)).map((p) => p.nome);
       return ps.length ? `Usada nas paletas ${ps.join(', ')}. Marque como indisponível em vez de excluir.` : null;
     }
     if (k === 'finishes') {
-      const prods = productSummaries.filter((p) => p.finish?.id === id).map((p) => p.title);
+      const prods = (await produtosDaApi(origem)).filter((p) => p.acabamento?.slug === id).map((p) => p.titulo);
       return prods.length ? `Usado em ${prods.length} produto(s), ex.: ${prods.slice(0, 3).join(', ')}. Marque como indisponível em vez de excluir.` : null;
     }
     return null;
@@ -84,11 +86,11 @@ function adminRegistryHandlers() {
       return HttpResponse.json(k === 'shapes' ? withAspect(merged as never) : merged);
     }),
 
-    http.delete(`${API}/admin/${k}/:id`, async ({ params }) => {
+    http.delete(`${API}/admin/${k}/:id`, async ({ params, request }) => {
       await latency();
       const idx = list(k).findIndex((x) => x.id === String(params.id));
       if (idx < 0) return problem(404, `${label[k]} não encontrado(a)`);
-      const reason = inUse(k, String(params.id));
+      const reason = await inUse(k, String(params.id), request.url);
       if (reason) return problem(409, 'Em uso', reason);
       (registry[k] as unknown[]).splice(idx, 1);
       return new HttpResponse(null, { status: 204 });

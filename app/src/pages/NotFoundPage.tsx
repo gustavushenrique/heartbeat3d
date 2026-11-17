@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useProducts } from '@/api/queries';
+import { useProdutos } from '@/api/queries';
 import { ButtonLink, PlatePreview, TextField } from '@/components/ds';
-import { usePaletteMap } from '@/lib/palettes';
+import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
 import { ProductGrid } from './ProductGrid';
 import styles from './NotFoundPage.module.css';
 
@@ -12,7 +12,7 @@ const SHOWCASE = ['404-quarto-nao-encontrado', 'na-minha-maquina-funciona', 'htt
 
 export function NotFoundPage() {
   const { map } = usePaletteMap();
-  const products = useProducts();
+  const products = useProdutos();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
 
@@ -45,7 +45,7 @@ export function NotFoundPage() {
           </form>
         </div>
         <div className={styles.plate}>
-          <PlatePreview palette={map.get('dark')} size="lg" lines={PLATE} />
+          <PlatePreview palette={coresDoSlug(map, 'dark')} size="lg" lines={PLATE} />
         </div>
       </section>
 

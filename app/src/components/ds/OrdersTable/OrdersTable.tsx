@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import type { AdminOrderRow, Palette, PaletteId } from '@/api/types';
+import type { Paleta } from '@/api/endpoints';
+import type { AdminOrderRow } from '@/api/types';
+import { coresDaPaleta } from '@/lib/palettes';
 import { formatDateShort } from '@/lib/format';
 import { Badge, StatusBadge } from '../Badge/Badge';
 import { Icon } from '../Icon/Icon';
@@ -8,7 +10,8 @@ import styles from './OrdersTable.module.css';
 
 export interface OrdersTableProps {
   orders: AdminOrderRow[];
-  palettes: Map<PaletteId, Palette>;
+  /** Paletas do catálogo pelo slug (GET /paletas). */
+  palettes: Map<string, Paleta>;
   /** Coluna de ação (Gerar SVG / Detalhes). */
   renderAction?: (o: AdminOrderRow) => ReactNode;
   /** Substitui o badge de status (ex.: seletor para mudar status). */
@@ -64,8 +67,8 @@ export function OrdersTable({ orders, palettes, renderAction, renderStatus, capt
                 </td>
                 <td>
                   <span className={styles.palette}>
-                    {(p ?? o.colors) && <Swatches palette={(p ?? o.colors)!} size={12} />}
-                    {p?.name ?? o.paletteId ?? 'Cores livres'}
+                    {p ? <Swatches palette={coresDaPaleta(p)} size={12} /> : o.colors && <Swatches palette={o.colors} size={12} />}
+                    {p?.nome ?? o.paletteId ?? 'Cores livres'}
                   </span>
                   {o.finish && <span className={styles.finish}>{o.finish.name}</span>}
                 </td>

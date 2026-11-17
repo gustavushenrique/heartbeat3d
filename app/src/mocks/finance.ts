@@ -1,25 +1,24 @@
 // Financeiro do admin (mock). Tudo FICTÍCIO e determinístico: histórico de vendas, compras de filamento,
 // parâmetros de custo e a estimativa de estoque. Não é contabilidade: é uma estimativa para o dia a dia.
-import produtosJson from '../../mocks/produtos.json';
 import type {
-  CategoryId,
   CostSettings,
   FilamentPurchase,
   Material,
   OrderStatus,
   PaletteId,
-  ProductDetail,
   SalesReport,
   SalesTotals,
   StockAdjustment,
   StockLine,
   StockReport,
-  TierId,
 } from '@/api/types';
 import { priceFor } from '@/lib/pricing';
+import { produtosDoMock, type NivelDoMock, type ProdutoDoMock } from './produtosDoMock';
 
-type Raw = ProductDetail;
-const products = produtosJson.products as unknown as Raw[];
+type Raw = ProdutoDoMock;
+type TierId = NivelDoMock;
+type CategoryId = string;
+const products = produtosDoMock;
 
 // ---------- Parâmetros de custo (valores de EXEMPLO; o dono ajusta na calculadora) ----------
 // TODO(decisão): tarifa real, consumo medido da A1, valor da hora, embalagem real, % de taxas e impostos.
@@ -56,8 +55,11 @@ const PALETTE_COLORS: Record<PaletteId, { base: string; text: string; accent: st
   build: { base: 'verde', text: 'branco', accent: 'preto' },
   deep: { base: 'marinho', text: 'branco', accent: 'verde' },
 };
+/** Paleta fora da lista (cadastrada depois do mock) divide as gramas como a Dark Mode. */
+const coresDaPaletaDoMock = (palette: PaletteId) => PALETTE_COLORS[palette] ?? PALETTE_COLORS.dark!;
+
 function colorSplit(kind: Raw['kind'], palette: PaletteId, grams: number): Record<string, number> {
-  const c = PALETTE_COLORS[palette];
+  const c = coresDaPaletaDoMock(palette);
   const share = kind === 'acessorio' ? { base: 0.85, text: 0, accent: 0.15 } : { base: 0.75, text: 0.12, accent: 0.13 };
   const out: Record<string, number> = {};
   for (const k of ['base', 'text', 'accent'] as const) if (share[k]) out[c[k]] = (out[c[k]] ?? 0) + grams * share[k];
@@ -109,7 +111,7 @@ const BOOST: Record<string, number> = { 'http-200-ok': 3, 'suporte-de-headset': 
 
 function generateSales(): Sale[] {
   const r = rng(20261112);
-  const weights = products.map((p) => WEIGHT[p.category] * (BOOST[p.slug] ?? 1));
+  const weights = products.map((p) => (WEIGHT[p.category] ?? 1) * (BOOST[p.slug] ?? 1));
   const total = weights.reduce((a, b) => a + b, 0);
   const pick = () => {
     let x = r() * total;
@@ -245,7 +247,7 @@ function avgCentsPerKg(colorId: string, material: Material): number {
 }
 
 function itemCost(it: SaleItem): number {
-  const base = PALETTE_COLORS[it.paletteId].base;
+  const base = coresDaPaletaDoMock(it.paletteId).base;
   return priceFor({ grams: it.grams, hours: it.hours, filamentCentsPerKg: avgCentsPerKg(base, it.material) }, finance.settings).costCents * it.quantity;
 }
 

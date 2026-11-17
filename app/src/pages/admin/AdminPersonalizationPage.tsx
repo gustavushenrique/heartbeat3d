@@ -1,11 +1,11 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { listRegistry, type RegistryKind } from '@/api/endpoints';
-import { queryKeys, usePalettes, useProducts } from '@/api/queries';
+import { queryKeys, usePaletas, useProdutos } from '@/api/queries';
 import type { FilamentColor, PlateShape, PlateTexture } from '@/api/types';
 import { Icon, PlatePreview } from '@/components/ds';
 import { RegistryEditor, type FieldDef } from '@/features/admin/RegistryEditor';
-import { usePaletteMap } from '@/lib/palettes';
+import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
 import styles from './AdminPersonalizationPage.module.css';
 
 const TABS: { id: string; kind: RegistryKind; label: string; lead: string }[] = [
@@ -118,10 +118,11 @@ function Loading({ error }: { error: boolean }) {
 
 function ColorsTab() {
   const q = useRegistry('filaments');
-  const palettes = usePalettes();
+  // O cadastro ainda é mock (módulo 4); as paletas que usam a cor já vêm do catálogo real.
+  const palettes = usePaletas();
   if (!q.data) return <Loading error={q.isError} />;
   const usedIn = (c: FilamentColor) => {
-    const names = (palettes.data ?? []).filter((p) => [p.base, p.text, p.accent, p.highlight].includes(c.id)).map((p) => p.name);
+    const names = (palettes.data ?? []).filter((p) => [p.cor_base, p.cor_texto, p.cor_destaque, p.cor_realce].includes(c.id)).map((p) => p.nome);
     return names.length ? `Usada nas paletas ${names.join(', ')}.` : undefined;
   };
   return (
@@ -165,7 +166,7 @@ function ShapesTab() {
           const ratio = s.widthCm > 0 && s.heightCm > 0 ? s.widthCm / s.heightCm : 1;
           return (
             <span className={styles.shapePreview} style={{ width: `${Math.min(150, 72 * ratio)}px` }}>
-              <PlatePreview bare size="sm" palette={map.get('deep')} shape={{ aspectRatio: ratio, rounded: s.rounded }} lines={[`${s.widthCm}×${s.heightCm}`, `${s.maxLines} linhas`]} />
+              <PlatePreview bare size="sm" palette={coresDoSlug(map, 'deep')} shape={{ aspectRatio: ratio, rounded: s.rounded }} lines={[`${s.widthCm}×${s.heightCm}`, `${s.maxLines} linhas`]} />
             </span>
           );
         }}
@@ -176,11 +177,11 @@ function ShapesTab() {
 
 function FinishesTab() {
   const q = useRegistry('finishes');
-  const products = useProducts();
+  const products = useProdutos();
   const { map } = usePaletteMap();
   if (!q.data) return <Loading error={q.isError} />;
   const usedIn = (f: PlateTexture) => {
-    const n = (products.data ?? []).filter((p) => p.finish?.id === f.id).length;
+    const n = (products.data ?? []).filter((p) => p.acabamento?.slug === f.id).length;
     return n ? `Acabamento fixo de ${n} produto${n === 1 ? '' : 's'} do catálogo.` : undefined;
   };
   return (
@@ -196,7 +197,7 @@ function FinishesTab() {
         usage={usedIn}
         preview={(f) => (
           <span className={styles.finishPreview}>
-            <PlatePreview bare size="sm" palette={map.get('dark')} texture={f.id} lines={['HTTP/1.1 200 OK']} />
+            <PlatePreview bare size="sm" palette={coresDoSlug(map, 'dark')} texture={f.id} lines={['HTTP/1.1 200 OK']} />
           </span>
         )}
       />

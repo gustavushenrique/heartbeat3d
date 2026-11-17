@@ -1,13 +1,15 @@
 import { useId } from 'react';
-import type { Palette, PaletteId } from '@/api/types';
+import type { Paleta } from '@/api/endpoints';
+import { coresDaPaleta } from '@/lib/palettes';
 import { Swatches } from './Swatches';
 import styles from './PalettePicker.module.css';
 
 export interface PalettePickerProps {
-  /** Lista vinda de /api/palettes (já filtrada para o produto). */
-  palettes: Palette[];
-  value: PaletteId;
-  onChange: (id: PaletteId) => void;
+  /** Paletas que o servidor oferece para o produto (RN-038). */
+  palettes: Paleta[];
+  /** Slug da paleta escolhida. */
+  value: string;
+  onChange: (slug: string) => void;
   label?: string;
 }
 
@@ -19,17 +21,17 @@ export function PalettePicker({ palettes, value, onChange, label = 'Paleta de co
       <legend className={styles.legend}>{label}</legend>
       <div className={styles.options}>
         {palettes.map((p) => (
-          <label key={p.id} className={styles.swatch}>
+          <label key={p.slug} className={styles.swatch}>
             <input
               type="radio"
               name={name}
-              value={p.id}
-              checked={value === p.id}
-              onChange={() => onChange(p.id)}
+              value={p.slug}
+              checked={value === p.slug}
+              onChange={() => onChange(p.slug)}
               className={styles.radio}
             />
-            <Swatches palette={p} />
-            {p.name}
+            <Swatches palette={coresDaPaleta(p)} />
+            {p.nome}
           </label>
         ))}
       </div>

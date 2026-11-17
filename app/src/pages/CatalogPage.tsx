@@ -1,13 +1,10 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { useProducts } from '@/api/queries';
-import type { CategoryId } from '@/api/types';
+import { ApiError } from '@/api/client';
+import { useCategorias, useProdutos } from '@/api/queries';
 import { ChipGroup, ChipLink } from '@/components/ds';
-import { CATEGORIES, categoryChip, categoryInfo } from '@/lib/labels';
 import { NotFoundPage } from './NotFoundPage';
 import { ProductGrid } from './ProductGrid';
 import styles from './CatalogPage.module.css';
-
-const isCategory = (v?: string): v is CategoryId => !!v && (CATEGORIES as string[]).includes(v);
 
 /** /catalogo (tudo, com busca) e /categoria/:slug (uma categoria; filtra por subcategoria em ?tipo=). */
 export function CatalogPage() {
@@ -15,15 +12,21 @@ export function CatalogPage() {
   const [params] = useSearchParams();
   const q = params.get('q')?.trim() || undefined;
   const tipo = params.get('tipo') ?? undefined;
-  const category = isCategory(slug) ? slug : undefined;
-  const products = useProducts({ category, q });
+  const categorias = useCategorias();
+  const info = slug ? categorias.data?.find((c) => c.slug === slug) : undefined;
+  const category = info?.slug;
+  // A categoria é filtrada no servidor; a subcategoria (?tipo=) fica na tela, para os chips
+  // trocarem sem buscar de novo.
+  const products = useProdutos({ categoria: slug, busca: q });
 
-  if (slug !== undefined && !category) return <NotFoundPage />;
+  if (slug !== undefined && categorias.data && !info) return <NotFoundPage />;
 
-  const info = category ? categoryInfo[category] : undefined;
   const all = products.data ?? [];
-  const subs = [...new Map(all.filter((p) => p.subcategory).map((p) => [p.subcategory!.id, p.subcategory!])).values()];
-  const list = all.filter((p) => !tipo || p.subcategory?.id === tipo);
+  const subs = info?.subcategorias.filter((s) => s.quantidade_produtos > 0) ?? [];
+  const list = all.filter((p) => !tipo || p.subcategoria === tipo);
+  // A busca curta ou longa demais volta como erro de validação: a tela mostra a mensagem do
+  // servidor, e não o aviso de falha.
+  const buscaRecusada = products.error instanceof ApiError && products.error.code === 'ERR_VALIDACAO' ? (products.error.fieldErrors.busca?.[0] ?? products.error.message) : undefined;
   const withQ = (path: string) => (q ? `${path}${path.includes('?') ? '&' : '?'}q=${encodeURIComponent(q)}` : path);
 
   return (
@@ -39,9 +42,9 @@ export function CatalogPage() {
       </nav>
 
       <header className={styles.head}>
-        <span className="eyebrow">{q ? `grep -r "${q}" ./${category ?? 'catalogo'}` : (info?.command ?? 'ls -R ./catalogo')}</span>
-        <h1 className={styles.title}>{q ? 'Resultados da busca' : (info?.title ?? 'Catálogo completo')}</h1>
-        <p className={styles.lead}>{info?.lead ?? 'Todas as placas, chaveiros e peças para o setup, em um lugar só.'}</p>
+        <span className="eyebrow">{q ? `grep -r "${q}" ./${category ?? 'catalogo'}` : (info?.comando ?? 'ls -R ./catalogo')}</span>
+        <h1 className={styles.title}>{q ? 'Resultados da busca' : (info?.titulo ?? 'Catálogo completo')}</h1>
+        <p className={styles.lead}>{info?.descricao ?? 'Todas as placas, chaveiros e peças para o setup, em um lugar só.'}</p>
       </header>
 
       <div className={styles.filters}>
@@ -49,9 +52,9 @@ export function CatalogPage() {
           <ChipLink to={withQ('/catalogo')} active={!category}>
             Tudo
           </ChipLink>
-          {CATEGORIES.map((c) => (
-            <ChipLink key={c} to={withQ(`/categoria/${c}`)} active={category === c}>
-              {categoryChip[c]}
+          {(categorias.data ?? []).map((c) => (
+            <ChipLink key={c.slug} to={withQ(`/categoria/${c.slug}`)} active={category === c.slug}>
+              {c.nome_curto}
             </ChipLink>
           ))}
         </ChipGroup>
@@ -61,8 +64,8 @@ export function CatalogPage() {
               Todos
             </ChipLink>
             {subs.map((s) => (
-              <ChipLink key={s.id} to={withQ(`/categoria/${category}?tipo=${s.id}`)} active={tipo === s.id}>
-                {s.name}
+              <ChipLink key={s.slug} to={withQ(`/categoria/${category}?tipo=${s.slug}`)} active={tipo === s.slug}>
+                {s.nome}
               </ChipLink>
             ))}
           </ChipGroup>
@@ -71,7 +74,12 @@ export function CatalogPage() {
 
       {products.data && <p className={styles.count}>{list.length === 1 ? '1 produto' : `${list.length} produtos`}</p>}
 
-      {products.isError ? (
+      {buscaRecusada ? (
+        <div className={styles.empty} role="alert">
+          <code className={styles.emptyCode}>422 Unprocessable</code>
+          <p>{buscaRecusada}.</p>
+        </div>
+      ) : products.isError ? (
         <div className={styles.empty} role="alert">
           <code className={styles.emptyCode}>503 Service Unavailable</code>
           <p>Não conseguimos carregar o catálogo agora. Tente de novo em instantes.</p>

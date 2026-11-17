@@ -84,6 +84,17 @@ services:
       postgres:
         condition: service_healthy
 
+  seed:
+    <<: *codigo-da-api
+    # Põe o catálogo inicial no banco (PT-020) e termina. Só cria o que falta, pelo slug:
+    # rodar a cada subida não duplica nada nem desfaz o que foi editado.
+    command: ["go", "run", "./cmd/seed"]
+    environment:
+      <<: *ambiente-da-api
+    depends_on:
+      migracoes:
+        condition: service_completed_successfully
+
   api:
     <<: *codigo-da-api
     environment:
@@ -93,6 +104,9 @@ services:
       - "8080:8080"
     depends_on:
       migracoes:
+        condition: service_completed_successfully
+      # A vitrine abre com o catálogo já no banco.
+      seed:
         condition: service_completed_successfully
       armazenamento:
         condition: service_healthy

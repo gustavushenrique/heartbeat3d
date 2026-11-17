@@ -22,6 +22,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/middleware"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/verificacaohumana"
@@ -98,6 +99,7 @@ func executar() error {
 		acesso:       handler.NewAcessoHandler(servicoDeAcesso, cookies),
 		clientes:     handler.NewClientesHandler(servicoDeClientes),
 		cep:          handler.NewCEPHandler(cep.NewComCache(cep.NewViaCEP(cfg.ViaCEPURL))),
+		catalogo:     handler.NewCatalogoHandler(catalogo.New(postgres.NewCatalogoRepo(pool))),
 		autenticador: servicoDeAcesso,
 		cookies:      cookies,
 	})

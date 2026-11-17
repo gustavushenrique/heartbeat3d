@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
 import { addPurchase, addStockAdjustment, deletePurchase, getPurchases, getStock } from '@/api/endpoints';
-import { useFilaments } from '@/api/queries';
-import type { FilamentColor, Material, StockLine } from '@/api/types';
+import type { Cor } from '@/api/endpoints';
+import { useCores } from '@/api/queries';
+import type { Material, StockLine } from '@/api/types';
 import { Badge, Button, Icon } from '@/components/ds';
 import { toast } from '@/features/toast/toast';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -26,8 +27,9 @@ const STATUS = {
 
 export function AdminStockPage() {
   const stock = useQuery({ queryKey: ['admin', 'stock'], queryFn: ({ signal }) => getStock(signal) });
-  const filaments = useFilaments();
-  const colors = new Map((filaments.data ?? []).map((f) => [f.id, f]));
+  // O estoque ainda é mock (módulo 11); os nomes das cores já vêm do catálogo real.
+  const filaments = useCores();
+  const colors = new Map((filaments.data ?? []).map((f) => [f.slug, f]));
   const t = stock.data?.totals;
   const lines = stock.data?.lines ?? [];
 
@@ -116,13 +118,13 @@ export function AdminStockPage() {
   );
 }
 
-function StockRow({ line: l, color }: { line: StockLine; color?: FilamentColor }) {
+function StockRow({ line: l, color }: { line: StockLine; color?: Cor }) {
   const qc = useQueryClient();
   const [weighing, setWeighing] = useState(false);
   const [grams, setGrams] = useState('');
   const s = STATUS[l.status];
   const scale = Math.max(l.remainingG, l.pendingNeedG, 1000);
-  const name = `${color?.name ?? l.colorId} ${materialShort[l.material]}`;
+  const name = `${color?.nome ?? l.colorId} ${materialShort[l.material]}`;
 
   const save = useMutation({
     mutationFn: () => addStockAdjustment({ date: today(), colorId: l.colorId, material: l.material, remainingG: Number(grams) }),
@@ -201,13 +203,13 @@ function StockRow({ line: l, color }: { line: StockLine; color?: FilamentColor }
   );
 }
 
-function Purchases({ colors }: { colors: FilamentColor[] }) {
+function Purchases({ colors }: { colors: Cor[] }) {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ['admin', 'purchases'], queryFn: ({ signal }) => getPurchases(signal) });
-  const empty = { date: today(), colorId: colors[0]?.id ?? '', material: 'pla' as Material, spools: '1', kgPerSpool: '1', total: '', supplier: '' };
+  const empty = { date: today(), colorId: colors[0]?.slug ?? '', material: 'pla' as Material, spools: '1', kgPerSpool: '1', total: '', supplier: '' };
   const [f, setF] = useState(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const names = new Map(colors.map((c) => [c.id, c.name]));
+  const names = new Map(colors.map((c) => [c.slug, c.nome]));
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['admin', 'purchases'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'stock'] });
@@ -218,7 +220,7 @@ function Purchases({ colors }: { colors: FilamentColor[] }) {
     mutationFn: () =>
       addPurchase({
         date: f.date,
-        colorId: f.colorId || colors[0]?.id || '',
+        colorId: f.colorId || colors[0]?.slug || '',
         material: f.material,
         spools: Number(f.spools),
         kgPerSpool: Number(f.kgPerSpool),
@@ -277,10 +279,10 @@ function Purchases({ colors }: { colors: FilamentColor[] }) {
         </label>
         <label className={styles.field}>
           <span>Cor</span>
-          <select value={f.colorId || colors[0]?.id} onChange={(e) => setF({ ...f, colorId: e.target.value })} className={styles.input}>
+          <select value={f.colorId || colors[0]?.slug} onChange={(e) => setF({ ...f, colorId: e.target.value })} className={styles.input}>
             {colors.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
+              <option key={c.slug} value={c.slug}>
+                {c.nome}
               </option>
             ))}
           </select>

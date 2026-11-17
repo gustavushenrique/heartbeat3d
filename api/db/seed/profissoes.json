@@ -1,0 +1,21 @@
+{
+  "_aviso": "Lista de exemplo (PN-023).",
+  "profissoes": [
+    {
+      "slug": "developer",
+      "nome": "Desenvolvedor(a)"
+    },
+    {
+      "slug": "devops",
+      "nome": "DevOps"
+    },
+    {
+      "slug": "dados",
+      "nome": "Analista de dados"
+    },
+    {
+      "slug": "gerente-operacoes",
+      "nome": "Gerente de operações"
+    }
+  ]
+}

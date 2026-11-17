@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
-import { useProducts } from '@/api/queries';
-import type { CategoryId, ProductSummary } from '@/api/types';
+import type { Categoria, ProdutoResumo } from '@/api/endpoints';
+import { useCategorias, useProdutos } from '@/api/queries';
 import { ButtonLink, Icon, PlatePreview, ProductVisual } from '@/components/ds';
-import { CATEGORIES, categoryChip, categoryInfo } from '@/lib/labels';
-import { usePaletteMap } from '@/lib/palettes';
+import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
 import { ProductGrid } from './ProductGrid';
 import { QueueStrip } from '@/features/queue/QueueStrip';
 import { useKits } from '@/api/queries';
@@ -20,15 +19,17 @@ const PERKS = [
   ['04 · PLA ou PETG', 'PLA para ambientes internos, PETG para a porta de entrada e peças que pegam calor.'],
 ] as const;
 
-/** Quantos produtos cada seção mostra na home. */
-const PER_SECTION: Record<CategoryId, number> = { decoracao: 8, personalizaveis: 3, chaveiros: 4, escritorio: 4, gamer: 4, utilidades: 4 };
+/** Quantos produtos cada seção mostra na home. Categoria nova, sem número aqui, mostra 4. */
+const PER_SECTION: Record<string, number> = { decoracao: 8, personalizaveis: 3 };
+const porSecao = (slug: string) => PER_SECTION[slug] ?? 4;
 
 export function HomePage() {
-  const products = useProducts();
+  const products = useProdutos();
+  const categorias = useCategorias();
   const { map } = usePaletteMap();
   const kits = useKits();
   const all = products.data ?? [];
-  const byCat = (c: CategoryId) => all.filter((p) => p.category === c);
+  const byCat = (c: string) => all.filter((p) => p.categoria === c);
 
   return (
     <main>
@@ -52,7 +53,7 @@ export function HomePage() {
           </div>
         </div>
         <figure className={styles.heroPlate}>
-          <PlatePreview palette={map.get('deep')} size="lg" texture="texturizada" lines={HERO_LINES} />
+          <PlatePreview palette={coresDoSlug(map, 'deep')} size="lg" texture="texturizada" lines={HERO_LINES} />
           <figcaption className={styles.caption}>HTTP/1.1 200 OK · paleta Deep Blue · texturizada · 24 × 12 cm</figcaption>
         </figure>
       </section>
@@ -73,20 +74,28 @@ export function HomePage() {
       {/* Atalhos por categoria */}
       <nav aria-label="Explorar por categoria" className={`container ${styles.explore}`}>
         <ul className={styles.tiles}>
-          {CATEGORIES.map((c) => {
-            const first = byCat(c)[0];
+          {(categorias.data ?? []).map((c) => {
+            const first = byCat(c.slug)[0];
             return (
-              <li key={c}>
-                <Link to={`/categoria/${c}`} className={styles.tile}>
+              <li key={c.slug}>
+                <Link to={`/categoria/${c.slug}`} className={styles.tile}>
                   <span className={styles.tileVisual} aria-hidden="true">
                     {first ? (
-                      <ProductVisual bare size="sm" kind={first.kind} art={first.art} palette={map.get(first.defaultPalette)} texture={first.finish?.id} lines={first.previewLines} />
+                      <ProductVisual
+                        bare
+                        size="sm"
+                        kind={first.tipo}
+                        art={first.ilustracao ?? undefined}
+                        palette={coresDoSlug(map, first.paleta_padrao)}
+                        texture={first.acabamento?.slug}
+                        lines={first.linhas_previa}
+                      />
                     ) : (
                       <PlatePreview bare size="sm" lines={['', '']} />
                     )}
                   </span>
-                  <span className={styles.tileName}>{categoryChip[c]}</span>
-                  <span className={styles.tileCount}>{products.data ? `${byCat(c).length} itens` : '…'}</span>
+                  <span className={styles.tileName}>{c.nome_curto}</span>
+                  <span className={styles.tileCount}>{`${c.quantidade_produtos} itens`}</span>
                 </Link>
               </li>
             );
@@ -94,8 +103,8 @@ export function HomePage() {
         </ul>
       </nav>
 
-      {CATEGORIES.map((c) => (
-        <CategorySection key={c} category={c} products={byCat(c)} loading={products.isPending} error={products.isError} />
+      {(categorias.data ?? []).map((c) => (
+        <CategorySection key={c.slug} category={c} products={byCat(c.slug)} loading={products.isPending} error={products.isError} />
       ))}
 
       <section className={`container ${styles.section}`} aria-labelledby="home-kits">
@@ -138,37 +147,34 @@ export function HomePage() {
   );
 }
 
-function CategorySection({ category, products, loading, error }: { category: CategoryId; products: ProductSummary[]; loading: boolean; error: boolean }) {
-  const info = categoryInfo[category];
+function CategorySection({ category: info, products, loading, error }: { category: Categoria; products: ProdutoResumo[]; loading: boolean; error: boolean }) {
+  const category = info.slug;
   const id = `secao-${category}`;
-  const shown = products.slice(0, PER_SECTION[category]);
+  const shown = products.slice(0, porSecao(category));
   return (
     <section className={`container ${styles.section}`} aria-labelledby={id}>
       <div className={styles.sectionHead}>
         <div className={styles.sectionTitle}>
-          <span className="eyebrow">{info.command}</span>
+          <span className="eyebrow">{info.comando}</span>
           <h2 id={id} className={styles.h2}>
-            {info.title}
+            {info.titulo}
           </h2>
-          <p className={styles.sectionLead}>{info.lead}</p>
+          <p className={styles.sectionLead}>{info.descricao}</p>
         </div>
         <Link to={`/categoria/${category}`} className={styles.seeAll}>
           Ver todos{products.length ? ` (${products.length})` : ''}
           <Icon name="arrowRight" size={16} />
-          <span className="visually-hidden"> de {categoryChip[category]}</span>
+          <span className="visually-hidden"> de {info.nome_curto}</span>
         </Link>
       </div>
 
-      {category === 'decoracao' && (
+      {category === 'decoracao' && info.subcategorias.length > 0 && (
         <ul className={styles.uses} aria-label="Decoração por tipo">
-          {[
-            { id: 'porta', name: 'Para a porta' },
-            { id: 'mesa', name: 'Para a mesa' },
-          ].map((s) => (
-            <li key={s.id}>
-              <Link to={`/categoria/decoracao?tipo=${s.id}`} className={styles.use}>
-                {s.name}
-                <span className={styles.useCount}>{products.filter((p) => p.subcategory?.id === s.id).length}</span>
+          {info.subcategorias.map((s) => (
+            <li key={s.slug}>
+              <Link to={`/categoria/${category}?tipo=${s.slug}`} className={styles.use}>
+                Para a {s.nome.toLowerCase()}
+                <span className={styles.useCount}>{s.quantidade_produtos}</span>
               </Link>
             </li>
           ))}
@@ -183,7 +189,7 @@ function CategorySection({ category, products, loading, error }: { category: Cat
         <ProductGrid
           products={shown}
           loading={loading}
-          skeletons={Math.min(PER_SECTION[category], 4)}
+          skeletons={Math.min(porSecao(category), 4)}
           lead={category === 'personalizaveis' ? <BuilderCard /> : undefined}
         />
       )}
@@ -197,9 +203,9 @@ function BuilderCard() {
   return (
     <Link to="/monte-sua-placa" className={styles.builderCard}>
       <span className={styles.builderPlates} aria-hidden="true">
-        <PlatePreview size="xs" bare palette={map.get('dark')} shape={{ aspectRatio: 1, rounded: true }} texture="diamante" lines={['Ctrl+S']} />
-        <PlatePreview size="sm" bare palette={map.get('build')} texture="fibra-carbono" lines={['// TODO:', 'arrumar o quarto']} />
-        <PlatePreview size="xs" bare palette={map.get('light')} shape={{ aspectRatio: 1, rounded: false }} texture="texturizada" lines={['Home', 'sweet']} />
+        <PlatePreview size="xs" bare palette={coresDoSlug(map, 'dark')} shape={{ aspectRatio: 1, rounded: true }} texture="diamante" lines={['Ctrl+S']} />
+        <PlatePreview size="sm" bare palette={coresDoSlug(map, 'build')} texture="fibra-carbono" lines={['// TODO:', 'arrumar o quarto']} />
+        <PlatePreview size="xs" bare palette={coresDoSlug(map, 'light')} shape={{ aspectRatio: 1, rounded: false }} texture="texturizada" lines={['Home', 'sweet']} />
       </span>
       <span className={styles.builderBody}>
         <span className={styles.builderEyebrow}>novo · monte sua placa</span>

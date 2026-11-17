@@ -10,7 +10,7 @@ import { usePublicQueue } from '@/api/queries';
 import { formatDate } from '@/lib/format';
 import { quoteKindLabel } from '@/lib/labels';
 import { maskPhone } from '@/lib/masks';
-import { usePaletteMap } from '@/lib/palettes';
+import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
 import styles from './Info.module.css';
 
 // ---------- Quem faz ----------
@@ -61,7 +61,7 @@ export function AboutPage() {
           </p>
           <p className={styles.text}>Material: PLA para ambientes internos e PETG para o que pega sol, calor ou umidade.</p>
         </div>
-        <PlatePreview palette={map.get('dark')} texture="texturizada" size="md" lines={['$ uptime', 'imprimindo desde 2026']} />
+        <PlatePreview palette={coresDoSlug(map, 'dark')} texture="texturizada" size="md" lines={['$ uptime', 'imprimindo desde 2026']} />
       </section>
 
       <section aria-labelledby="processo" className={styles.section}>
@@ -328,8 +328,8 @@ function BusinessExamples() {
   const { map } = usePaletteMap();
   return (
     <div className={styles.examples} aria-hidden="true">
-      <PlatePreview size="md" bare palette={map.get('deep')} texture="texturizada" lines={['SALA HTTP', '200 OK · 8 pessoas']} />
-      <PlatePreview size="sm" bare palette={map.get('dark')} texture="lisa" lines={['SALA SMTP', 'em reunião']} />
+      <PlatePreview size="md" bare palette={coresDoSlug(map, 'deep')} texture="texturizada" lines={['SALA HTTP', '200 OK · 8 pessoas']} />
+      <PlatePreview size="sm" bare palette={coresDoSlug(map, 'dark')} texture="lisa" lines={['SALA SMTP', 'em reunião']} />
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { Button, ButtonLink } from '../Button/Button';
 import { type PlateColors, type PlateShapeView } from '../PlatePreview/PlatePreview';
 import { ProductVisual } from '../ProductVisual/ProductVisual';
-import type { ProductKind } from '@/api/types';
+import type { TipoDeProduto } from '@/api/endpoints';
 import styles from './CartSummary.module.css';
 
 export interface SummaryItem {
@@ -14,7 +14,7 @@ export interface SummaryItem {
   palette?: PlateColors;
   shape?: PlateShapeView;
   texture?: string;
-  kind?: ProductKind;
+  kind?: TipoDeProduto;
   art?: string;
   lines: string[];
   custom?: string;

@@ -10,6 +10,9 @@
 > **Telas do admin:** `/admin/produtos`, `/admin/produtos/:id`, `/admin/kits`,
 > `/admin/profissoes`. **Ainda não existem** e são desenhadas no módulo 5.
 >
+> **Migração:** `api/db/migrations/000005_catalogo.up.sql` · **Seed:** `api/db/seed/*.json`
+> (`cmd/seed`, PT-020) · **Regra do "a partir de":** RN-054.
+>
 > **Rotas:** [vitrine](../api/endpoints.md#catálogo) e
 > [admin](../api/endpoints.md#admin-produtos-kits-e-profissões). Módulos 3 e 5 do
 > [cronograma](../cronograma-backend.md).
@@ -61,18 +64,27 @@ de vender (decisão de 12/11).
 |---|---|---|---|
 | `id` | uuid | não | PK |
 | `slug` | text | não | `decoracao`, `personalizaveis`, `chaveiros`, `escritorio`, `gamer`, `utilidades` |
-| `nome` | text | não | "Decoração" |
-| `nome_curto` | text | não | Rótulo do menu ("Gamer") |
-| `descricao` | text | não | Texto da seção na home e na página da categoria |
+| `nome` | text | não | Por extenso ("Setup gamer") |
+| `nome_curto` | text | não | Rótulo do menu e dos chips ("Gamer") |
+| `titulo` | text | raiz: não | Título da seção na home ("Placas decorativas") |
+| `comando` | text | raiz: não | Comando decorativo do cabeçalho ("cd ./decoracao") |
+| `descricao` | text | raiz: não | Texto da seção na home e na página da categoria |
 | `categoria_pai_id` | uuid | sim | FK → `categoria`. Subcategoria (Decoração → Porta, Mesa) |
 | `ordem` | integer | não | Ordem no menu |
 | `ativa` | boolean | não | |
 | `criado_em` / `atualizado_em` / `excluido_em` | timestamptz | | |
 
-**Índices:** `unique (slug) where excluido_em is null`
+**Índices:** `unique (slug) where categoria_pai_id is null and excluido_em is null` ·
+`unique (categoria_pai_id, slug) where categoria_pai_id is not null and excluido_em is null`
+
+**A subcategoria é única dentro da raiz, e não no catálogo inteiro.** Porta e mesa existem em
+Decoração e em Personalizáveis (há placa de porta decorativa e personalizável). O filtro
+`?subcategoria=porta` sem categoria traz as duas, e a restrição de paleta da placa de porta
+(RN-038) vale nas duas.
 
 **Nota:** categoria nova é rara; o admin edita textos e ordem. A tela de categorias fica fora
-do primeiro corte do módulo 5 e entra por seed.
+do primeiro corte do módulo 5 e entra por seed. Os textos que antes ficavam fixos no front
+(`lib/labels.ts`) vieram para o seed.
 
 ---
 
@@ -101,7 +113,9 @@ do primeiro corte do módulo 5 e entra por seed.
 | `personalizacao_rotulo` | text | sim | "Última linha (opcional)" |
 | `personalizacao_exemplo` | text | sim | Placeholder |
 | `personalizacao_obrigatoria` | boolean | não | |
-| `personalizacao_modelo` | text | sim | Molde do texto (ex.: `{nome}@quarto:~$`) |
+| `personalizacao_modelo` | text | sim | Molde do texto (ex.: `{texto}@quarto:~$`) |
+| `personalizacao_padrao` | text | sim | Expressão regular dos caracteres aceitos, quando o produto restringe mais que RN-044 (`^[a-z0-9._-]+$`) |
+| `personalizacao_max_caracteres` | integer | sim | Limite do texto quando a opção não define o próprio. Obrigatório com a personalização ligada |
 | `origem_modelo_3d` | text | sim | `PROPRIO`, `CRIAR`, `MAKERWORLD`, `MAKERWORLD_REMIX`. Só admin |
 | `licenca_modelo_3d` | text | sim | Licença conferida (uso comercial, derivadas). Só admin |
 | `url_modelo_3d` | text | sim | Link de origem. Só admin |
@@ -111,12 +125,19 @@ do primeiro corte do módulo 5 e entra por seed.
 
 **Índices**
 - `unique (slug) where excluido_em is null`
-- `index (categoria_id, status, visivel)`
-- `gin (unaccent(titulo || ' ' || tipo_rotulo || ' ' || array_to_string(linhas_previa,' ')) gin_trgm_ops)` — busca
+- `index (categoria_id, ordem) where status = 'ATIVO' and visivel and excluido_em is null` — vitrine
+- `gin (texto_de_busca(titulo, tipo_rotulo, linhas_previa) gin_trgm_ops)` com o mesmo filtro — busca
+
+**Busca sem acento.** `sem_acento(texto)` é `lower(unaccent(...))` com o dicionário fixo, e por
+isso pode ser `IMMUTABLE` e entrar em índice; `texto_de_busca` junta título, tipo e linhas da
+prévia. O termo digitado passa pela mesma `sem_acento`, e `%` e `_` são escapados no serviço.
 
 **`CHECK`s**
 - `disponibilidade = 'EM_BREVE'` exige `previsao_texto`
 - `tipo = 'ACESSORIO'` ou `ilustracao is null`
+- personalização ligada exige rótulo e limite; desligada não é obrigatória
+- `status <> 'RASCUNHO'` exige `publicado_em` (é ela que trava o slug, RN-034)
+- slug no formato de RN-034, em toda tabela do catálogo
 
 ---
 
@@ -133,11 +154,11 @@ do primeiro corte do módulo 5 e entra por seed.
 | `medida_texto` | text | sim | "26 × 24 cm" (exibição) |
 | `preco_centavos` | bigint | não | Preço desta opção, em PLA. `> 0` |
 | `largura_mm` / `altura_mm` / `profundidade_mm` | integer | sim | Da peça |
-| `peso_g` | integer | não | Peça pronta |
-| `embalagem_largura_mm` / `embalagem_altura_mm` / `embalagem_profundidade_mm` | integer | não | Para o frete |
-| `peso_embalado_g` | integer | não | Para o frete |
-| `filamento_g` | integer | não | Gramas por peça, sem perda (RN-112) |
-| `impressao_min` | integer | não | Minutos de impressão (calculadora) |
+| `peso_g` | integer | sim | Peça pronta |
+| `embalagem_largura_mm` / `embalagem_altura_mm` / `embalagem_profundidade_mm` | integer | sim | Para o frete |
+| `peso_embalado_g` | integer | sim | Para o frete |
+| `filamento_g` | integer | sim | Gramas por peça, sem perda (RN-112) |
+| `impressao_min` | integer | sim | Minutos de impressão (calculadora) |
 | `max_caracteres` | integer | sim | Limite do texto personalizado nesta opção |
 | `recomendada` | boolean | não | "Mais escolhido". No máximo uma por produto |
 | `ativa` | boolean | não | |
@@ -151,6 +172,10 @@ do primeiro corte do módulo 5 e entra por seed.
 **Nota:** produto com `tipo = NIVEL` tem no máximo 3 opções, uma de cada nível (RN-035),
 garantido pelo índice único.
 
+**Dados de produção opcionais por enquanto** (peso, embalagem, filamento, impressão): os mocks
+não tinham esses valores, e eles não se inventam (PN-025). A publicação passa a exigi-los no
+cadastro (RN-033, módulo 5), e o frete (módulo 6) depende deles.
+
 ---
 
 ## `produto_material`
@@ -159,9 +184,11 @@ garantido pelo índice único.
 |---|---|---|---|
 | `produto_id` | uuid | não | FK → `produto` |
 | `material_id` | uuid | não | FK → `material` |
+| `rotulo` | text | não | Como aparece no produto ("PETG · área externa") |
 | `acrescimo_centavos` | bigint | não | Sobre o preço da opção (PETG +R$ 8,00). `>= 0` |
 | `dica` | text | não | "Mais resistente a sol e umidade" |
-| `padrao` | boolean | não | Vem selecionado. Exatamente um por produto |
+| `padrao` | boolean | não | Vem selecionado. No máximo um por produto (índice único parcial) |
+| `ordem` | integer | não | |
 
 **PK:** `(produto_id, material_id)`. Pelo menos um material por produto publicado (RN-033).
 
@@ -170,7 +197,9 @@ garantido pelo índice único.
 ## `produto_paleta`, `produto_profissao`
 
 Tabelas de ligação: `(produto_id, paleta_id, ordem)` e `(produto_id, profissao_id)`. A
-paleta oferecida ainda passa pelo filtro de disponibilidade das cores (RN-038).
+paleta oferecida ainda passa pelo filtro de disponibilidade das cores (RN-038): o detalhe do
+produto traz, em `paletas_oferecidas`, os materiais do produto em que cada paleta pode ser
+escolhida, e a paleta padrão que saiu de oferta é trocada pela primeira oferecida.
 
 ## `produto_especificacao`
 
@@ -189,14 +218,17 @@ Ficha técnica da página do produto: `id`, `produto_id`, `rotulo` ("Fixação")
 | `criado_em` / `excluido_em` | timestamptz | | |
 
 Enquanto o produto não tem foto, a vitrine usa a prévia gerada (placa e chaveiro) ou a
-ilustração (acessório).
+ilustração (acessório). A tabela existe desde o módulo 3, mas a vitrine ainda não entrega
+imagens: o link do arquivo depende do endereço público do armazenamento (PT-026) e entra com o
+cadastro, no módulo 5.
 
 ---
 
 ## `profissao`
 
-`id`, `slug` (`developer`), `nome` ("Desenvolvedor(a)"), `descricao`, `ordem`, `ativa`,
-auditoria. A contagem de produtos da vitrine considera só produtos `ATIVO` e visíveis.
+`id`, `slug` (`developer`), `nome` ("Desenvolvedor(a)"), `descricao` (opcional), `ordem`,
+`ativa`, auditoria. A contagem de produtos da vitrine considera só produtos `ATIVO` e visíveis,
+e a lista pública mostra só as profissões com produto.
 
 ---
 
@@ -210,7 +242,8 @@ auditoria. A contagem de produtos da vitrine considera só produtos `ATIVO` e vi
 | `preco_centavos` | bigint | não | Preço do kit (RN-050) |
 | `paleta_padrao_id` | uuid | não | FK → `paleta` |
 | `dias_producao` | integer | não | O maior entre os itens, sugerido no cadastro |
-| `status` / `visivel` | text / boolean | não | Mesma semântica do produto |
+| `status` / `visivel` | text / boolean | não | Mesma semântica do produto: a lista exige visível, o link direto não |
+| `ordem` | integer | não | |
 | `criado_em` / `atualizado_em` / `excluido_em` | timestamptz | | |
 
 | Campo (`kit_item`) | Tipo | Nulo | Descrição |
@@ -220,6 +253,11 @@ auditoria. A contagem de produtos da vitrine considera só produtos `ATIVO` e vi
 | `quantidade` | integer | não | `>= 1` |
 | `ordem` | integer | não | |
 
-Paletas do kit: `kit_paleta (kit_id, paleta_id)`, só paletas permitidas em **todos** os
-itens. A economia exibida (`preco_avulso_centavos − preco_centavos`) é derivada, nunca
-gravada: muda quando o preço de um item muda.
+Paletas do kit: `kit_paleta (kit_id, paleta_id, ordem)`, só paletas permitidas em **todos** os
+itens. A vitrine confere de novo a cada leitura: a paleta precisa estar disponível no material
+padrão de cada peça, e uma placa de porta tira do kit as não permitidas em porta.
+
+A soma avulsa é cada peça no material mais barato (RN-054), vezes a quantidade. A economia
+(`preco_avulso_centavos − preco_centavos`) é derivada, nunca gravada, e nunca sai negativa: muda
+quando o preço de um item muda. Kit com peça inativa, oculta, em breve ou com a opção
+desativada sai da vitrine e responde 404 no link (RN-051).

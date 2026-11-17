@@ -27,7 +27,7 @@ gerar: ## Regenera db/sqlc a partir de db/queries e db/migrations
 
 .PHONY: compilar
 compilar: ## Compila a API, o worker e o create-admin em bin/
-	go build -o bin/ ./cmd/api ./cmd/worker ./cmd/create-admin
+	go build -o bin/ ./cmd/api ./cmd/worker ./cmd/create-admin ./cmd/seed
 
 .PHONY: subir
 subir: ## Sobe o ambiente local inteiro
@@ -40,6 +40,10 @@ derrubar: ## Para o ambiente local, mantendo os dados
 .PHONY: migrar
 migrar: ## Aplica as migrações pendentes no banco local
 	$(COMPOSE) run --rm migracoes
+
+.PHONY: seed
+seed: ## Põe o catálogo inicial no banco local; só cria o que ainda não existe
+	$(COMPOSE) run --rm seed
 
 .PHONY: migracao
 migracao: ## Cria um par de arquivos de migração: make migracao nome=cria_usuario

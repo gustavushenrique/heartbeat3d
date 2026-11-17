@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import type { ProductSummary } from '@/api/types';
+import type { ProdutoResumo } from '@/api/endpoints';
 import { ProductCard, ProductCardSkeleton } from '@/components/ds';
 import { formatMoney } from '@/lib/format';
-import { categoryLabel } from '@/lib/labels';
-import { usePaletteMap } from '@/lib/palettes';
+import { coresDoSlug, paletasDosSlugs, usePaletteMap } from '@/lib/palettes';
 import styles from './ProductGrid.module.css';
 
 /** Grade do catálogo: repeat(auto-fill, minmax(264px, 1fr)), gap space-6. */
@@ -14,7 +13,7 @@ export function ProductGrid({
   lead,
   headingLevel,
 }: {
-  products?: ProductSummary[];
+  products?: ProdutoResumo[];
   loading?: boolean;
   skeletons?: number;
   /** Card extra no começo da grade (ex.: destaque do montador). */
@@ -39,19 +38,20 @@ export function ProductGrid({
         <li key={p.id} className={styles.cell}>
           <ProductCard
             to={`/produto/${p.slug}`}
-            title={p.title}
-            category={p.typeLabel ?? categoryLabel[p.category]}
-            price={`${p.tierCount ? 'a partir de ' : ''}${formatMoney(p.basePriceCents)}`}
-            palette={map.get(p.defaultPalette)}
-            lines={p.previewLines}
-            palettes={p.palettes.map((id) => map.get(id)).filter((x) => !!x)}
-            badge={p.badge}
-            finish={p.finish}
-            kind={p.kind}
-            art={p.art}
-            tierCount={p.tierCount}
+            title={p.titulo}
+            category={p.tipo_rotulo}
+            // RN-054: com mais de uma opção, o preço é o "a partir de" calculado pelo servidor.
+            price={`${p.quantidade_opcoes > 1 ? 'a partir de ' : ''}${formatMoney(p.preco_a_partir_de_centavos)}`}
+            palette={coresDoSlug(map, p.paleta_padrao)}
+            lines={p.linhas_previa}
+            palettes={paletasDosSlugs(map, p.paletas)}
+            badge={p.selo ?? undefined}
+            finish={p.acabamento}
+            kind={p.tipo}
+            art={p.ilustracao ?? undefined}
+            tierCount={p.tipo === 'ACESSORIO' ? p.quantidade_opcoes : undefined}
             headingLevel={headingLevel}
-            comingSoon={p.availability === 'em_breve' ? (p.expectedLabel ?? true) : undefined}
+            comingSoon={p.disponibilidade === 'EM_BREVE' ? (p.previsao_texto ?? true) : undefined}
           />
         </li>
       ))}

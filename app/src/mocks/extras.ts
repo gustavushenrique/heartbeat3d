@@ -1,13 +1,9 @@
-// Recursos de "personalidade" da loja (mock): fila pública, kits, changelog, newsletter, lista de espera e orçamentos B2B.
-import kitsJson from '../../mocks/kits.json';
+// Recursos de "personalidade" da loja (mock): fila pública, changelog, newsletter, lista de espera e orçamentos B2B.
+// Os kits saíram daqui no módulo 3: vêm da API (GET /kits).
 import changelogJson from '../../mocks/changelog.json';
-import produtosJson from '../../mocks/produtos.json';
-import type { ChangelogEntry, Kit, KitItem, ProductDetail, PublicQueue, Quote, WaitlistSummary } from '@/api/types';
+import type { ChangelogEntry, PublicQueue, Quote, WaitlistSummary } from '@/api/types';
 import { adminRows } from './db';
-
-type Raw = ProductDetail;
-const products = produtosJson.products as unknown as Raw[];
-const bySlug = (slug: string) => products.find((p) => p.slug === slug);
+import { produtosDoMock as products } from './produtosDoMock';
 
 // ---------- Na fila agora ----------
 // Cidades de exemplo (o pedido real tem a cidade do endereço; nunca o nome do cliente).
@@ -28,49 +24,6 @@ export function publicQueue(): PublicQueue {
   const queued = adminRows.filter((r) => r.status === 'pago' || r.status === 'fila').length;
   return { printing, queued, leadDays: BASE_LEAD_DAYS + Math.ceil(queued / PIECES_PER_DAY), updatedAt: new Date().toISOString() };
 }
-
-// ---------- Kits ----------
-interface RawKit {
-  id: string;
-  slug: string;
-  title: string;
-  tagline: string;
-  description: string;
-  items: { slug: string; tierId?: string; quantity: number }[];
-  defaultPalette: Kit['defaultPalette'];
-  palettes: Kit['palettes'];
-  discountPct: number;
-}
-
-export function listKits(): Kit[] {
-  return (kitsJson.kits as RawKit[]).map((k) => {
-    const items: KitItem[] = k.items.map((it) => {
-      const p = bySlug(it.slug)!;
-      const tier = p.tiers?.find((t) => t.id === it.tierId);
-      return {
-        productId: p.id,
-        slug: p.slug,
-        title: p.title,
-        ...(tier ? { tierId: tier.id, tierLabel: tier.label } : {}),
-        quantity: it.quantity,
-        kind: p.kind,
-        ...(p.art ? { art: p.art } : {}),
-        previewLines: p.previewLines,
-        ...(p.finish ? { finish: p.finish } : {}),
-      };
-    });
-    const full = k.items.reduce((sum, it) => {
-      const p = bySlug(it.slug)!;
-      const tier = p.tiers?.find((t) => t.id === it.tierId);
-      return sum + (p.basePriceCents + (tier?.priceDeltaCents ?? 0)) * it.quantity;
-    }, 0);
-    // TODO(decisão): desconto real dos kits.
-    const price = Math.ceil((full * (1 - k.discountPct / 100) + 10) / 100) * 100 - 10;
-    const days = Math.max(...k.items.map((it) => bySlug(it.slug)!.productionDays));
-    return { id: k.id, slug: k.slug, title: k.title, tagline: k.tagline, description: k.description, items, defaultPalette: k.defaultPalette, palettes: k.palettes, priceCents: price, fullPriceCents: full, productionDays: days };
-  });
-}
-export const findKit = (idOrSlug: string) => listKits().find((k) => k.id === idOrSlug || k.slug === idOrSlug);
 
 // ---------- Changelog ----------
 export const changelog = (): ChangelogEntry[] => changelogJson.entries;
@@ -106,7 +59,7 @@ export function resetExtras() {
 
 export function waitlistSummary(): WaitlistSummary[] {
   return products
-    .filter((p) => (p as Raw & { availability?: string }).availability === 'em_breve')
-    .map((p) => ({ slug: p.slug, title: p.title, expectedLabel: (p as Raw & { expectedLabel?: string }).expectedLabel, count: extras.waitlist.get(p.slug)?.size ?? 0 }))
+    .filter((p) => p.availability === 'em_breve')
+    .map((p) => ({ slug: p.slug, title: p.title, expectedLabel: p.expectedLabel, count: extras.waitlist.get(p.slug)?.size ?? 0 }))
     .sort((a, b) => b.count - a.count);
 }

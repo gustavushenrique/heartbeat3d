@@ -288,10 +288,441 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/categorias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Categorias da loja
+         * @description Raízes na ordem do menu, cada uma com as subcategorias. A contagem considera só produtos à venda e, na raiz, soma a das subcategorias.
+         */
+        get: operations["listarCategorias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/produtos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vitrine
+         * @description Cards dos produtos ATIVO e visíveis (RN-030, RN-031). O preço é o "a partir de": a opção mais barata mais o menor acréscimo de material (RN-054). As paletas são só as que podem ser oferecidas (RN-038).
+         */
+        get: operations["listarProdutos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/produtos/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Página do produto
+         * @description O produto oculto responde, porque continua vendendo pelo link direto (RN-031, PN-020); rascunho, inativo e inexistente respondem 404 ERR_PRODUTO_NAO_ENCONTRADO (RN-030).
+         */
+        get: operations["obterProduto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paletas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paletas
+         * @description A disponibilidade é calculada a cada leitura: a paleta aparece num material só se as quatro cores estiverem disponíveis nele (RN-038, RN-040).
+         */
+        get: operations["listarPaletas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cores de filamento
+         * @description Todas as cores, inclusive as indisponíveis: o hex delas pinta os pedidos já feitos (RN-040). O front oferece só as disponíveis.
+         */
+        get: operations["listarCores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profissoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Profissões
+         * @description Só as que têm produto à venda (RN-053).
+         */
+        get: operations["listarProfissoes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/montador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monte sua placa
+         * @description Formatos, acabamentos, materiais e frases disponíveis, os limites da frase própria (RN-044) e os padrões. Padrão indisponível é trocado pelo primeiro disponível. As cores vêm de /cores.
+         */
+        get: operations["obterMontador"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kits
+         * @description Kits ATIVO e visíveis com todas as peças à venda (RN-051), com a soma avulsa e a economia calculadas (RN-050).
+         */
+        get: operations["listarKits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kits/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Um kit
+         * @description O kit oculto responde. Kit com peça fora de venda responde 404 ERR_KIT_NAO_ENCONTRADO (RN-051).
+         */
+        get: operations["obterKit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Slug do material (pla, petg). */
+        SlugDeMaterial: string;
+        Categoria: {
+            slug: string;
+            /** @description Nome por extenso ("Setup gamer"). */
+            nome: string;
+            /** @description Rótulo do menu e dos chips ("Gamer"). */
+            nome_curto: string;
+            /** @description Título da seção na home ("Placas decorativas"). */
+            titulo: string | null;
+            /** @description Comando decorativo do cabeçalho ("cd ./decoracao"). */
+            comando: string | null;
+            descricao: string | null;
+            quantidade_produtos: number;
+            subcategorias: components["schemas"]["Subcategoria"][];
+        };
+        Subcategoria: {
+            /** @description Único dentro da categoria raiz (porta, mesa). */
+            slug: string;
+            nome: string;
+            nome_curto: string;
+            quantidade_produtos: number;
+        };
+        /** @enum {string} */
+        TipoDeProduto: "PLACA" | "CHAVEIRO" | "ACESSORIO";
+        /**
+         * @description EM_BREVE aparece com a previsão, não vende e aceita "me avise" (RN-032).
+         * @enum {string}
+         */
+        Disponibilidade: "DISPONIVEL" | "EM_BREVE";
+        AcabamentoResumo: {
+            slug: string;
+            nome: string;
+        };
+        ProdutoResumo: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            titulo: string;
+            tipo: components["schemas"]["TipoDeProduto"];
+            /** @description Tipo mostrado no card ("Placa de porta"). */
+            tipo_rotulo: string;
+            /** @description Slug da categoria raiz. */
+            categoria: string;
+            subcategoria: string | null;
+            linhas_previa: string[];
+            /** @description Só acessório, até haver foto (headset, notebook). */
+            ilustracao: string | null;
+            /** @description Fixo do modelo (RN-036). Nulo no acessório sem face visível. */
+            acabamento: components["schemas"]["AcabamentoResumo"] | null;
+            paleta_padrao: string | null;
+            /** @description Slugs das paletas que podem ser oferecidas em algum material do produto (RN-038). */
+            paletas: string[];
+            /**
+             * Format: int64
+             * @description Opção mais barata mais o menor acréscimo de material (RN-054).
+             */
+            preco_a_partir_de_centavos: number;
+            quantidade_opcoes: number;
+            disponibilidade: components["schemas"]["Disponibilidade"];
+            previsao_texto: string | null;
+            selo: string | null;
+            profissoes: string[];
+        };
+        OpcaoDoProduto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            tipo: "TAMANHO" | "NIVEL";
+            /** @enum {string|null} */
+            nivel: "ESSENCIAL" | "PADRAO" | "PREMIUM" | null;
+            nome: string;
+            descricao: string | null;
+            medida_texto: string | null;
+            /**
+             * Format: int64
+             * @description Preço desta opção em PLA, sem o acréscimo do material.
+             */
+            preco_centavos: number;
+            largura_mm: number | null;
+            altura_mm: number | null;
+            /** @description Limite do texto personalizado nesta opção; nulo usa o do produto. */
+            max_caracteres: number | null;
+            recomendada: boolean;
+        };
+        MaterialDoProduto: {
+            slug: components["schemas"]["SlugDeMaterial"];
+            nome: string;
+            rotulo: string;
+            dica: string;
+            /** Format: int64 */
+            acrescimo_centavos: number;
+            padrao: boolean;
+        };
+        PaletaOferecida: {
+            slug: string;
+            /** @description Materiais do produto em que a paleta pode ser escolhida. */
+            materiais: components["schemas"]["SlugDeMaterial"][];
+        };
+        Especificacao: {
+            rotulo: string;
+            valor: string;
+        };
+        Personalizacao: {
+            ativa: boolean;
+            obrigatoria: boolean;
+            rotulo: string | null;
+            exemplo: string | null;
+            /** @description Molde com {texto} no lugar do que o cliente digita. */
+            modelo: string | null;
+            /** @description Expressão regular dos caracteres aceitos, quando o produto restringe mais que RN-044. */
+            padrao: string | null;
+            max_caracteres: number | null;
+        };
+        Produto: components["schemas"]["ProdutoResumo"] & {
+            descricao: string;
+            dias_producao: number;
+            opcoes: components["schemas"]["OpcaoDoProduto"][];
+            materiais: components["schemas"]["MaterialDoProduto"][];
+            paletas_oferecidas: components["schemas"]["PaletaOferecida"][];
+            especificacoes: components["schemas"]["Especificacao"][];
+            personalizacao: components["schemas"]["Personalizacao"];
+        };
+        Paleta: {
+            slug: string;
+            nome: string;
+            cor_base: string;
+            cor_texto: string;
+            /** @description Borda e primeira linha. */
+            cor_destaque: string;
+            cor_realce: string;
+            permitida_em_porta: boolean;
+            /** @description Materiais em que as quatro cores estão disponíveis agora. Vazio, a paleta não é oferecida. */
+            disponivel_em: components["schemas"]["SlugDeMaterial"][];
+        };
+        Cor: {
+            /** @description Vira a variável CSS --fil-<slug>. */
+            slug: string;
+            nome: string;
+            /** @description Aproximado; a cor real é a do filamento. */
+            hex: string;
+            disponivel: boolean;
+            materiais: components["schemas"]["SlugDeMaterial"][];
+        };
+        Profissao: {
+            slug: string;
+            nome: string;
+            descricao: string | null;
+            quantidade_produtos: number;
+        };
+        Formato: {
+            slug: string;
+            nome: string;
+            largura_mm: number;
+            altura_mm: number;
+            arredondado: boolean;
+            max_linhas: number;
+            max_caracteres_linha: number;
+            /**
+             * Format: int64
+             * @description Pode ser negativo (formato menor que o de referência).
+             */
+            acrescimo_centavos: number;
+        };
+        Acabamento: {
+            slug: string;
+            nome: string;
+            dica: string;
+            /** Format: int64 */
+            acrescimo_centavos: number;
+        };
+        MaterialDoMontador: {
+            slug: components["schemas"]["SlugDeMaterial"];
+            nome: string;
+            rotulo: string;
+            dica: string;
+            /** Format: int64 */
+            acrescimo_centavos: number;
+        };
+        FrasePronta: {
+            slug: string;
+            grupo: string;
+            linhas: string[];
+        };
+        Montador: {
+            /**
+             * Format: int64
+             * @description Antes dos acréscimos de formato, material e acabamento (RN-046).
+             */
+            preco_base_centavos: number;
+            dias_producao: number;
+            frase_propria: {
+                max_linhas: number;
+                /** @description Por linha. Vale o menor entre este e o do formato (RN-044). */
+                max_caracteres: number;
+            };
+            formatos: components["schemas"]["Formato"][];
+            acabamentos: components["schemas"]["Acabamento"][];
+            materiais: components["schemas"]["MaterialDoMontador"][];
+            frases: components["schemas"]["FrasePronta"][];
+            padroes: {
+                formato: string;
+                acabamento: string;
+                material: string;
+                cor_base: string;
+                cor_texto: string;
+                cor_destaque: string;
+                frase: string;
+            };
+        };
+        ItemDoKit: {
+            /** Format: uuid */
+            produto_id: string;
+            produto_slug: string;
+            titulo: string;
+            tipo: components["schemas"]["TipoDeProduto"];
+            ilustracao: string | null;
+            linhas_previa: string[];
+            acabamento: components["schemas"]["AcabamentoResumo"] | null;
+            /** Format: uuid */
+            opcao_id: string;
+            /** @enum {string} */
+            opcao_tipo: "TAMANHO" | "NIVEL";
+            opcao_nome: string;
+            quantidade: number;
+        };
+        Kit: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            titulo: string;
+            chamada: string;
+            descricao: string;
+            /** Format: int64 */
+            preco_centavos: number;
+            /**
+             * Format: int64
+             * @description Soma das peças compradas uma a uma, no material mais barato de cada (RN-050).
+             */
+            preco_avulso_centavos: number;
+            /**
+             * Format: int64
+             * @description Diferença entre a soma avulsa e o preço do kit; nunca negativa.
+             */
+            economia_centavos: number;
+            dias_producao: number;
+            paleta_padrao: string;
+            /** @description Paletas que servem em todas as peças (RN-038). */
+            paletas: string[];
+            itens: components["schemas"]["ItemDoKit"][];
+        };
         Telefone: {
             /** Format: uuid */
             id: string;
@@ -462,9 +893,201 @@ export interface components {
          * @description Código técnico do erro. Cada módulo acrescenta os dele.
          * @enum {string}
          */
-        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO";
+        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO";
     };
     responses: {
+        /** @description Árvore de categorias, com a contagem de produtos à venda. */
+        ListaDeCategorias: {
+            headers: {
+                /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
+                ETag?: string;
+                /** @description public, max-age=60, stale-while-revalidate=300. */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: {
+                        itens: components["schemas"]["Categoria"][];
+                    };
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description Cards da vitrine. Só produtos ATIVO e visíveis (RN-031). */
+        ListaDeProdutos: {
+            headers: {
+                /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
+                ETag?: string;
+                /** @description public, max-age=60, stale-while-revalidate=300. */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: {
+                        itens: components["schemas"]["ProdutoResumo"][];
+                    };
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description Página do produto. */
+        DetalheDoProduto: {
+            headers: {
+                /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
+                ETag?: string;
+                /** @description public, max-age=60, stale-while-revalidate=300. */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: components["schemas"]["Produto"];
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description Paletas, com os materiais em que cada uma pode ser oferecida agora (RN-038). */
+        ListaDePaletas: {
+            headers: {
+                /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
+                ETag?: string;
+                /** @description public, max-age=60, stale-while-revalidate=300. */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: {
+                        itens: components["schemas"]["Paleta"][];
+                    };
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description Todas as cores, disponíveis ou não (RN-040). */
+        ListaDeCores: {
+            headers: {
+                /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
+                ETag?: string;
+                /** @description public, max-age=60, stale-while-revalidate=300. */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: {
+                        itens: components["schemas"]["Cor"][];
+                    };
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description Profissões com produto à venda (RN-053). */
+        ListaDeProfissoes: {
+            headers: {
+                /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
+                ETag?: string;
+                /** @description public, max-age=60, stale-while-revalidate=300. */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: {
+                        itens: components["schemas"]["Profissao"][];
+                    };
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description O que o montador oferece agora, com os padrões ajustados ao disponível. */
+        DadosDoMontador: {
+            headers: {
+                /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
+                ETag?: string;
+                /** @description public, max-age=60, stale-while-revalidate=300. */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: components["schemas"]["Montador"];
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description Kits à venda (RN-051). */
+        ListaDeKits: {
+            headers: {
+                /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
+                ETag?: string;
+                /** @description public, max-age=60, stale-while-revalidate=300. */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: {
+                        itens: components["schemas"]["Kit"][];
+                    };
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
+        /** @description Um kit à venda. */
+        DetalheDoKit: {
+            headers: {
+                /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
+                ETag?: string;
+                /** @description public, max-age=60, stale-while-revalidate=300. */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    success: true;
+                    message: string;
+                    data: components["schemas"]["Kit"];
+                    /** @enum {string|null} */
+                    error: null;
+                };
+            };
+        };
         /** @description Requisição recusada. O campo `error` diz o motivo. */
         Recusada: {
             headers: {
@@ -891,6 +1514,204 @@ export interface operations {
             422: components["responses"]["Recusada"];
             429: components["responses"]["Recusada"];
             503: components["responses"]["Recusada"];
+        };
+    };
+    listarCategorias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListaDeCategorias"];
+            /** @description Nada mudou desde o ETag enviado em If-None-Match. Sem corpo. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    listarProdutos: {
+        parameters: {
+            query?: {
+                /** @description Slug da categoria raiz. Inclui os produtos das subcategorias dela. */
+                categoria?: string;
+                /** @description Slug da subcategoria (porta, mesa). */
+                subcategoria?: string;
+                /** @description Slug da profissão (RN-053). */
+                profissao?: string;
+                /** @description Texto livre, de 2 a 60 caracteres, sem diferenciar acento nem maiúscula. Procura no título, no tipo e nas linhas da prévia. */
+                busca?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListaDeProdutos"];
+            /** @description Nada mudou desde o ETag enviado em If-None-Match. Sem corpo. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    obterProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do produto. */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["DetalheDoProduto"];
+            /** @description Nada mudou desde o ETag enviado em If-None-Match. Sem corpo. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    listarPaletas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListaDePaletas"];
+            /** @description Nada mudou desde o ETag enviado em If-None-Match. Sem corpo. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    listarCores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListaDeCores"];
+            /** @description Nada mudou desde o ETag enviado em If-None-Match. Sem corpo. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    listarProfissoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListaDeProfissoes"];
+            /** @description Nada mudou desde o ETag enviado em If-None-Match. Sem corpo. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    obterMontador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["DadosDoMontador"];
+            /** @description Nada mudou desde o ETag enviado em If-None-Match. Sem corpo. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    listarKits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListaDeKits"];
+            /** @description Nada mudou desde o ETag enviado em If-None-Match. Sem corpo. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    obterKit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do kit. */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["DetalheDoKit"];
+            /** @description Nada mudou desde o ETag enviado em If-None-Match. Sem corpo. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
         };
     };
 }

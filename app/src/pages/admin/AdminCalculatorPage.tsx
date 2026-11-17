@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
 import { getCostSettings, getStock, saveCostSettings } from '@/api/endpoints';
-import { useFilaments } from '@/api/queries';
+import { useCores } from '@/api/queries';
 import type { CostSettings } from '@/api/types';
 import { Button, Icon } from '@/components/ds';
 import { toast } from '@/features/toast/toast';
@@ -34,7 +34,7 @@ export function AdminCalculatorPage() {
   const qc = useQueryClient();
   const saved = useQuery({ queryKey: ['admin', 'cost-settings'], queryFn: ({ signal }) => getCostSettings(signal) });
   const stock = useQuery({ queryKey: ['admin', 'stock'], queryFn: ({ signal }) => getStock(signal) });
-  const filaments = useFilaments();
+  const filaments = useCores();
   const [s, setS] = useState<CostSettings | null>(null);
   const [piece, setPiece] = useState({ grams: 70, hours: 3.5, filamentCentsPerKg: 0 });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -73,7 +73,7 @@ export function AdminCalculatorPage() {
   const b = priceFor(piece, s);
   const dirty = JSON.stringify(s) !== JSON.stringify(saved.data);
   const pctSum = s.feesPct + s.taxPct + s.marginPct;
-  const names = new Map((filaments.data ?? []).map((f) => [f.id, f.name]));
+  const names = new Map((filaments.data ?? []).map((f) => [f.slug, f.nome]));
 
   const parts: { label: string; cents: number; kind: 'cost' | 'out' | 'profit' }[] = [
     { label: 'Filamento', cents: b.materialCents, kind: 'cost' },

@@ -1,18 +1,18 @@
-import type { Personalization, SizeOption } from '@/api/types';
+import type { OpcaoDoProduto, Personalizacao } from '@/api/endpoints';
 
-/** Limite do tamanho escolhido ou, se não houver, o padrão do modelo. */
-export function maxCharsFor(p: Personalization, size?: SizeOption): number {
-  return size?.maxCustomChars ?? p.defaultMaxChars;
+/** Limite da opção escolhida ou, se ela não define, o do produto (RN-044). */
+export function maxCharsFor(p: Personalizacao, opcao?: OpcaoDoProduto): number {
+  return opcao?.max_caracteres ?? p.max_caracteres ?? 0;
 }
 
 export type CustomTextError = 'required' | 'tooLong' | 'pattern';
 
-/** `max` = limite já resolvido por maxCharsFor (tamanho escolhido ou padrão do modelo). */
-export function validateCustomText(text: string, p: Personalization, max: number): CustomTextError | null {
+/** `max` = limite já resolvido por maxCharsFor (opção escolhida ou padrão do produto). */
+export function validateCustomText(text: string, p: Personalizacao, max: number): CustomTextError | null {
   const value = text.trim();
-  if (!value) return p.required ? 'required' : null;
+  if (!value) return p.obrigatoria ? 'required' : null;
   if (value.length > max) return 'tooLong';
-  if (p.pattern && !new RegExp(p.pattern).test(value)) return 'pattern';
+  if (p.padrao && !new RegExp(p.padrao).test(value)) return 'pattern';
   return null;
 }
 
@@ -29,13 +29,13 @@ export function customTextMessage(err: CustomTextError, max: number): string {
 
 /**
  * Linhas da placa com o texto do cliente.
- * Com `template`, o texto preenche a 1ª linha ("{texto}@quarto:~$").
- * Sem template, troca a última linha (como o "Location:" do HTTP 200).
- * TODO(decisão): regra de qual linha recebe o texto quando não há template (hoje: a última).
+ * Com `modelo`, o texto preenche a 1ª linha ("{texto}@quarto:~$").
+ * Sem modelo, troca a última linha (como o "Location:" do HTTP 200).
+ * TODO(decisão): regra de qual linha recebe o texto quando não há modelo (hoje: a última).
  */
-export function applyCustomText(lines: string[], p: Personalization | undefined, text: string): string[] {
+export function applyCustomText(lines: string[], p: Personalizacao | undefined, text: string): string[] {
   const value = text.trim();
-  if (!p?.enabled || !value) return lines;
-  if (p.template) return [p.template.replace('{texto}', value), ...lines.slice(1)];
+  if (!p?.ativa || !value) return lines;
+  if (p.modelo) return [p.modelo.replace('{texto}', value), ...lines.slice(1)];
   return [...lines.slice(0, -1), value];
 }

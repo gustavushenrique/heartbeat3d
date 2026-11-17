@@ -136,15 +136,18 @@ conferência no navegador ([`validacao/modulo-02-clientes.md`](validacao/modulo-
 **Telas:** home, catálogo, categorias, profissões, produto, montador, kits, mega menu,
 terminal (Ctrl+K). **Regras:** RN-030 a RN-038, RN-040, RN-050 a RN-053.
 
-- [ ] Migrações de categoria, produto e opções, materiais, cores, paletas, formatos,
-  acabamentos, frases, configuração do montador, profissões e kits.
-- [ ] **Seed** a partir de `app/mocks/*.json` (PT-020).
-- [ ] Listagem com filtros e busca sem acento; detalhe; só `ATIVO` e visível nas listas.
-- [ ] Paletas filtradas por disponibilidade das cores; kits com economia calculada.
-- [ ] Cache HTTP nas listas que mudam pouco.
+- [x] Migrações de categoria, produto e opções, materiais, cores, paletas, formatos,
+  acabamentos, frases, configuração do montador, profissões e kits (`000005_catalogo`).
+- [x] **Seed** a partir dos mocks (PT-020): `api/db/seed/*.json` e `cmd/seed`, que roda sozinho
+  no Compose e só cria o que falta.
+- [x] Listagem com filtros e busca sem acento; detalhe; só `ATIVO` e visível nas listas.
+- [x] Paletas filtradas por disponibilidade das cores; kits com economia calculada; "a partir
+  de" com o material mais barato (RN-054).
+- [x] Cache HTTP nas listas que mudam pouco (`ETag` + um minuto de `Cache-Control`).
 
 **Pronto quando:** a loja inteira navega com dados do banco, inclusive o terminal (Ctrl+K)
-e o montador, e os mocks de catálogo foram apagados.
+e o montador, e os mocks de catálogo foram apagados. **Concluído em 17/11/2026**; falta só a
+conferência no navegador ([`validacao/modulo-03-catalogo.md`](validacao/modulo-03-catalogo.md)).
 
 ---
 

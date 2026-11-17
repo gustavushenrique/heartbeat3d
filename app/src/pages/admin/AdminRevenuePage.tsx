@@ -6,8 +6,17 @@ import type { SalesReport, SalesTotals } from '@/api/types';
 import { BarChart, type BarDatum } from '@/components/charts/BarChart';
 import { Button, ChipGroup, ChipLink, Icon, type IconName } from '@/components/ds';
 import { formatDate, formatMoney } from '@/lib/format';
-import { categoryChip } from '@/lib/labels';
+import { useCategorias } from '@/api/queries';
 import styles from './AdminFinance.module.css';
+
+/**
+ * Nome curto da categoria pelo slug, a partir do catálogo (GET /categorias). O relatório ainda é
+ * mock (módulo 11) e traz só o slug; enquanto o catálogo não chega, mostra o próprio slug.
+ */
+function useNomeDaCategoria() {
+  const categorias = useCategorias();
+  return (slug: string) => categorias.data?.find((c) => c.slug === slug)?.nome_curto ?? slug;
+}
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const back = (n: number) => {
@@ -204,6 +213,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
 }
 
 function TopProducts({ report }: { report: SalesReport }) {
+  const nomeDaCategoria = useNomeDaCategoria();
   const total = Math.max(1, report.totals.revenueCents);
   return (
     <section className={`${styles.card} ${styles.wide}`} aria-labelledby="top">
@@ -242,7 +252,7 @@ function TopProducts({ report }: { report: SalesReport }) {
                     <td className={styles.rank}>{i + 1}</td>
                     <td>
                       <span className={styles.prodName}>{p.title}</span>
-                      <span className={styles.prodCat}>{categoryChip[p.category]}</span>
+                      <span className={styles.prodCat}>{nomeDaCategoria(p.category)}</span>
                     </td>
                     <td className={styles.num}>{p.pieces}</td>
                     <td className={styles.num}>{formatMoney(p.revenueCents)}</td>
@@ -267,6 +277,7 @@ function TopProducts({ report }: { report: SalesReport }) {
 }
 
 function ByCategory({ report }: { report: SalesReport }) {
+  const nomeDaCategoria = useNomeDaCategoria();
   const max = Math.max(1, ...report.byCategory.map((c) => c.revenueCents));
   return (
     <section className={styles.card} aria-labelledby="cat">
@@ -279,7 +290,7 @@ function ByCategory({ report }: { report: SalesReport }) {
         {report.byCategory.map((c) => (
           <li key={c.category} className={styles.hbar}>
             <span className={styles.hbarLabel}>
-              {categoryChip[c.category]}
+              {nomeDaCategoria(c.category)}
               <span className={styles.muted}> · {c.pieces} peças</span>
             </span>
             <span className={styles.track} aria-hidden="true">

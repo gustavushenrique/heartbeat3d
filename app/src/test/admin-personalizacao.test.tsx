@@ -1,19 +1,21 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import * as api from '@/api/endpoints';
 import { entrarComoAdmin } from './handlers/acesso';
 import { renderApp } from './renderApp';
 
 const card = (name: string) => screen.getByRole('article', { name });
 
+// O cadastro de personalização ainda é mock (módulo 4). Desde o módulo 3 a vitrine e o montador
+// leem o catálogo da API, e por isso o que se salva aqui ainda não chega à loja: isso volta a ser
+// testado quando o cadastro migrar.
 describe('admin · personalização', () => {
   // As telas do admin exigem o papel (RN-014).
   beforeEach(() => {
     entrarComoAdmin();
   });
 
-  it('desativar uma cor avisa, salva e tira as paletas e a cor da loja', async () => {
+  it('desativar uma cor avisa que ela some da loja e salva', async () => {
     const user = userEvent.setup();
     renderApp('/admin/personalizacao');
     await screen.findByRole('heading', { level: 1, name: 'Personalização' });
@@ -25,22 +27,16 @@ describe('admin · personalização', () => {
     await user.click(within(preto).getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByText('Salvo: Preto.')).toBeInTheDocument();
     expect(within(card('Preto')).getByText('Indisponível')).toBeInTheDocument();
-
-    const palettes = await api.getPalettes();
-    expect(palettes.filter((p) => p.available).map((p) => p.id)).toEqual(['deep']);
-    const builder = await api.getBuilderOptions();
-    expect(builder.filaments.map((f) => f.id)).not.toContain('preto');
-    expect(builder.defaults.baseColor).not.toBe('preto');
   });
 
-  it('ativar uma cor nova (vermelho) leva ela ao montador e às variáveis de cor', async () => {
+  it('ativar uma cor (vermelho) salva, e a variável de cor vem do catálogo', async () => {
     const user = userEvent.setup();
     renderApp('/admin/personalizacao?aba=cores');
     const vermelho = await screen.findByRole('article', { name: 'Vermelho' });
     await user.click(within(vermelho).getByRole('checkbox', { name: 'Disponível na loja' }));
     await user.click(within(vermelho).getByRole('button', { name: 'Salvar' }));
     await screen.findByText('Salvo: Vermelho.');
-    expect((await api.getBuilderOptions()).filaments.map((f) => f.id)).toContain('vermelho');
+    // GET /cores traz também as indisponíveis, porque o hex delas pinta pedidos antigos (RN-040).
     await waitFor(() => expect(document.querySelector('style[data-filaments]')?.textContent).toContain('--fil-vermelho: #c62828'));
   });
 
@@ -67,13 +63,13 @@ describe('admin · personalização', () => {
     expect(await screen.findByRole('article', { name: 'Azul-claro' })).toBeInTheDocument();
   });
 
-  it('formato indisponível some do montador', async () => {
+  it('formato pode ser marcado como indisponível', async () => {
     const user = userEvent.setup();
     renderApp('/admin/personalizacao?aba=formatos');
     const circulo = await screen.findByRole('article', { name: 'Círculo' });
     await user.click(within(circulo).getByRole('checkbox', { name: 'Disponível na loja' }));
     await user.click(within(circulo).getByRole('button', { name: 'Salvar' }));
-    await screen.findByText('Salvo: Círculo.');
-    expect((await api.getBuilderOptions()).shapes.map((s) => s.id)).toEqual(['retangular', 'quadrado']);
+    expect(await screen.findByText('Salvo: Círculo.')).toBeInTheDocument();
+    expect(within(card('Círculo')).getByText('Indisponível')).toBeInTheDocument();
   });
 });

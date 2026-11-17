@@ -48,6 +48,12 @@ const (
 	CodigoCEPNaoEncontrado  = "ERR_CEP_NAO_ENCONTRADO"
 )
 
+// Códigos do catálogo.
+const (
+	CodigoProdutoNaoEncontrado = "ERR_PRODUTO_NAO_ENCONTRADO"
+	CodigoKitNaoEncontrado     = "ERR_KIT_NAO_ENCONTRADO"
+)
+
 // Mensagens que mais de um ponto da borda usa.
 const (
 	MensagemErroInterno         = "Algo deu errado do nosso lado. Tente de novo em instantes"
@@ -88,6 +94,9 @@ var traducoes = []traducao{
 	{erro: domain.ErrCPFEmUso, status: http.StatusConflict, codigo: CodigoCPFEmUso, mensagem: "Este CPF já está em outra conta. Fale com o suporte", campo: "cpf"},
 	// RN-025: não impede salvar o endereço; a tela pede que a pessoa preencha à mão.
 	{erro: domain.ErrCEPNaoEncontrado, status: http.StatusNotFound, codigo: CodigoCEPNaoEncontrado, mensagem: "Não achamos este CEP. Preencha o endereço à mão"},
+	// RN-030 e RN-051: rascunho, inativo e kit com peça fora de venda respondem como inexistentes.
+	{erro: domain.ErrProdutoNaoEncontrado, status: http.StatusNotFound, codigo: CodigoProdutoNaoEncontrado, mensagem: "Produto não encontrado"},
+	{erro: domain.ErrKitNaoEncontrado, status: http.StatusNotFound, codigo: CodigoKitNaoEncontrado, mensagem: "Kit não encontrado"},
 	{erro: domain.ErrVerificacaoHumana, status: http.StatusUnprocessableEntity, codigo: CodigoVerificacaoHumana, mensagem: "Não conseguimos confirmar que você é uma pessoa. Tente de novo"},
 }
 

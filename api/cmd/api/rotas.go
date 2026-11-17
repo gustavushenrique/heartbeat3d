@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -22,6 +23,7 @@ type dependencias struct {
 	acesso       *handler.AcessoHandler
 	clientes     *handler.ClientesHandler
 	cep          *handler.CEPHandler
+	catalogo     *handler.CatalogoHandler
 	autenticador middleware.Autenticador
 	cookies      handler.Cookies
 }
@@ -79,6 +81,20 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	// RN-025: consulta pública, com teto próprio porque cada uma pode sair para um serviço
 	// externo.
 	v1.GET("/ceps/:cep", middleware.NewLimitadorPorIP(ctx, cfg.LimiteCEPPorMinuto).Middleware(), deps.cep.Buscar)
+
+	// Vitrine pública. Muda pouco e é igual para todo visitante: o navegador e a borda guardam
+	// por um minuto, o mesmo tempo que o front considera o dado fresco, e o ETag evita baixar
+	// de novo o que não mudou.
+	vitrine := v1.Group("", middleware.CachePublico(time.Minute))
+	vitrine.GET("/categorias", deps.catalogo.Categorias)
+	vitrine.GET("/produtos", deps.catalogo.Produtos)
+	vitrine.GET("/produtos/:slug", deps.catalogo.Produto)
+	vitrine.GET("/paletas", deps.catalogo.Paletas)
+	vitrine.GET("/cores", deps.catalogo.Cores)
+	vitrine.GET("/profissoes", deps.catalogo.Profissoes)
+	vitrine.GET("/montador", deps.catalogo.Montador)
+	vitrine.GET("/kits", deps.catalogo.Kits)
+	vitrine.GET("/kits/:slug", deps.catalogo.Kit)
 
 	// RN-014: o papel é exigido aqui, no registro do grupo.
 	admin := v1.Group("/admin", autenticado, middleware.ExigeAdmin())

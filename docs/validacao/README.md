@@ -26,3 +26,4 @@ Padrão trazido do adois.
 | 0 Fundação | [`modulo-00-fundacao.md`](./modulo-00-fundacao.md) |
 | 1 Acesso | [`modulo-01-acesso.md`](./modulo-01-acesso.md) |
 | 2 Dados do cliente | [`modulo-02-clientes.md`](./modulo-02-clientes.md) |
+| 3 Catálogo | [`modulo-03-catalogo.md`](./modulo-03-catalogo.md) |

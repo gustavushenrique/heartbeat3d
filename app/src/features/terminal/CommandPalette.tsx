@@ -1,9 +1,8 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useProducts } from '@/api/queries';
+import { useCategorias, useProdutos } from '@/api/queries';
 import { Modal } from '@/components/ds';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { CATEGORIES, categoryChip } from '@/lib/labels';
 import styles from './CommandPalette.module.css';
 
 interface Entry {
@@ -27,6 +26,28 @@ const PAGES: [string, string, string][] = [
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/** Espera entre a última tecla e a busca no servidor: sem ela, cada letra vira uma requisição. */
+const ESPERA_DA_BUSCA_MS = 250;
+/** A API busca a partir de 2 caracteres (GET /produtos?busca=). */
+const BUSCA_MINIMA = 2;
+
+/** O termo depois que a pessoa para de digitar. */
+function useTermoComEspera(termo: string) {
+  const [estavel, setEstavel] = useState(termo);
+  useEffect(() => {
+    const t = window.setTimeout(() => setEstavel(termo), ESPERA_DA_BUSCA_MS);
+    return () => window.clearTimeout(t);
+  }, [termo]);
+  return estavel;
+}
+
+/** Texto do comando sem o "$ " e sem o verbo (cd, grep, open). */
+function termoDaBusca(q: string) {
+  const t = q.trim().replace(/^\$\s*/, '');
+  const [verbo, ...resto] = t.split(/\s+/);
+  return verbo && ['cd', 'grep', 'open'].includes(verbo.toLowerCase()) ? resto.join(' ') : t;
+}
+
 /** "Terminal" da loja: Ctrl/⌘+K ou "/" abre; busca produtos e páginas e entende alguns comandos. */
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
@@ -34,7 +55,11 @@ export function CommandPalette() {
   const [active, setActive] = useState(0);
   const navigate = useNavigate();
   const { setTheme } = useTheme();
-  const products = useProducts();
+  const categorias = useCategorias();
+  // A mesma busca da vitrine, no servidor: sem acento e nos mesmos campos (título, tipo e
+  // linhas da prévia).
+  const busca = useTermoComEspera(termoDaBusca(q));
+  const products = useProdutos(busca.length >= BUSCA_MINIMA ? { busca } : {});
   const listId = useId();
 
   useEffect(() => {
@@ -84,15 +109,14 @@ export function CommandPalette() {
     const term = cmd[0] === 'cd' || cmd[0] === 'grep' || cmd[0] === 'open' ? cmd.slice(1).join(' ') : t;
     // páginas e categorias
     for (const [id, label, to] of PAGES) if (!term || norm(label).includes(term) || id.includes(term)) out.push({ id: `p-${id}`, label: `cd ${id}`, hint: label, run: go(to) });
-    for (const c of CATEGORIES) if (!term || norm(categoryChip[c]).includes(term) || c.includes(term)) out.push({ id: `c-${c}`, label: `cd ${c}`, hint: categoryChip[c], run: go(`/categoria/${c}`) });
-    // produtos
-    if (term)
-      for (const p of products.data ?? [])
-        if (norm(`${p.title} ${p.typeLabel ?? ''} ${p.previewLines.join(' ')}`).includes(term))
-          out.push({ id: `pr-${p.id}`, label: p.title, hint: p.typeLabel ?? 'produto', run: go(`/produto/${p.slug}`) });
+    for (const c of categorias.data ?? [])
+      if (!term || norm(c.nome_curto).includes(term) || c.slug.includes(term)) out.push({ id: `c-${c.slug}`, label: `cd ${c.slug}`, hint: c.nome_curto, run: go(`/categoria/${c.slug}`) });
+    // produtos: o que o servidor achou para o termo atual
+    if (term.length >= BUSCA_MINIMA && norm(busca) === term)
+      for (const p of products.data ?? []) out.push({ id: `pr-${p.id}`, label: p.titulo, hint: p.tipo_rotulo, run: go(`/produto/${p.slug}`) });
     if (term && out.length === 0) out.push({ id: 'nf', label: `comando não encontrado: ${raw}`, hint: 'buscar no catálogo', run: go(`/catalogo?q=${encodeURIComponent(term)}`) });
     return out.slice(0, 12);
-  }, [q, products.data, navigate, setTheme]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [q, busca, products.data, categorias.data, navigate, setTheme]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const current = entries[Math.min(active, entries.length - 1)];
 

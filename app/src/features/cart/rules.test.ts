@@ -3,12 +3,12 @@ import { addItem, countItems, removeItem, setQuantity, subtotalCents, updateCust
 import { CART_KEY, useCart } from './store';
 
 const base: NewCartItem = {
-  productId: 'prd_http-200',
+  productId: '019b0000-0000-7000-8000-000000000101',
   slug: 'http-200-ok',
   title: 'HTTP/1.1 200 OK',
-  category: 'decoracao',
+  typeLabel: 'Placa de porta',
   paletteId: 'deep',
-  sizeId: 'g',
+  optionId: '019b0000-0000-7000-8000-000000000201',
   sizeLabel: '24 × 12 cm · porta',
   materialId: 'petg',
   unitPriceCents: 10990,
@@ -50,6 +50,12 @@ describe('regras do carrinho', () => {
     items = updateCustomText(items, items[0]!.key, 'b');
     expect(items).toHaveLength(2);
     expect(items.find((i) => i.customText === 'b')!.quantity).toBe(2);
+  });
+
+  it('descarta o carrinho salvo antes do catálogo real, porque aponta para produtos do mock', async () => {
+    localStorage.setItem(CART_KEY, JSON.stringify({ state: { items: [{ ...base, productId: 'prd_http-200', sizeId: 'g', key: 'antigo', quantity: 1 }] }, version: 1 }));
+    await useCart.persist.rehydrate();
+    expect(useCart.getState().items).toEqual([]);
   });
 
   it('persiste no localStorage', () => {

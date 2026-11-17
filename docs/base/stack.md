@@ -180,6 +180,7 @@ api/                        back-end (Go)
   cmd/api/                  binário HTTP
   cmd/worker/               rotinas agendadas
   cmd/create-admin/         cria ou promove um admin (RN-015)
+  cmd/seed/                 põe o catálogo inicial no banco (PT-020)
   internal/domain/          entidades, regras puras e sentinel errors
   internal/repository/postgres/
   internal/service/         regra de negócio e transação, com a auditoria dentro
@@ -200,6 +201,7 @@ api/                        back-end (Go)
   db/migrations/            golang-migrate
   db/queries/               SQL fonte do sqlc
   db/sqlc/                  gerado, não se edita
+  db/seed/                  catálogo inicial (JSON embutido no binário) e a carga, sem sqlc
   openapi.yaml              contrato v1 legível por máquina
   sqlc.yaml · Makefile · .air.toml · Dockerfile
 docs/                       documentação (mapa em docs/README.md)

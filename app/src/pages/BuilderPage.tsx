@@ -1,9 +1,25 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useBuilderOptions } from '@/api/queries';
-import type { BuilderOptions, Filament, PlateBuild } from '@/api/types';
+import { useCores, useMontador } from '@/api/queries';
+import type { Filament, PlateBuild } from '@/api/types';
 import { Button, ChipButton, ChipGroup, FilamentPicker, Icon, PlatePreview, TextField } from '@/components/ds';
-import { buildIssues, buildToParams, buildVariant, customMaxChars, customMaxLines, filamentsFor, paramsToBuild, phraseFits, resolveBuild } from '@/features/builder/builder';
+import {
+  buildIssues,
+  buildToParams,
+  buildVariant,
+  customMaxChars,
+  customMaxLines,
+  filamentsFor,
+  medidaDoFormato,
+  opcoesDaPlaca,
+  padraoDaPlaca,
+  paramsToBuild,
+  phraseFits,
+  resolveBuild,
+  vistaDoFormato,
+  ID_DA_PLACA_MONTADA,
+  type OpcoesDaPlaca,
+} from '@/features/builder/builder';
 import { DoorPreview } from '@/features/preview/DoorPreview';
 import { toast } from '@/features/toast/toast';
 import { CUSTOM_PHRASE_ID } from '@/api/types';
@@ -12,14 +28,16 @@ import { formatMoney } from '@/lib/format';
 import styles from './BuilderPage.module.css';
 
 export function BuilderPage() {
-  const q = useBuilderOptions();
-  if (q.isError)
+  const montador = useMontador();
+  const cores = useCores();
+  const options = useMemo(() => (montador.data && cores.data ? opcoesDaPlaca(montador.data, cores.data) : undefined), [montador.data, cores.data]);
+  if (montador.isError || cores.isError)
     return (
       <main className={`container ${styles.page}`}>
         <p role="alert">Não foi possível carregar o montador agora. Tente de novo em instantes.</p>
       </main>
     );
-  if (q.isPending)
+  if (!options)
     return (
       <main className={`container ${styles.page}`} aria-busy="true">
         <Intro />
@@ -30,7 +48,7 @@ export function BuilderPage() {
         </div>
       </main>
     );
-  return <Builder options={q.data} />;
+  return <Builder options={options} />;
 }
 
 function Intro() {
@@ -104,24 +122,26 @@ function pick<T>(list: T[]): T {
 }
 
 /** Combinação aleatória válida: frase que cabe e fonte diferente da base. */
-function surprise(o: BuilderOptions): PlateBuild {
-  const shape = pick(o.shapes);
-  const phrases = o.phrases.filter((p) => phraseFits(p, shape));
-  const materialId = pick(o.materials).id;
+function surprise(o: OpcoesDaPlaca): PlateBuild {
+  const m = o.montador;
+  const shape = pick(m.formatos);
+  const phrases = m.frases.filter((p) => phraseFits(p, shape));
+  const materialId = pick(m.materiais).slug as PlateBuild['materialId'];
   const cols = filamentsFor(o, materialId);
-  const base = pick(cols).id;
-  const others = cols.filter((f) => f.id !== base);
-  const text = (others.length ? pick(others) : cols[0]!).id;
-  const accent = (others.length ? pick(others) : cols[0]!).id;
-  return { shapeId: shape.id, materialId, textureId: pick(o.textures).id, baseColor: base, textColor: text, accentColor: accent, phraseId: pick(phrases.length ? phrases : o.phrases).id };
+  const base = pick(cols).slug;
+  const others = cols.filter((f) => f.slug !== base);
+  const text = (others.length ? pick(others) : cols[0]!).slug;
+  const accent = (others.length ? pick(others) : cols[0]!).slug;
+  return { shapeId: shape.slug, materialId, textureId: pick(m.acabamentos).slug, baseColor: base, textColor: text, accentColor: accent, phraseId: pick(phrases.length ? phrases : m.frases).slug };
 }
 
-function Builder({ options: o }: { options: BuilderOptions }) {
+function Builder({ options: o }: { options: OpcoesDaPlaca }) {
+  const m = o.montador;
   const navigate = useNavigate();
   const add = useCart((s) => s.add);
   // Abre pelo link compartilhado (?f=…&m=…) se houver; senão, nos padrões.
   const [params] = useSearchParams();
-  const [build, setBuild] = useState<PlateBuild>(() => (params.get('f') ? paramsToBuild(o, params) : o.defaults));
+  const [build, setBuild] = useState<PlateBuild>(() => (params.get('f') ? paramsToBuild(o, params) : padraoDaPlaca(o)));
   const [tag, setTag] = useState<string>('todas');
   const set = <K extends keyof PlateBuild>(k: K, v: PlateBuild[K]) => setBuild((b) => ({ ...b, [k]: v }));
 
@@ -133,10 +153,10 @@ function Builder({ options: o }: { options: BuilderOptions }) {
     return i ? { level: i.level, text: i.message } : undefined;
   };
 
-  const tags = useMemo(() => Array.from(new Set(o.phrases.map((p) => p.tag))), [o.phrases]);
-  const phrases = o.phrases.filter((p) => tag === 'todas' || p.tag === tag);
-  const lines = phrase?.lines ?? [''];
-  const shapeView = shape ? { aspectRatio: shape.aspectRatio, rounded: shape.rounded } : undefined;
+  const tags = useMemo(() => Array.from(new Set(m.frases.map((p) => p.grupo))), [m.frases]);
+  const phrases = m.frases.filter((p) => tag === 'todas' || p.grupo === tag);
+  const lines = phrase?.linhas ?? [''];
+  const shapeView = shape ? vistaDoFormato(shape) : undefined;
 
   /** Link com todas as escolhas: abre o montador igualzinho. Usa o compartilhamento do celular quando existe. */
   async function share() {
@@ -156,18 +176,18 @@ function Builder({ options: o }: { options: BuilderOptions }) {
   function addToCart() {
     if (blocking || !shape || !texture || !phrase) return;
     add({
-      productId: o.productId,
-      slug: 'monte-sua-placa',
+      productId: ID_DA_PLACA_MONTADA,
+      slug: ID_DA_PLACA_MONTADA,
       title: 'Placa montada',
-      category: 'personalizaveis',
-      sizeId: shape.id,
-      sizeLabel: `${shape.name} · ${shape.widthCm} × ${shape.heightCm} cm`,
+      typeLabel: 'Placa montada',
+      optionId: '',
+      sizeLabel: `${shape.nome} · ${medidaDoFormato(shape)}`,
       materialId: build.materialId,
       unitPriceCents: priceCents,
-      baseLines: phrase.lines,
-      productionDays: o.productionDays,
+      baseLines: phrase.linhas,
+      productionDays: m.dias_producao,
       build,
-      buildView: { colors, shape: shapeView!, texture: texture.id, variant: buildVariant(o, build) },
+      buildView: { colors, shape: shapeView!, texture: texture.slug, variant: buildVariant(o, build) },
     });
     navigate('/carrinho');
   }
@@ -177,7 +197,7 @@ function Builder({ options: o }: { options: BuilderOptions }) {
 
   /** Troca o material e, se alguma cor não existir nele, troca pela primeira disponível. */
   function changeMaterial(materialId: PlateBuild['materialId']) {
-    const ok = filamentsFor(o, materialId).map((f) => f.id);
+    const ok = filamentsFor(o, materialId).map((f) => f.slug);
     const fix = (c: string, avoid?: string) => (ok.includes(c) && c !== avoid ? c : (ok.find((x) => x !== avoid) ?? ok[0] ?? c));
     setBuild((b) => {
       const baseColor = fix(b.baseColor);
@@ -196,16 +216,16 @@ function Builder({ options: o }: { options: BuilderOptions }) {
             <span className={styles.liveTag} aria-hidden="true">
               prévia ao vivo
             </span>
-            <PlatePreview palette={colors} shape={shapeView} texture={texture?.id} size="lg" lines={lines} />
+            <PlatePreview palette={colors} shape={shapeView} texture={texture?.slug} size="lg" lines={lines} />
           </div>
           <dl className={styles.specs}>
             <div>
               <dt>Formato</dt>
-              <dd>{shape ? `${shape.name} · ${shape.widthCm} × ${shape.heightCm} cm` : '—'}</dd>
+              <dd>{shape ? `${shape.nome} · ${medidaDoFormato(shape)}` : '—'}</dd>
             </div>
             <div>
               <dt>Acabamento</dt>
-              <dd>{texture?.name ?? '—'}</dd>
+              <dd>{texture?.nome ?? '—'}</dd>
             </div>
             <div>
               <dt>Cores</dt>
@@ -214,8 +234,8 @@ function Builder({ options: o }: { options: BuilderOptions }) {
           </dl>
           <DoorPreview
             label="Ver na minha porta ou mesa"
-            widthCm={shape?.widthCm}
-            plate={<PlatePreview bare palette={colors} shape={shapeView} texture={texture?.id} size="lg" lines={lines} />}
+            widthCm={shape ? shape.largura_mm / 10 : undefined}
+            plate={<PlatePreview bare palette={colors} shape={shapeView} texture={texture?.slug} size="lg" lines={lines} />}
           />
           <p className={styles.note}>A prévia mostra formato, cores, texto e acabamento. Toda placa é impressa de cabeça para baixo: o acabamento sai na frente e o texto fica rente à superfície, sem relevo.</p>
         </div>
@@ -236,11 +256,11 @@ function Builder({ options: o }: { options: BuilderOptions }) {
               legend="Formato"
               value={build.shapeId}
               onChange={(v) => set('shapeId', v)}
-              options={o.shapes.map((s) => ({
-                value: s.id,
-                visual: <span className={styles.shapeIcon} style={{ aspectRatio: String(s.aspectRatio), borderRadius: s.rounded ? '50%' : undefined }} />,
-                label: s.name,
-                detail: `${s.widthCm} × ${s.heightCm} cm · até ${s.maxLines} linhas`,
+              options={m.formatos.map((s) => ({
+                value: s.slug,
+                visual: <span className={styles.shapeIcon} style={{ aspectRatio: String(vistaDoFormato(s).aspectRatio), borderRadius: s.arredondado ? '50%' : undefined }} />,
+                label: s.nome,
+                detail: `${medidaDoFormato(s)} · até ${s.max_linhas} linhas`,
               }))}
             />
           </Step>
@@ -250,15 +270,15 @@ function Builder({ options: o }: { options: BuilderOptions }) {
               legend="Material"
               value={build.materialId}
               onChange={changeMaterial}
-              options={o.materials.map((m) => ({
-                value: m.id,
+              options={m.materiais.map((mt) => ({
+                value: mt.slug as PlateBuild['materialId'],
                 label: (
                   <>
-                    {m.label}
-                    {m.priceDeltaCents > 0 && <span className={styles.delta}> +{formatMoney(m.priceDeltaCents)}</span>}
+                    {mt.rotulo}
+                    {mt.acrescimo_centavos > 0 && <span className={styles.delta}> +{formatMoney(mt.acrescimo_centavos)}</span>}
                   </>
                 ),
-                detail: `${m.hint} ${filamentsFor(o, m.id).length} cores.`,
+                detail: `${mt.dica} ${filamentsFor(o, mt.slug as PlateBuild['materialId']).length} cores.`,
               }))}
             />
           </Step>
@@ -312,18 +332,18 @@ function Builder({ options: o }: { options: BuilderOptions }) {
                 ...phrases.map((p) => {
                 const fits = !shape || phraseFits(p, shape);
                 return {
-                  value: p.id,
+                  value: p.slug,
                   label: (
                     <span className={styles.phrase}>
-                      {p.lines.map((l, i) => (
+                      {p.linhas.map((l, i) => (
                         <span key={i} className={i === 0 ? styles.phraseFirst : undefined}>
                           {l}
                         </span>
                       ))}
                     </span>
                   ),
-                  detail: fits ? undefined : `não cabe no ${shape?.name.toLowerCase()}`,
-                  disabled: !fits && p.id !== build.phraseId,
+                  detail: fits ? undefined : `não cabe no ${shape?.nome.toLowerCase()}`,
+                  disabled: !fits && p.slug !== build.phraseId,
                 };
               }),
               ]}
@@ -371,20 +391,20 @@ function Builder({ options: o }: { options: BuilderOptions }) {
               legend="Acabamento"
               value={build.textureId}
               onChange={(v) => set('textureId', v)}
-              options={o.textures.map((t) => ({
-                value: t.id,
+              options={m.acabamentos.map((t) => ({
+                value: t.slug,
                 visual: (
                   <span className={styles.textureSwatch}>
-                    <PlatePreview bare size="sm" palette={{ ...colors, name: t.name }} shape={{ aspectRatio: 2, rounded: false }} texture={t.id} lines={['']} />
+                    <PlatePreview bare size="sm" palette={{ ...colors, name: t.nome }} shape={{ aspectRatio: 2, rounded: false }} texture={t.slug} lines={['']} />
                   </span>
                 ),
                 label: (
                   <>
-                    {t.name}
-                    {t.priceDeltaCents > 0 && <span className={styles.delta}> +{formatMoney(t.priceDeltaCents)}</span>}
+                    {t.nome}
+                    {t.acrescimo_centavos > 0 && <span className={styles.delta}> +{formatMoney(t.acrescimo_centavos)}</span>}
                   </>
                 ),
-                detail: t.hint,
+                detail: t.dica,
               }))}
             />
           </Step>
@@ -399,7 +419,7 @@ function Builder({ options: o }: { options: BuilderOptions }) {
               </span>
               <span className={styles.prod}>
                 <Icon name="clock" size={16} />
-                Produção em {o.productionDays} dias úteis
+                Produção em {m.dias_producao} dias úteis
               </span>
             </div>
             <Button block onClick={addToCart} disabled={blocking}>

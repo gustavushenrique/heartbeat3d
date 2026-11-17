@@ -1,52 +1,55 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
-import { getKit } from '@/api/endpoints';
-import { useKits } from '@/api/queries';
-import type { Kit, PaletteId } from '@/api/types';
+import type { Kit } from '@/api/endpoints';
+import { useKit, useKits } from '@/api/queries';
 import { Badge, Button, Icon, PalettePicker, ProductVisual } from '@/components/ds';
 import { useCart } from '@/features/cart/store';
 import { formatMoney } from '@/lib/format';
-import { palettesForProduct, usePaletteMap } from '@/lib/palettes';
+import { coresDoSlug, paletasDosSlugs, usePaletteMap } from '@/lib/palettes';
 import { NotFoundPage } from './NotFoundPage';
 import styles from './Kits.module.css';
 
 /** As peças do kit lado a lado, nas cores escolhidas. */
-function KitCollage({ kit, palette, size = 'sm' }: { kit: Kit; palette?: PaletteId; size?: 'sm' | 'md' }) {
+function KitCollage({ kit, palette, size = 'sm' }: { kit: Kit; palette?: string; size?: 'sm' | 'md' }) {
   const { map } = usePaletteMap();
-  const p = map.get(palette ?? kit.defaultPalette);
+  const p = coresDoSlug(map, palette ?? kit.paleta_padrao);
   return (
     <span className={size === 'md' ? `${styles.collage} ${styles.collageMd}` : styles.collage} aria-hidden="true">
-      {kit.items.map((it, i) => (
-        <span key={`${it.productId}-${i}`} className={styles.piece}>
-          <ProductVisual bare size={size} kind={it.kind} art={it.art} palette={p} texture={it.finish?.id} lines={it.previewLines} />
+      {kit.itens.map((it, i) => (
+        <span key={`${it.opcao_id}-${i}`} className={styles.piece}>
+          <ProductVisual bare size={size} kind={it.tipo} art={it.ilustracao ?? undefined} palette={p} texture={it.acabamento?.slug} lines={it.linhas_previa} />
         </span>
       ))}
     </span>
   );
 }
 
-const saving = (k: Kit) => k.fullPriceCents - k.priceCents;
-
 export function KitCard({ kit }: { kit: Kit }) {
   return (
     <Link to={`/kit/${kit.slug}`} className={styles.card}>
       <KitCollage kit={kit} />
       <span className={styles.cardBody}>
-        <span className="eyebrow">kit · {kit.items.length} peças</span>
-        <span className={styles.cardTitle}>{kit.title}</span>
-        <span className={styles.tagline}>{kit.tagline}</span>
-        <span className={styles.priceRow}>
-          <span className={styles.price}>{formatMoney(kit.priceCents)}</span>
-          <s className={styles.full}>
-            <span className="visually-hidden">avulso </span>
-            {formatMoney(kit.fullPriceCents)}
-          </s>
-          <Badge tone="marinho">economize {formatMoney(saving(kit))}</Badge>
-        </span>
+        <span className="eyebrow">kit · {kit.itens.length} peças</span>
+        <span className={styles.cardTitle}>{kit.titulo}</span>
+        <span className={styles.tagline}>{kit.chamada}</span>
+        <Precos kit={kit} />
       </span>
     </Link>
+  );
+}
+
+/** Preço do kit, soma avulsa riscada e a economia, tudo calculado pelo servidor (RN-050). */
+function Precos({ kit, grande }: { kit: Kit; grande?: boolean }) {
+  return (
+    <span className={styles.priceRow}>
+      <span className={grande ? styles.bigPrice : styles.price}>{formatMoney(kit.preco_centavos)}</span>
+      <s className={styles.full}>
+        <span className="visually-hidden">avulso </span>
+        {formatMoney(kit.preco_avulso_centavos)}
+      </s>
+      {kit.economia_centavos > 0 && <Badge tone="marinho">economize {formatMoney(kit.economia_centavos)}</Badge>}
+    </span>
   );
 }
 
@@ -76,7 +79,7 @@ export function KitsPage() {
 
 export function KitPage() {
   const { slug = '' } = useParams();
-  const q = useQuery({ queryKey: ['kit', slug], queryFn: ({ signal }) => getKit(slug, signal) });
+  const q = useKit(slug);
   if (q.isError && q.error instanceof ApiError && q.error.status === 404) return <NotFoundPage />;
   if (!q.data) return <main className={`container ${styles.page}`}>{q.isError ? <p role="alert">Não foi possível carregar o kit.</p> : <p className={styles.muted}>Carregando…</p>}</main>;
   return <KitView kit={q.data} />;
@@ -85,11 +88,12 @@ export function KitPage() {
 function KitView({ kit }: { kit: Kit }) {
   const navigate = useNavigate();
   const add = useCart((s) => s.add);
-  const { palettes, map } = usePaletteMap();
-  const available = palettesForProduct(palettes, kit.palettes, false);
-  const [paletteId, setPaletteId] = useState<PaletteId>(kit.defaultPalette);
-  const current = available.find((p) => p.id === paletteId) ?? available[0];
-  const first = kit.items[0]!;
+  const { map } = usePaletteMap();
+  // RN-038: o servidor já deixou só as paletas que servem em todas as peças.
+  const available = paletasDosSlugs(map, kit.paletas);
+  const [paletteId, setPaletteId] = useState(kit.paleta_padrao);
+  const current = available.find((p) => p.slug === paletteId) ?? available[0];
+  const first = kit.itens[0]!;
 
   function addToCart() {
     if (!current) return;
@@ -97,18 +101,18 @@ function KitView({ kit }: { kit: Kit }) {
       productId: kit.id,
       kitId: kit.id,
       slug: kit.slug,
-      title: kit.title,
-      category: 'personalizaveis',
-      paletteId: current.id,
-      sizeId: 'kit',
-      sizeLabel: `Kit · ${kit.items.length} peças`,
+      title: kit.titulo,
+      typeLabel: 'Kit',
+      paletteId: current.slug,
+      optionId: '',
+      sizeLabel: `Kit · ${kit.itens.length} peças`,
       materialId: 'pla',
-      unitPriceCents: kit.priceCents,
-      baseLines: first.previewLines,
-      productionDays: kit.productionDays,
-      kind: first.kind,
-      ...(first.art ? { art: first.art } : {}),
-      ...(first.finish ? { finish: first.finish } : {}),
+      unitPriceCents: kit.preco_centavos,
+      baseLines: first.linhas_previa,
+      productionDays: kit.dias_producao,
+      kind: first.tipo,
+      art: first.ilustracao,
+      finish: first.acabamento,
     });
     navigate('/carrinho');
   }
@@ -120,32 +124,25 @@ function KitView({ kit }: { kit: Kit }) {
       </nav>
       <div className={styles.layout}>
         <div className={styles.stage}>
-          <KitCollage kit={kit} palette={current?.id} size="md" />
+          <KitCollage kit={kit} palette={current?.slug} size="md" />
         </div>
         <div className={styles.info}>
-          <span className="eyebrow">kit · {kit.items.length} peças · {map.get(current?.id ?? kit.defaultPalette)?.name}</span>
-          <h1 className={styles.title}>{kit.title}</h1>
-          <p className={styles.tagline}>{kit.tagline}</p>
-          <p className={styles.lead}>{kit.description}</p>
-          <span className={styles.priceRow}>
-            <span className={styles.bigPrice}>{formatMoney(kit.priceCents)}</span>
-            <s className={styles.full}>
-              <span className="visually-hidden">avulso </span>
-              {formatMoney(kit.fullPriceCents)}
-            </s>
-            <Badge tone="marinho">economize {formatMoney(saving(kit))}</Badge>
-          </span>
+          <span className="eyebrow">kit · {kit.itens.length} peças · {current?.nome}</span>
+          <h1 className={styles.title}>{kit.titulo}</h1>
+          <p className={styles.tagline}>{kit.chamada}</p>
+          <p className={styles.lead}>{kit.descricao}</p>
+          <Precos kit={kit} grande />
 
-          <PalettePicker label="Uma paleta para o kit inteiro" palettes={available} value={current?.id ?? paletteId} onChange={setPaletteId} />
+          <PalettePicker label="Uma paleta para o kit inteiro" palettes={available} value={current?.slug ?? paletteId} onChange={setPaletteId} />
 
           <div>
             <h2 className={styles.h2}>O que vem no kit</h2>
             <ul className={styles.items}>
-              {kit.items.map((it, i) => (
-                <li key={`${it.productId}-${i}`}>
-                  <Link to={`/produto/${it.slug}`}>{it.title}</Link>
-                  {it.tierLabel && <span className={styles.muted}> · opção {it.tierLabel}</span>}
-                  {it.quantity > 1 && <span className={styles.muted}> · {it.quantity}×</span>}
+              {kit.itens.map((it, i) => (
+                <li key={`${it.opcao_id}-${i}`}>
+                  <Link to={`/produto/${it.produto_slug}`}>{it.titulo}</Link>
+                  {it.opcao_tipo === 'NIVEL' && <span className={styles.muted}> · opção {it.opcao_nome}</span>}
+                  {it.quantidade > 1 && <span className={styles.muted}> · {it.quantidade}×</span>}
                 </li>
               ))}
             </ul>
@@ -155,7 +152,7 @@ function KitView({ kit }: { kit: Kit }) {
             Adicionar o kit ao carrinho
           </Button>
           <p className={styles.muted}>
-            <Icon name="clock" size={14} /> Produção em {kit.productionDays} dias úteis. Dá para marcar como presente no checkout.
+            <Icon name="clock" size={14} /> Produção em {kit.dias_producao} dias úteis. Dá para marcar como presente no checkout.
           </p>
         </div>
       </div>

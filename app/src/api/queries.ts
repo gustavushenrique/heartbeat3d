@@ -1,37 +1,55 @@
 import { useQuery } from '@tanstack/react-query';
 import * as api from './endpoints';
-import type { CategoryId, OrderStatus } from './types';
+import type { FiltroDaVitrine } from './endpoints';
+import type { OrderStatus } from './types';
+
+/**
+ * O catálogo muda pouco: a vitrine considera o dado fresco por um minuto, o mesmo tempo que a
+ * API deixa o navegador guardar a resposta (Cache-Control). Depois disso, a revalidação usa o
+ * ETag e, se nada mudou, volta 304 sem corpo.
+ */
+const FRESCO_DO_CATALOGO = 60_000;
 
 export const queryKeys = {
-  palettes: ['palettes'] as const,
-  filaments: ['filaments'] as const,
-  builder: ['builder'] as const,
+  categorias: ['catalogo', 'categorias'] as const,
+  paletas: ['catalogo', 'paletas'] as const,
+  cores: ['catalogo', 'cores'] as const,
+  montador: ['catalogo', 'montador'] as const,
+  profissoes: ['catalogo', 'profissoes'] as const,
+  produtos: (filtro: FiltroDaVitrine) => ['catalogo', 'produtos', filtro] as const,
+  produto: (slug: string) => ['catalogo', 'produto', slug] as const,
+  kits: ['catalogo', 'kits'] as const,
+  kit: (slug: string) => ['catalogo', 'kit', slug] as const,
   registry: (k: string) => ['admin', 'registry', k] as const,
-  products: (p: { category?: CategoryId; q?: string; profession?: string }) => ['products', p] as const,
-  professions: ['professions'] as const,
-  product: (slug: string) => ['product', slug] as const,
   order: (id: string) => ['order', id] as const,
   adminOrders: (status?: OrderStatus) => ['admin', 'orders', status ?? 'todos'] as const,
   batches: ['admin', 'batches'] as const,
 };
 
-export const useFilaments = () =>
-  useQuery({ queryKey: queryKeys.filaments, queryFn: ({ signal }) => api.getFilaments(signal), staleTime: 60_000 });
+export const useCategorias = () =>
+  useQuery({ queryKey: queryKeys.categorias, queryFn: ({ signal }) => api.listarCategorias(signal), staleTime: FRESCO_DO_CATALOGO });
 
-export const usePalettes = () =>
-  useQuery({ queryKey: queryKeys.palettes, queryFn: ({ signal }) => api.getPalettes(signal), staleTime: 60_000 });
+export const useCores = () => useQuery({ queryKey: queryKeys.cores, queryFn: ({ signal }) => api.listarCores(signal), staleTime: FRESCO_DO_CATALOGO });
 
-export const useBuilderOptions = () =>
-  useQuery({ queryKey: queryKeys.builder, queryFn: ({ signal }) => api.getBuilderOptions(signal), staleTime: 60_000 });
+export const usePaletas = () =>
+  useQuery({ queryKey: queryKeys.paletas, queryFn: ({ signal }) => api.listarPaletas(signal), staleTime: FRESCO_DO_CATALOGO });
 
-export const useProfessions = () =>
-  useQuery({ queryKey: queryKeys.professions, queryFn: ({ signal }) => api.getProfessions(signal), staleTime: 60_000 });
+export const useMontador = () =>
+  useQuery({ queryKey: queryKeys.montador, queryFn: ({ signal }) => api.obterMontador(signal), staleTime: FRESCO_DO_CATALOGO });
 
-export const useProducts = (p: { category?: CategoryId; q?: string; profession?: string } = {}) =>
-  useQuery({ queryKey: queryKeys.products(p), queryFn: ({ signal }) => api.getProducts(p, signal) });
+export const useProfissoes = () =>
+  useQuery({ queryKey: queryKeys.profissoes, queryFn: ({ signal }) => api.listarProfissoes(signal), staleTime: FRESCO_DO_CATALOGO });
 
-export const useProduct = (slug: string) =>
-  useQuery({ queryKey: queryKeys.product(slug), queryFn: ({ signal }) => api.getProduct(slug, signal) });
+export const useProdutos = (filtro: FiltroDaVitrine = {}) =>
+  useQuery({ queryKey: queryKeys.produtos(filtro), queryFn: ({ signal }) => api.listarProdutos(filtro, signal), staleTime: FRESCO_DO_CATALOGO });
+
+export const useProduto = (slug: string) =>
+  useQuery({ queryKey: queryKeys.produto(slug), queryFn: ({ signal }) => api.obterProduto(slug, signal), staleTime: FRESCO_DO_CATALOGO });
+
+export const useKits = () => useQuery({ queryKey: queryKeys.kits, queryFn: ({ signal }) => api.listarKits(signal), staleTime: FRESCO_DO_CATALOGO });
+
+export const useKit = (slug: string) =>
+  useQuery({ queryKey: queryKeys.kit(slug), queryFn: ({ signal }) => api.obterKit(slug, signal), staleTime: FRESCO_DO_CATALOGO });
 
 export const useOrder = (id: string) =>
   useQuery({ queryKey: queryKeys.order(id), queryFn: ({ signal }) => api.getOrder(id, signal) });
@@ -45,4 +63,3 @@ export const useProductionBatches = () =>
 export const usePublicQueue = () =>
   useQuery({ queryKey: ['queue', 'public'], queryFn: ({ signal }) => api.getPublicQueue(signal), refetchInterval: 60_000, staleTime: 30_000 });
 
-export const useKits = () => useQuery({ queryKey: ['kits'], queryFn: ({ signal }) => api.getKits(signal), staleTime: 60_000 });

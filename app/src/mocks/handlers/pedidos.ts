@@ -2,8 +2,9 @@
 // Sai inteiro quando o módulo migrar para a API (docs/front/integracao-com-a-api.md).
 import { http, HttpResponse } from 'msw';
 import { accountFromRequest, ensureAccountFromOrder } from '../accounts';
-import { findKit } from '../extras';
-import { adminRows, BUILDER_TITLE, registry, buildTimeline, priceBuild, findProductById, getOrderDetail, nextOrderNumber, saveOrder, shippingOptions } from '../db';
+import type { Kit, Produto } from '@/api/endpoints';
+import { kitsDaApi, opcoesDaPlacaDaApi, produtoDaApiPorId } from '../catalogoDaApi';
+import { adminRows, BUILDER_TITLE, buildTimeline, priceBuild, getOrderDetail, nextOrderNumber, saveOrder, shippingOptions } from '../db';
 import { API, latency, problem, onlyDigits, validCep, unauthorized } from './comum';
 import type { CustomerOrderSummary, CreateOrderRequest, OrderDetail, OrderItem, OrderStatus } from '@/api/types';
 
@@ -24,43 +25,54 @@ export const pedidosHandlers = [
     if (!body?.items?.length) errors.items = ['O carrinho está vazio.'];
     if (Object.keys(errors).length) return problem(422, 'Dados inválidos', 'Confira os campos destacados.', errors);
 
+    // O catálogo vem da API (módulo 3): o mock confere e calcula sobre os dados reais.
+    const origem = request.url;
+    const [kits, placa] = await Promise.all([kitsDaApi(origem), body.items.some((it) => it.build) ? opcoesDaPlacaDaApi(origem) : undefined]);
+    const produtos = new Map<string, Produto | undefined>();
+    for (const it of body.items) {
+      if (!it.kitId && !it.build && !produtos.has(it.productId)) produtos.set(it.productId, await produtoDaApiPorId(it.productId, origem));
+    }
+
     body.items.forEach((it, i) => {
       if (it.kitId) {
-        if (!findKit(it.kitId)) errors[`items[${i}].kitId`] = ['Kit não encontrado.'];
-        return;
-      }
-      const prod = findProductById(it.productId) as { availability?: string; title?: string } | undefined;
-      if (prod?.availability === 'em_breve') {
-        errors[`items[${i}].productId`] = [`${prod.title} ainda não está à venda.`];
+        if (!kits.some((k) => k.id === it.kitId)) errors[`items[${i}].kitId`] = ['Kit não encontrado.'];
         return;
       }
       if (it.build) {
-        const r = priceBuild(it.build);
+        const r = placa ? priceBuild(placa, it.build) : { errors: ['Montador indisponível.'] };
         if ('errors' in r) errors[`items[${i}].build`] = r.errors;
-      } else if (!it.paletteId) errors[`items[${i}].paletteId`] = ['Escolha uma paleta.'];
-      else {
-        const p = findProductById(it.productId);
-        if (p?.tiers?.length && !p.tiers.some((t) => t.id === it.tierId)) errors[`items[${i}].tierId`] = ['Escolha uma das 3 opções.'];
+        return;
       }
+      const prod = produtos.get(it.productId);
+      if (!prod) {
+        errors[`items[${i}].productId`] = ['Produto não encontrado.'];
+        return;
+      }
+      // RN-032: em breve não vende.
+      if (prod.disponibilidade === 'EM_BREVE') {
+        errors[`items[${i}].productId`] = [`${prod.titulo} ainda não está à venda.`];
+        return;
+      }
+      if (!it.paletteId) errors[`items[${i}].paletteId`] = ['Escolha uma paleta.'];
+      if (!prod.opcoes.some((o) => o.id === it.optionId)) errors[`items[${i}].optionId`] = ['Escolha uma das opções.'];
+      if (!prod.materiais.some((m) => m.slug === it.materialId)) errors[`items[${i}].materialId`] = ['Material indisponível neste produto.'];
     });
     if (Object.keys(errors).length) return problem(422, 'Dados inválidos', 'Confira os itens do carrinho.', errors);
 
     // O servidor recalcula o preço; o valor enviado pelo front nunca vale.
     const items: OrderItem[] = body.items.map((it) => {
       if (it.kitId) {
-        const k = findKit(it.kitId)!;
-        return { ...it, title: k.title, unitPriceCents: k.priceCents, previewLines: k.items[0]?.previewLines ?? [] };
+        const k = kits.find((x) => x.id === it.kitId) as Kit;
+        return { ...it, title: k.titulo, unitPriceCents: k.preco_centavos, previewLines: k.itens[0]?.linhas_previa ?? [] };
       }
       if (it.build) {
-        const r = priceBuild(it.build) as { unitPriceCents: number; lines: string[] };
+        const r = priceBuild(placa!, it.build) as { unitPriceCents: number; lines: string[] };
         return { ...it, title: BUILDER_TITLE, unitPriceCents: r.unitPriceCents, previewLines: r.lines };
       }
-      const p = findProductById(it.productId);
-      const size = p?.sizes?.find((s) => s.id === it.sizeId);
-      const mat = p?.materials?.find((m) => m.id === it.materialId);
-      const tier = p?.tiers?.find((t) => t.id === it.tierId);
-      const unit = (p?.basePriceCents ?? 0) + (size?.priceDeltaCents ?? 0) + (mat?.priceDeltaCents ?? 0) + (tier?.priceDeltaCents ?? 0);
-      return { ...it, title: p?.title ?? it.productId, unitPriceCents: unit, previewLines: p?.previewLines ?? [] };
+      const p = produtos.get(it.productId)!;
+      const opcao = p.opcoes.find((o) => o.id === it.optionId)!;
+      const material = p.materiais.find((m) => m.slug === it.materialId)!;
+      return { ...it, title: p.titulo, unitPriceCents: opcao.preco_centavos + material.acrescimo_centavos, previewLines: p.linhas_previa };
     });
     const subtotal = items.reduce((s, i) => s + i.unitPriceCents * i.quantity, 0);
     const gift = body.gift ? { wrap: !!body.gift.wrap, ...(body.gift.message?.trim() ? { message: body.gift.message.trim().slice(0, 200) } : {}) } : undefined;
@@ -103,11 +115,11 @@ export const pedidosHandlers = [
       ...(first?.build
         ? {
             colors: { base: first.build.baseColor, text: first.build.textColor, accent: first.build.accentColor },
-            finish: { id: first.build.textureId, name: registry.finishes.find((t) => t.id === first.build!.textureId)?.name ?? first.build.textureId },
+            finish: { id: first.build.textureId, name: placa?.montador.acabamentos.find((t) => t.slug === first.build!.textureId)?.nome ?? first.build.textureId },
           }
         : (() => {
-            const f = first && findProductById(first.productId)?.finish;
-            return f ? { finish: f } : {};
+            const f = first && produtos.get(first.productId)?.acabamento;
+            return f ? { finish: { id: f.slug, name: f.nome } } : {};
           })()),
       ...(first?.customText ? { customText: first.customText } : {}),
       status,

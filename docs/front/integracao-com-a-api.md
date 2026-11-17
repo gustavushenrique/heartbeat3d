@@ -100,7 +100,8 @@ passa a ser a fonte; quem ainda é mock lê do mock até migrar.**
 
 | Situação | O que fazer |
 |---|---|
-| Catálogo (3) migrou, pedidos (7) ainda é mock | O mock de pedidos continua com o próprio `produtos.json` até o módulo 7 |
+| Catálogo (3) migrou; pedidos (7), frete (6), produção (9) e comunidade (12) ainda são mock | Quem migra passa a ser a fonte: esses mocks **consultam o catálogo na rota v1** (`src/mocks/catalogoDaApi.ts`) para validar o item e calcular o preço, em vez de aceitar o que o carrinho manda. É um `fetch` comum para `/api/v1`: no navegador ele chega à API real, porque nenhum handler do MSW responde `/api/v1`; nos testes, ao simulador. Limitação até o módulo 7: o mock acha o produto pela vitrine, então **produto oculto não fecha pedido** no mock. O `produtos.json` fica só para os pedidos de exemplo do admin, o financeiro, a fila pública e a lista de espera |
+| Catálogo (3) migrou, cadastro de personalização (4) ainda é mock | **O que se salva no admin de personalização não chega à loja** até o módulo 4: a vitrine e o montador leem a API. O mock confere "em uso" (RN-041) contra as paletas e os produtos da API |
 | Acesso (1) e clientes (2) migraram; pedidos (7) e suporte (10) ainda são mock | O mock aceita qualquer `Authorization` e acha a conta mock pelo **e-mail de quem está logado** (lido da store da sessão, porque os handlers do MSW rodam na própria página); se não existir, cria uma vazia. É `accountFromRequest`, em `src/mocks/accounts.ts`, e sai com o último mock que usa conta |
 | Pedidos (7) migrou, admin de pedidos (9) ainda é mock | Pedido novo vai para o banco e não aparece no admin mockado. Esperado: os dois módulos são seguidos, e o roteiro do 7 confere pelo banco |
 
@@ -133,6 +134,28 @@ passa a ser a fonte; quem ainda é mock lê do mock até migrar.**
 - **O checkout ainda é mock:** ele lê o perfil da API para preencher o formulário, mas a compra
   não grava telefone nem endereço no perfil até o módulo 7.
 
+## Catálogo (desde o módulo 3)
+
+- **Categorias, paletas, cores, profissões, montador, produtos e kits vêm da API.** As
+  categorias deixaram de ser fixas no front: nome, título, comando e descrição chegam em
+  `GET /categorias`, e o menu aparece quando a resposta chega.
+- **O servidor já filtra o que se oferece.** A tela não recalcula RN-038: usa `paletas` do card
+  e `paletas_oferecidas` do detalhe (por material). `lib/palettes.ts` só converte a paleta do
+  contrato para o formato das prévias (`coresDaPaleta`).
+- **O preço da tela é estimativa** (opção + acréscimo do material). O "a partir de" vem pronto
+  do servidor (RN-054).
+- **Busca** (`/catalogo?q=` e o terminal Ctrl+K) vai ao servidor: sem acento, de 2 a 60
+  caracteres. O terminal espera 250 ms depois da última tecla. Fora do tamanho, a tela mostra a
+  mensagem de `ERR_VALIDACAO` em vez do aviso de falha.
+- **Cache:** as respostas trazem `ETag` e um minuto de `Cache-Control`, o mesmo `staleTime` das
+  queries do catálogo.
+- **Carrinho, versão 2:** o item guarda o id da opção (`optionId`) no lugar de tamanho e nível, e
+  os slugs do catálogo. Carrinho salvo antes do módulo 3 é descartado ao abrir, porque aponta
+  para produtos do mock.
+- **Testes de tela** usam o simulador de `src/test/handlers/catalogo.ts`, que lê o próprio seed da
+  API (`api/db/seed/*.json`): os testes veem o mesmo catálogo do banco local.
+  `tirarCorDeEstoque` e `tirarProdutoDeVenda` mudam o estado para um teste.
+
 ## Tabela de migração
 
 Preencher ao concluir cada módulo.
@@ -142,7 +165,7 @@ Preencher ao concluir cada módulo.
 | 0 Fundação | `/health`, `/ready` | — | 15/11/2026 |
 | 1 Acesso | `/auth/*`, `PUT /sessao/senha`, `GET /admin/sessao` | `handlers/acesso.ts`; senhas, sessões e códigos de `src/mocks/accounts.ts` | 16/11/2026 |
 | 2 Clientes | `GET`/`PUT /sessao`, `GET /ceps/:cep` | `handlers/clientes.ts`; telefones, endereços e CPF de `src/mocks/accounts.ts` | 17/11/2026 |
-| 3 Catálogo | | `handlers/catalogo.ts`, parte de `mocks/produtos.json`, `profissoes.json`, `kits.json`, `montagem.json` | |
+| 3 Catálogo | `/categorias`, `/produtos`, `/produtos/:slug`, `/paletas`, `/cores`, `/profissoes`, `/montador`, `/kits`, `/kits/:slug` | `handlers/catalogo.ts`; `mocks/kits.json`, `montagem.json`, `profissoes.json`; paletas, montador, profissões, resumo e detalhe de produto de `src/mocks/db.ts`; kits de `src/mocks/extras.ts`. `produtos.json` fica para os mocks de pedidos de exemplo, financeiro e comunidade | 17/11/2026 |
 | 4 Personalização | | `handlers/personalizacao.ts`, `personalizacao.json` | |
 | 5 Produtos (admin) | | — (novo) | |
 | 6 Frete | | `handlers/frete.ts` | |
