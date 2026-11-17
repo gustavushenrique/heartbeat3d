@@ -27,3 +27,4 @@ Padrão trazido do adois.
 | 1 Acesso | [`modulo-01-acesso.md`](./modulo-01-acesso.md) |
 | 2 Dados do cliente | [`modulo-02-clientes.md`](./modulo-02-clientes.md) |
 | 3 Catálogo | [`modulo-03-catalogo.md`](./modulo-03-catalogo.md) |
+| 4 Admin: personalização | [`modulo-04-personalizacao.md`](./modulo-04-personalizacao.md) |

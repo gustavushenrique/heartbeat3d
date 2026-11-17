@@ -24,6 +24,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/verificacaohumana"
 )
@@ -96,10 +97,18 @@ func executar() error {
 			handler.Dependencia{Nome: "banco", Verificador: postgres.NewSaude(pool)},
 			handler.Dependencia{Nome: "armazenamento", Verificador: arquivos},
 		),
-		acesso:       handler.NewAcessoHandler(servicoDeAcesso, cookies),
-		clientes:     handler.NewClientesHandler(servicoDeClientes),
-		cep:          handler.NewCEPHandler(cep.NewComCache(cep.NewViaCEP(cfg.ViaCEPURL))),
-		catalogo:     handler.NewCatalogoHandler(catalogo.New(postgres.NewCatalogoRepo(pool))),
+		acesso:   handler.NewAcessoHandler(servicoDeAcesso, cookies),
+		clientes: handler.NewClientesHandler(servicoDeClientes),
+		cep:      handler.NewCEPHandler(cep.NewComCache(cep.NewViaCEP(cfg.ViaCEPURL))),
+		catalogo: handler.NewCatalogoHandler(catalogo.New(postgres.NewCatalogoRepo(pool))),
+		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
+			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {
+				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+					return operacao(postgres.NewPersonalizacaoRepo(tx))
+				})
+			},
+			postgres.NewPersonalizacaoRepo(pool),
+		)),
 		autenticador: servicoDeAcesso,
 		cookies:      cookies,
 	})

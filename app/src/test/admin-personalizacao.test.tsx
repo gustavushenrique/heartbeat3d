@@ -5,28 +5,40 @@ import { entrarComoAdmin } from './handlers/acesso';
 import { renderApp } from './renderApp';
 
 const card = (name: string) => screen.getByRole('article', { name });
+const avisos = () => screen.getByRole('list', { name: 'Avisos' });
 
-// O cadastro de personalização ainda é mock (módulo 4). Desde o módulo 3 a vitrine e o montador
-// leem o catálogo da API, e por isso o que se salva aqui ainda não chega à loja: isso volta a ser
-// testado quando o cadastro migrar.
+/** Fecha o admin e abre o montador da loja, que lê o mesmo cadastro do simulador. */
+async function abrirMontador(unmount: () => void) {
+  unmount();
+  renderApp('/monte-sua-placa');
+  await screen.findByRole('heading', { level: 1, name: 'Monte a sua placa.' });
+}
+
+// O cadastro de personalização é da API (módulo 4): o simulador do admin altera o mesmo estado que
+// a vitrine lê, e por isso os testes conferem que o que se salva aqui chega à loja.
 describe('admin · personalização', () => {
   // As telas do admin exigem o papel (RN-014).
   beforeEach(() => {
     entrarComoAdmin();
   });
 
-  it('desativar uma cor avisa que ela some da loja e salva', async () => {
+  it('desativar uma cor avisa que ela some da loja, salva e tira a cor do montador', async () => {
     const user = userEvent.setup();
-    renderApp('/admin/personalizacao');
+    const { unmount } = renderApp('/admin/personalizacao');
     await screen.findByRole('heading', { level: 1, name: 'Personalização' });
     const preto = await screen.findByRole('article', { name: 'Preto' });
-    expect(within(preto).getByText(/Usada nas paletas Dark Mode, Light Mode, Build Passing/)).toBeInTheDocument();
+    expect(within(preto).getByText(/Em uso nas paletas Dark Mode, Light Mode, Build Passing/)).toBeInTheDocument();
 
     await user.click(within(preto).getByRole('checkbox', { name: 'Disponível na loja' }));
     expect(within(preto).getByText(/Ao salvar, isto some da loja/)).toBeInTheDocument();
     await user.click(within(preto).getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('Salvo: Preto.')).toBeInTheDocument();
+    expect(await within(avisos()).findByText('Salvo: Preto.')).toBeInTheDocument();
     expect(within(card('Preto')).getByText('Indisponível')).toBeInTheDocument();
+
+    await abrirMontador(unmount);
+    const base = await screen.findByRole('group', { name: 'Cor da base' });
+    expect(within(base).queryByRole('radio', { name: 'Preto' })).not.toBeInTheDocument();
+    expect(within(base).getByRole('radio', { name: 'Branco' })).toBeInTheDocument();
   });
 
   it('ativar uma cor (vermelho) salva, e a variável de cor vem do catálogo', async () => {
@@ -35,41 +47,95 @@ describe('admin · personalização', () => {
     const vermelho = await screen.findByRole('article', { name: 'Vermelho' });
     await user.click(within(vermelho).getByRole('checkbox', { name: 'Disponível na loja' }));
     await user.click(within(vermelho).getByRole('button', { name: 'Salvar' }));
-    await screen.findByText('Salvo: Vermelho.');
+    await within(avisos()).findByText('Salvo: Vermelho.');
     // GET /cores traz também as indisponíveis, porque o hex delas pinta pedidos antigos (RN-040).
     await waitFor(() => expect(document.querySelector('style[data-filaments]')?.textContent).toContain('--fil-vermelho: #c62828'));
   });
 
-  it('não exclui cor usada em paleta (409) e valida cadastro novo', async () => {
+  it('não exclui cor em uso (409), valida a cor nova e recusa nome repetido (RN-048)', async () => {
     const user = userEvent.setup();
     renderApp('/admin/personalizacao?aba=cores');
     const preto = await screen.findByRole('article', { name: 'Preto' });
     await user.click(within(preto).getByRole('button', { name: 'Excluir Preto' }));
     await user.click(within(preto).getByRole('button', { name: 'Confirmar exclusão' }));
-    expect(await within(screen.getByRole('list', { name: 'Avisos' })).findByText(/Usada nas paletas Dark Mode.*Marque como indisponível/)).toBeInTheDocument();
+    expect(await within(avisos()).findByText(/Esta cor está em uso nas paletas Dark Mode.*Marque como indisponível/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Adicionar cor' }));
     const nova = screen.getByRole('article', { name: 'Nova cor' });
     await user.clear(within(nova).getByLabelText('Tom (hex)'));
     await user.type(within(nova).getByLabelText('Tom (hex)'), 'azul');
     await user.click(within(nova).getByRole('button', { name: 'Adicionar' }));
-    expect(await within(nova).findByText('Informe o nome da cor.')).toBeInTheDocument();
-    expect(within(nova).getByText('Use o formato #rrggbb.')).toBeInTheDocument();
+    expect(await within(nova).findByText('Campo obrigatório')).toBeInTheDocument();
+    expect(within(nova).getByText('Use o formato #rrggbb')).toBeInTheDocument();
 
-    await user.type(within(nova).getByLabelText('Nome'), 'Azul-claro');
+    // O slug sai do nome: "Préto" vira "preto", que já existe.
+    await user.type(within(nova).getByLabelText('Nome'), 'Préto');
     await user.clear(within(nova).getByLabelText('Tom (hex)'));
     await user.type(within(nova).getByLabelText('Tom (hex)'), '#4a90d9');
+    await user.click(within(nova).getByRole('button', { name: 'Adicionar' }));
+    expect(await within(nova).findByText('Já existe um item com esse nome')).toBeInTheDocument();
+
+    await user.clear(within(nova).getByLabelText('Nome'));
+    await user.type(within(nova).getByLabelText('Nome'), 'Azul-claro');
     await user.click(within(nova).getByRole('button', { name: 'Adicionar' }));
     expect(await screen.findByRole('article', { name: 'Azul-claro' })).toBeInTheDocument();
   });
 
-  it('formato pode ser marcado como indisponível', async () => {
+  it('formato marcado como indisponível some do montador', async () => {
     const user = userEvent.setup();
-    renderApp('/admin/personalizacao?aba=formatos');
+    const { unmount } = renderApp('/admin/personalizacao?aba=formatos');
     const circulo = await screen.findByRole('article', { name: 'Círculo' });
     await user.click(within(circulo).getByRole('checkbox', { name: 'Disponível na loja' }));
     await user.click(within(circulo).getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('Salvo: Círculo.')).toBeInTheDocument();
+    expect(await within(avisos()).findByText('Salvo: Círculo.')).toBeInTheDocument();
     expect(within(card('Círculo')).getByText('Indisponível')).toBeInTheDocument();
+
+    await abrirMontador(unmount);
+    expect(screen.queryByRole('radio', { name: /Círculo/ })).not.toBeInTheDocument();
+  });
+
+  it('paleta nova exige texto de outra cor que a base, e paleta em uso não é excluída (RN-049)', async () => {
+    const user = userEvent.setup();
+    renderApp('/admin/personalizacao?aba=paletas');
+    const dark = await screen.findByRole('article', { name: 'Dark Mode' });
+    await user.click(within(dark).getByRole('button', { name: 'Excluir Dark Mode' }));
+    await user.click(within(dark).getByRole('button', { name: 'Confirmar exclusão' }));
+    expect(await within(avisos()).findByText(/Esta paleta está em uso.*Tire a paleta dos produtos e kits/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar paleta' }));
+    const nova = screen.getByRole('article', { name: 'Nova paleta' });
+    await user.type(within(nova).getByLabelText('Nome'), 'Sunset');
+    await user.selectOptions(within(nova).getByLabelText('Base'), 'preto');
+    await user.selectOptions(within(nova).getByLabelText('Texto'), 'preto');
+    await user.selectOptions(within(nova).getByLabelText('Borda'), 'verde');
+    await user.selectOptions(within(nova).getByLabelText('1ª linha'), 'verde');
+    await user.click(within(nova).getByRole('button', { name: 'Adicionar' }));
+    expect(await within(nova).findByText('O texto precisa ser de outra cor que a base')).toBeInTheDocument();
+
+    await user.selectOptions(within(nova).getByLabelText('Texto'), 'branco');
+    await user.click(within(nova).getByRole('button', { name: 'Adicionar' }));
+    expect(await screen.findByRole('article', { name: 'Sunset' })).toBeInTheDocument();
+  });
+
+  it('o montador salva frase nova e a loja passa a oferecê-la; padrão inválido volta no campo', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderApp('/admin/personalizacao?aba=montador');
+    const form = await screen.findByRole('form', { name: 'Configuração do montador' });
+
+    // RN-042: texto da mesma cor da base é recusado pelo servidor, no campo.
+    await user.selectOptions(within(form).getByLabelText('Cor do texto'), 'marinho');
+    await user.click(within(form).getByRole('button', { name: 'Salvar montador' }));
+    expect(await within(form).findByText('O texto precisa ser de outra cor que a base')).toBeInTheDocument();
+    await user.selectOptions(within(form).getByLabelText('Cor do texto'), 'branco');
+
+    await user.click(within(form).getByRole('button', { name: 'Adicionar frase' }));
+    const nova = within(form).getByRole('listitem', { name: 'Frase Frase nova' });
+    await user.type(within(nova).getByLabelText('Grupo'), 'humor');
+    await user.type(within(nova).getByLabelText('Linhas'), 'Deploy na sexta{enter}nunca mais');
+    await user.click(within(form).getByRole('button', { name: 'Salvar montador' }));
+    expect(await within(avisos()).findByText('Montador salvo.')).toBeInTheDocument();
+
+    await abrirMontador(unmount);
+    expect(await screen.findByRole('radio', { name: /Deploy na sexta/ })).toBeInTheDocument();
   });
 });

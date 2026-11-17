@@ -28,6 +28,9 @@ var tabelasComDelete = map[string]bool{
 	"email_saida":        true,
 	"codigo_verificacao": true,
 	"sessao":             true,
+	// Listas trocadas inteiras pelo admin de personalização (migração 000006).
+	"cor_filamento_material": true,
+	"montador_material":      true,
 }
 
 // Tabelas de evento, só de inclusão: a aplicação não altera nem apaga (RN-142).

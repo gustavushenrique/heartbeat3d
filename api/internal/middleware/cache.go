@@ -4,24 +4,26 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
-// CachePublico deixa o navegador e a borda guardarem a resposta de sucesso por maxAge, e
-// responde 304 sem corpo quando o cliente já tem a mesma versão (If-None-Match). Serve para
-// leituras públicas que mudam pouco, como a vitrine: a resposta é a mesma para todo
-// visitante, e por isso pode ser "public".
+// CachePublico deixa o navegador e a borda guardarem a resposta de sucesso, mas sempre
+// conferindo antes de usar ("no-cache"): o cliente manda o ETag que tem (If-None-Match) e, se
+// nada mudou, recebe 304 sem corpo. Serve para leituras públicas, como a vitrine: a resposta é
+// a mesma para todo visitante, e por isso pode ser "public".
+//
+// Não há tempo de validade: o que o admin salva aparece na loja na hora, para todo mundo, sem
+// esperar o cache vencer (módulo 4). O custo é uma ida ao servidor por leitura, quase sempre
+// respondida com o 304, sem baixar o catálogo de novo.
 //
 // O ETag é o hash do corpo, calculado depois que o handler responde. Assim ele muda sozinho
 // quando o catálogo muda, sem ninguém lembrar de invalidar nada. Só a resposta 200 ganha
 // cache: erro não deve ficar guardado.
-func CachePublico(maxAge time.Duration) gin.HandlerFunc {
-	controle := fmt.Sprintf("public, max-age=%d, stale-while-revalidate=%d", int(maxAge.Seconds()), int((5 * maxAge).Seconds()))
+func CachePublico() gin.HandlerFunc {
+	const controle = "public, no-cache"
 	return func(c *gin.Context) {
 		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
 			c.Next()

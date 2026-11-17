@@ -48,10 +48,12 @@ const (
 	CodigoCEPNaoEncontrado  = "ERR_CEP_NAO_ENCONTRADO"
 )
 
-// Códigos do catálogo.
+// Códigos do catálogo e do cadastro de personalização.
 const (
 	CodigoProdutoNaoEncontrado = "ERR_PRODUTO_NAO_ENCONTRADO"
 	CodigoKitNaoEncontrado     = "ERR_KIT_NAO_ENCONTRADO"
+	CodigoSlugEmUso            = "ERR_SLUG_EM_USO"
+	CodigoEmUso                = "ERR_EM_USO"
 )
 
 // Mensagens que mais de um ponto da borda usa.
@@ -97,6 +99,8 @@ var traducoes = []traducao{
 	// RN-030 e RN-051: rascunho, inativo e kit com peça fora de venda respondem como inexistentes.
 	{erro: domain.ErrProdutoNaoEncontrado, status: http.StatusNotFound, codigo: CodigoProdutoNaoEncontrado, mensagem: "Produto não encontrado"},
 	{erro: domain.ErrKitNaoEncontrado, status: http.StatusNotFound, codigo: CodigoKitNaoEncontrado, mensagem: "Kit não encontrado"},
+	// RN-048: o slug sai do nome, e é no nome que o admin corrige.
+	{erro: domain.ErrSlugEmUso, status: http.StatusConflict, codigo: CodigoSlugEmUso, mensagem: "Já existe um item com esse nome", campo: "nome"},
 	{erro: domain.ErrVerificacaoHumana, status: http.StatusUnprocessableEntity, codigo: CodigoVerificacaoHumana, mensagem: "Não conseguimos confirmar que você é uma pessoa. Tente de novo"},
 }
 
@@ -118,6 +122,12 @@ func ErroDeSenha(c *gin.Context, err error, campoDaSenha string) {
 	var deValidacao *domain.ErroDeValidacao
 	if errors.As(err, &deValidacao) {
 		falhaComDados(c, http.StatusUnprocessableEntity, CodigoValidacao, mensagemDadosInvalidos, gin.H{"campos": deValidacao.Campos})
+		return
+	}
+	var emUso *domain.ErroEmUso
+	if errors.As(err, &emUso) {
+		// RN-041: a mensagem diz onde o item está em uso e o que fazer no lugar de excluir.
+		Falha(c, http.StatusConflict, CodigoEmUso, emUso.Mensagem)
 		return
 	}
 	var cedoDemais *domain.ErroReenvioCedoDemais

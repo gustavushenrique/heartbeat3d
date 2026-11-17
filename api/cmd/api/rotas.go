@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -24,6 +23,7 @@ type dependencias struct {
 	clientes     *handler.ClientesHandler
 	cep          *handler.CEPHandler
 	catalogo     *handler.CatalogoHandler
+	personaliza  *handler.PersonalizacaoHandler
 	autenticador middleware.Autenticador
 	cookies      handler.Cookies
 }
@@ -82,10 +82,9 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	// externo.
 	v1.GET("/ceps/:cep", middleware.NewLimitadorPorIP(ctx, cfg.LimiteCEPPorMinuto).Middleware(), deps.cep.Buscar)
 
-	// Vitrine pública. Muda pouco e é igual para todo visitante: o navegador e a borda guardam
-	// por um minuto, o mesmo tempo que o front considera o dado fresco, e o ETag evita baixar
-	// de novo o que não mudou.
-	vitrine := v1.Group("", middleware.CachePublico(time.Minute))
+	// Vitrine pública, igual para todo visitante: o navegador guarda, mas confere com o ETag a
+	// cada leitura, e o que o admin salva aparece na hora (304 quando nada mudou).
+	vitrine := v1.Group("", middleware.CachePublico())
 	vitrine.GET("/categorias", deps.catalogo.Categorias)
 	vitrine.GET("/produtos", deps.catalogo.Produtos)
 	vitrine.GET("/produtos/:slug", deps.catalogo.Produto)
@@ -99,6 +98,26 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	// RN-014: o papel é exigido aqui, no registro do grupo.
 	admin := v1.Group("/admin", autenticado, middleware.ExigeAdmin())
 	admin.GET("/sessao", deps.acesso.SessaoDoAdmin)
+
+	// Cadastro de personalização (módulo 4): cores, formatos, acabamentos, paletas e montador.
+	admin.GET("/cores", deps.personaliza.Cores)
+	admin.POST("/cores", deps.personaliza.CriarCor)
+	admin.PUT("/cores/:id", deps.personaliza.AtualizarCor)
+	admin.DELETE("/cores/:id", deps.personaliza.ExcluirCor)
+	admin.GET("/formatos", deps.personaliza.Formatos)
+	admin.POST("/formatos", deps.personaliza.CriarFormato)
+	admin.PUT("/formatos/:id", deps.personaliza.AtualizarFormato)
+	admin.DELETE("/formatos/:id", deps.personaliza.ExcluirFormato)
+	admin.GET("/acabamentos", deps.personaliza.Acabamentos)
+	admin.POST("/acabamentos", deps.personaliza.CriarAcabamento)
+	admin.PUT("/acabamentos/:id", deps.personaliza.AtualizarAcabamento)
+	admin.DELETE("/acabamentos/:id", deps.personaliza.ExcluirAcabamento)
+	admin.GET("/paletas", deps.personaliza.Paletas)
+	admin.POST("/paletas", deps.personaliza.CriarPaleta)
+	admin.PUT("/paletas/:id", deps.personaliza.AtualizarPaleta)
+	admin.DELETE("/paletas/:id", deps.personaliza.ExcluirPaleta)
+	admin.GET("/montador", deps.personaliza.Montador)
+	admin.PUT("/montador", deps.personaliza.SalvarMontador)
 
 	return roteador, nil
 }

@@ -1,0 +1,131 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1080px;
+}
+
+.group {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  margin: 0;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.legend {
+  font: var(--text-title);
+  padding: 0 var(--space-1);
+}
+
+.grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.list {
+  width: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Cada material ou frase numa linha; o botão de remover fica alinhado ao pé dos campos. */
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) auto;
+  gap: var(--space-3);
+  align-items: end;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  font: 600 13px/18px var(--font-sans);
+}
+
+.input {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 14px/20px var(--font-sans);
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.input[aria-invalid='true'] {
+  border: 2px solid var(--danger);
+  padding: 7px;
+}
+
+.moneyRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.moneyRow > span {
+  font: 600 13px/18px var(--font-mono);
+  color: var(--ink-muted);
+}
+
+.hint,
+.muted {
+  font: 400 12px/16px var(--font-sans);
+  color: var(--ink-muted);
+}
+
+.muted {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.err {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font: 600 12px/16px var(--font-sans);
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}

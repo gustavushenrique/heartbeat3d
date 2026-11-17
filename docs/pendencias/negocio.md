@@ -81,8 +81,6 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
   some de vez? **Decidido por padrão, reversível.** Proposta em vigor: oculto continua vendendo pelo link.
 - [ ] **PN-021 · Troca de slug** depois de publicado (RN-034): proibir (atual) ou permitir
   com redirecionamento? **Decidido por padrão, reversível.** Proposta em vigor: slug trava após publicar.
-- [ ] **PN-022 · Paletas pelo admin**: criar combinações novas (ex.: Vermelho + Branco) ou
-  manter as 4 fixas?
 - [ ] **PN-023 · Profissões**: lista definitiva e quais produtos entram em cada uma (hoje 4
   de exemplo, com 6 produtos).
 - [ ] **PN-024 · Kits**: quais kits, peças e paletas (hoje 3 de exemplo).

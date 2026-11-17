@@ -39,7 +39,8 @@ Suba o ambiente inteiro (`docker compose up -d`, na raiz) e:
 
 Dados do cliente e endereços também já são da API (módulo 2), e o catálogo inteiro (módulo 3):
 vitrine, produto, montador, kits, profissões, mega menu e o terminal (Ctrl+K) leem o banco. O
-admin de personalização ainda é mock, e o que se salva nele não chega à loja até o módulo 4.
+admin de personalização (módulo 4) também: cores, formatos, acabamentos, paletas e montador
+salvos lá aparecem na loja na hora.
 Pedidos e suporte ainda são mock:
 ele acha a conta mock pelo e-mail de quem está logado (`ana@exemplo.com` já tem pedidos e
 chamados de exemplo) ou cria uma. O mock guarda contas e chamados no `localStorage` (chave
@@ -94,7 +95,7 @@ src/
   test/handlers/  simuladores da API v1 nos testes (acesso, clientes, catálogo sobre o seed da API)
   pages/          telas da loja, conta, admin e /dev/componentes
   styles/         tokens.css (cópia do design system) e CSS global
-mocks/            dados fictícios dos módulos ainda mock: produtos (pedidos de exemplo, financeiro, comunidade), pedidos, personalização, changelog
+mocks/            dados fictícios dos módulos ainda mock: produtos (pedidos de exemplo, financeiro, comunidade), pedidos, changelog
 scripts/          gerador do catálogo e checagem de contraste
 ```
 
@@ -173,7 +174,7 @@ Todos os casos têm um botão em `/dev/componentes`, na seção "Avisos (Toast)"
 - `/admin/pedidos` e `/admin/suporte`.
 - `/admin/orcamentos`: orçamentos de empresas e lista de espera.
 - `/admin/faturamento`, `/admin/estoque` e `/admin/calculadora`.
-- `/admin/personalizacao`: cores, formatos e acabamentos.
+- `/admin/personalizacao`: cores, formatos, acabamentos, paletas e montador (API real).
 
 **Referência:** `/dev/componentes` mostra todos os componentes e estados.
 

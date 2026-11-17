@@ -5,12 +5,10 @@ import { financeiroHandlers } from './financeiro';
 import { freteHandlers } from './frete';
 import { orcamentosHandlers } from './orcamentos';
 import { pedidosHandlers } from './pedidos';
-import { personalizacaoHandlers } from './personalizacao';
 import { producaoHandlers } from './producao';
 import { suporteHandlers } from './suporte';
 
 export const handlers = [
-  ...personalizacaoHandlers,
   ...freteHandlers,
   ...pedidosHandlers,
   ...producaoHandlers,

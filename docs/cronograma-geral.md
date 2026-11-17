@@ -24,7 +24,7 @@
 | A2 | Acesso (módulo 1) | Banco, back, front | ✅ 16/11/2026 |
 | A3 | Dados do cliente (módulo 2) | Banco, back, front | ✅ 17/11/2026 |
 | A4 | Catálogo (módulo 3) | Banco, back, front | ✅ 17/11/2026 |
-| A5 | Personalização (módulo 4) | Banco, back, front | ⬜ |
+| A5 | Personalização (módulo 4) | Banco, back, front | ✅ 17/11/2026 |
 | A6 | Cadastro de produtos (módulo 5) + **os produtos cadastrados** | Back, front, produtos | ⬜ |
 | A7 | Carrinho e frete (módulo 6) | Back, front, negócio | ⬜ |
 | A8 | Pedidos e cupons (módulo 7) | Back, front, negócio | ⬜ |
@@ -118,7 +118,7 @@ conferido.
 
 | Frente | Entrega |
 |---|---|
-| Back-end | Cadastro de cores, formatos, acabamentos e montador |
+| Back-end | Cadastro de cores, formatos, acabamentos, paletas e montador, com auditoria |
 | Front | `/admin/personalizacao` na API real |
 | Produtos | **Cores reais:** cadastrar os filamentos que existem na bancada, com o hex calibrado por foto (PN-017) |
 

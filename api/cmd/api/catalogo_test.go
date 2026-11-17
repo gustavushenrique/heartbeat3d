@@ -351,7 +351,7 @@ func TestCacheDaVitrine(t *testing.T) {
 	require.Equal(t, http.StatusOK, primeira.Code)
 	etag := primeira.Header().Get("ETag")
 	require.NotEmpty(t, etag)
-	assert.Equal(t, "public, max-age=60, stale-while-revalidate=300", primeira.Header().Get("Cache-Control"))
+	assert.Equal(t, "public, no-cache", primeira.Header().Get("Cache-Control"))
 
 	mesma := pedirCru(etag)
 	assert.Equal(t, http.StatusNotModified, mesma.Code)

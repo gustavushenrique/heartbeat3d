@@ -55,40 +55,73 @@ interface ProdutoDoSeed {
   opcoes: OpcaoDoSeed[];
 }
 
-/** O que um teste pode mudar no catálogo (estoque de cor, produto fora de venda). */
+/**
+ * O cadastro de personalização (módulo 4) é estado do simulador: o admin o altera por
+ * src/test/handlers/personalizacao.ts, e a vitrine lê daqui. Assim o teste confere que o que o
+ * admin salva chega à loja, como acontece com o banco de verdade.
+ */
+const copia = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+function cadastroInicial() {
+  const p = copia(personalizacaoSeed);
+  const m = copia(montadorSeed);
+  return {
+    materiais: p.materiais,
+    cores: p.cores.map((c, i) => ({ ...c, id: idDe(100, i) })),
+    formatos: p.formatos.map((f, i) => ({ ...f, id: idDe(200, i) })),
+    acabamentos: p.acabamentos.map((a, i) => ({ ...a, id: idDe(300, i) })),
+    paletas: p.paletas.map((x, i) => ({ ...x, id: idDe(400, i) })),
+    montador: { ...m, frases: m.frases.map((f, i) => ({ ...f, id: idDe(600, i) })) },
+  };
+}
+export type CadastroDeTeste = ReturnType<typeof cadastroInicial>;
+
+/** O que um teste pode mudar no catálogo (cadastro, produto fora de venda). */
 interface Estado {
-  coresIndisponiveis: Set<string>;
+  cadastro: CadastroDeTeste;
   produtosForaDeVenda: Set<string>;
 }
-const inicial = (): Estado => ({ coresIndisponiveis: new Set(), produtosForaDeVenda: new Set() });
+const inicial = (): Estado => ({ cadastro: cadastroInicial(), produtosForaDeVenda: new Set() });
 let estado = inicial();
 
 export function resetCatalogoDeTeste() {
   estado = inicial();
 }
 
+/** O cadastro atual, para o simulador do admin ler e alterar. */
+export const cadastroDeTeste = () => estado.cadastro;
+
 /** Tira uma cor de estoque (RN-040), como o admin faria. */
-export const tirarCorDeEstoque = (slug: string) => estado.coresIndisponiveis.add(slug);
+export const tirarCorDeEstoque = (slug: string) => {
+  const cor = estado.cadastro.cores.find((c) => c.slug === slug);
+  if (cor) cor.disponivel = false;
+};
 /** Inativa um produto (RN-030): some da vitrine e o link responde 404. */
 export const tirarProdutoDeVenda = (slug: string) => estado.produtosForaDeVenda.add(slug);
 
-const materiais = personalizacaoSeed.materiais.map((m) => m.slug);
-const nomeDoMaterial = new Map(personalizacaoSeed.materiais.map((m) => [m.slug, m.nome]));
-const acabamentos = new Map(personalizacaoSeed.acabamentos.map((a) => [a.slug, a]));
-const produtos = (produtosSeed.produtos as ProdutoDoSeed[]).map((p, i) => ({ ...p, id: idDe(1000, i) }));
+const materiais = () => estado.cadastro.materiais.map((m) => m.slug);
+const nomeDoMaterial = (slug: string) => estado.cadastro.materiais.find((m) => m.slug === slug)?.nome ?? slug;
+const acabamentoDoSlug = (slug: string) => estado.cadastro.acabamentos.find((a) => a.slug === slug);
+/** Os produtos do seed, com o id do simulador. O admin de produtos é o módulo 5. */
+export const produtosDeTeste = (produtosSeed.produtos as ProdutoDoSeed[]).map((p, i) => ({ ...p, id: idDe(1000, i) }));
+const produtos = produtosDeTeste;
 let contador = 0;
 const idDaOpcao = new Map(produtos.flatMap((p) => p.opcoes.map((o) => [`${p.slug}/${o.chave}`, idDe(5000, contador++)] as const)));
 
 function cores(): Cor[] {
-  return personalizacaoSeed.cores.map((c) => ({ ...c, disponivel: c.disponivel && !estado.coresIndisponiveis.has(c.slug) }));
+  return estado.cadastro.cores.map(({ id, ...c }) => {
+    void id;
+    return c;
+  });
 }
 
 function paletas(): Paleta[] {
   const porSlug = new Map(cores().map((c) => [c.slug, c]));
-  return personalizacaoSeed.paletas.map((p) => {
+  return estado.cadastro.paletas.map(({ id, ...p }) => {
+    void id;
     const quatro = [p.cor_base, p.cor_texto, p.cor_destaque, p.cor_realce].map((s) => porSlug.get(s));
     // RN-038: a paleta só vale no material em que as quatro cores existem e estão disponíveis.
-    const disponivel_em = materiais.filter((m) => quatro.every((c) => c?.disponivel && c.materiais.includes(m)));
+    const disponivel_em = materiais().filter((m) => quatro.every((c) => c?.disponivel && c.materiais.includes(m)));
     return { ...p, disponivel_em };
   });
 }
@@ -109,7 +142,7 @@ function oferecidas(p: ProdutoDoSeed) {
 
 function card(p: (typeof produtos)[number]): ProdutoResumo {
   const paletasDoCard = oferecidas(p).map((x) => x.slug);
-  const acabamento = p.acabamento ? acabamentos.get(p.acabamento) : undefined;
+  const acabamento = p.acabamento ? acabamentoDoSlug(p.acabamento) : undefined;
   // RN-054: a opção mais barata mais o menor acréscimo de material.
   const preco = Math.min(...p.opcoes.map((o) => o.preco_centavos)) + Math.min(...p.materiais.map((m) => m.acrescimo_centavos));
   return {
@@ -155,7 +188,7 @@ function detalhe(p: (typeof produtos)[number]): Produto {
     })),
     materiais: p.materiais.map((m, i) => ({
       slug: m.material,
-      nome: nomeDoMaterial.get(m.material) ?? m.material,
+      nome: nomeDoMaterial(m.material),
       rotulo: m.rotulo,
       dica: m.dica,
       acrescimo_centavos: m.acrescimo_centavos,
@@ -200,17 +233,17 @@ function profissoes(): Profissao[] {
 
 function montador(): Montador {
   const disponiveis = new Set(cores().filter((c) => c.disponivel).map((c) => c.slug));
-  const m = montadorSeed;
+  const m = estado.cadastro.montador;
   return {
     preco_base_centavos: m.preco_base_centavos,
     dias_producao: m.dias_producao,
     frase_propria: m.frase_propria,
-    formatos: personalizacaoSeed.formatos
+    formatos: estado.cadastro.formatos
       .filter((f) => f.disponivel)
       .map((f) => ({ slug: f.slug, nome: f.nome, largura_mm: f.largura_mm, altura_mm: f.altura_mm, arredondado: f.arredondado, max_linhas: f.max_linhas, max_caracteres_linha: f.max_caracteres_linha, acrescimo_centavos: f.acrescimo_centavos })),
-    acabamentos: personalizacaoSeed.acabamentos.filter((a) => a.disponivel).map((a) => ({ slug: a.slug, nome: a.nome, dica: a.dica, acrescimo_centavos: a.acrescimo_centavos })),
-    materiais: m.materiais.map((x) => ({ slug: x.material, nome: nomeDoMaterial.get(x.material) ?? x.material, rotulo: x.rotulo, dica: x.dica, acrescimo_centavos: x.acrescimo_centavos })),
-    frases: m.frases,
+    acabamentos: estado.cadastro.acabamentos.filter((a) => a.disponivel).map((a) => ({ slug: a.slug, nome: a.nome, dica: a.dica, acrescimo_centavos: a.acrescimo_centavos })),
+    materiais: m.materiais.map((x) => ({ slug: x.material, nome: nomeDoMaterial(x.material), rotulo: x.rotulo, dica: x.dica, acrescimo_centavos: x.acrescimo_centavos })),
+    frases: m.frases.map((f) => ({ slug: f.slug, grupo: f.grupo, linhas: f.linhas })),
     padroes: { ...m.padroes, cor_base: disponiveis.has(m.padroes.cor_base) ? m.padroes.cor_base : [...disponiveis][0]! },
   };
 }
@@ -223,7 +256,7 @@ function kits(): Kit[] {
       const itens = k.itens.map((i) => {
         const p = vitrine.get(i.produto)!;
         const o = p.opcoes.find((x) => x.chave === i.opcao)!;
-        const acabamento = p.acabamento ? acabamentos.get(p.acabamento) : undefined;
+        const acabamento = p.acabamento ? acabamentoDoSlug(p.acabamento) : undefined;
         return {
           produto_id: p.id,
           produto_slug: p.slug,

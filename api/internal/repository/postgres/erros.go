@@ -22,6 +22,12 @@ const (
 var unicidades = map[string]error{
 	"usuario_email_uq": domain.ErrEmailEmUso,
 	"usuario_cpf_uq":   domain.ErrCPFEmUso,
+	// RN-048: o slug nasce do nome; nome que gera slug repetido é recusado.
+	"cor_filamento_slug_uq": domain.ErrSlugEmUso,
+	"formato_slug_uq":       domain.ErrSlugEmUso,
+	"acabamento_slug_uq":    domain.ErrSlugEmUso,
+	"paleta_slug_uq":        domain.ErrSlugEmUso,
+	"frase_pronta_slug_uq":  domain.ErrSlugEmUso,
 }
 
 // traduzir é o único lugar onde erro do pgx vira erro de domínio. Sem a tradução, uma

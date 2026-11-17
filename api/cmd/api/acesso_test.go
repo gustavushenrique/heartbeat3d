@@ -25,6 +25,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
 )
 
@@ -124,11 +125,19 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 	)
 	consultaDeCEP := &cepFalso{}
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
-		saude:        handler.NewSaudeHandler(),
-		acesso:       handler.NewAcessoHandler(servico, cookies),
-		clientes:     handler.NewClientesHandler(servicoDeClientes),
-		cep:          handler.NewCEPHandler(consultaDeCEP),
-		catalogo:     handler.NewCatalogoHandler(catalogo.New(postgres.NewCatalogoRepo(banco.App))),
+		saude:    handler.NewSaudeHandler(),
+		acesso:   handler.NewAcessoHandler(servico, cookies),
+		clientes: handler.NewClientesHandler(servicoDeClientes),
+		cep:      handler.NewCEPHandler(consultaDeCEP),
+		catalogo: handler.NewCatalogoHandler(catalogo.New(postgres.NewCatalogoRepo(banco.App))),
+		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
+			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {
+				return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
+					return operacao(postgres.NewPersonalizacaoRepo(tx))
+				})
+			},
+			postgres.NewPersonalizacaoRepo(banco.App),
+		)),
 		autenticador: servico,
 		cookies:      cookies,
 	})

@@ -57,51 +57,6 @@ export interface PlateBuild {
 /** id reservado para a frase escrita pelo cliente. */
 export const CUSTOM_PHRASE_ID = 'custom';
 
-export interface PlateShape {
-  id: string;
-  name: string;
-  widthCm: number;
-  heightCm: number;
-  /** largura / altura (2 = retangular 2:1, 1 = quadrado ou círculo). */
-  aspectRatio: number;
-  /** true = contorno arredondado (círculo/elipse). */
-  rounded: boolean;
-  maxLines: number;
-  maxCharsPerLine: number;
-  priceDeltaCents: number;
-  /** v0.4: definido no admin. A loja só oferece formatos disponíveis. */
-  available: boolean;
-}
-
-/** Acabamento = placa de impressão que você tem (lisa, texturizada…). */
-export interface PlateTexture {
-  id: string;
-  name: string;
-  hint: string;
-  priceDeltaCents: number;
-  /** v0.4: definido no admin. A loja só oferece acabamentos disponíveis. */
-  available: boolean;
-}
-
-/** v0.4: cor de filamento cadastrada no admin. */
-export interface FilamentColor {
-  id: Filament;
-  name: string;
-  /** Tom aproximado para a tela (#rrggbb). */
-  hex: string;
-  /** false = sem estoque: some da personalização e das paletas. */
-  available: boolean;
-  /** Materiais em que você tem essa cor. */
-  materials: Material[];
-}
-
-/** @deprecated use FilamentColor (v0.4) */
-export type FilamentOption = FilamentColor;
-
-export type FilamentColorInput = Omit<FilamentColor, 'id'> & { id?: string };
-export type PlateShapeInput = Omit<PlateShape, 'id' | 'aspectRatio'> & { id?: string };
-export type PlateTextureInput = Omit<PlateTexture, 'id'> & { id?: string };
-
 export interface ShippingQuoteRequest {
   cep: string;
   items: CartItemInput[];

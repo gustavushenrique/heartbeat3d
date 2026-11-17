@@ -1,13 +1,9 @@
 // "Banco" em memória do MSW, para os módulos que ainda não migraram. Valores FICTÍCIOS (ver
 // _aviso em mocks/*.json). O catálogo da loja saiu daqui no módulo 3: vem da API.
 import pedidosJson from '../../mocks/pedidos.json';
-import personalizacaoJson from '../../mocks/personalizacao.json';
 import { CUSTOM_PHRASE_ID } from '@/api/types';
 import type {
   AdminOrderRow,
-  FilamentColor,
-  PlateShape,
-  PlateTexture,
   PlateBuild,
   OrderDetail,
   OrderItem,
@@ -19,28 +15,6 @@ import { statusLabel } from '@/lib/labels';
 import { cleanLines, customPhraseError, phraseFits, resolveBuild, type OpcoesDaPlaca } from '@/features/builder/builder';
 import { resetFinance } from './finance';
 import { produtoDoMockPorTitulo } from './produtosDoMock';
-
-// ---------- Cadastro do admin: cores, formatos e acabamentos (v0.4) ----------
-type ShapeSeed = Omit<PlateShape, 'aspectRatio'>;
-const seed = () => ({
-  filaments: personalizacaoJson.filaments.map((f) => ({ ...f, materials: [...f.materials] })) as FilamentColor[],
-  shapes: personalizacaoJson.shapes.map((s) => ({ ...s })) as ShapeSeed[],
-  finishes: personalizacaoJson.finishes.map((t) => ({ ...t })) as PlateTexture[],
-});
-export const registry = seed();
-
-/** Proporção calculada pelas medidas (largura / altura). */
-export const withAspect = (s: ShapeSeed): PlateShape => ({ ...s, aspectRatio: Math.round((s.widthCm / s.heightCm) * 100) / 100 });
-export const allShapes = () => registry.shapes.map(withAspect);
-
-export function slugify(s: string) {
-  return s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
 
 export const BUILDER_TITLE = 'Placa montada';
 
@@ -167,9 +141,5 @@ export function nextOrderNumber(): string {
 export function resetDb() {
   resetFinance();
   adminRows.splice(0, adminRows.length, ...seedRows());
-  const fresh = seed();
-  registry.filaments = fresh.filaments;
-  registry.shapes = fresh.shapes;
-  registry.finishes = fresh.finishes;
   details.clear();
 }

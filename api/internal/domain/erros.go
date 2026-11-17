@@ -47,6 +47,20 @@ var (
 	ErrKitNaoEncontrado = errors.New("kit not found")
 )
 
+// Erros do cadastro de personalização (módulo 4).
+var (
+	// RN-048: o nome gera um slug que já existe em outro item do mesmo cadastro.
+	ErrSlugEmUso = errors.New("slug already in use")
+)
+
+// ErroEmUso é a exclusão recusada porque o item está em uso (RN-041, RN-049). A mensagem diz
+// onde, para o admin saber o que fazer.
+type ErroEmUso struct {
+	Mensagem string
+}
+
+func (e *ErroEmUso) Error() string { return "in use" }
+
 // ErroDeValidacao é a regra de campo que só o serviço consegue conferir. Vira ERR_VALIDACAO,
 // com a mensagem em cada campo, no mesmo formato do erro de binding.
 type ErroDeValidacao struct {

@@ -215,11 +215,8 @@ Decisões desta etapa:
 
 **Armadilhas até os próximos módulos:**
 
-- **O admin de personalização ainda é mock:** o que se salva lá não chega à loja até o módulo 4.
 - **Produto oculto não fecha pedido no mock:** o mock de pedidos acha o produto pela vitrine.
   Volta a funcionar no módulo 7.
-- **O catálogo fica um minuto em cache** no navegador: mudança feita direto no banco demora até um
-  minuto para aparecer, a não ser com "Disable cache" no DevTools.
 - **Imagens do produto ainda não saem na API** (módulo 5, PT-026); a vitrine usa a prévia gerada.
 
 **Fora dos módulos, em 17/11/2026:** avisos novos no estilo "Status HTTP" (`notify`, em
@@ -229,5 +226,33 @@ histórico da sessão. Adicionar ao carrinho não leva mais à página do carrin
 carrinho e no checkout, mostra para onde vai o pedido ("Entrega em Centro · Uberlândia/MG"), pela
 consulta de CEP da API.
 
-**Próximo passo: etapa A5, módulo 4 (admin: personalização).** Começa com o plano do módulo,
-apresentado para aprovação antes de qualquer arquivo.
+**Etapa A5, módulo 4 (admin: personalização), concluída em 17/11/2026.** Cores, formatos,
+acabamentos, paletas e o montador são cadastrados no admin pela API real, e o que se salva
+aparece na loja na hora. O mock de personalização foi apagado.
+
+- API: migração `000006_admin_personalizacao` (só o `DELETE` nas tabelas de ligação); CRUD com
+  `uso` de cada item, exclusão lógica recusada quando em uso, montador salvo inteiro numa
+  transação travada, auditoria de toda escrita só com o que mudou.
+- Front: aba nova de Paletas e de Montador; o editor de cadastro genérico sobre o contrato v1; o
+  simulador de testes do admin altera o mesmo cadastro que o do catálogo lê.
+- Testes: 164 no front; na API, o módulo é testado pela cadeia inteira, com o admin, o cliente e
+  o visitante.
+
+**Falta conferir no navegador** os checklists dos módulos
+[0](./validacao/modulo-00-fundacao.md), [1](./validacao/modulo-01-acesso.md),
+[2](./validacao/modulo-02-clientes.md), [3](./validacao/modulo-03-catalogo.md) e
+[4](./validacao/modulo-04-personalizacao.md).
+
+Decisões desta etapa:
+
+- **O admin cria e edita paletas** (PN-022, decidida em 17/11): RN-049.
+- **Slug imutável**, tirado do nome na criação (RN-048). Renomear muda só o nome.
+- **A vitrine revalida sempre** (`Cache-Control: public, no-cache` com `ETag`): o que o admin
+  salva aparece na hora, ao custo de uma ida ao servidor quase sempre respondida com 304.
+- **Edição inteira por `PUT`**, e não `PATCH`: o formulário manda o item todo.
+- **O domínio valida, o binding só limita tamanho:** todos os campos errados voltam de uma vez.
+
+**Para você:** cadastrar as cores reais da bancada, com o hex calibrado por foto (PN-017).
+
+**Próximo passo: etapa A6, módulo 5 (admin: cadastro de produtos).** Começa com o plano do
+módulo, apresentado para aprovação antes de qualquer arquivo.

@@ -85,6 +85,8 @@ tudo o que está errado. O Compose já traz valores de desenvolvimento para toda
 | GET | `/api/v1/categorias` · `/produtos` · `/produtos/:slug` | Vitrine: categorias, cards com filtros e busca, detalhe (RN-030 a RN-038, RN-054) |
 | GET | `/api/v1/paletas` · `/cores` · `/profissoes` · `/montador` | Paletas por material, cores, profissões e o "Monte sua placa" (RN-038, RN-040, RN-044, RN-046) |
 | GET | `/api/v1/kits` · `/kits/:slug` | Kits à venda, com soma avulsa e economia (RN-050, RN-051) |
+| GET · POST · PUT · DELETE | `/api/v1/admin/cores` · `/formatos` · `/acabamentos` · `/paletas` (`/:id`) | Cadastro de personalização, com o uso de cada item (RN-040 a RN-042, RN-048, RN-049) |
+| GET · PUT | `/api/v1/admin/montador` | Configuração do "Monte sua placa", salva inteira (RN-043, RN-044, RN-046) |
 
 Toda rota registrada precisa estar no `openapi.yaml`: um teste compara os dois.
 
@@ -146,7 +148,17 @@ isso pode entrar no índice GIN de trigramas. Desde o Postgres 17, a criação d
 
 **Cache da vitrine.** `middleware.CachePublico` guarda o corpo até o handler terminar, calcula o
 `ETag` sobre ele e responde 304 quando o cliente já tem a versão. O ETag muda sozinho quando o
-catálogo muda; não há invalidação manual.
+catálogo muda; não há invalidação manual. O `Cache-Control` é `public, no-cache`: o cliente
+sempre confere, e o que o admin salva aparece na hora, ao custo de uma ida ao servidor quase
+sempre respondida com 304.
+
+**Cadastro do admin: o domínio valida, o binding só limita tamanho.** Os DTOs do admin não usam
+`required`: o binding para no primeiro campo e esconderia os outros. O domínio devolve todos os
+campos errados de uma vez, e o binding fica com o teto de tamanho.
+
+**Auditoria na mesma transação.** Toda escrita do admin grava o evento em `evento_auditoria`
+com o que mudou (`domain.Diferencas`), dentro da transação da mudança: se uma falha, as duas
+voltam (RN-140, RN-141).
 
 **Request id sempre gerado no servidor.** O que o cliente manda em `X-Request-Id` é ignorado:
 aceitar o valor deixaria qualquer um escrever no log.

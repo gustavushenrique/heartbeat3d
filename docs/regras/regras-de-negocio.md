@@ -215,6 +215,15 @@ material e acabamento, calculado pelo servidor.
 `[DEFINIR · PN-012]` se há revisão obrigatória (palavrão, marca, personagem) e se o pedido
 pode ser recusado por isso.
 
+**RN-048** — O slug de cor, formato, acabamento, paleta e frase pronta é gerado do nome (na
+frase, do texto) na criação e não muda depois. Renomear muda só o nome exibido. O slug é o que
+identifica o item no CSS das prévias, no carrinho, no link da placa montada e nos pedidos.
+
+**RN-049** — Paletas são cadastradas no admin (PN-022): nome, as quatro cores (base, texto,
+destaque e 1ª linha) e se a paleta é permitida em placa de porta. A cor do texto não pode ser a
+da base (RN-042). A disponibilidade continua derivada das cores (RN-038). Paleta usada por
+produto ou kit não é excluída (`ERR_EM_USO`).
+
 ## Kits e profissões
 
 **RN-050** — Kit tem de 2 a 6 itens, uma paleta para o kit inteiro e preço próprio,

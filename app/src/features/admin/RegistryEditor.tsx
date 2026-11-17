@@ -1,16 +1,19 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
-import { createRegistryItem, deleteRegistryItem, updateRegistryItem, type RegistryKind } from '@/api/endpoints';
-import { queryKeys } from '@/api/queries';
+import type { Cadastro, UsoNoCatalogo } from '@/api/endpoints';
 import { Badge, Button, Icon } from '@/components/ds';
 import { notify, notifyFromProblem } from '@/components/Toast';
 import styles from './RegistryEditor.module.css';
 
-export type FieldType = 'text' | 'textarea' | 'hex' | 'number' | 'money' | 'checkbox' | 'materials';
+/**
+ * Tipos de campo do cadastro. `cm` mostra centímetros e guarda milímetros, a unidade da API;
+ * `cor` é a escolha de uma cor do cadastro, pelo slug.
+ */
+export type FieldType = 'text' | 'textarea' | 'hex' | 'number' | 'cm' | 'money' | 'checkbox' | 'materials' | 'cor';
 
-export interface FieldDef<T> {
-  key: keyof T & string;
+export interface FieldDef<E> {
+  key: keyof E & string;
   label: string;
   type: FieldType;
   min?: number;
@@ -21,30 +24,58 @@ export interface FieldDef<T> {
   wide?: boolean;
 }
 
-interface Props<T extends { id?: string; name: string; available: boolean }> {
-  kind: RegistryKind;
+/** O que todo item de cadastro tem: id, nome e onde é usado. Paleta não tem "disponível". */
+export interface ItemDoCadastro {
+  id: string;
+  nome: string;
+  uso: UsoNoCatalogo;
+}
+
+/** Edição com nome e, quando o cadastro tem, a disponibilidade. */
+type EdicaoBase = { nome: string; disponivel?: boolean };
+
+interface Props<Item extends ItemDoCadastro, Edicao extends EdicaoBase> {
+  cadastro: Cadastro<Item, Edicao>;
+  /** Chave da lista no TanStack Query, recarregada depois de cada escrita. */
+  chave: readonly unknown[];
   /** Nome da coisa no singular, para os textos ("cor", "formato"…). */
   noun: string;
   /** "Nova cor", "Novo formato"… */
   newLabel: string;
-  items: T[];
-  fields: FieldDef<T>[];
-  empty: T;
-  preview: (draft: T) => ReactNode;
-  /** Texto de uso (ex.: "Usada nas paletas…") e aviso ao desativar. */
-  usage?: (item: T) => string | undefined;
+  items: Item[];
+  fields: FieldDef<Edicao>[];
+  empty: Edicao;
+  /** O item como a edição o manda de volta (sem id, slug e uso). */
+  paraEdicao: (item: Item) => Edicao;
+  /** Prévia do rascunho; o item salvo vem junto para o que só ele tem, como o slug. */
+  preview: (draft: Edicao, item?: Item) => ReactNode;
+  /** Materiais que existem, para o campo "Tenho em". */
+  materiais?: string[];
+  /** Cores do cadastro, para os campos de cor da paleta. */
+  cores?: { slug: string; nome: string }[];
+}
+
+/** Onde o item é usado, em uma frase, para o card e o aviso antes de desativar (RN-041). */
+function textoDoUso(uso: UsoNoCatalogo): string | undefined {
+  const partes: string[] = [];
+  if (uso.paletas.length) partes.push(`nas paletas ${uso.paletas.join(', ')}`);
+  if (uso.produtos) partes.push(`em ${uso.produtos} produto${uso.produtos === 1 ? '' : 's'}`);
+  if (uso.kits) partes.push(`em ${uso.kits} kit${uso.kits === 1 ? '' : 's'}`);
+  if (uso.montador) partes.push('como padrão do montador');
+  return partes.length ? `Em uso ${partes.join(', ')}.` : undefined;
 }
 
 /** Editor de cadastro do admin: um card por item, salvar só quando mudou, excluir com confirmação. */
-export function RegistryEditor<T extends { id?: string; name: string; available: boolean }>({ kind, noun, newLabel, items, fields, empty, preview, usage }: Props<T>) {
+export function RegistryEditor<Item extends ItemDoCadastro, Edicao extends EdicaoBase>(props: Props<Item, Edicao>) {
   const [adding, setAdding] = useState(false);
+  const { items, noun } = props;
   return (
     <div className={styles.grid}>
       {items.map((it) => (
-        <ItemCard key={it.id} kind={kind} newLabel={newLabel} item={it} fields={fields} preview={preview} usage={usage} />
+        <ItemCard key={it.id} {...props} item={it} />
       ))}
       {adding ? (
-        <ItemCard kind={kind} newLabel={newLabel} item={empty} fields={fields} preview={preview} isNew onDone={() => setAdding(false)} />
+        <ItemCard {...props} onDone={() => setAdding(false)} />
       ) : (
         <button type="button" className={styles.add} onClick={() => setAdding(true)}>
           <Icon name="plus" size={20} />
@@ -55,62 +86,54 @@ export function RegistryEditor<T extends { id?: string; name: string; available:
   );
 }
 
-function ItemCard<T extends { id?: string; name: string; available: boolean }>({
-  kind,
+function ItemCard<Item extends ItemDoCadastro, Edicao extends EdicaoBase>({
+  cadastro,
+  chave,
   newLabel,
   item,
   fields,
+  empty,
+  paraEdicao,
   preview,
-  usage,
-  isNew,
+  materiais = [],
+  cores = [],
   onDone,
-}: {
-  kind: RegistryKind;
-  newLabel: string;
-  item: T;
-  fields: FieldDef<T>[];
-  preview: (draft: T) => ReactNode;
-  usage?: (item: T) => string | undefined;
-  isNew?: boolean;
-  onDone?: () => void;
-}) {
+}: Props<Item, Edicao> & { item?: Item; onDone?: () => void }) {
+  const isNew = !item;
   const qc = useQueryClient();
   const uid = useId();
-  const [draft, setDraft] = useState<T>(item);
-  const [base, setBase] = useState<T>(item);
+  const inicial = item ? paraEdicao(item) : empty;
+  const [draft, setDraft] = useState<Edicao>(inicial);
+  const [base, setBase] = useState<Edicao>(inicial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const dirty = isNew || JSON.stringify(draft) !== JSON.stringify(base);
-  const used = usage?.(base);
-  const turningOff = !isNew && base.available && !draft.available && used;
+  const used = item ? textoDoUso(item.uso) : undefined;
+  const temDisponivel = 'disponivel' in draft;
+  const turningOff = !isNew && base.disponivel && !draft.disponivel && used;
 
-  // Só o cadastro mock é recarregado. A vitrine já vem da API (módulo 3) e não enxerga o que
-  // este editor grava até o cadastro migrar, no módulo 4.
+  // A loja muda na hora: o cadastro e a vitrine (cores, paletas, montador, produtos) são
+  // recarregados depois de cada escrita.
   const refresh = () => {
-    void qc.invalidateQueries({ queryKey: queryKeys.registry(kind) });
+    void qc.invalidateQueries({ queryKey: chave });
+    void qc.invalidateQueries({ queryKey: ['catalogo'] });
   };
 
   const onError = (err: Error) => {
-    if (err instanceof ApiError) {
-      setErrors(Object.fromEntries(Object.entries(err.fieldErrors).map(([k, v]) => [k, v[0] ?? ''])));
-      notifyFromProblem(err);
-    } else notifyFromProblem(err, { title: 'Não deu para salvar.' });
+    if (err instanceof ApiError) setErrors(Object.fromEntries(Object.entries(err.fieldErrors).map(([k, v]) => [k, v[0] ?? ''])));
+    notifyFromProblem(err, { title: 'Não deu para salvar.' });
   };
 
   const save = useMutation({
-    mutationFn: () => {
-      const { id, ...body } = draft as T & { aspectRatio?: number };
-      delete (body as { aspectRatio?: number }).aspectRatio;
-      return isNew ? createRegistryItem(kind, body as never) : updateRegistryItem(kind, id!, body as never);
-    },
+    mutationFn: () => (item ? cadastro.atualizar(item.id, draft) : cadastro.criar(draft)),
     onSuccess: (saved) => {
       setErrors({});
-      if (isNew) notify.created(`Cadastrado: ${saved.name}.`);
-      else notify.ok(`Salvo: ${saved.name}.`);
+      if (isNew) notify.created(`Cadastrado: ${saved.nome}.`);
+      else notify.ok(`Salvo: ${saved.nome}.`);
       if (isNew) onDone?.();
       else {
-        setBase(saved as unknown as T);
-        setDraft(saved as unknown as T);
+        setBase(paraEdicao(saved));
+        setDraft(paraEdicao(saved));
       }
       refresh();
     },
@@ -118,35 +141,37 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
   });
 
   const remove = useMutation({
-    mutationFn: () => deleteRegistryItem(kind, item.id!),
+    mutationFn: () => cadastro.excluir(item!.id),
     onSuccess: () => {
-      notify.ok(`Excluído: ${item.name}.`);
+      notify.ok(`Excluído: ${item!.nome}.`);
       refresh();
     },
     onError: (err) => {
       setConfirmDelete(false);
-      onError(err);
+      // Em uso (RN-041): a mensagem do servidor diz onde e o que fazer.
+      notifyFromProblem(err, { title: 'Não deu para excluir.' });
     },
   });
 
-  const set = <K extends keyof T>(k: K, v: T[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const set = <K extends keyof Edicao>(k: K, v: Edicao[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const fid = (k: string) => `${uid}-${k}`;
 
   return (
-    <article className={[styles.card, !draft.available && styles.off, isNew && styles.new].filter(Boolean).join(' ')} aria-label={isNew ? newLabel : draft.name}>
-      <div className={styles.preview}>{preview(draft)}</div>
+    <article className={[styles.card, temDisponivel && !draft.disponivel && styles.off, isNew && styles.new].filter(Boolean).join(' ')} aria-label={isNew ? newLabel : base.nome}>
+      <div className={styles.preview}>{preview(draft, item)}</div>
 
       <div className={styles.head}>
-        <h3 className={styles.name}>{draft.name || newLabel}</h3>
-        {draft.available ? (
-          <Badge tone="verde" icon="check">
-            Disponível
-          </Badge>
-        ) : (
-          <Badge tone="neutral" icon="x">
-            Indisponível
-          </Badge>
-        )}
+        <h3 className={styles.name}>{draft.nome || newLabel}</h3>
+        {temDisponivel &&
+          (draft.disponivel ? (
+            <Badge tone="verde" icon="check">
+              Disponível
+            </Badge>
+          ) : (
+            <Badge tone="neutral" icon="x">
+              Indisponível
+            </Badge>
+          ))}
       </div>
       {used && <p className={styles.usage}>{used}</p>}
 
@@ -166,20 +191,20 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
             <div key={f.key} className={[styles.field, f.wide && styles.wide, f.type === 'checkbox' && styles.checkField].filter(Boolean).join(' ')}>
               {f.type === 'checkbox' ? (
                 <label className={styles.check}>
-                  <input type="checkbox" checked={!!v} onChange={(e) => set(f.key, e.target.checked as T[typeof f.key])} aria-describedby={describedBy} />
+                  <input type="checkbox" checked={!!v} onChange={(e) => set(f.key, e.target.checked as Edicao[typeof f.key])} aria-describedby={describedBy} />
                   {f.label}
                 </label>
               ) : f.type === 'materials' ? (
                 <fieldset className={styles.materials} aria-describedby={describedBy}>
                   <legend className={styles.label}>{f.label}</legend>
-                  {(['pla', 'petg'] as const).map((m) => {
+                  {materiais.map((m) => {
                     const list = (v as string[]) ?? [];
                     return (
                       <label key={m} className={styles.check}>
                         <input
                           type="checkbox"
                           checked={list.includes(m)}
-                          onChange={(e) => set(f.key, (e.target.checked ? [...list, m] : list.filter((x) => x !== m)) as T[typeof f.key])}
+                          onChange={(e) => set(f.key, (e.target.checked ? [...list, m] : list.filter((x) => x !== m)) as Edicao[typeof f.key])}
                         />
                         {m.toUpperCase()}
                       </label>
@@ -196,7 +221,7 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
                       <input
                         type="color"
                         value={/^#[0-9a-f]{6}$/i.test(String(v)) ? String(v) : '#000000'}
-                        onChange={(e) => set(f.key, e.target.value as T[typeof f.key])}
+                        onChange={(e) => set(f.key, e.target.value as Edicao[typeof f.key])}
                         aria-label={`Escolher ${f.label.toLowerCase()} no seletor`}
                         className={styles.picker}
                       />
@@ -204,7 +229,7 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
                         id={fid(f.key)}
                         className={`${styles.input} ${styles.mono}`}
                         value={String(v ?? '')}
-                        onChange={(e) => set(f.key, e.target.value.trim() as T[typeof f.key])}
+                        onChange={(e) => set(f.key, e.target.value.trim() as Edicao[typeof f.key])}
                         placeholder="#rrggbb"
                         maxLength={7}
                         aria-invalid={err ? true : undefined}
@@ -217,7 +242,36 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
                       className={styles.input}
                       rows={2}
                       value={String(v ?? '')}
-                      onChange={(e) => set(f.key, e.target.value as T[typeof f.key])}
+                      onChange={(e) => set(f.key, e.target.value as Edicao[typeof f.key])}
+                      aria-invalid={err ? true : undefined}
+                      aria-describedby={describedBy}
+                    />
+                  ) : f.type === 'cor' ? (
+                    <select
+                      id={fid(f.key)}
+                      className={styles.input}
+                      value={String(v ?? '')}
+                      onChange={(e) => set(f.key, e.target.value as Edicao[typeof f.key])}
+                      aria-invalid={err ? true : undefined}
+                      aria-describedby={describedBy}
+                    >
+                      <option value="">Escolha</option>
+                      {cores.map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.nome}
+                        </option>
+                      ))}
+                    </select>
+                  ) : f.type === 'cm' ? (
+                    <input
+                      id={fid(f.key)}
+                      type="number"
+                      min={f.min}
+                      max={f.max}
+                      step={f.step ?? 0.5}
+                      className={`${styles.input} ${styles.mono}`}
+                      value={((v as number) ?? 0) / 10}
+                      onChange={(e) => set(f.key, Math.round(Number(e.target.value || 0) * 10) as Edicao[typeof f.key])}
                       aria-invalid={err ? true : undefined}
                       aria-describedby={describedBy}
                     />
@@ -230,7 +284,7 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
                         step="0.5"
                         className={`${styles.input} ${styles.mono}`}
                         value={((v as number) ?? 0) / 100}
-                        onChange={(e) => set(f.key, Math.round(Number(e.target.value || 0) * 100) as T[typeof f.key])}
+                        onChange={(e) => set(f.key, Math.round(Number(e.target.value || 0) * 100) as Edicao[typeof f.key])}
                         aria-invalid={err ? true : undefined}
                         aria-describedby={describedBy}
                       />
@@ -244,7 +298,7 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
                       step={f.step}
                       className={`${styles.input} ${f.type === 'number' ? styles.mono : ''}`}
                       value={String(v ?? '')}
-                      onChange={(e) => set(f.key, (f.type === 'number' ? Number(e.target.value) : e.target.value) as T[typeof f.key])}
+                      onChange={(e) => set(f.key, (f.type === 'number' ? Number(e.target.value) : e.target.value) as Edicao[typeof f.key])}
                       aria-invalid={err ? true : undefined}
                       aria-describedby={describedBy}
                     />
@@ -308,7 +362,7 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
                 </>
               ) : (
                 <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(true)} className={styles.deleteBtn}>
-                  Excluir<span className="visually-hidden"> {item.name}</span>
+                  Excluir<span className="visually-hidden"> {item!.nome}</span>
                 </Button>
               )}
             </>

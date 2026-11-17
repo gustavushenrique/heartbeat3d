@@ -468,10 +468,349 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cores do cadastro
+         * @description Todos, inclusive os indisponíveis, com o uso de cada um (paletas e padrão do montador).
+         */
+        get: operations["listarCorsDoAdmin"];
+        put?: never;
+        /**
+         * Cadastra
+         * @description O slug nasce do nome e não muda depois (RN-048). Hex em #rrggbb e pelo menos um material (RN-040). Grava o evento de auditoria na mesma transação (RN-140).
+         */
+        post: operations["criarCor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Salva a edição inteira
+         * @description Grava todos os campos, menos o slug (RN-048). Só o que mudou entra na trilha (RN-141).
+         */
+        put: operations["atualizarCor"];
+        post?: never;
+        /**
+         * Exclui (exclusão lógica)
+         * @description Item em uso responde 409 ERR_EM_USO, com a mensagem de onde ele é usado (RN-041, RN-049).
+         */
+        delete: operations["excluirCor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/formatos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Formatos do cadastro
+         * @description Todos, inclusive os indisponíveis, com o uso de cada um (padrão do montador).
+         */
+        get: operations["listarFormatosDoAdmin"];
+        put?: never;
+        /**
+         * Cadastra
+         * @description O slug nasce do nome e não muda depois (RN-048). Medidas em milímetros; o acréscimo pode ser negativo. Grava o evento de auditoria na mesma transação (RN-140).
+         */
+        post: operations["criarFormato"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/formatos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Salva a edição inteira
+         * @description Grava todos os campos, menos o slug (RN-048). Só o que mudou entra na trilha (RN-141).
+         */
+        put: operations["atualizarFormato"];
+        post?: never;
+        /**
+         * Exclui (exclusão lógica)
+         * @description Item em uso responde 409 ERR_EM_USO, com a mensagem de onde ele é usado (RN-041, RN-049).
+         */
+        delete: operations["excluirFormato"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/acabamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Acabamentos do cadastro
+         * @description Todos, inclusive os indisponíveis, com o uso de cada um (produtos e padrão do montador).
+         */
+        get: operations["listarAcabamentosDoAdmin"];
+        put?: never;
+        /**
+         * Cadastra
+         * @description O slug nasce do nome e não muda depois (RN-048). O acréscimo vale só no montador. Grava o evento de auditoria na mesma transação (RN-140).
+         */
+        post: operations["criarAcabamento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/acabamentos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Salva a edição inteira
+         * @description Grava todos os campos, menos o slug (RN-048). Só o que mudou entra na trilha (RN-141).
+         */
+        put: operations["atualizarAcabamento"];
+        post?: never;
+        /**
+         * Exclui (exclusão lógica)
+         * @description Item em uso responde 409 ERR_EM_USO, com a mensagem de onde ele é usado (RN-041, RN-049).
+         */
+        delete: operations["excluirAcabamento"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/paletas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paletas do cadastro
+         * @description Todos, inclusive os indisponíveis, com o uso de cada um (produtos e kits).
+         */
+        get: operations["listarPaletasDoAdmin"];
+        put?: never;
+        /**
+         * Cadastra
+         * @description O slug nasce do nome e não muda depois (RN-048). As quatro cores pelo slug; texto diferente da base (RN-042, RN-049). Grava o evento de auditoria na mesma transação (RN-140).
+         */
+        post: operations["criarPaleta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/paletas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Salva a edição inteira
+         * @description Grava todos os campos, menos o slug (RN-048). Só o que mudou entra na trilha (RN-141).
+         */
+        put: operations["atualizarPaleta"];
+        post?: never;
+        /**
+         * Exclui (exclusão lógica)
+         * @description Item em uso responde 409 ERR_EM_USO, com a mensagem de onde ele é usado (RN-041, RN-049).
+         */
+        delete: operations["excluirPaleta"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/montador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Configuração do montador
+         * @description Os padrões como estão gravados (sem o ajuste que a vitrine faz) e as frases com o id.
+         */
+        get: operations["obterMontadorDoAdmin"];
+        /**
+         * Salva a configuração inteira
+         * @description Materiais e frases substituem as listas atuais; frase sem id é nova e ganha o slug do texto (RN-048). Os padrões precisam existir e estar disponíveis, e as cores padrão precisam existir no material padrão (RN-043).
+         */
+        put: operations["salvarMontador"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Onde o item é usado. Em uso, ele não é excluído (RN-041, RN-049). */
+        UsoNoCatalogo: {
+            paletas: string[];
+            produtos: number;
+            kits: number;
+            montador: boolean;
+        };
+        EdicaoDeCor: {
+            nome: string;
+            /** @description #rrggbb; gravado em minúsculas. */
+            hex: string;
+            materiais: components["schemas"]["SlugDeMaterial"][];
+            disponivel?: boolean;
+        };
+        CorDoAdmin: components["schemas"]["Cor"] & {
+            /** Format: uuid */
+            id: string;
+            uso: components["schemas"]["UsoNoCatalogo"];
+        };
+        EdicaoDeFormato: {
+            nome: string;
+            largura_mm: number;
+            altura_mm: number;
+            arredondado?: boolean;
+            max_linhas: number;
+            max_caracteres_linha: number;
+            /** Format: int64 */
+            acrescimo_centavos?: number;
+            disponivel?: boolean;
+        };
+        FormatoDoAdmin: components["schemas"]["Formato"] & {
+            /** Format: uuid */
+            id: string;
+            disponivel: boolean;
+            uso: components["schemas"]["UsoNoCatalogo"];
+        };
+        EdicaoDeAcabamento: {
+            nome: string;
+            dica: string;
+            /** Format: int64 */
+            acrescimo_centavos?: number;
+            disponivel?: boolean;
+        };
+        AcabamentoDoAdmin: components["schemas"]["Acabamento"] & {
+            /** Format: uuid */
+            id: string;
+            disponivel: boolean;
+            uso: components["schemas"]["UsoNoCatalogo"];
+        };
+        EdicaoDePaleta: {
+            nome: string;
+            cor_base: string;
+            cor_texto: string;
+            cor_destaque: string;
+            cor_realce: string;
+            permitida_em_porta?: boolean;
+        };
+        PaletaDoAdmin: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            nome: string;
+            cor_base: string;
+            cor_texto: string;
+            cor_destaque: string;
+            cor_realce: string;
+            permitida_em_porta: boolean;
+            uso: components["schemas"]["UsoNoCatalogo"];
+        };
+        FraseDoAdmin: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            grupo: string;
+            linhas: string[];
+        };
+        PadroesDoMontador: {
+            formato: string;
+            acabamento: string;
+            material: string;
+            cor_base: string;
+            cor_texto: string;
+            cor_destaque: string;
+            frase: string;
+        };
+        MontadorDoAdmin: {
+            /** Format: int64 */
+            preco_base_centavos: number;
+            dias_producao: number;
+            frase_propria: {
+                max_linhas: number;
+                max_caracteres: number;
+            };
+            padroes: components["schemas"]["PadroesDoMontador"];
+            materiais: components["schemas"]["MaterialDoMontador"][];
+            frases: components["schemas"]["FraseDoAdmin"][];
+        };
+        EdicaoDoMontador: {
+            /** Format: int64 */
+            preco_base_centavos: number;
+            dias_producao: number;
+            frase_propria: {
+                max_linhas: number;
+                max_caracteres: number;
+            };
+            padroes: components["schemas"]["PadroesDoMontador"];
+            materiais: {
+                material: components["schemas"]["SlugDeMaterial"];
+                rotulo: string;
+                dica: string;
+                /** Format: int64 */
+                acrescimo_centavos?: number;
+            }[];
+            frases: {
+                /**
+                 * Format: uuid
+                 * @description Sem id, a frase é nova.
+                 */
+                id?: string;
+                grupo: string;
+                linhas: string[];
+            }[];
+        };
         /** @description Slug do material (pla, petg). */
         SlugDeMaterial: string;
         Categoria: {
@@ -893,7 +1232,7 @@ export interface components {
          * @description Código técnico do erro. Cada módulo acrescenta os dele.
          * @enum {string}
          */
-        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO";
+        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO";
     };
     responses: {
         /** @description Árvore de categorias, com a contagem de produtos à venda. */
@@ -901,7 +1240,7 @@ export interface components {
             headers: {
                 /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
                 ETag?: string;
-                /** @description public, max-age=60, stale-while-revalidate=300. */
+                /** @description public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura). */
                 "Cache-Control"?: string;
                 [name: string]: unknown;
             };
@@ -923,7 +1262,7 @@ export interface components {
             headers: {
                 /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
                 ETag?: string;
-                /** @description public, max-age=60, stale-while-revalidate=300. */
+                /** @description public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura). */
                 "Cache-Control"?: string;
                 [name: string]: unknown;
             };
@@ -945,7 +1284,7 @@ export interface components {
             headers: {
                 /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
                 ETag?: string;
-                /** @description public, max-age=60, stale-while-revalidate=300. */
+                /** @description public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura). */
                 "Cache-Control"?: string;
                 [name: string]: unknown;
             };
@@ -965,7 +1304,7 @@ export interface components {
             headers: {
                 /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
                 ETag?: string;
-                /** @description public, max-age=60, stale-while-revalidate=300. */
+                /** @description public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura). */
                 "Cache-Control"?: string;
                 [name: string]: unknown;
             };
@@ -987,7 +1326,7 @@ export interface components {
             headers: {
                 /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
                 ETag?: string;
-                /** @description public, max-age=60, stale-while-revalidate=300. */
+                /** @description public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura). */
                 "Cache-Control"?: string;
                 [name: string]: unknown;
             };
@@ -1009,7 +1348,7 @@ export interface components {
             headers: {
                 /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
                 ETag?: string;
-                /** @description public, max-age=60, stale-while-revalidate=300. */
+                /** @description public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura). */
                 "Cache-Control"?: string;
                 [name: string]: unknown;
             };
@@ -1031,7 +1370,7 @@ export interface components {
             headers: {
                 /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
                 ETag?: string;
-                /** @description public, max-age=60, stale-while-revalidate=300. */
+                /** @description public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura). */
                 "Cache-Control"?: string;
                 [name: string]: unknown;
             };
@@ -1051,7 +1390,7 @@ export interface components {
             headers: {
                 /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
                 ETag?: string;
-                /** @description public, max-age=60, stale-while-revalidate=300. */
+                /** @description public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura). */
                 "Cache-Control"?: string;
                 [name: string]: unknown;
             };
@@ -1073,7 +1412,7 @@ export interface components {
             headers: {
                 /** @description Versão da resposta. Mandada de volta em If-None-Match, a API responde 304 se nada mudou. */
                 ETag?: string;
-                /** @description public, max-age=60, stale-while-revalidate=300. */
+                /** @description public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura). */
                 "Cache-Control"?: string;
                 [name: string]: unknown;
             };
@@ -1712,6 +2051,604 @@ export interface operations {
             };
             404: components["responses"]["Recusada"];
             429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    listarCorsDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cores. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["CorDoAdmin"][];
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    criarCor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeCor"];
+            };
+        };
+        responses: {
+            /** @description Cadastrado. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["CorDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    atualizarCor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeCor"];
+            };
+        };
+        responses: {
+            /** @description Salvo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["CorDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    excluirCor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluído. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSemDados"];
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    listarFormatosDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Formatos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["FormatoDoAdmin"][];
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    criarFormato: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeFormato"];
+            };
+        };
+        responses: {
+            /** @description Cadastrado. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["FormatoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    atualizarFormato: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeFormato"];
+            };
+        };
+        responses: {
+            /** @description Salvo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["FormatoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    excluirFormato: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluído. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSemDados"];
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    listarAcabamentosDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acabamentos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["AcabamentoDoAdmin"][];
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    criarAcabamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeAcabamento"];
+            };
+        };
+        responses: {
+            /** @description Cadastrado. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["AcabamentoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    atualizarAcabamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeAcabamento"];
+            };
+        };
+        responses: {
+            /** @description Salvo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["AcabamentoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    excluirAcabamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluído. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSemDados"];
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    listarPaletasDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paletas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["PaletaDoAdmin"][];
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    criarPaleta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDePaleta"];
+            };
+        };
+        responses: {
+            /** @description Cadastrado. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PaletaDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    atualizarPaleta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDePaleta"];
+            };
+        };
+        responses: {
+            /** @description Salvo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PaletaDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    excluirPaleta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluído. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSemDados"];
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    obterMontadorDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuração. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["MontadorDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    salvarMontador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDoMontador"];
+            };
+        };
+        responses: {
+            /** @description Salvo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["MontadorDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
         };
     };
 }

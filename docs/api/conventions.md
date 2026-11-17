@@ -108,9 +108,9 @@ descobre que aquele e-mail comprou na loja).
 | 404 | `ERR_CUPOM_NAO_ENCONTRADO` | Só no admin | |
 | 404 | `ERR_REGISTRO_NAO_ENCONTRADO` | Cor, formato, acabamento, profissão, orçamento… (admin) | |
 | 409 | `ERR_CPF_EM_USO` | CPF já usado em outra conta. `data.campos.cpf` traz a mensagem | RN-020 |
-| 409 | `ERR_SLUG_EM_USO` | | RN-034 |
+| 409 | `ERR_SLUG_EM_USO` | Nome que gera um slug já usado. `data.campos.nome` traz a mensagem | RN-034, RN-048 |
 | 409 | `ERR_SLUG_IMUTAVEL` | Troca de slug depois de publicado | RN-034 |
-| 409 | `ERR_EM_USO` | Excluir cor, formato, acabamento ou produto já usado: desative | RN-039, RN-041 |
+| 409 | `ERR_EM_USO` | Excluir cor, formato, acabamento, paleta ou produto já usado. A mensagem diz onde e o que fazer | RN-039, RN-041, RN-049 |
 | 409 | `ERR_CODIGO_CUPOM_EM_USO` | | RN-060 |
 | 409 | `ERR_CUPOM_COM_USO` | Alterar código, tipo ou valor de cupom já usado | RN-069 |
 | 422 | `ERR_PRODUTO_INCOMPLETO` | Publicar sem os campos de RN-033; `data.campos` diz quais | RN-033 |
@@ -294,8 +294,9 @@ ao pé da letra: `%` e `_` são escapados no serviço. Fora do tamanho, `ERR_VAL
 `data.campos.busca`.
 
 **Leitura pública que muda pouco** (o catálogo) responde com `ETag` (hash do corpo) e
-`Cache-Control: public, max-age=60, stale-while-revalidate=300`, pelo middleware
-`CachePublico`. Com `If-None-Match` igual, 304 sem corpo. Só a resposta 200 ganha cache. Rota
+`Cache-Control: public, no-cache`, pelo middleware `CachePublico`: o navegador e a borda
+guardam, mas conferem a cada uso, e o que o admin salva aparece na hora. Com `If-None-Match`
+igual, 304 sem corpo. Só a resposta 200 ganha cache. Rota
 autenticada nunca usa esse middleware: a resposta dela é de uma pessoa só.
 
 ---

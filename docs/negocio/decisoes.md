@@ -102,6 +102,12 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
   até haver os valores reais (PN-025), e a publicação passa a exigi-los no módulo 5.
 - **Fato (módulo 3):** enquanto os pedidos são mock (até o módulo 7), o mock **consulta o catálogo
   real** para validar e calcular o preço, em vez de aceitar o que o carrinho manda.
+- **Fato (PN-022, módulo 4):** **o admin cria e edita paletas** (RN-049), com nome, as quatro cores
+  e se vale para placa de porta.
+- **Fato (módulo 4):** **o slug não muda depois de criado** (RN-048): renomear uma cor, um formato,
+  um acabamento ou uma paleta muda só o nome exibido.
+- **Fato (módulo 4):** **a vitrine sempre confere se mudou** (ETag, sem guardar por um minuto): o
+  que o admin salva aparece na loja na hora.
 - **Fato (módulo 3):** no ambiente local, o **seed do catálogo roda sozinho** no
   `docker compose up`, depois das migrações; ele só cria o que falta.
 

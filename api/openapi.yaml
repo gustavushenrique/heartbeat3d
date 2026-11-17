@@ -26,7 +26,11 @@ tags:
   - name: Catálogo
     description: >-
       Vitrine pública: categorias, produtos, paletas, cores, profissões, montador e kits
-      (RN-030 a RN-038, RN-040, RN-050 a RN-054). Respostas com ETag e cache de um minuto.
+      (RN-030 a RN-038, RN-040, RN-050 a RN-054). Respostas com ETag, conferidas a cada leitura.
+  - name: Admin · Personalização
+    description: >-
+      Cadastro de cores, formatos, acabamentos, paletas e do montador (RN-040, RN-041, RN-048,
+      RN-049). Exige o papel ADMIN, e toda escrita entra na trilha de auditoria (RN-140).
 paths:
   /health:
     get:
@@ -548,6 +552,767 @@ paths:
           $ref: "#/components/responses/Recusada"
         "429":
           $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/cores:
+    get:
+      tags: [Admin · Personalização]
+      operationId: listarCorsDoAdmin
+      summary: Cores do cadastro
+      description: >-
+        Todos, inclusive os indisponíveis, com o uso de cada um (paletas e padrão do montador).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: Cores.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/CorDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    post:
+      tags: [Admin · Personalização]
+      operationId: criarCor
+      summary: Cadastra
+      description: >-
+        O slug nasce do nome e não muda depois (RN-048). Hex em #rrggbb e pelo menos um material (RN-040). Grava o evento de auditoria na
+        mesma transação (RN-140).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeCor"
+      responses:
+        "201":
+          description: Cadastrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CorDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/cores/{id}:
+    put:
+      tags: [Admin · Personalização]
+      operationId: atualizarCor
+      summary: Salva a edição inteira
+      description: >-
+        Grava todos os campos, menos o slug (RN-048). Só o que mudou entra na trilha (RN-141).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeCor"
+      responses:
+        "200":
+          description: Salvo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CorDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    delete:
+      tags: [Admin · Personalização]
+      operationId: excluirCor
+      summary: Exclui (exclusão lógica)
+      description: >-
+        Item em uso responde 409 ERR_EM_USO, com a mensagem de onde ele é usado (RN-041, RN-049).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Excluído.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/formatos:
+    get:
+      tags: [Admin · Personalização]
+      operationId: listarFormatosDoAdmin
+      summary: Formatos do cadastro
+      description: >-
+        Todos, inclusive os indisponíveis, com o uso de cada um (padrão do montador).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: Formatos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/FormatoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    post:
+      tags: [Admin · Personalização]
+      operationId: criarFormato
+      summary: Cadastra
+      description: >-
+        O slug nasce do nome e não muda depois (RN-048). Medidas em milímetros; o acréscimo pode ser negativo. Grava o evento de auditoria na
+        mesma transação (RN-140).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeFormato"
+      responses:
+        "201":
+          description: Cadastrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/FormatoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/formatos/{id}:
+    put:
+      tags: [Admin · Personalização]
+      operationId: atualizarFormato
+      summary: Salva a edição inteira
+      description: >-
+        Grava todos os campos, menos o slug (RN-048). Só o que mudou entra na trilha (RN-141).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeFormato"
+      responses:
+        "200":
+          description: Salvo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/FormatoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    delete:
+      tags: [Admin · Personalização]
+      operationId: excluirFormato
+      summary: Exclui (exclusão lógica)
+      description: >-
+        Item em uso responde 409 ERR_EM_USO, com a mensagem de onde ele é usado (RN-041, RN-049).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Excluído.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/acabamentos:
+    get:
+      tags: [Admin · Personalização]
+      operationId: listarAcabamentosDoAdmin
+      summary: Acabamentos do cadastro
+      description: >-
+        Todos, inclusive os indisponíveis, com o uso de cada um (produtos e padrão do montador).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: Acabamentos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/AcabamentoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    post:
+      tags: [Admin · Personalização]
+      operationId: criarAcabamento
+      summary: Cadastra
+      description: >-
+        O slug nasce do nome e não muda depois (RN-048). O acréscimo vale só no montador. Grava o evento de auditoria na
+        mesma transação (RN-140).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeAcabamento"
+      responses:
+        "201":
+          description: Cadastrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AcabamentoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/acabamentos/{id}:
+    put:
+      tags: [Admin · Personalização]
+      operationId: atualizarAcabamento
+      summary: Salva a edição inteira
+      description: >-
+        Grava todos os campos, menos o slug (RN-048). Só o que mudou entra na trilha (RN-141).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeAcabamento"
+      responses:
+        "200":
+          description: Salvo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AcabamentoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    delete:
+      tags: [Admin · Personalização]
+      operationId: excluirAcabamento
+      summary: Exclui (exclusão lógica)
+      description: >-
+        Item em uso responde 409 ERR_EM_USO, com a mensagem de onde ele é usado (RN-041, RN-049).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Excluído.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/paletas:
+    get:
+      tags: [Admin · Personalização]
+      operationId: listarPaletasDoAdmin
+      summary: Paletas do cadastro
+      description: >-
+        Todos, inclusive os indisponíveis, com o uso de cada um (produtos e kits).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: Paletas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/PaletaDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    post:
+      tags: [Admin · Personalização]
+      operationId: criarPaleta
+      summary: Cadastra
+      description: >-
+        O slug nasce do nome e não muda depois (RN-048). As quatro cores pelo slug; texto diferente da base (RN-042, RN-049). Grava o evento de auditoria na
+        mesma transação (RN-140).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDePaleta"
+      responses:
+        "201":
+          description: Cadastrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PaletaDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/paletas/{id}:
+    put:
+      tags: [Admin · Personalização]
+      operationId: atualizarPaleta
+      summary: Salva a edição inteira
+      description: >-
+        Grava todos os campos, menos o slug (RN-048). Só o que mudou entra na trilha (RN-141).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDePaleta"
+      responses:
+        "200":
+          description: Salvo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PaletaDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    delete:
+      tags: [Admin · Personalização]
+      operationId: excluirPaleta
+      summary: Exclui (exclusão lógica)
+      description: >-
+        Item em uso responde 409 ERR_EM_USO, com a mensagem de onde ele é usado (RN-041, RN-049).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Excluído.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/montador:
+    get:
+      tags: [Admin · Personalização]
+      operationId: obterMontadorDoAdmin
+      summary: Configuração do montador
+      description: >-
+        Os padrões como estão gravados (sem o ajuste que a vitrine faz) e as frases com o id.
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: Configuração.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/MontadorDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    put:
+      tags: [Admin · Personalização]
+      operationId: salvarMontador
+      summary: Salva a configuração inteira
+      description: >-
+        Materiais e frases substituem as listas atuais; frase sem id é nova e ganha o slug do
+        texto (RN-048). Os padrões precisam existir e estar disponíveis, e as cores padrão
+        precisam existir no material padrão (RN-043).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDoMontador"
+      responses:
+        "200":
+          description: Salvo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/MontadorDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
 components:
   securitySchemes:
     tokenDeAcesso:
@@ -564,7 +1329,7 @@ components:
           schema:
             type: string
         Cache-Control:
-          description: public, max-age=60, stale-while-revalidate=300.
+          description: public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura).
           schema:
             type: string
       content:
@@ -598,7 +1363,7 @@ components:
           schema:
             type: string
         Cache-Control:
-          description: public, max-age=60, stale-while-revalidate=300.
+          description: public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura).
           schema:
             type: string
       content:
@@ -632,7 +1397,7 @@ components:
           schema:
             type: string
         Cache-Control:
-          description: public, max-age=60, stale-while-revalidate=300.
+          description: public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura).
           schema:
             type: string
       content:
@@ -660,7 +1425,7 @@ components:
           schema:
             type: string
         Cache-Control:
-          description: public, max-age=60, stale-while-revalidate=300.
+          description: public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura).
           schema:
             type: string
       content:
@@ -694,7 +1459,7 @@ components:
           schema:
             type: string
         Cache-Control:
-          description: public, max-age=60, stale-while-revalidate=300.
+          description: public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura).
           schema:
             type: string
       content:
@@ -728,7 +1493,7 @@ components:
           schema:
             type: string
         Cache-Control:
-          description: public, max-age=60, stale-while-revalidate=300.
+          description: public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura).
           schema:
             type: string
       content:
@@ -762,7 +1527,7 @@ components:
           schema:
             type: string
         Cache-Control:
-          description: public, max-age=60, stale-while-revalidate=300.
+          description: public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura).
           schema:
             type: string
       content:
@@ -790,7 +1555,7 @@ components:
           schema:
             type: string
         Cache-Control:
-          description: public, max-age=60, stale-while-revalidate=300.
+          description: public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura).
           schema:
             type: string
       content:
@@ -824,7 +1589,7 @@ components:
           schema:
             type: string
         Cache-Control:
-          description: public, max-age=60, stale-while-revalidate=300.
+          description: public, no-cache (o navegador guarda, mas confere com o ETag a cada leitura).
           schema:
             type: string
       content:
@@ -944,6 +1709,271 @@ components:
             data: null
             error: ERR_LIMITE_DE_REQUISICOES
   schemas:
+    UsoNoCatalogo:
+      type: object
+      description: Onde o item é usado. Em uso, ele não é excluído (RN-041, RN-049).
+      required: [paletas, produtos, kits, montador]
+      properties:
+        paletas:
+          type: array
+          items:
+            type: string
+        produtos:
+          type: integer
+        kits:
+          type: integer
+        montador:
+          type: boolean
+    EdicaoDeCor:
+      type: object
+      required: [nome, hex, materiais]
+      properties:
+        nome:
+          type: string
+          maxLength: 40
+        hex:
+          type: string
+          description: "#rrggbb; gravado em minúsculas."
+        materiais:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/SlugDeMaterial"
+        disponivel:
+          type: boolean
+    CorDoAdmin:
+      allOf:
+        - $ref: "#/components/schemas/Cor"
+        - type: object
+          required: [id, uso]
+          properties:
+            id:
+              type: string
+              format: uuid
+            uso:
+              $ref: "#/components/schemas/UsoNoCatalogo"
+    EdicaoDeFormato:
+      type: object
+      required: [nome, largura_mm, altura_mm, max_linhas, max_caracteres_linha]
+      properties:
+        nome:
+          type: string
+          maxLength: 40
+        largura_mm:
+          type: integer
+          minimum: 10
+          maximum: 300
+        altura_mm:
+          type: integer
+          minimum: 10
+          maximum: 300
+        arredondado:
+          type: boolean
+        max_linhas:
+          type: integer
+          minimum: 1
+          maximum: 6
+        max_caracteres_linha:
+          type: integer
+          minimum: 4
+          maximum: 40
+        acrescimo_centavos:
+          type: integer
+          format: int64
+        disponivel:
+          type: boolean
+    FormatoDoAdmin:
+      allOf:
+        - $ref: "#/components/schemas/Formato"
+        - type: object
+          required: [id, disponivel, uso]
+          properties:
+            id:
+              type: string
+              format: uuid
+            disponivel:
+              type: boolean
+            uso:
+              $ref: "#/components/schemas/UsoNoCatalogo"
+    EdicaoDeAcabamento:
+      type: object
+      required: [nome, dica]
+      properties:
+        nome:
+          type: string
+          maxLength: 60
+        dica:
+          type: string
+          maxLength: 200
+        acrescimo_centavos:
+          type: integer
+          format: int64
+          minimum: 0
+        disponivel:
+          type: boolean
+    AcabamentoDoAdmin:
+      allOf:
+        - $ref: "#/components/schemas/Acabamento"
+        - type: object
+          required: [id, disponivel, uso]
+          properties:
+            id:
+              type: string
+              format: uuid
+            disponivel:
+              type: boolean
+            uso:
+              $ref: "#/components/schemas/UsoNoCatalogo"
+    EdicaoDePaleta:
+      type: object
+      required: [nome, cor_base, cor_texto, cor_destaque, cor_realce]
+      properties:
+        nome:
+          type: string
+          maxLength: 40
+        cor_base:
+          type: string
+        cor_texto:
+          type: string
+        cor_destaque:
+          type: string
+        cor_realce:
+          type: string
+        permitida_em_porta:
+          type: boolean
+    PaletaDoAdmin:
+      type: object
+      required: [id, slug, nome, cor_base, cor_texto, cor_destaque, cor_realce, permitida_em_porta, uso]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        nome:
+          type: string
+        cor_base:
+          type: string
+        cor_texto:
+          type: string
+        cor_destaque:
+          type: string
+        cor_realce:
+          type: string
+        permitida_em_porta:
+          type: boolean
+        uso:
+          $ref: "#/components/schemas/UsoNoCatalogo"
+    FraseDoAdmin:
+      type: object
+      required: [id, slug, grupo, linhas]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        grupo:
+          type: string
+        linhas:
+          type: array
+          items:
+            type: string
+    PadroesDoMontador:
+      type: object
+      required: [formato, acabamento, material, cor_base, cor_texto, cor_destaque, frase]
+      properties:
+        formato:
+          type: string
+        acabamento:
+          type: string
+        material:
+          type: string
+        cor_base:
+          type: string
+        cor_texto:
+          type: string
+        cor_destaque:
+          type: string
+        frase:
+          type: string
+    MontadorDoAdmin:
+      type: object
+      required: [preco_base_centavos, dias_producao, frase_propria, padroes, materiais, frases]
+      properties:
+        preco_base_centavos:
+          type: integer
+          format: int64
+        dias_producao:
+          type: integer
+        frase_propria:
+          type: object
+          required: [max_linhas, max_caracteres]
+          properties:
+            max_linhas:
+              type: integer
+            max_caracteres:
+              type: integer
+        padroes:
+          $ref: "#/components/schemas/PadroesDoMontador"
+        materiais:
+          type: array
+          items:
+            $ref: "#/components/schemas/MaterialDoMontador"
+        frases:
+          type: array
+          items:
+            $ref: "#/components/schemas/FraseDoAdmin"
+    EdicaoDoMontador:
+      type: object
+      required: [preco_base_centavos, dias_producao, frase_propria, padroes, materiais, frases]
+      properties:
+        preco_base_centavos:
+          type: integer
+          format: int64
+        dias_producao:
+          type: integer
+        frase_propria:
+          type: object
+          required: [max_linhas, max_caracteres]
+          properties:
+            max_linhas:
+              type: integer
+            max_caracteres:
+              type: integer
+        padroes:
+          $ref: "#/components/schemas/PadroesDoMontador"
+        materiais:
+          type: array
+          items:
+            type: object
+            required: [material, rotulo, dica]
+            properties:
+              material:
+                $ref: "#/components/schemas/SlugDeMaterial"
+              rotulo:
+                type: string
+              dica:
+                type: string
+              acrescimo_centavos:
+                type: integer
+                format: int64
+        frases:
+          type: array
+          items:
+            type: object
+            required: [grupo, linhas]
+            properties:
+              id:
+                type: string
+                format: uuid
+                description: Sem id, a frase é nova.
+              grupo:
+                type: string
+              linhas:
+                type: array
+                items:
+                  type: string
     SlugDeMaterial:
       type: string
       description: Slug do material (pla, petg).
@@ -1795,3 +2825,5 @@ components:
         - ERR_CPF_EM_USO
         - ERR_PRODUTO_NAO_ENCONTRADO
         - ERR_KIT_NAO_ENCONTRADO
+        - ERR_SLUG_EM_USO
+        - ERR_EM_USO

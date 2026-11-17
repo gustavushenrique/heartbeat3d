@@ -22,6 +22,7 @@ export const produtosDaApi = (origem: string) => lista<ProdutoResumo>('/produtos
 export const produtoDaApi = (slug: string, origem: string) => lerDaApi<Produto>(`/produtos/${encodeURIComponent(slug)}`, origem);
 export const kitsDaApi = (origem: string) => lista<Kit>('/kits', origem);
 export const paletasDaApi = (origem: string) => lista<Paleta>('/paletas', origem);
+export const coresDaApi = (origem: string) => lista<Cor>('/cores', origem);
 
 /**
  * O produto completo pelo id que o carrinho guarda. A API busca pelo slug, então o mock acha o

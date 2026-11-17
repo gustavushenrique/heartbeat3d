@@ -138,9 +138,9 @@ Card de produto (item de `GET /produtos`):
   pode ser escolhida.
 - **Identificadores:** paleta, cor, material, formato, acabamento e frase pelo slug; produto,
   opção e kit pelo id.
-- **Cache:** toda rota do catálogo responde com `ETag` e `Cache-Control: public, max-age=60,
-  stale-while-revalidate=300`. Com `If-None-Match` igual, volta 304 sem corpo. Erro não é
-  guardado.
+- **Cache:** toda rota do catálogo responde com `ETag` e `Cache-Control: public, no-cache`: o
+  cliente guarda, mas confere a cada uso. Com `If-None-Match` igual, volta 304 sem corpo. O que
+  o admin salva aparece na hora (módulo 4). Erro não é guardado.
 - **Erros:** `ERR_VALIDACAO` (filtro fora do formato de slug, `busca` curta ou longa demais, em
   `data.campos`), `ERR_PRODUTO_NAO_ENCONTRADO` e `ERR_KIT_NAO_ENCONTRADO` (404).
 - **Ainda não entram:** `cupons_destaque[]` (módulo 7, RN-065) e as imagens do produto
@@ -204,20 +204,30 @@ Módulo 9 · feature [`producao.md`](../features/producao.md) · RN-077, RN-090 
 
 ## Admin: personalização
 
-Módulo 4 · feature [`personalizacao.md`](../features/personalizacao.md) · RN-040, RN-041
+Módulo 4 · feature [`personalizacao.md`](../features/personalizacao.md) · RN-040 a RN-049.
+Exige o papel `ADMIN` (RN-014). Contrato completo em [`api/openapi.yaml`](../../api/openapi.yaml).
 
-| Método | Rota | Mock |
+| Método | Rota | Descrição |
 |---|---|---|
-| GET · POST | `/admin/cores` | `/admin/filaments` |
-| PATCH · DELETE | `/admin/cores/:id` | `/admin/filaments/:id` |
-| GET · POST | `/admin/formatos` | `/admin/shapes` |
-| PATCH · DELETE | `/admin/formatos/:id` | `/admin/shapes/:id` |
-| GET · POST | `/admin/acabamentos` | `/admin/finishes` |
-| PATCH · DELETE | `/admin/acabamentos/:id` | `/admin/finishes/:id` |
-| GET · PUT | `/admin/montador` | — (novo) — preço base, limites, padrões, frases |
-| GET · POST · PATCH · DELETE | `/admin/paletas[/:id]` | — `[DEFINIR · PN-022]` |
+| GET · POST | `/admin/cores` | Todas, inclusive indisponíveis, com `uso` |
+| PUT · DELETE | `/admin/cores/:id` | |
+| GET · POST | `/admin/formatos` | Medidas em mm, acréscimo em centavos (pode ser negativo) |
+| PUT · DELETE | `/admin/formatos/:id` | |
+| GET · POST | `/admin/acabamentos` | |
+| PUT · DELETE | `/admin/acabamentos/:id` | |
+| GET · POST | `/admin/paletas` | Quatro cores pelo slug (RN-049) |
+| PUT · DELETE | `/admin/paletas/:id` | |
+| GET · PUT | `/admin/montador` | Preço base, prazo, limites da frase própria, padrões, materiais e frases, salvos inteiros |
 
-`DELETE` de item em uso responde `ERR_EM_USO` (RN-041).
+- **Edição inteira (`PUT`):** o corpo traz todos os campos editáveis; `id`, `slug` e `uso` são
+  só de leitura. O slug sai do nome na criação e não muda (RN-048).
+- **Listas do admin** trazem `uso` (`paletas[]`, `produtos`, `kits`, `montador`): onde o item é
+  usado.
+- **Erros:** `ERR_VALIDACAO` com todos os campos errados em `data.campos` (no montador, chaves
+  como `padroes.cor_texto` e `frases[2].linhas`); `ERR_SLUG_EM_USO` (409, campo `nome`);
+  `ERR_EM_USO` (409) ao excluir item em uso, com a mensagem de onde e do que fazer;
+  `ERR_REGISTRO_NAO_ENCONTRADO` (404).
+- **Toda escrita** entra na trilha de auditoria (RN-140, RN-141).
 
 ---
 

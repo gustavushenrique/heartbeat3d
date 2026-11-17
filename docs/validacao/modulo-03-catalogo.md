@@ -5,7 +5,7 @@ login. Regras: RN-030 a RN-038, RN-040, RN-050 a RN-054.
 
 > **Pré-requisitos:** o banco com o seed. O serviço `seed` roda sozinho na subida; para conferir,
 > `docker compose logs seed` mostra "seed aplicado". Para as mudanças de catálogo das seções 7 e
-> 8 (ainda não há admin de catálogo), use o banco como dono:
+> 8 (o admin de produtos é o módulo 5), use o banco como dono:
 > `docker compose exec postgres psql -U hb3d -d hb3d`.
 >
 > **Antes de começar:** abra o DevTools → Network e marque "Disable cache" só quando o item pedir.
@@ -76,8 +76,8 @@ login. Regras: RN-030 a RN-038, RN-040, RN-050 a RN-054.
 
 ## 7. O servidor decide o que aparece
 
-Com o banco como dono, e "Disable cache" marcado no DevTools (as respostas ficam um minuto em
-cache):
+Com o banco como dono (a API revalida sempre; numa aba já aberta, a tela pode levar até um
+minuto para buscar de novo, ou recarregue a página):
 
 - [ ] `UPDATE produto SET visivel = false WHERE slug = 'modo-foco';` → some da categoria, da busca e
       do menu, mas `/produto/modo-foco` continua abrindo e vendendo (PN-020).
@@ -97,7 +97,7 @@ cache):
 - [ ] Sem "Disable cache", recarregar a home: no Network, as rotas `/api/v1/...` do catálogo
       aparecem como vindas do cache ou com 304.
 - [ ] `curl -i localhost:5173/api/v1/categorias` traz `ETag` e
-      `Cache-Control: public, max-age=60, stale-while-revalidate=300`.
+      `Cache-Control: public, no-cache` (desde o módulo 4).
 
 ---
 

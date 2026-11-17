@@ -23,12 +23,6 @@ import type {
   StockAdjustment,
   StockAdjustmentInput,
   StockReport,
-  FilamentColor,
-  FilamentColorInput,
-  PlateShape,
-  PlateShapeInput,
-  PlateTexture,
-  PlateTextureInput,
   CreateOrderRequest,
   OrderDetail,
   OrderStatus,
@@ -62,21 +56,6 @@ export const getProductionBatches = (signal?: AbortSignal) =>
 
 export const requestSvg = (id: string) =>
   request<{ jobId: string }>(`/admin/orders/${encodeURIComponent(id)}/svg`, { method: 'POST' });
-
-// Admin · cadastro de personalização (v0.4)
-export type RegistryKind = 'filaments' | 'shapes' | 'finishes';
-export interface RegistryTypes {
-  filaments: { item: FilamentColor; input: FilamentColorInput };
-  shapes: { item: PlateShape; input: PlateShapeInput };
-  finishes: { item: PlateTexture; input: PlateTextureInput };
-}
-
-export const listRegistry = <K extends RegistryKind>(kind: K, signal?: AbortSignal) => request<RegistryTypes[K]['item'][]>(`/admin/${kind}`, { signal });
-export const createRegistryItem = <K extends RegistryKind>(kind: K, body: RegistryTypes[K]['input']) =>
-  request<RegistryTypes[K]['item']>(`/admin/${kind}`, { method: 'POST', body });
-export const updateRegistryItem = <K extends RegistryKind>(kind: K, id: string, body: Partial<RegistryTypes[K]['input']>) =>
-  request<RegistryTypes[K]['item']>(`/admin/${kind}/${encodeURIComponent(id)}`, { method: 'PATCH', body });
-export const deleteRegistryItem = (kind: RegistryKind, id: string) => request<void>(`/admin/${kind}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
 // Admin · financeiro (v0.5)
 export const getSalesReport = (from: string, to: string, signal?: AbortSignal) =>
@@ -167,6 +146,45 @@ export const listarProfissoes = (signal?: AbortSignal) => request<Lista<Profissa
 export const obterMontador = (signal?: AbortSignal) => request<Montador>('/v1/montador', { signal });
 export const listarKits = (signal?: AbortSignal) => request<Lista<Kit>>('/v1/kits', { signal }).then(itens);
 export const obterKit = (slug: string, signal?: AbortSignal) => request<Kit>(`/v1/kits/${encodeURIComponent(slug)}`, { signal });
+
+// Admin · cadastro de personalização (módulo 4). Exige o papel ADMIN; toda escrita entra na
+// trilha de auditoria. O slug nasce do nome e não muda (RN-048).
+export type UsoNoCatalogo = Esquemas['UsoNoCatalogo'];
+export type CorDoAdmin = Esquemas['CorDoAdmin'];
+export type EdicaoDeCor = Esquemas['EdicaoDeCor'];
+export type FormatoDoAdmin = Esquemas['FormatoDoAdmin'];
+export type EdicaoDeFormato = Esquemas['EdicaoDeFormato'];
+export type AcabamentoDoAdmin = Esquemas['AcabamentoDoAdmin'];
+export type EdicaoDeAcabamento = Esquemas['EdicaoDeAcabamento'];
+export type PaletaDoAdmin = Esquemas['PaletaDoAdmin'];
+export type EdicaoDePaleta = Esquemas['EdicaoDePaleta'];
+export type MontadorDoAdmin = Esquemas['MontadorDoAdmin'];
+export type EdicaoDoMontador = Esquemas['EdicaoDoMontador'];
+
+/** As quatro operações de um cadastro do admin, sobre /v1/admin/{caminho}. */
+export interface Cadastro<Item, Edicao> {
+  listar: (signal?: AbortSignal) => Promise<Item[]>;
+  criar: (body: Edicao) => Promise<Item>;
+  atualizar: (id: string, body: Edicao) => Promise<Item>;
+  excluir: (id: string) => Promise<null>;
+}
+
+function cadastro<Item, Edicao>(caminho: string): Cadastro<Item, Edicao> {
+  const base = `/v1/admin/${caminho}`;
+  return {
+    listar: (signal) => request<Lista<Item>>(base, { signal }).then(itens),
+    criar: (body) => request<Item>(base, { method: 'POST', body }),
+    atualizar: (id, body) => request<Item>(`${base}/${encodeURIComponent(id)}`, { method: 'PUT', body }),
+    excluir: (id) => request<null>(`${base}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  };
+}
+
+export const cadastroDeCores = cadastro<CorDoAdmin, EdicaoDeCor>('cores');
+export const cadastroDeFormatos = cadastro<FormatoDoAdmin, EdicaoDeFormato>('formatos');
+export const cadastroDeAcabamentos = cadastro<AcabamentoDoAdmin, EdicaoDeAcabamento>('acabamentos');
+export const cadastroDePaletas = cadastro<PaletaDoAdmin, EdicaoDePaleta>('paletas');
+export const obterMontadorDoAdmin = (signal?: AbortSignal) => request<MontadorDoAdmin>('/v1/admin/montador', { signal });
+export const salvarMontador = (body: EdicaoDoMontador) => request<MontadorDoAdmin>('/v1/admin/montador', { method: 'PUT', body });
 
 // Pedidos e suporte do cliente (mock até os módulos 7 e 10)
 export const getMyOrders = (signal?: AbortSignal) => request<CustomerOrderSummary[]>('/me/orders', { signal });

@@ -4,9 +4,10 @@ import type { FiltroDaVitrine } from './endpoints';
 import type { OrderStatus } from './types';
 
 /**
- * O catálogo muda pouco: a vitrine considera o dado fresco por um minuto, o mesmo tempo que a
- * API deixa o navegador guardar a resposta (Cache-Control). Depois disso, a revalidação usa o
- * ETag e, se nada mudou, volta 304 sem corpo.
+ * O catálogo muda pouco: a vitrine considera o dado fresco por um minuto dentro da mesma aba,
+ * para não refazer a leitura a cada troca de tela. Ao buscar de novo, a API sempre confere o
+ * ETag (Cache-Control: no-cache) e, se nada mudou, responde 304 sem corpo. O admin invalida as
+ * chaves do catálogo ao salvar, e por isso a própria aba dele vê a mudança na hora.
  */
 const FRESCO_DO_CATALOGO = 60_000;
 
@@ -20,7 +21,8 @@ export const queryKeys = {
   produto: (slug: string) => ['catalogo', 'produto', slug] as const,
   kits: ['catalogo', 'kits'] as const,
   kit: (slug: string) => ['catalogo', 'kit', slug] as const,
-  registry: (k: string) => ['admin', 'registry', k] as const,
+  cadastro: (k: 'cores' | 'formatos' | 'acabamentos' | 'paletas') => ['admin', 'personalizacao', k] as const,
+  montadorDoAdmin: ['admin', 'personalizacao', 'montador'] as const,
   order: (id: string) => ['order', id] as const,
   adminOrders: (status?: OrderStatus) => ['admin', 'orders', status ?? 'todos'] as const,
   batches: ['admin', 'batches'] as const,

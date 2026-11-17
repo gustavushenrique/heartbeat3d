@@ -1,12 +1,12 @@
 # Personalização: cores, materiais, formatos, acabamentos, paletas e montador
 
-> **Regras:** RN-038, RN-040 a RN-047.
+> **Regras:** RN-038, RN-040 a RN-049.
 >
-> **Telas:** `/admin/personalizacao` (abas Cores, Formatos e Acabamentos),
+> **Telas:** `/admin/personalizacao` (abas Cores, Formatos, Acabamentos, Paletas e Montador),
 > `/monte-sua-placa` e o seletor de paleta da página de produto.
 >
 > **Rotas:** `GET /paletas`, `/cores`, `/montador` e o grupo
-> [`/admin/cores`, `/admin/formatos`, `/admin/acabamentos`](../api/endpoints.md#admin-personalização).
+> [`/admin/cores`, `/admin/formatos`, `/admin/acabamentos`, `/admin/paletas`, `/admin/montador`](../api/endpoints.md#admin-personalização).
 > Módulos 3 e 4 do [cronograma](../cronograma-backend.md).
 
 ## Decisões de modelagem
@@ -64,7 +64,8 @@ A cor precisa existir em pelo menos um.
 | `criado_em` / `atualizado_em` / `excluido_em` | timestamptz | | |
 
 `disponivel` da paleta é **derivado**: todas as quatro cores disponíveis no material
-pedido. `[DEFINIR · PN-022]` se o admin cria paletas novas ou se as 4 ficam fixas.
+pedido. O admin cria e edita paletas (RN-049); o texto precisa ser de outra cor que a base
+(RN-042), e a paleta usada em produto ou kit não é excluída.
 
 ## `formato`
 
@@ -120,3 +121,31 @@ retangular, que é a referência do preço base.
 `internal/domain`, usada na cotação de frete, no cálculo do carrinho e na criação do pedido.
 O front tem a mesma regra em `app/src/features/builder/builder.ts` para avisar antes do
 envio, e os testes dos dois lados usam os mesmos casos.
+
+---
+
+## Admin (módulo 4)
+
+**Slug imutável (RN-048).** Cor, formato, acabamento, paleta e frase pronta ganham o slug na
+criação, tirado do nome (ou do texto, na frase), e ele não muda mais: está em carrinho salvo,
+link compartilhado do montador, pedido feito e na variável `--fil-<slug>`. Renomear muda só o
+nome. Nome que gera um slug já usado é recusado com `ERR_SLUG_EM_USO`; a frase nova ganha `-2`,
+`-3` no fim.
+
+**Em uso não se exclui (RN-041, RN-049).** Cada item da lista do admin traz `uso`: as paletas
+que usam a cor, os produtos e kits que usam o acabamento ou a paleta, e se é padrão do
+montador. A exclusão de item em uso volta `ERR_EM_USO`, com a mensagem dizendo onde e o que
+fazer; a tela avisa antes de desativar o que está em uso. A exclusão é lógica (`excluido_em`),
+salvo nas tabelas de ligação (`cor_filamento_material`, `montador_material`), que são
+substituídas inteiras.
+
+**Montador salvo inteiro.** `PUT /admin/montador` grava números, padrões, materiais e frases
+numa transação, com a linha travada. Os padrões são conferidos contra o cadastro: formato e
+acabamento disponíveis, material entre os oferecidos e as três cores disponíveis no material
+padrão (RN-043). A frase sem `id` é nova; a que saiu da lista é excluída.
+
+**Auditoria.** Toda escrita grava um evento em `evento_auditoria` na mesma transação, só com os
+campos que mudaram (RN-140, RN-141). Salvar sem mudar nada não gera evento.
+
+**A loja muda na hora.** A vitrine revalida sempre (`Cache-Control: public, no-cache` com
+`ETag`), e a tela do admin invalida as consultas do catálogo ao salvar.

@@ -2,7 +2,7 @@
 // Sai inteiro quando o módulo migrar para a API (docs/front/integracao-com-a-api.md).
 import { http, HttpResponse } from 'msw';
 import { daysAgo, DEFAULT_SETTINGS, finance, salesReport, stockReport, ymd } from '../finance';
-import { registry } from '../db';
+import { coresDaApi } from '../catalogoDaApi';
 import { API, latency, problem, req, MATERIALS } from './comum';
 import type { CostSettings, FilamentPurchase, FilamentPurchaseInput, StockAdjustment, StockAdjustmentInput } from '@/api/types';
 import type { Errors } from './comum';
@@ -34,7 +34,8 @@ export const financeiroHandlers = [
     const b = (await request.json()) as Partial<FilamentPurchaseInput>;
     const e: Errors = {};
     req(e, 'date', ISO_DAY.test(b.date ?? ''), 'Informe a data.');
-    req(e, 'colorId', registry.filaments.some((f) => f.id === b.colorId), 'Escolha uma cor cadastrada.');
+    // A cor é do catálogo real (GET /cores); o estoque continua mock até o módulo 11.
+    req(e, 'colorId', (await coresDaApi(request.url)).some((f) => f.slug === b.colorId), 'Escolha uma cor cadastrada.');
     req(e, 'material', MATERIALS.includes(b.material ?? ''), 'Escolha PLA ou PETG.');
     req(e, 'spools', Number.isInteger(b.spools) && b.spools! > 0, 'Quantidade de rolos maior que zero.');
     req(e, 'kgPerSpool', (b.kgPerSpool ?? 0) > 0 && (b.kgPerSpool ?? 0) <= 5, 'Peso do rolo entre 0,1 e 5 kg.');
@@ -64,7 +65,8 @@ export const financeiroHandlers = [
     const b = (await request.json()) as Partial<StockAdjustmentInput>;
     const e: Errors = {};
     req(e, 'date', ISO_DAY.test(b.date ?? ''), 'Informe a data.');
-    req(e, 'colorId', registry.filaments.some((f) => f.id === b.colorId), 'Escolha uma cor cadastrada.');
+    // A cor é do catálogo real (GET /cores); o estoque continua mock até o módulo 11.
+    req(e, 'colorId', (await coresDaApi(request.url)).some((f) => f.slug === b.colorId), 'Escolha uma cor cadastrada.');
     req(e, 'material', MATERIALS.includes(b.material ?? ''), 'Escolha PLA ou PETG.');
     req(e, 'remainingG', Number.isFinite(b.remainingG) && b.remainingG! >= 0, 'Informe quantos gramas sobraram.');
     if (Object.keys(e).length) return problem(422, 'Dados inválidos', 'Confira os campos.', e);

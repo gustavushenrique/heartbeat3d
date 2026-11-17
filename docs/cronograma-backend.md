@@ -16,7 +16,7 @@
 | 1 | **Acesso**: cadastro com código, login, esqueci a senha, sessão, papel admin | [acesso](features/acesso.md) | [Acesso](api/endpoints.md#acesso) | G |
 | 2 | Dados do cliente: CPF, telefones, endereços | [clientes](features/clientes.md) | [Sessão](api/endpoints.md#sessão-e-dados-do-cliente) | P |
 | 3 | Catálogo (vitrine): produtos, categorias, paletas, cores, montador, kits, profissões | [catálogo](features/catalogo-e-produtos.md), [personalização](features/personalizacao.md) | [Catálogo](api/endpoints.md#catálogo) | G |
-| 4 | Admin: cores, formatos, acabamentos, montador | [personalização](features/personalizacao.md) | [Admin personalização](api/endpoints.md#admin-personalização) | M |
+| 4 | Admin: cores, formatos, acabamentos, paletas, montador | [personalização](features/personalizacao.md) | [Admin personalização](api/endpoints.md#admin-personalização) | M |
 | 5 | **Admin: cadastro de produtos**, kits e profissões (telas novas) | [catálogo](features/catalogo-e-produtos.md) | [Admin produtos](api/endpoints.md#admin-produtos-kits-e-profissões) | G |
 | 6 | Carrinho calculado no servidor e frete | [pedidos](features/pedidos.md) | [Carrinho e frete](api/endpoints.md#carrinho-frete-e-pedidos) | M |
 | 7 | **Pedidos e cupons**: checkout, presente, conta automática, cadastro de cupons (telas novas) | [pedidos](features/pedidos.md), [cupons](features/cupons.md) | [Pedidos](api/endpoints.md#carrinho-frete-e-pedidos), [Admin cupons](api/endpoints.md#admin-cupons) | G |
@@ -143,7 +143,8 @@ terminal (Ctrl+K). **Regras:** RN-030 a RN-038, RN-040, RN-050 a RN-053.
 - [x] Listagem com filtros e busca sem acento; detalhe; só `ATIVO` e visível nas listas.
 - [x] Paletas filtradas por disponibilidade das cores; kits com economia calculada; "a partir
   de" com o material mais barato (RN-054).
-- [x] Cache HTTP nas listas que mudam pouco (`ETag` + um minuto de `Cache-Control`).
+- [x] Cache HTTP nas listas que mudam pouco (`ETag`; desde o módulo 4, `no-cache`, sempre
+  conferido).
 
 **Pronto quando:** a loja inteira navega com dados do banco, inclusive o terminal (Ctrl+K)
 e o montador, e os mocks de catálogo foram apagados. **Concluído em 17/11/2026**; falta só a
@@ -153,14 +154,18 @@ conferência no navegador ([`validacao/modulo-03-catalogo.md`](validacao/modulo-
 
 ## 4. Admin: personalização
 
-**Tela:** `/admin/personalizacao`. **Regras:** RN-040, RN-041.
+**Tela:** `/admin/personalizacao`. **Regras:** RN-040 a RN-049.
 
-- [ ] CRUD de cores (hex, materiais, disponível), formatos e acabamentos.
-- [ ] Configuração do montador (preço base, limites, padrões, frases).
-- [ ] Item em uso não é excluído (`ERR_EM_USO`).
-- [ ] Auditoria de toda escrita.
+- [x] CRUD de cores (hex, materiais, disponível), formatos, acabamentos e paletas (RN-049),
+  com slug imutável tirado do nome (RN-048).
+- [x] Configuração do montador (preço base, limites, padrões, materiais, frases), salva inteira.
+- [x] Item em uso não é excluído (`ERR_EM_USO`, com onde e o que fazer).
+- [x] Auditoria de toda escrita, só com o que mudou.
+- [x] Vitrine revalidada a cada leitura (`Cache-Control: public, no-cache` + `ETag`).
 
 **Pronto quando:** mudar o hex de uma cor no admin muda a vitrine e o montador sem deploy.
+**Concluído em 17/11/2026**; falta só a conferência no navegador
+([`validacao/modulo-04-personalizacao.md`](validacao/modulo-04-personalizacao.md)).
 
 ---
 
