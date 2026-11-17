@@ -54,9 +54,9 @@
   /* Formato do desenho do dono (17/11): mais alto, cantos bem arredondados e o conteúdo no meio
      da altura. A barra de tempo segue a curva porque o card corta o que passa da borda. */
   align-items: center;
-  gap: 20px;
+  gap: 16px;
   min-height: 88px;
-  padding: 22px 24px 24px 28px;
+  padding: 14px 20px 16px 24px;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -141,7 +141,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .acaoPrincipal,
@@ -193,7 +193,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 4px;
+  height: 3px;
   background: var(--tom);
   transform-origin: left;
 }
