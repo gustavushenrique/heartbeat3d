@@ -260,18 +260,22 @@ fieldset.card > legend {
   min-width: 0;
 }
 
+/* Mesma caixa do TextField do design system (padding, fonte e altura), para o select e o input
+   soltos ficarem alinhados com os campos ao lado na mesma linha. */
 .select {
   min-height: 44px;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
-  font: 400 15px/20px var(--font-sans);
+  font: 400 16px/24px var(--font-sans);
 }
 
+/* A borda engrossa no erro: o padding diminui na mesma medida, e a caixa não muda de tamanho. */
 .select[aria-invalid='true'] {
   border: 2px solid var(--danger);
+  padding: 11px;
 }
 
 .check {
