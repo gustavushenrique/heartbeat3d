@@ -105,8 +105,15 @@ usuário no caminho, no corpo ou na query não muda isso: o recurso alheio respo
 dígito verificador e trafega só com dígitos. **Um CPF por conta:** CPF já usado em outra conta
 é recusado (`ERR_CPF_EM_USO`). O cliente troca ou apaga o CPF à vontade até o primeiro pedido
 pago; depois, só pelo suporte, porque a nota fiscal e o cupom de primeira compra (RN-064) se
-apoiam nele. A trava depois do pedido pago entra com os pedidos (módulo 7). `[DEFINIR · PN-032]` compra sem
-cadastro com CPF que já está em outra conta.
+apoiam nele. A trava depois do pedido pago entra com os pedidos (módulo 7).
+
+**CPF no pedido** (PN-032): o pedido guarda o CPF informado no checkout (RN-075), e esse CPF
+não precisa ser o da conta. Quando ele já está em outra conta, a compra segue sem erro nem aviso
+na tela: o pedido fica com a conta do **e-mail do checkout** (a existente, ou uma nova criada
+**sem CPF**), nunca com a conta dona do CPF, e o perfil de quem está logado não muda. O pedido
+ganha uma marca interna, "CPF já cadastrado em outra conta", visível só no admin, que não
+bloqueia nada. Recusar a compra perderia a venda e revelaria que o CPF tem conta; ligar o pedido
+à conta dona do CPF poria endereço e itens de um terceiro dentro dela.
 
 **RN-021** — Telefone com DDD, só dígitos, em um de dois formatos: **celular**, com 11
 dígitos e o `9` depois do DDD, ou **fixo**, com 10 dígitos e o primeiro número depois do DDD

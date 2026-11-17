@@ -88,6 +88,10 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
   **até o primeiro pedido pago**; depois, só pelo suporte (trava do módulo 7). O cupom de
   primeira compra continua conferido pelo CPF gravado nos pedidos pagos (RN-064). Padrão dos
   marketplaces grandes, por nota fiscal e abuso de cupom (RN-020).
+- **Fato (PN-032):** **compra com CPF que já está em outra conta não perde a venda.** O pedido
+  guarda o CPF e fica com a conta do e-mail do checkout (nova conta nasce sem CPF), nunca com a
+  conta dona do CPF, e o admin vê uma marca no pedido para conferir. A tela não avisa nada, para
+  não revelar que o CPF tem conta (RN-020).
 - **Fato:** **o CPF não é cifrado na coluna.** A LGPD pede segurança proporcional, não essa
   técnica, e o vazamento mais provável é o de backup: o dump sai cifrado da VM (PT-006), as
   listas do admin mascaram o CPF (PT-027) e a cifra fica para reavaliar (PT-028).
