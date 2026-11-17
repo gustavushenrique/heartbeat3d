@@ -25,7 +25,7 @@ As proteções do Cloudflare estão em [`cloudflare.md`](./cloudflare.md).
 | Proxy interno | Caddy: front estático, fallback de rotas, cabeçalhos de segurança, `/api/v1` para a API. Sem certificado próprio |
 | Banco | PostgreSQL 18 em container, volume em Block Volume |
 | Arquivos | OCI Object Storage, pela API compatível com S3 |
-| Backup | `pg_dump` diário para o Object Storage, 14 dias de retenção |
+| Backup | `pg_dump` diário, **cifrado com `age` antes de sair da VM**, para o Object Storage, 14 dias de retenção |
 | Imagens | GitHub Container Registry (ou OCIR), build `arm64` no GitHub Actions |
 | E-mail | Provedor transacional externo (conferir), SPF, DKIM e DMARC no domínio |
 | DNS | Cloudflare (o domínio segue registrado no registro.br; só os nameservers mudam) |
@@ -206,8 +206,8 @@ para a versão antiga da API continuar funcionando durante o deploy.
 
 | Tarefa | Como | Frequência |
 |---|---|---|
-| Backup do banco | `pg_dump` comprimido para o Object Storage, por container agendado | Diário, 14 dias de retenção |
-| Teste de restauração | Restaurar o último backup num banco descartável e rodar uma consulta de conferência | Mensal |
+| Backup do banco | `pg_dump` comprimido e cifrado com `age` (chave pública na VM, privada fora dela, com o dono) para o Object Storage, por container agendado. O bucket privado sozinho não basta: uma chave S3 vazada entregaria CPF, e-mail e endereço de todos os clientes (PT-006) | Diário, 14 dias de retenção |
+| Teste de restauração | Decifrar o último backup com a chave privada, restaurá-lo num banco descartável e rodar uma consulta de conferência. Confere também que a chave privada guardada ainda abre o arquivo | Mensal |
 | Atualização do sistema | `unattended-upgrades` para segurança; reinício programado | Contínua |
 | Atualização do Postgres | Versão menor: troca de imagem. Versão maior: `pg_dump` + restauração | Menor: mensal; maior: planejada |
 | Monitoramento | Verificação externa de `/health` a cada minuto com alerta por e-mail (conferir serviço gratuito) | Contínua |
@@ -236,7 +236,7 @@ para a versão antiga da API continuar funcionando durante o deploy.
 | 5 | Zona no Cloudflare, nameservers trocados no registro.br, HTTPS e DNS ([`cloudflare.md`](./cloudflare.md) §12, passos 1 e 2) | Painel do Cloudflare "Ativo" |
 | 6 | Compose de homologação com `cloudflared`, Caddy, Postgres e a API só com `/health`; Access na homologação e no SSH; **regra temporária de SSH removida** | `https://homolog.hb3d.com.br/health` responde; varredura de fora não acha porta aberta |
 | 6b | WAF, rate limiting, bots e opções do Cloudflare ([`cloudflare.md`](./cloudflare.md) §12, passos 6 a 11) | Testes da tabela do §12 |
-| 7 | Backup agendado e primeira restauração | Restauração conferida |
+| 7 | Backup agendado e cifrado, e primeira restauração | Arquivo no bucket ilegível sem a chave; restauração conferida |
 | 8 | Pipeline do GitHub Actions | Push na `main` atualiza a homologação |
 | 9 | Produção | Só quando os módulos do lançamento estiverem integrados |
 

@@ -5,13 +5,14 @@
 > [`tecnicas.md`](./tecnicas.md).
 >
 > Cada item tem número `PN-xxx`. As regras e os documentos que dependem dele citam o número
-> (`[DEFINIR · PN-020]`), e na tela ele aparece como `[DEFINIR]`. **Ao decidir:** risque o
-> item, escreva a decisão em uma linha e avise; a regra, o código e os mocks mudam juntos.
-> Número removido não é reaproveitado.
+> (`[DEFINIR · PN-020]`), e na tela ele aparece como `[DEFINIR]`. **Ao decidir:** o item
+> **sai deste arquivo**, a decisão vai, com data, para
+> [`../negocio/decisoes.md`](../negocio/decisoes.md), e a regra, o código e os mocks mudam
+> juntos. O arquivo lista só o que está em aberto. Número removido não é reaproveitado.
 >
-> **Status de cada item** (padrão do adois): `[ ]` aberto · `[x]` resolvido (riscado, com a
-> decisão) · **decidido por padrão, reversível**: o agente escolheu um comportamento para não
-> travar, escreveu qual e por quê, e ele vale até o dono mudar.
+> **Status de cada item** (padrão do adois): `[ ]` aberto · **decidido por padrão,
+> reversível**: o agente escolheu um comportamento para não travar, escreveu qual e por quê, e
+> ele vale até o dono mudar. Continua aberto até o dono confirmar.
 >
 > Atualizado em 13/11/2026. Histórico anterior: [`../historico/pendencias-ate-13-11.md`](../historico/pendencias-ate-13-11.md).
 
@@ -141,9 +142,6 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 
 ## PN-08x · Marca e conteúdo
 
-- [x] ~~**PN-080 · Nome da marca**~~ **Heartbeat 3D**, forma curta `hb3d` (13/11/2026).
-  Domínio, INPI (nenhum "heartbeat" em vigor nas classes 20, 35 e 40) e Instagram livres.
-  Muda só em `app/src/config/brand.ts`.
 - [ ] **PN-081 · Página Quem faz**: seu texto (2 ou 3 frases), sua foto com a impressora,
   fotos e vídeo do processo.
 - [ ] **PN-082 · Domínio:** registrar `hb3d.com.br` (no CPF por enquanto) e, se livre,

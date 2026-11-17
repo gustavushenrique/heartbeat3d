@@ -81,6 +81,13 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
 - **Fato (14/11):** segurança em camadas, começando pelo **Cloudflare no plano gratuito**: DNS, HTTPS, DDoS, WAF, rate limiting, Bot Fight Mode, Turnstile e Access. A VM fica **sem nenhuma porta aberta**, atrás de um Cloudflare Tunnel; fora do Brasil, desafio na entrada do site. Depois vêm as proteções do back-end e do front ([cloudflare.md](../infra/cloudflare.md)).
 - **Pendente:** ver [pendências](../pendencias/negocio.md) (revisão das 3 opções, valores reais e o resto).
 
+## Decisões de 17/11/2026
+
+- **Fato:** **o CPF não é cifrado na coluna.** A LGPD pede segurança proporcional, não essa
+  técnica, e o vazamento mais provável é o de backup: o dump sai cifrado da VM (PT-006), as
+  listas do admin mascaram o CPF (PT-027) e a cifra fica para reavaliar (PT-028).
+- **Fato:** pendência resolvida **sai do arquivo de pendências**; a decisão fica registrada aqui.
+
 ## Design
 
 - **Opção de cor A: marinho + verde.** A marca é feita das cores do filamento.

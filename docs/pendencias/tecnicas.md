@@ -5,9 +5,12 @@
 > [`negocio.md`](./negocio.md). Defeito achado fora da tarefa em andamento vai para
 > [`../bugs-encontrados.md`](../bugs-encontrados.md).
 >
-> Cada item tem número `PT-xxx`. Ao concluir, risque e anote a data. A ordem de construção
-> do back-end está em [`../cronograma-backend.md`](../cronograma-backend.md); aqui ficam os
-> itens que não são um módulo inteiro ou que atravessam vários.
+> Cada item tem número `PT-xxx`. **Concluído sai do arquivo**: o arquivo lista só o que está em
+> aberto, e o registro do que foi feito fica no git, no cronograma e no "Onde paramos" de
+> [`../contexto-do-projeto.md`](../contexto-do-projeto.md). Número removido não é
+> reaproveitado. A ordem de construção do back-end está em
+> [`../cronograma-backend.md`](../cronograma-backend.md); aqui ficam os itens que não são um
+> módulo inteiro ou que atravessam vários.
 
 ## PT-00x · Infraestrutura
 
@@ -18,7 +21,9 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-003 · Buckets** de arquivos e de backup, com usuário S3 restrito.
 - [ ] **PT-004 · Domínio e DNS** (depende de PN-082).
 - [ ] **PT-005 · Homologação** com Caddy, Postgres e API em `/health`.
-- [ ] **PT-006 · Backup diário** e teste de restauração.
+- [ ] **PT-006 · Backup diário** e teste de restauração. O dump sai da VM **cifrado com `age`**:
+  a chave pública fica na VM e a privada fica fora dela, guardada pelo dono. Um bucket privado
+  não basta, porque a chave S3 vazada entregaria o banco inteiro, com CPF, e-mail e endereço.
 - [ ] **PT-007 · Pipeline** de testes, build `arm64` e deploy.
 - [ ] **PT-008 · Provedor de e-mail** com SPF, DKIM e DMARC.
 - [ ] **PT-009 · Monitoramento** externo de `/health`.
@@ -28,7 +33,6 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-010 · `ERR_CONTA_SEM_SENHA` e enumeração** ([`../api/conventions.md`](../api/conventions.md)
   §3.1): a resposta própria revela que o e-mail comprou na loja. Avaliar trocar por uma
   resposta neutra que ofereça o código em todo login falho.
-- [x] ~~**PT-011 · Comando `create-admin`** (RN-015).~~ Feito em 16/11/2026: `make admin email=... nome="..."`.
 - [ ] **PT-012 · Limites por rota** (RN-154): valores de cada grupo. Definidos: teto global de
   120 requisições por minuto por IP (`RATE_LIMIT_PER_MINUTE`, 15/11/2026) e teto de `/auth` de 20
   por minuto por IP (`RATE_LIMIT_AUTH_PER_MINUTE`, 16/11/2026); teto da consulta de CEP de 30
@@ -53,27 +57,30 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-020 · Seed** do banco a partir de `app/mocks/*.json` (catálogo, cores, formatos,
   acabamentos, kits, profissões), para o banco nascer com o conteúdo de hoje.
 - [ ] **PT-021 · Teste de sincronia dos enums** (`oneof` × constantes do domínio).
-- [x] ~~**PT-022 · Teste de permissões do usuário `hb3d_app`** (sem DDL, sem `DELETE`,
-  auditoria só de inclusão).~~ Feito em 15/11/2026: o teste falha se uma migração conceder
-  mais do que o combinado.
 - [ ] **PT-023 · Script de geração do SVG** (Python, fontTools + Shapely) chamado pelo
   worker: empacotar como container ou reescrever em Go? Decidir no módulo 9.
 - [ ] **PT-024 · Gerador do `catalogo.md`** a partir do banco (substitui
   `app/scripts/catalogo-md.mjs` no módulo 5).
-
 - [ ] **PT-025 · API no pipeline** do GitHub Actions: formatação, `go vet`, `sqlc diff` e
   `go test ./...` a cada push em `api/` (o `make verificar` já reúne os quatro). O pipeline de
   hoje cobre só o front.
 - [ ] **PT-026 · Endereço público do armazenamento.** O link temporário de arquivo é assinado
   com o `S3_ENDPOINT`, que no Compose é o nome interno do serviço e o navegador não alcança.
   Resolver no módulo 10 (fotos de chamado), o primeiro que entrega link ao cliente.
+- [ ] **PT-027 · CPF mascarado nas listas do admin** (`***.456.789-**`), no módulo 9. O CPF
+  completo só aparece no detalhe do pedido, onde é preciso para a nota fiscal: quem olha a fila
+  de produção não precisa dele (minimização, LGPD art. 6º, III).
+- [ ] **PT-028 · Reavaliar a cifra do CPF na coluna.** Hoje não se cifra: a LGPD não exige a
+  técnica, e o risco maior (vazamento de backup) é coberto pela PT-006. Reavaliar se um
+  parceiro ou gateway exigir, se a base de clientes crescer muito ou depois de qualquer
+  incidente. **Se for feito:** AES-256-GCM com nonce aleatório por valor e um byte de versão da
+  chave na frente; uma coluna de HMAC-SHA256 ao lado para o índice único (PN-031) e a busca,
+  porque o texto cifrado muda a cada gravação; as duas chaves derivadas por HKDF de **uma**
+  variável de ambiente, conferida no boot e guardada fora do backup do banco. Fazer antes de
+  haver dados de produção custa uma migração simples; depois, exige converter os registros.
 
 ## PT-03x · Front-end
 
-- [x] ~~**PT-030 · Handlers do MSW por módulo**, cliente HTTP com os dois formatos e geração de
-  tipos a partir do `api/openapi.yaml` (`npm run api:tipos`) (módulo 0, [`../front/integracao-com-a-api.md`](../front/integracao-com-a-api.md)).~~ Feito em 15/11/2026.
-- [x] ~~**PT-031 · Proxy do Vite** para `/api/v1` e `/health`.~~ Feito em 15/11/2026.
-- [x] ~~**PT-032 · Sessão em memória** com renovação automática pelo refresh (módulo 1).~~ Feito em 16/11/2026.
 - [ ] **PT-033 · Telas novas** listadas em [`../front/orientacoes.md`](../front/orientacoes.md#telas-que-ainda-não-existem).
 - [ ] **PT-034 · Rastreio sem login** pelo link do e-mail (página própria de acompanhamento).
 - [ ] **PT-035 · SEO**: títulos e descrições por página, `sitemap.xml`, dados estruturados de
