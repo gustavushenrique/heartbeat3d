@@ -102,9 +102,11 @@ usuário no caminho, no corpo ou na query não muda isso: o recurso alheio respo
 ## Dados do cliente
 
 **RN-020** — Nome completo exige nome e sobrenome. CPF, quando informado, é validado pelo
-dígito verificador e trafega só com dígitos. `[DEFINIR · PN-031]` Hoje o cliente troca, apaga e
-pode repetir o CPF de outra conta; isso precisa ser decidido antes dos pedidos e do cupom de
-primeira compra (RN-064).
+dígito verificador e trafega só com dígitos. **Um CPF por conta:** CPF já usado em outra conta
+é recusado (`ERR_CPF_EM_USO`). O cliente troca ou apaga o CPF à vontade até o primeiro pedido
+pago; depois, só pelo suporte, porque a nota fiscal e o cupom de primeira compra (RN-064) se
+apoiam nele. A trava depois do pedido pago entra com os pedidos (módulo 7). `[DEFINIR · PN-032]` compra sem
+cadastro com CPF que já está em outra conta.
 
 **RN-021** — Telefone com DDD, só dígitos, em um de dois formatos: **celular**, com 11
 dígitos e o `9` depois do DDD, ou **fixo**, com 10 dígitos e o primeiro número depois do DDD

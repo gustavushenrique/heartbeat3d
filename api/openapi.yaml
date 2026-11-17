@@ -306,7 +306,8 @@ paths:
         As listas de telefones e de endereços substituem as atuais: item sem `id` é criado, item
         com `id` é atualizado, e o que sumiu da lista é excluído. `id` de outro usuário responde
         404 e nada é gravado (RN-016). O servidor deixa exatamente um principal em cada lista
-        (RN-023).
+        (RN-023). CPF já usado em outra conta responde 409 `ERR_CPF_EM_USO`, com
+        `data.campos.cpf`, e nada é gravado (RN-020).
       security:
         - tokenDeAcesso: []
       requestBody:
@@ -321,6 +322,8 @@ paths:
         "401":
           $ref: "#/components/responses/Recusada"
         "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
           $ref: "#/components/responses/Recusada"
         "422":
           $ref: "#/components/responses/Recusada"

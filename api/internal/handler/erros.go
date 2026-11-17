@@ -44,6 +44,7 @@ const (
 // Códigos dos dados do cliente e da consulta de CEP.
 const (
 	CodigoDocumentoInvalido = "ERR_DOCUMENTO_INVALIDO"
+	CodigoCPFEmUso          = "ERR_CPF_EM_USO"
 	CodigoCEPNaoEncontrado  = "ERR_CEP_NAO_ENCONTRADO"
 )
 
@@ -82,6 +83,9 @@ var traducoes = []traducao{
 	{erro: domain.ErrCodigoInvalido, status: http.StatusUnprocessableEntity, codigo: CodigoCodigoInvalido, mensagem: "Código incorreto. Confira o e-mail e tente de novo", campo: "codigo"},
 	{erro: domain.ErrCodigoExpirado, status: http.StatusUnprocessableEntity, codigo: CodigoCodigoExpirado, mensagem: "Este código não vale mais. Peça um novo", campo: "codigo"},
 	{erro: domain.ErrDocumentoInvalido, status: http.StatusUnprocessableEntity, codigo: CodigoDocumentoInvalido, mensagem: "CPF inválido. Confira os números", campo: "cpf"},
+	// RN-020: a mensagem manda ao suporte, onde o dono confere de quem é o CPF; a tela não
+	// tem como resolver sozinha um CPF que está em outra conta.
+	{erro: domain.ErrCPFEmUso, status: http.StatusConflict, codigo: CodigoCPFEmUso, mensagem: "Este CPF já está em outra conta. Fale com o suporte", campo: "cpf"},
 	// RN-025: não impede salvar o endereço; a tela pede que a pessoa preencha à mão.
 	{erro: domain.ErrCEPNaoEncontrado, status: http.StatusNotFound, codigo: CodigoCEPNaoEncontrado, mensagem: "Não achamos este CEP. Preencha o endereço à mão"},
 	{erro: domain.ErrVerificacaoHumana, status: http.StatusUnprocessableEntity, codigo: CodigoVerificacaoHumana, mensagem: "Não conseguimos confirmar que você é uma pessoa. Tente de novo"},

@@ -107,6 +107,7 @@ descobre que aquele e-mail comprou na loja).
 | 404 | `ERR_CHAMADO_NAO_ENCONTRADO` | Inexistente ou de outro cliente | RN-016 |
 | 404 | `ERR_CUPOM_NAO_ENCONTRADO` | Só no admin | |
 | 404 | `ERR_REGISTRO_NAO_ENCONTRADO` | Cor, formato, acabamento, profissão, orçamento… (admin) | |
+| 409 | `ERR_CPF_EM_USO` | CPF já usado em outra conta. `data.campos.cpf` traz a mensagem | RN-020 |
 | 409 | `ERR_SLUG_EM_USO` | | RN-034 |
 | 409 | `ERR_SLUG_IMUTAVEL` | Troca de slug depois de publicado | RN-034 |
 | 409 | `ERR_EM_USO` | Excluir cor, formato, acabamento ou produto já usado: desative | RN-039, RN-041 |

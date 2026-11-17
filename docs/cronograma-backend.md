@@ -205,6 +205,8 @@ no produto, `/admin/cupons`. **Regras:** RN-060 a RN-079.
   escopo por produto ou categoria, mínimo, limites, primeira compra, destaque no produto.
 - [ ] Cálculo do desconto como função pura; reserva e liberação de uso.
 - [ ] E-mail de confirmação com link de acompanhamento; "meus pedidos".
+- [ ] RN-020: CPF travado depois do primeiro pedido pago (troca só pelo suporte). Compra sem
+  cadastro com CPF que já está em outra conta: `[DEFINIR · PN-032]`.
 
 **Pronto quando:** comprar com cupom digitado e com cupom de primeira compra automático, sem
 login e logado, ver o pedido pelo link do e-mail, e o limite do cupom resistir a dois

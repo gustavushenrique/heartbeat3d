@@ -86,6 +86,7 @@ Módulo 2 · feature [`clientes.md`](../features/clientes.md) · RN-016, RN-020 
 | GET | `/ceps/:cep` | — (novo) | Pública. `{ cep, logradouro, bairro, cidade, uf }` de um CEP de 8 dígitos. Ajuda de preenchimento (RN-025) |
 
 Erros: `ERR_VALIDACAO` (caminho completo: `enderecos[1].cep`), `ERR_DOCUMENTO_INVALIDO`,
+`ERR_CPF_EM_USO` (409, CPF já usado em outra conta, RN-020),
 `ERR_REGISTRO_NAO_ENCONTRADO` (telefone ou endereço de outro usuário, RN-016). Na consulta de
 CEP: `ERR_CEP_NAO_ENCONTRADO` (404) e `ERR_SERVICO_INDISPONIVEL` (503); nenhum dos dois impede
 salvar o endereço.

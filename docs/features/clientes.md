@@ -29,8 +29,11 @@ não aceita dois principais nem por um instante.
 **Números só com dígitos.** CPF, telefone e CEP trafegam e são gravados sem máscara. Número com
 máscara no corpo é recusado: quem formata é a tela.
 
-**CPF** fica em `usuario.cpf` e é conferido pelo dígito verificador (RN-020). Hoje o cliente
-troca, apaga e pode repetir o CPF de outra conta: `[DEFINIR · PN-031]`, antes do módulo 7.
+**CPF** fica em `usuario.cpf`, em texto (sem cifra na coluna, PT-028), é conferido pelo dígito
+verificador e é **único entre contas** (RN-020), por índice único parcial. A violação do índice
+vira `ERR_CPF_EM_USO`: a conferência fica no banco, e não numa consulta antes de gravar, porque
+duas contas salvando o mesmo CPF ao mesmo tempo passariam pela consulta. Trocar ou apagar é livre
+até o primeiro pedido pago; a trava entra no módulo 7.
 
 ---
 

@@ -21,6 +21,7 @@ const (
 // Índices únicos que viram erro de domínio. A chave é o nome do índice na migração.
 var unicidades = map[string]error{
 	"usuario_email_uq": domain.ErrEmailEmUso,
+	"usuario_cpf_uq":   domain.ErrCPFEmUso,
 }
 
 // traduzir é o único lugar onde erro do pgx vira erro de domínio. Sem a tradução, uma

@@ -155,8 +155,9 @@ Decisões desta etapa:
 - **Consulta de CEP no servidor, como ajuda e não como validação** (RN-025): CEP desconhecido
   ou ViaCEP fora do ar não impedem salvar. Cache de 24 horas em memória e teto de 30 consultas
   por minuto por IP.
-- **CPF livre por enquanto:** o cliente troca, apaga e pode repetir o de outra conta. **Precisa
-  ser decidido antes do módulo 7** (PN-031), por causa do cupom de primeira compra.
+- **Um CPF por conta** (PN-031, decidida em 17/11): o índice único do banco recusa o repetido
+  com `ERR_CPF_EM_USO`. Trocar e apagar são livres até o primeiro pedido pago; a trava entra no
+  módulo 7.
 - **Números trafegam só com dígitos** (CPF, telefone, CEP); a máscara é da tela.
 
 **Armadilhas até os próximos módulos:**
@@ -168,6 +169,16 @@ Decisões desta etapa:
   no módulo 7.
 - Todas as consultas de CEP saem do IP do servidor, e o ViaCEP bloqueia abuso por IP. O cache e
   o limite por visitante reduzem o risco; se virar problema, o provedor troca sem mexer no front.
+
+**17/11/2026, entre o módulo 2 e o 3.**
+
+- **CPF único por conta** (PN-031): migração `000004_cpf_unico`, erro `ERR_CPF_EM_USO` no campo
+  do CPF, testado na API e na tela.
+- **CPF sem cifra na coluna:** a LGPD não exige essa técnica. O que protege de verdade é o dump
+  do backup sair cifrado com `age` (PT-006), o CPF mascarado nas listas do admin (PT-027) e a
+  cifra reavaliada se surgir motivo (PT-028), já com o desenho anotado.
+- **Pendências resolvidas saem do arquivo**; a decisão do dono fica em
+  [`negocio/decisoes.md`](./negocio/decisoes.md).
 
 **Próximo passo: etapa A4, módulo 3 (catálogo).** Começa com o plano do módulo, apresentado para
 aprovação antes de qualquer arquivo.

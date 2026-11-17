@@ -125,6 +125,22 @@ describe('minha conta', () => {
     expect(within(primeiro).queryByText(/Telefone inválido/)).not.toBeInTheDocument();
   });
 
+  it('meus dados: CPF que já está em outra conta aparece no campo e não grava nada (RN-020)', async () => {
+    const user = userEvent.setup();
+    entrarComo('marina@exemplo.com');
+    renderApp('/conta/dados');
+    await screen.findByRole('heading', { name: 'Meus dados' });
+    await user.type(screen.getByLabelText('CPF (para a nota fiscal)'), '52998224725'); // o CPF da Ana
+    await user.click(screen.getByRole('button', { name: 'Salvar dados' }));
+
+    // A mensagem fica no próprio campo (e também no aviso de erro do salvar).
+    const campoCpf = screen.getByLabelText('CPF (para a nota fiscal)');
+    await waitFor(() => expect(campoCpf).toHaveAccessibleDescription('Este CPF já está em outra conta. Fale com o suporte'));
+    expect(campoCpf).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByText('Dados salvos.')).not.toBeInTheDocument();
+    expect((await api.obterPerfil()).cpf).toBeNull();
+  });
+
   it('meus dados: até 5 telefones (RN-021)', async () => {
     const user = userEvent.setup();
     await loginAna(user, '/conta/dados');

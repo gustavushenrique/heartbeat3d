@@ -258,7 +258,7 @@ export interface paths {
         get: operations["obterPerfil"];
         /**
          * Edita os dados da conta
-         * @description As listas de telefones e de endereços substituem as atuais: item sem `id` é criado, item com `id` é atualizado, e o que sumiu da lista é excluído. `id` de outro usuário responde 404 e nada é gravado (RN-016). O servidor deixa exatamente um principal em cada lista (RN-023).
+         * @description As listas de telefones e de endereços substituem as atuais: item sem `id` é criado, item com `id` é atualizado, e o que sumiu da lista é excluído. `id` de outro usuário responde 404 e nada é gravado (RN-016). O servidor deixa exatamente um principal em cada lista (RN-023). CPF já usado em outra conta responde 409 `ERR_CPF_EM_USO`, com `data.campos.cpf`, e nada é gravado (RN-020).
          */
         put: operations["atualizarPerfil"];
         post?: never;
@@ -854,6 +854,7 @@ export interface operations {
             200: components["responses"]["PerfilDoCliente"];
             401: components["responses"]["Recusada"];
             404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
             422: components["responses"]["Recusada"];
             429: components["responses"]["Recusada"];
         };

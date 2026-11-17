@@ -17,6 +17,9 @@ criada pela loja. Regras: RN-016, RN-020 a RN-023, RN-025.
 - [ ] CPF com dígito errado (`529.982.247-24`) ou repetido (`111.111.111-11`) → erro **no campo
       do CPF**.
 - [ ] Apagar o CPF e salvar → fica vazio depois do F5.
+- [ ] Numa segunda conta, salvar o mesmo CPF da primeira → "Este CPF já está em outra conta.
+      Fale com o suporte." **no campo do CPF**, e nada do formulário é gravado (RN-020). Apagar o
+      CPF na primeira conta libera o número para a segunda.
 
 ## 2. Telefones
 

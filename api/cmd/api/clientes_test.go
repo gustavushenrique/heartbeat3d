@@ -321,7 +321,43 @@ func TestValidacaoDoPerfil(t *testing.T) {
 	assert.NotEmpty(t, r.campos(t)["telefones[1].id"])
 }
 
-// RN-020: CPF conferido pelo dígito verificador. Trocar e apagar são livres (PN-031).
+// RN-020: um CPF por conta. O índice único do banco decide, e a transação desfaz o resto do
+// perfil enviado junto; quem apaga o CPF libera o número para outra conta.
+func TestCPFUnicoEntreContas(t *testing.T) {
+	l := novaLoja(t)
+	ana := l.cadastrar("Ana Souza", "ana@exemplo.com", senhaBoa)
+	lucas := l.cadastrar("Lucas Lima", "lucas@exemplo.com", senhaBoa)
+	comCPF := func(nome string, cpf any) gin.H {
+		corpo := perfilDeTeste([]gin.H{celular("34991234567")}, nil)
+		corpo["nome"] = nome
+		corpo["cpf"] = cpf
+		return corpo
+	}
+
+	ana.pedir(http.MethodPut, "/api/v1/sessao", comCPF("Ana Souza", "52998224725")).perfil(t)
+	// Regravar o próprio CPF não conflita com ele mesmo.
+	ana.pedir(http.MethodPut, "/api/v1/sessao", comCPF("Ana Souza Lima", "52998224725")).perfil(t)
+
+	r := lucas.pedir(http.MethodPut, "/api/v1/sessao", comCPF("Lucas Lima Souza", "52998224725"))
+	assert.Equal(t, http.StatusConflict, r.status)
+	assert.Equal(t, "ERR_CPF_EM_USO", r.codigo())
+	assert.Equal(t, "Este CPF já está em outra conta. Fale com o suporte", r.campos(t)["cpf"])
+
+	// Nada do que o Lucas mandou junto foi gravado.
+	doLucas := lucas.pedir(http.MethodGet, "/api/v1/sessao", nil).perfil(t)
+	assert.Equal(t, "Lucas Lima", doLucas.Nome)
+	assert.Nil(t, doLucas.CPF)
+	assert.Empty(t, doLucas.Telefones)
+
+	// A Ana apaga o CPF, e ele fica livre para o Lucas.
+	ana.pedir(http.MethodPut, "/api/v1/sessao", comCPF("Ana Souza Lima", nil)).perfil(t)
+	p := lucas.pedir(http.MethodPut, "/api/v1/sessao", comCPF("Lucas Lima", "52998224725")).perfil(t)
+	require.NotNil(t, p.CPF)
+	assert.Equal(t, "52998224725", *p.CPF)
+}
+
+// RN-020: CPF conferido pelo dígito verificador. Trocar e apagar são livres até o primeiro
+// pedido pago; a trava entra com os pedidos (módulo 7).
 func TestCPFDoPerfil(t *testing.T) {
 	l := novaLoja(t)
 	n := l.cadastrar("Ana Souza", "ana@exemplo.com", senhaBoa)
@@ -344,7 +380,7 @@ func TestCPFDoPerfil(t *testing.T) {
 	require.NotNil(t, p.CPF)
 
 	p = n.pedir(http.MethodPut, "/api/v1/sessao", comCPF("11144477735")).perfil(t)
-	assert.Equal(t, "11144477735", *p.CPF, "trocar é livre por enquanto")
+	assert.Equal(t, "11144477735", *p.CPF, "trocar é livre antes do primeiro pedido pago")
 
 	p = n.pedir(http.MethodPut, "/api/v1/sessao", comCPF(nil)).perfil(t)
 	assert.Nil(t, p.CPF, "null apaga o CPF")

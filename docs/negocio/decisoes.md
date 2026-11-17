@@ -83,6 +83,11 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
 
 ## Decisões de 17/11/2026
 
+- **Fato (PN-031):** **um CPF por conta.** CPF já usado em outra conta é recusado, com a mensagem
+  "Este CPF já está em outra conta. Fale com o suporte." O cliente troca ou apaga o CPF à vontade
+  **até o primeiro pedido pago**; depois, só pelo suporte (trava do módulo 7). O cupom de
+  primeira compra continua conferido pelo CPF gravado nos pedidos pagos (RN-064). Padrão dos
+  marketplaces grandes, por nota fiscal e abuso de cupom (RN-020).
 - **Fato:** **o CPF não é cifrado na coluna.** A LGPD pede segurança proporcional, não essa
   técnica, e o vazamento mais provável é o de backup: o dump sai cifrado da VM (PT-006), as
   listas do admin mascaram o CPF (PT-027) e a cifra fica para reavaliar (PT-028).

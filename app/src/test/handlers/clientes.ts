@@ -86,6 +86,12 @@ export const clientesDeTeste = [
     const b = (await request.json()) as EdicaoDoPerfil;
 
     if (b.cpf && !/^[0-9]{11}$/.test(b.cpf)) return falha(422, 'ERR_DOCUMENTO_INVALIDO', 'CPF inválido. Confira os números', { cpf: 'CPF inválido. Confira os números' });
+    // RN-020: um CPF por conta. Na API quem decide é o índice único do banco.
+    const emOutraConta = b.cpf && [...dados.entries()].some(([email, d]) => email !== conta.email && d.cpf === b.cpf);
+    if (emOutraConta) {
+      const mensagem = 'Este CPF já está em outra conta. Fale com o suporte';
+      return falha(409, 'ERR_CPF_EM_USO', mensagem, { cpf: mensagem });
+    }
     const campos: Record<string, string> = {};
     if (b.nome.trim().split(/\s+/).length < 2) campos.nome = 'Informe nome e sobrenome';
     if (b.telefones.length > 5) campos.telefones = 'Máximo 5 itens';
