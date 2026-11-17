@@ -1,0 +1,268 @@
+/* Avisos "Status HTTP": topo à direita, logo abaixo do cabeçalho (cada layout mede o próprio e
+   grava --altura-do-cabecalho). Só tokens: o tom de cada aviso vem de data-tom. */
+
+.regiao {
+  position: fixed;
+  top: calc(var(--altura-do-cabecalho, 0px) + var(--space-3));
+  right: var(--space-6);
+  z-index: 50;
+  width: min(440px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.regiao:focus {
+  outline: none;
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* A altura colapsa na saída (grid de 1fr para 0fr), e o vão entre os avisos vai junto. */
+.item {
+  display: grid;
+  grid-template-rows: 1fr;
+  padding-bottom: var(--space-3);
+  transition:
+    grid-template-rows 160ms ease-in,
+    padding-bottom 160ms ease-in,
+    opacity 160ms ease-in;
+}
+
+.item > * {
+  min-height: 0;
+}
+
+.item[data-saindo] {
+  grid-template-rows: 0fr;
+  padding-bottom: 0;
+  opacity: 0;
+}
+
+.toast {
+  --tom: var(--marinho);
+  --tom-soft: var(--marinho-soft);
+  --tom-chip: var(--marinho);
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px 16px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card-hover);
+  animation: entrar 200ms ease-out;
+}
+
+.toast:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.toast[data-tom='verde'] {
+  --tom: var(--verde);
+  --tom-soft: var(--verde-soft);
+  /* Verde sobre verde-soft dá 4,49:1 no tema claro: o chip usa o tom mais escuro, como o badge
+     "Enviado" (npm run a11y:contraste). */
+  --tom-chip: var(--verde-hover);
+}
+
+.toast[data-tom='warn'] {
+  --tom: var(--warn);
+  --tom-soft: var(--warn-soft);
+  --tom-chip: var(--warn);
+}
+
+.toast[data-tom='danger'] {
+  --tom: var(--danger);
+  --tom-soft: var(--danger-soft);
+  --tom-chip: var(--danger);
+}
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--tom-soft);
+  color: var(--tom-chip);
+  font: 700 12px/16px var(--font-mono);
+  white-space: nowrap;
+}
+
+.spinner {
+  width: 10px;
+  height: 10px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: girar 700ms linear infinite;
+}
+
+.corpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.titulo {
+  margin: 0;
+  font: 600 15px/20px var(--font-sans);
+}
+
+.contador {
+  font: 700 13px/20px var(--font-mono);
+  color: var(--ink-muted);
+}
+
+.descricao {
+  margin: 0;
+  font: 400 13px/18px var(--font-sans);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.acaoPrincipal,
+.acaoSecundaria {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: 600 13px/18px var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.acaoPrincipal {
+  color: var(--verde);
+}
+
+.acaoSecundaria {
+  color: var(--ink-muted);
+}
+
+.acaoPrincipal:hover,
+.acaoSecundaria:hover {
+  text-decoration: underline;
+}
+
+.fechar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px 0 0;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font: 400 20px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.fechar:hover {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+/* Barra de tempo: cheia e parada no aviso que só fecha à mão; diminui no que fecha sozinho. */
+.barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--tom);
+  transform-origin: left;
+}
+
+.barra[data-correndo] {
+  animation: tempo var(--duracao) linear forwards;
+}
+
+.barra[data-parada] {
+  animation-play-state: paused;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tempo {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: aparecer 200ms ease-out;
+  }
+
+  .item {
+    transition: opacity 160ms ease-in;
+  }
+
+  .item[data-saindo] {
+    grid-template-rows: 1fr;
+    padding-bottom: var(--space-3);
+  }
+
+  .barra[data-correndo] {
+    animation: none;
+  }
+
+  .spinner {
+    animation-duration: 1.6s;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .regiao {
+    right: var(--space-4);
+  }
+}

@@ -39,6 +39,10 @@ Desktop primeiro (contêiner de 1200px), sem quebrar em tela estreita: `flex-wra
   (`npm run a11y:contraste`).
 - Status nunca só por cor: sempre ícone e texto.
 - `prefers-reduced-motion` respeitado em toda animação.
+- **Avisos** só por `notify` (`src/components/Toast/`), com o código HTTP que o caso representa:
+  salvar 200, criar 201, entrar em fila 202, erro da API pelo status dela
+  (`notifyFromProblem`). Erro de formulário aparece no campo, e o aviso só resume. Regras e
+  exemplos no [`README` do front](../../app/README.md#notificações).
 - `npm run test` roda o axe-core em todas as rotas; rota nova entra em
   `src/test/a11y.test.tsx`.
 

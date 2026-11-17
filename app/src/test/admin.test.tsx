@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { server } from '@/mocks/server';
-import { useToasts } from '@/features/toast/toast';
+import { useAvisos } from '@/components/Toast';
 import { entrarComoAdmin } from './handlers/acesso';
 import { renderApp } from './renderApp';
 
@@ -56,7 +56,7 @@ describe('admin de pedidos (MSW)', () => {
     // antes do servidor responder
     expect(within(row('0012')).getByText('Imprimindo', { selector: 'span' })).toBeInTheDocument();
     release();
-    await waitFor(() => expect(useToasts.getState().toasts.some((t) => t.title.includes('#0012 agora está "Imprimindo"'))).toBe(true));
+    await waitFor(() => expect(useAvisos.getState().visiveis.some((t) => t.code === 204 && t.description?.includes('#0012 agora está "Imprimindo"'))).toBe(true));
   });
 
   it('desfaz a mudança se o servidor recusar', async () => {
@@ -80,8 +80,10 @@ describe('admin de pedidos (MSW)', () => {
     renderApp('/admin/pedidos');
     await screen.findByRole('cell', { name: '#0013' });
     await user.click(screen.getByRole('button', { name: 'Gerar SVG do pedido #0013' }));
-    expect(await screen.findByText('SVG do #0013 entrou na fila.')).toBeInTheDocument();
-    expect(screen.getByText(/^job job_0013_/)).toBeInTheDocument();
+    const avisos = screen.getByRole('list', { name: 'Avisos' });
+    expect(await within(avisos).findByText('SVG na fila de geração')).toBeInTheDocument();
+    expect(within(avisos).getByText('202 Accepted')).toBeInTheDocument();
+    expect(within(avisos).getByText(/^#0013 · job job_0013_/)).toBeInTheDocument();
     // atrasado/enviado não têm o botão
     expect(screen.queryByRole('button', { name: 'Gerar SVG do pedido #0007' })).not.toBeInTheDocument();
   });

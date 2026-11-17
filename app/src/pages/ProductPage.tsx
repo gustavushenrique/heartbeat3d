@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import type { Produto } from '@/api/endpoints';
 import { useProduto } from '@/api/queries';
 import type { Material } from '@/api/types';
 import { Badge, Button, Icon, OptionGroup, PalettePicker, PersonalizeField, PlatePreview, ProductVisual } from '@/components/ds';
-import { useCart } from '@/features/cart/store';
+import { adicionarComAviso } from '@/features/cart/avisos';
 import { formatMoney } from '@/lib/format';
 import { coresDaPaleta, coresDoSlug, paletasDosSlugs, usePaletteMap } from '@/lib/palettes';
 import { applyCustomText, maxCharsFor, validateCustomText } from '@/lib/personalization';
@@ -50,8 +50,6 @@ function ProductSkeleton() {
 }
 
 function ProductView({ product }: { product: Produto }) {
-  const navigate = useNavigate();
-  const add = useCart((s) => s.add);
   const { map } = usePaletteMap();
 
   const isDoor = product.subcategoria === 'porta';
@@ -89,27 +87,29 @@ function ProductView({ product }: { product: Produto }) {
   function addToCart() {
     setTried(true);
     if (error || !palette || !opcao || !material) return;
-    add({
-      productId: product.id,
-      slug: product.slug,
-      title: product.titulo,
-      typeLabel: product.tipo_rotulo,
-      paletteId: palette.slug,
-      optionId: opcao.id,
-      sizeLabel: ehNivel ? (opcao.medida_texto ?? opcao.nome) : opcao.nome,
-      materialId,
-      customText: perso.ativa ? text : undefined,
-      unitPriceCents: price,
-      baseLines: product.linhas_previa,
-      personalization: perso.ativa ? perso : undefined,
-      maxChars: perso.ativa ? max : undefined,
-      productionDays: product.dias_producao,
-      finish: product.acabamento,
-      kind: product.tipo,
-      art: product.ilustracao,
-      ...(ehNivel ? { tierLabel: opcao.nome } : {}),
-    });
-    navigate('/carrinho');
+    adicionarComAviso(
+      {
+        productId: product.id,
+        slug: product.slug,
+        title: product.titulo,
+        typeLabel: product.tipo_rotulo,
+        paletteId: palette.slug,
+        optionId: opcao.id,
+        sizeLabel: ehNivel ? (opcao.medida_texto ?? opcao.nome) : opcao.nome,
+        materialId,
+        customText: perso.ativa ? text : undefined,
+        unitPriceCents: price,
+        baseLines: product.linhas_previa,
+        personalization: perso.ativa ? perso : undefined,
+        maxChars: perso.ativa ? max : undefined,
+        productionDays: product.dias_producao,
+        finish: product.acabamento,
+        kind: product.tipo,
+        art: product.ilustracao,
+        ...(ehNivel ? { tierLabel: opcao.nome } : {}),
+      },
+      [product.titulo, palette.nome, opcao.nome].join(' · '),
+    );
   }
 
   // TODO(decisão): fotos reais da peça. A API ainda não entrega imagens (módulo 5, PT-026).

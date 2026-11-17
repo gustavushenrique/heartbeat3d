@@ -6,7 +6,7 @@ import { openTicket } from '@/api/endpoints';
 import type { Ticket, TicketCategory, TicketStatus } from '@/api/types';
 import { Badge, Button, ButtonLink, Icon, type BadgeTone } from '@/components/ds';
 import { accountKeys, useMe, useMyOrders, useMyTicket, useMyTickets } from '@/features/account/queries';
-import { toast } from '@/features/toast/toast';
+import { notify } from '@/components/Toast';
 import { formatDate } from '@/lib/format';
 import { channelLabel, ticketCategoryLabel, ticketStatusLabel } from '@/lib/labels';
 import { maskPhone } from '@/lib/masks';
@@ -141,7 +141,7 @@ export function NewTicketPage() {
       }),
     onSuccess: (t) => {
       void qc.invalidateQueries({ queryKey: accountKeys.tickets });
-      toast({ tone: 'success', title: `Pedido de ajuda #${t.number} aberto.`, detail: whats ? 'Vamos te chamar no WhatsApp.' : 'Avisamos por e-mail quando respondermos.' });
+      notify.created(`Pedido de ajuda #${t.number} aberto.`, { description: whats ? 'Vamos te chamar no WhatsApp.' : 'Avisamos por e-mail quando respondermos.' });
       navigate(`/conta/suporte/${t.id}`);
     },
   });

@@ -10,7 +10,9 @@ import type { PaymentMethod, ShippingOption } from '@/api/types';
 import { Button, CartSummary, Icon, OptionGroup, TextField } from '@/components/ds';
 import { toSummaryItems } from '@/features/cart/cartView';
 import { maxProductionDays, subtotalCents, toInput } from '@/features/cart/rules';
+import { avisarErroDoFrete } from '@/features/cart/avisos';
 import { useCart } from '@/features/cart/store';
+import { notify } from '@/components/Toast';
 import { checkoutSchema, emptyCheckout, PICKUP_ID, serverFieldMap, toOrderRequest, type CheckoutForm } from '@/features/checkout/schema';
 import { formatMoney } from '@/lib/format';
 import { maskCep, maskCpf, maskPhone } from '@/lib/masks';
@@ -90,6 +92,7 @@ export function CheckoutPage() {
     onError: (err) => {
       setOptions(null);
       setError('cep', { message: err instanceof ApiError ? (err.fieldErrors.cep?.[0] ?? err.message) : 'Não deu para calcular o frete agora.' });
+      avisarErroDoFrete(err);
     },
   });
 
@@ -117,9 +120,19 @@ export function CheckoutPage() {
     if (await trigger('cep')) quote.mutate({ cep: getValues('cep'), items: items.map(toInput) });
   }
 
-  const onSubmit = handleSubmit((f) =>
-    order.mutate({ ...toOrderRequest(f, items.map(toInput)), ...(gift.on ? { gift: { wrap: gift.wrap, ...(gift.message.trim() ? { message: gift.message.trim() } : {}) } } : {}) }),
-  );
+  // O aviso acompanha o pedido: 102 enquanto o servidor confere, depois 201 ou o erro dele, no
+  // mesmo aviso. O erro de campo continua aparecendo no formulário (onError da mutação).
+  // TODO(decisão): o texto do 102 passa a "confirmando o pagamento" quando o pagamento existir (módulo 8).
+  const onSubmit = handleSubmit((f) => {
+    const pedido = order.mutateAsync({
+      ...toOrderRequest(f, items.map(toInput)),
+      ...(gift.on ? { gift: { wrap: gift.wrap, ...(gift.message.trim() ? { message: gift.message.trim() } : {}) } } : {}),
+    });
+    notify
+      .promise(pedido, { loading: 'Processing… criando o pedido', success: (o) => ({ code: 201, title: 'Pedido criado', description: `Pedido #${o.number}` }) })
+      // A falha já virou aviso e erro de campo; aqui só não deixa a promise sem tratamento.
+      .catch(() => {});
+  });
 
   const subtotal = subtotalCents(items);
   const shippingCents = selected?.priceCents;

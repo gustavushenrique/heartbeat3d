@@ -11,6 +11,7 @@ import { AdminStockPage } from '@/pages/admin/AdminStockPage';
 import { AdminCalculatorPage } from '@/pages/admin/AdminCalculatorPage';
 import { FlowLayout } from '@/layouts/FlowLayout';
 import { StoreLayout } from '@/layouts/StoreLayout';
+import { Raiz } from './Raiz';
 import { BuilderPage } from '@/pages/BuilderPage';
 import { CartPage } from '@/pages/CartPage';
 import { CatalogPage } from '@/pages/CatalogPage';
@@ -25,7 +26,7 @@ import { AboutPage, BusinessPage, ChangelogPage } from '@/pages/InfoPages';
 import { KitPage, KitsPage } from '@/pages/KitsPages';
 import { AdminQuotesPage } from '@/pages/admin/AdminQuotesPage';
 
-export const routes: RouteObject[] = [
+const telas: RouteObject[] = [
   {
     element: <StoreLayout />,
     children: [
@@ -85,3 +86,6 @@ export const routes: RouteObject[] = [
   },
   { path: '/dev/componentes', element: <ComponentsPage /> },
 ];
+
+/** Todas as telas sob a rota raiz, que monta os avisos uma vez (app/Raiz.tsx). */
+export const routes: RouteObject[] = [{ element: <Raiz />, children: telas }];

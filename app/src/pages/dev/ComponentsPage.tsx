@@ -25,6 +25,7 @@ import { coresDaPaleta, coresDoSlug, paletasDosSlugs, usePaletteMap } from '@/li
 import { validateCustomText } from '@/lib/personalization';
 import type { Personalizacao } from '@/api/endpoints';
 import { ThemeToggle } from '@/features/theme/ThemeToggle';
+import { notify, notifyFromProblem } from '@/components/Toast';
 import styles from './ComponentsPage.module.css';
 
 const STATUSES: OrderStatus[] = ['aguardando_pagamento', 'pago', 'fila', 'imprimindo', 'enviado', 'entregue', 'atrasado', 'cancelado'];
@@ -296,6 +297,75 @@ export function ComponentsPage() {
             <div className={styles.summary}>
               <CartSummary title="Resumo" subtotal={formatMoney(9990)} shipping="informe o CEP" production="5 dias úteis" total={formatMoney(9990)} cta={{ label: 'Ir para o checkout', to: '/carrinho' }} />
             </div>
+          </div>
+        </Block>
+
+        <Block title="Avisos (Toast)" note="Status HTTP no chip. Topo à direita, até 3 por vez; o resto espera na fila. Alt+T leva o foco aos avisos, Esc fecha o focado. O sininho guarda o histórico da sessão.">
+          <div className={styles.row}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                notify.ok('Adicionada ao carrinho', {
+                  description: 'HTTP/1.1 200 OK · Deep Blue · 24 × 12 cm',
+                  actions: [{ label: 'Ver carrinho', to: '/carrinho' }, { label: 'Desfazer', desfazer: true }],
+                })
+              }
+            >
+              200 com ações
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => notify.ok('Adicionada ao carrinho', { key: 'demo-cart', description: 'Chaveiro sudo · Dark Mode' })}>
+              Agrupar ×N (clique várias vezes)
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                void notify.promise(new Promise((ok) => setTimeout(() => ok({ number: '0042' }), 1800)), {
+                  loading: 'Processing… criando o pedido',
+                  success: (o) => ({ code: 201, title: 'Pedido criado', description: `Pedido #${(o as { number: string }).number}` }),
+                })
+              }
+            >
+              Promise que dá certo
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                void notify
+                  .promise(new Promise((_, falha) => setTimeout(() => falha({ title: 'Conflito no estoque', status: 409, detail: 'O filamento acabou enquanto você comprava.' }), 1800)), {
+                    loading: 'Processing… criando o pedido',
+                    success: 'Pedido criado',
+                  })
+                  .catch(() => {})
+              }
+            >
+              Promise que falha
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => notify({ code: 422, title: 'CEP não encontrado', description: 'Confira os 8 dígitos.' })}>
+              422
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => notifyFromProblem({ title: 'Too Many Requests', status: 429 })}>
+              429
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => notifyFromProblem({ title: 'Algo deu errado do nosso lado', status: 500, detail: 'Tente de novo em instantes.' })}
+            >
+              5xx
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => notifyFromProblem(new TypeError('Failed to fetch'))}>
+              Falha de rede
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => ['Um', 'Dois', 'Três', 'Quatro', 'Cinco'].forEach((n, i) => notify.ok(`Aviso ${n}`, { description: `Na fila: ${i + 1} de 5.` }))}
+            >
+              5 seguidos (fila)
+            </Button>
           </div>
         </Block>
 

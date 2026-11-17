@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import type { Kit } from '@/api/endpoints';
 import { useKit, useKits } from '@/api/queries';
 import { Badge, Button, Icon, PalettePicker, ProductVisual } from '@/components/ds';
-import { useCart } from '@/features/cart/store';
+import { adicionarComAviso } from '@/features/cart/avisos';
 import { formatMoney } from '@/lib/format';
 import { coresDoSlug, paletasDosSlugs, usePaletteMap } from '@/lib/palettes';
 import { NotFoundPage } from './NotFoundPage';
@@ -86,8 +86,6 @@ export function KitPage() {
 }
 
 function KitView({ kit }: { kit: Kit }) {
-  const navigate = useNavigate();
-  const add = useCart((s) => s.add);
   const { map } = usePaletteMap();
   // RN-038: o servidor já deixou só as paletas que servem em todas as peças.
   const available = paletasDosSlugs(map, kit.paletas);
@@ -97,24 +95,26 @@ function KitView({ kit }: { kit: Kit }) {
 
   function addToCart() {
     if (!current) return;
-    add({
-      productId: kit.id,
-      kitId: kit.id,
-      slug: kit.slug,
-      title: kit.titulo,
-      typeLabel: 'Kit',
-      paletteId: current.slug,
-      optionId: '',
-      sizeLabel: `Kit · ${kit.itens.length} peças`,
-      materialId: 'pla',
-      unitPriceCents: kit.preco_centavos,
-      baseLines: first.linhas_previa,
-      productionDays: kit.dias_producao,
-      kind: first.tipo,
-      art: first.ilustracao,
-      finish: first.acabamento,
-    });
-    navigate('/carrinho');
+    adicionarComAviso(
+      {
+        productId: kit.id,
+        kitId: kit.id,
+        slug: kit.slug,
+        title: kit.titulo,
+        typeLabel: 'Kit',
+        paletteId: current.slug,
+        optionId: '',
+        sizeLabel: `Kit · ${kit.itens.length} peças`,
+        materialId: 'pla',
+        unitPriceCents: kit.preco_centavos,
+        baseLines: first.linhas_previa,
+        productionDays: kit.dias_producao,
+        kind: first.tipo,
+        art: first.ilustracao,
+        finish: first.acabamento,
+      },
+      [kit.titulo, current.nome].join(' · '),
+    );
   }
 
   return (

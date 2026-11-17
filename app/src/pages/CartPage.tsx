@@ -6,6 +6,7 @@ import { quoteShipping } from '@/api/endpoints';
 import { Button, ButtonLink, CartSummary, Icon, ProductVisual, TextField } from '@/components/ds';
 import { linePlate, lineVariant } from '@/features/cart/cartView';
 import { countItems, MAX_QTY, maxProductionDays, subtotalCents, toInput, type CartItem } from '@/features/cart/rules';
+import { avisarErroDoFrete, removerComAviso } from '@/features/cart/avisos';
 import { useCart } from '@/features/cart/store';
 import { formatMoney, plural } from '@/lib/format';
 import { maskCep } from '@/lib/masks';
@@ -50,7 +51,7 @@ function FilledCart({ items }: { items: CartItem[] }) {
   const count = countItems(items);
   const days = maxProductionDays(items);
   const [cep, setCep] = useState('');
-  const quote = useMutation({ mutationFn: quoteShipping });
+  const quote = useMutation({ mutationFn: quoteShipping, onError: avisarErroDoFrete });
 
   function calc(e: FormEvent) {
     e.preventDefault();
@@ -120,7 +121,6 @@ function FilledCart({ items }: { items: CartItem[] }) {
 function CartLine({ item }: { item: CartItem }) {
   const { map } = usePaletteMap();
   const setQty = useCart((s) => s.setQty);
-  const remove = useCart((s) => s.remove);
   const setText = useCart((s) => s.setText);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.customText ?? '');
@@ -203,7 +203,7 @@ function CartLine({ item }: { item: CartItem }) {
         <div className={styles.priceCol}>
           <span className={styles.price}>{formatMoney(item.unitPriceCents * item.quantity)}</span>
           {item.quantity > 1 && <span className={styles.unit}>{formatMoney(item.unitPriceCents)} cada</span>}
-          <button type="button" onClick={() => remove(item.key)} className={styles.remove}>
+          <button type="button" onClick={() => removerComAviso(item)} className={styles.remove}>
             Remover<span className="visually-hidden"> {item.title}</span>
           </button>
         </div>

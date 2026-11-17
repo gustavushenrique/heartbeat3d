@@ -28,13 +28,16 @@ export class ApiError extends Error {
   readonly problem: ProblemDetails;
   /** Código `ERR_*` da API real. A tela decide o comportamento por ele; ausente nas respostas do mock. */
   readonly code?: string;
+  /** Segundos do `Retry-After` (429): o aviso diz quanto falta para tentar de novo. */
+  readonly retryAfter?: number;
 
-  constructor(problem: ProblemDetails, code?: string) {
+  constructor(problem: ProblemDetails, code?: string, retryAfter?: number) {
     super(problem.detail ?? problem.title);
     this.name = 'ApiError';
     this.status = problem.status;
     this.problem = problem;
     this.code = code;
+    this.retryAfter = retryAfter;
   }
 
   /** Erros de validação por campo (422), se houver. */
@@ -93,10 +96,16 @@ function fieldErrorsFromEnvelope(data: unknown): Record<string, string[]> | unde
   return Object.fromEntries(Object.entries(campos).map(([campo, mensagem]) => [campo, [String(mensagem)]]));
 }
 
+/** `Retry-After` em segundos, quando vem como número (é o que a API e o mock mandam). */
+function retryAfterDe(res: Response): number | undefined {
+  const segundos = Number(res.headers.get('Retry-After'));
+  return Number.isFinite(segundos) && segundos > 0 ? segundos : undefined;
+}
+
 function toApiError(res: Response, body: unknown): ApiError {
   if (isEnvelope(body)) {
     const errors = fieldErrorsFromEnvelope(body.data);
-    return new ApiError({ title: body.message, status: res.status, detail: body.message, ...(errors ? { errors } : {}) }, body.error ?? undefined);
+    return new ApiError({ title: body.message, status: res.status, detail: body.message, ...(errors ? { errors } : {}) }, body.error ?? undefined, retryAfterDe(res));
   }
   if (typeof body === 'object' && body !== null) {
     const data = body as Partial<ProblemDetails>;
@@ -106,7 +115,7 @@ function toApiError(res: Response, body: unknown): ApiError {
       status: data.status ?? res.status,
       detail: data.detail,
       errors: data.errors,
-    });
+    }, undefined, retryAfterDe(res));
   }
   // Resposta que não é JSON não veio da API: é a borda (bloqueio ou limite do Cloudflare) ou um
   // proxy fora do ar. O texto dela não é para a pessoa ler (docs/infra/cloudflare.md §11).

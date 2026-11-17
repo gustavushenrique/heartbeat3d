@@ -46,7 +46,7 @@ describe('admin · personalização', () => {
     const preto = await screen.findByRole('article', { name: 'Preto' });
     await user.click(within(preto).getByRole('button', { name: 'Excluir Preto' }));
     await user.click(within(preto).getByRole('button', { name: 'Confirmar exclusão' }));
-    expect(await screen.findByText(/Usada nas paletas Dark Mode.*Marque como indisponível/)).toBeInTheDocument();
+    expect(await within(screen.getByRole('list', { name: 'Avisos' })).findByText(/Usada nas paletas Dark Mode.*Marque como indisponível/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Adicionar cor' }));
     const nova = screen.getByRole('article', { name: 'Nova cor' });

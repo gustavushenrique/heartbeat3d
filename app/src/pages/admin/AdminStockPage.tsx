@@ -7,7 +7,7 @@ import type { Cor } from '@/api/endpoints';
 import { useCores } from '@/api/queries';
 import type { Material, StockLine } from '@/api/types';
 import { Badge, Button, Icon } from '@/components/ds';
-import { toast } from '@/features/toast/toast';
+import { notify, notifyFromProblem } from '@/components/Toast';
 import { formatDate, formatMoney } from '@/lib/format';
 import { materialShort } from '@/lib/labels';
 import { filVar } from '@/lib/palettes';
@@ -129,12 +129,12 @@ function StockRow({ line: l, color }: { line: StockLine; color?: Cor }) {
   const save = useMutation({
     mutationFn: () => addStockAdjustment({ date: today(), colorId: l.colorId, material: l.material, remainingG: Number(grams) }),
     onSuccess: () => {
-      toast({ tone: 'success', title: `Saldo de ${name} atualizado para ${Number(grams).toLocaleString('pt-BR')} g.` });
+      notify.ok(`Saldo de ${name} atualizado para ${Number(grams).toLocaleString('pt-BR')} g.`);
       setWeighing(false);
       setGrams('');
       void qc.invalidateQueries({ queryKey: ['admin', 'stock'] });
     },
-    onError: (e) => toast({ tone: 'error', title: 'Não deu para salvar a pesagem.', detail: e.message }),
+    onError: (e) => notifyFromProblem(e, { title: 'Não deu para salvar a pesagem.' }),
   });
 
   return (
@@ -228,21 +228,21 @@ function Purchases({ colors }: { colors: Cor[] }) {
         ...(f.supplier.trim() ? { supplier: f.supplier.trim() } : {}),
       }),
     onSuccess: (p) => {
-      toast({ tone: 'success', title: `Compra registrada: ${p.spools} × ${p.kgPerSpool} kg de ${names.get(p.colorId) ?? p.colorId}.` });
+      notify.created(`Compra registrada: ${p.spools} × ${p.kgPerSpool} kg de ${names.get(p.colorId) ?? p.colorId}.`);
       setF({ ...empty, colorId: f.colorId });
       setErrors({});
       refresh();
     },
     onError: (e) => {
       if (e instanceof ApiError) setErrors(Object.fromEntries(Object.entries(e.fieldErrors).map(([k, v]) => [k, v[0] ?? ''])));
-      toast({ tone: 'error', title: 'Não deu para registrar a compra.', detail: e.message });
+      notifyFromProblem(e, { title: 'Não deu para registrar a compra.' });
     },
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => deletePurchase(id),
     onSuccess: () => {
-      toast({ tone: 'success', title: 'Compra removida.' });
+      notify.ok('Compra removida.');
       refresh();
     },
   });

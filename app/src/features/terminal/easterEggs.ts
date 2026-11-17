@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { toast } from '@/features/toast/toast';
+import { notify } from '@/components/Toast';
 import { brand } from '@/config/brand';
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
@@ -15,7 +15,7 @@ export function useKonami() {
         i = 0;
         document.documentElement.classList.add('konami');
         setTimeout(() => document.documentElement.classList.remove('konami'), 2400);
-        toast({ tone: 'info', title: '+30 vidas. Você é dos nossos.', detail: 'Dica: aperte Ctrl+K e digite "sudo".' });
+        notify.ok('+30 vidas. Você é dos nossos.', { description: 'Dica: aperte Ctrl+K e digite "sudo".' });
       }
     };
     window.addEventListener('keydown', onKey);

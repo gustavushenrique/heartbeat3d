@@ -7,7 +7,7 @@ import { resetAccounts } from '@/mocks/accounts';
 import { resetExtras } from '@/mocks/extras';
 import { useSession } from '@/features/account/session';
 import { useCart } from '@/features/cart/store';
-import { useToasts } from '@/features/toast/toast';
+import { resetAvisos } from '@/components/Toast';
 import { acessoDeTeste, resetAcessoDeTeste, TOKEN_HUMANO_DE_TESTE } from './handlers/acesso';
 import { catalogoDeTeste, resetCatalogoDeTeste } from './handlers/catalogo';
 import { clientesDeTeste, resetClientesDeTeste } from './handlers/clientes';
@@ -70,7 +70,7 @@ afterEach(() => {
   resetAccounts();
   resetExtras();
   useCart.setState({ items: [] });
-  useToasts.setState({ toasts: [] });
+  resetAvisos();
   try {
     localStorage.clear();
   } catch {

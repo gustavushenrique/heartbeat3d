@@ -217,6 +217,7 @@ describe('minha conta', () => {
     entrarComo('ana@exemplo.com');
     renderApp('/produto/http-200-ok');
     await user.click(await screen.findByRole('button', { name: 'Adicionar ao carrinho' }));
+    await user.click(await screen.findByRole('link', { name: 'Ver carrinho' }));
     await user.click(await screen.findByRole('link', { name: 'Ir para o checkout' }));
     await screen.findByRole('heading', { level: 1, name: 'Finalizar compra' });
     // Os dados vêm da API só com dígitos e entram no formulário com a máscara.

@@ -4,7 +4,7 @@ import { ApiError } from '@/api/client';
 import { createRegistryItem, deleteRegistryItem, updateRegistryItem, type RegistryKind } from '@/api/endpoints';
 import { queryKeys } from '@/api/queries';
 import { Badge, Button, Icon } from '@/components/ds';
-import { toast } from '@/features/toast/toast';
+import { notify, notifyFromProblem } from '@/components/Toast';
 import styles from './RegistryEditor.module.css';
 
 export type FieldType = 'text' | 'textarea' | 'hex' | 'number' | 'money' | 'checkbox' | 'materials';
@@ -93,8 +93,8 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
   const onError = (err: Error) => {
     if (err instanceof ApiError) {
       setErrors(Object.fromEntries(Object.entries(err.fieldErrors).map(([k, v]) => [k, v[0] ?? ''])));
-      toast({ tone: 'error', title: err.problem.title, detail: err.message });
-    } else toast({ tone: 'error', title: 'Não deu para salvar.', detail: err.message });
+      notifyFromProblem(err);
+    } else notifyFromProblem(err, { title: 'Não deu para salvar.' });
   };
 
   const save = useMutation({
@@ -105,7 +105,8 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
     },
     onSuccess: (saved) => {
       setErrors({});
-      toast({ tone: 'success', title: isNew ? `Cadastrado: ${saved.name}.` : `Salvo: ${saved.name}.` });
+      if (isNew) notify.created(`Cadastrado: ${saved.name}.`);
+      else notify.ok(`Salvo: ${saved.name}.`);
       if (isNew) onDone?.();
       else {
         setBase(saved as unknown as T);
@@ -119,7 +120,7 @@ function ItemCard<T extends { id?: string; name: string; available: boolean }>({
   const remove = useMutation({
     mutationFn: () => deleteRegistryItem(kind, item.id!),
     onSuccess: () => {
-      toast({ tone: 'success', title: `Excluído: ${item.name}.` });
+      notify.ok(`Excluído: ${item.name}.`);
       refresh();
     },
     onError: (err) => {

@@ -2,7 +2,8 @@ import { Fragment, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Icon, MarbleBackground } from '@/components/ds';
 import { ThemeToggle } from '@/features/theme/ThemeToggle';
-import { Toaster } from '@/features/toast/Toaster';
+import { NotificationBell } from '@/components/Toast';
+import { useAlturaDoCabecalho } from './useAlturaDoCabecalho';
 import styles from './Layout.module.css';
 import { Logo } from './Logo';
 
@@ -37,6 +38,7 @@ function Steps({ current }: { current: number }) {
 export function FlowLayout() {
   const { pathname } = useLocation();
   const current = pathname.startsWith('/pedido') ? 2 : 1;
+  const cabecalho = useAlturaDoCabecalho();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -46,7 +48,7 @@ export function FlowLayout() {
       <a href="#conteudo" className="skip-link">
         Pular para o conteúdo
       </a>
-      <header className={styles.header}>
+      <header ref={cabecalho} className={styles.header}>
         <div className={`container ${styles.headerInner} ${styles.headerFlow}`}>
           <Logo />
           <Steps current={current} />
@@ -58,13 +60,13 @@ export function FlowLayout() {
               </span>
             )}
             <ThemeToggle />
+            <NotificationBell />
           </div>
         </div>
       </header>
       <div id="conteudo" className={styles.content}>
         <Outlet />
       </div>
-      <Toaster />
     </div>
   );
 }

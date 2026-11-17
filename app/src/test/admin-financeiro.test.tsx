@@ -39,7 +39,7 @@ describe('admin · financeiro', () => {
     await user.type(within(form).getByLabelText('Rolos'), '2');
     await user.type(within(form).getByLabelText('Valor total (R$)'), '199,80');
     await user.click(within(form).getByRole('button', { name: 'Registrar compra' }));
-    expect(await screen.findByText(/Compra registrada: 2 × 1 kg de Verde/)).toBeInTheDocument();
+    expect(await within(screen.getByRole('list', { name: 'Avisos' })).findByText(/Compra registrada: 2 × 1 kg de Verde/)).toBeInTheDocument();
     expect(await screen.findByRole('listitem', { name: /Verde PLA: OK/ })).toBeInTheDocument();
 
     // pesagem
@@ -47,7 +47,7 @@ describe('admin · financeiro', () => {
     await user.click(within(preto).getByRole('button', { name: /Pesei os rolos/ }));
     await user.type(within(preto).getByLabelText(/Quantos gramas sobraram/), '0');
     await user.click(within(preto).getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText(/Saldo de Preto PETG atualizado para 0 g/)).toBeInTheDocument();
+    expect(await within(screen.getByRole('list', { name: 'Avisos' })).findByText(/Saldo de Preto PETG atualizado para 0 g/)).toBeInTheDocument();
     expect(await screen.findByRole('listitem', { name: /Preto PETG: Comprar (agora|em breve)/ })).toBeInTheDocument();
   });
 

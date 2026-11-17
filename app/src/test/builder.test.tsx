@@ -38,11 +38,13 @@ describe('monte sua placa (MSW)', () => {
     expect(screen.getByText((_, el) => el?.getAttribute('aria-live') === 'polite' && /79,90/.test(el.textContent ?? ''))).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Adicionar ao carrinho' }));
+    await user.click(await screen.findByRole('link', { name: 'Ver carrinho' }));
 
     // carrinho
     expect(await screen.findByRole('heading', { level: 1, name: 'Carrinho' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Placa montada' })).toHaveAttribute('href', '/monte-sua-placa');
-    expect(screen.getByText('Círculo · Efeito fibra de carbono · PLA · Preto/Branco/Verde')).toBeInTheDocument();
+    // Na linha do carrinho (o aviso de "Adicionada ao carrinho" repete a descrição).
+    expect(within(screen.getByRole('main')).getByText('Círculo · Efeito fibra de carbono · PLA · Preto/Branco/Verde')).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Ir para o checkout' }));
     await screen.findByRole('heading', { level: 1, name: 'Finalizar compra' });
@@ -72,6 +74,7 @@ describe('monte sua placa (MSW)', () => {
     expect(screen.getByLabelText('Linha 1 (destaque)')).toHaveAttribute('maxLength', '20');
 
     await user.click(screen.getByRole('button', { name: 'Adicionar ao carrinho' }));
+    await user.click(await screen.findByRole('link', { name: 'Ver carrinho' }));
     await screen.findByRole('heading', { level: 1, name: 'Carrinho' });
     await user.click(screen.getByRole('link', { name: 'Ir para o checkout' }));
     await screen.findByRole('heading', { level: 1, name: 'Finalizar compra' });

@@ -6,7 +6,7 @@ import { atualizarPerfil, consultarCep, sair, type EdicaoDoPerfil, type Endereco
 import { Button, ButtonLink, Icon, StatusBadge, TextField, type IconName } from '@/components/ds';
 import { accountKeys, useMe, useMyOrders } from '@/features/account/queries';
 import { useSession } from '@/features/account/session';
-import { toast } from '@/features/toast/toast';
+import { notify, notifyFromProblem } from '@/components/Toast';
 import { formatDate, formatMoney } from '@/lib/format';
 import { maskCep, maskCpf, maskPhone, onlyDigits } from '@/lib/masks';
 import { UFS } from '@/lib/validators';
@@ -39,7 +39,7 @@ export function AccountLayout() {
     await sair().catch(() => undefined);
     signOut();
     qc.removeQueries({ queryKey: ['me'] });
-    toast({ tone: 'info', title: 'Você saiu da conta.' });
+    notify.ok('Você saiu da conta.');
     navigate('/');
   }
 
@@ -125,10 +125,10 @@ function useSaveProfile() {
     onSuccess: (perfil) => {
       qc.setQueryData(accountKeys.me, perfil);
       rename(perfil.nome);
-      toast({ tone: 'success', title: 'Dados salvos.' });
+      notify.ok('Dados salvos.');
     },
     // Erro de campo aparece no próprio campo; o aviso diz o motivo geral que o servidor mandou.
-    onError: (e) => toast({ tone: 'error', title: 'Não deu para salvar.', detail: e.message }),
+    onError: (e) => notifyFromProblem(e, { title: 'Não deu para salvar.' }),
   });
 }
 

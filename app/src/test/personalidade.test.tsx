@@ -20,6 +20,7 @@ describe('personalidade da loja', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Setup do dev júnior' })).toBeInTheDocument();
     expect(screen.getByText(/economize/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Adicionar/ }));
+    await user.click(await screen.findByRole('link', { name: 'Ver carrinho' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Carrinho' })).toBeInTheDocument();
     const items = useCart.getState().items;
     const kit = await obterKit('setup-do-dev-junior');
@@ -101,6 +102,7 @@ describe('personalidade da loja', () => {
     const user = userEvent.setup();
     renderApp('/produto/http-200-ok');
     await user.click(await screen.findByRole('button', { name: 'Adicionar ao carrinho' }));
+    await user.click(await screen.findByRole('link', { name: 'Ver carrinho' }));
     await user.click(await screen.findByRole('link', { name: 'Ir para o checkout' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Finalizar compra' })).toBeInTheDocument();
     await user.click(screen.getByLabelText(/Sim, é presente/));

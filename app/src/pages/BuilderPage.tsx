@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useCores, useMontador } from '@/api/queries';
 import type { Filament, PlateBuild } from '@/api/types';
 import { Button, ChipButton, ChipGroup, FilamentPicker, Icon, PlatePreview, TextField } from '@/components/ds';
@@ -21,9 +21,9 @@ import {
   type OpcoesDaPlaca,
 } from '@/features/builder/builder';
 import { DoorPreview } from '@/features/preview/DoorPreview';
-import { toast } from '@/features/toast/toast';
+import { notify } from '@/components/Toast';
 import { CUSTOM_PHRASE_ID } from '@/api/types';
-import { useCart } from '@/features/cart/store';
+import { adicionarComAviso } from '@/features/cart/avisos';
 import { formatMoney } from '@/lib/format';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import styles from './BuilderPage.module.css';
@@ -138,8 +138,6 @@ function surprise(o: OpcoesDaPlaca): PlateBuild {
 
 function Builder({ options: o }: { options: OpcoesDaPlaca }) {
   const m = o.montador;
-  const navigate = useNavigate();
-  const add = useCart((s) => s.add);
   // Abre pelo link compartilhado (?f=…&m=…) se houver; senão, nos padrões.
   const [params] = useSearchParams();
   const [build, setBuild] = useState<PlateBuild>(() => (params.get('f') ? paramsToBuild(o, params) : padraoDaPlaca(o)));
@@ -168,29 +166,32 @@ function Builder({ options: o }: { options: OpcoesDaPlaca }) {
         return;
       }
       await navigator.clipboard.writeText(url);
-      toast({ tone: 'success', title: 'Link copiado.', detail: 'Quem abrir vê a mesma placa no montador.' });
+      notify.ok('Link copiado.', { description: 'Quem abrir vê a mesma placa no montador.' });
     } catch {
-      toast({ tone: 'info', title: 'Copie o link da placa:', detail: url });
+      // Sem como copiar sozinho: o link fica à vista até a pessoa copiar e fechar.
+      notify.ok('Copie o link da placa', { description: url, persistent: true });
     }
   }
 
   function addToCart() {
     if (blocking || !shape || !texture || !phrase) return;
-    add({
-      productId: ID_DA_PLACA_MONTADA,
-      slug: ID_DA_PLACA_MONTADA,
-      title: 'Placa montada',
-      typeLabel: 'Placa montada',
-      optionId: '',
-      sizeLabel: `${shape.nome} · ${medidaDoFormato(shape)}`,
-      materialId: build.materialId,
-      unitPriceCents: priceCents,
-      baseLines: phrase.linhas,
-      productionDays: m.dias_producao,
-      build,
-      buildView: { colors, shape: shapeView!, texture: texture.slug, variant: buildVariant(o, build) },
-    });
-    navigate('/carrinho');
+    adicionarComAviso(
+      {
+        productId: ID_DA_PLACA_MONTADA,
+        slug: ID_DA_PLACA_MONTADA,
+        title: 'Placa montada',
+        typeLabel: 'Placa montada',
+        optionId: '',
+        sizeLabel: `${shape.nome} · ${medidaDoFormato(shape)}`,
+        materialId: build.materialId,
+        unitPriceCents: priceCents,
+        baseLines: phrase.linhas,
+        productionDays: m.dias_producao,
+        build,
+        buildView: { colors, shape: shapeView!, texture: texture.slug, variant: buildVariant(o, build) },
+      },
+      buildVariant(o, build),
+    );
   }
 
   const color = (k: 'baseColor' | 'textColor' | 'accentColor') => (f: Filament) => set(k, f);

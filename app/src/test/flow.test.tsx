@@ -24,6 +24,7 @@ describe('fluxo de compra (MSW)', () => {
     expect(screen.getByRole('img', { name: /Location: \/quarto/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Adicionar ao carrinho' }));
+    await user.click(await screen.findByRole('link', { name: 'Ver carrinho' }));
 
     // Carrinho
     expect(await screen.findByRole('heading', { level: 1, name: 'Carrinho' })).toBeInTheDocument();
@@ -69,6 +70,7 @@ describe('fluxo de compra (MSW)', () => {
     const user = userEvent.setup();
     renderApp('/produto/http-200-ok');
     await user.click(await screen.findByRole('button', { name: 'Adicionar ao carrinho' }));
+    await user.click(await screen.findByRole('link', { name: 'Ver carrinho' }));
     await user.click(await screen.findByRole('link', { name: 'Ir para o checkout' }));
     await screen.findByRole('heading', { level: 1, name: 'Finalizar compra' });
 
@@ -107,6 +109,7 @@ describe('fluxo de compra (MSW)', () => {
     expect(screen.getByText('Mais escolhido')).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: /Premium/ }));
     await user.click(screen.getByRole('button', { name: 'Adicionar ao carrinho' }));
+    await user.click(await screen.findByRole('link', { name: 'Ver carrinho' }));
     expect(await screen.findByText('Premium · Dark Mode · PLA')).toBeInTheDocument();
   });
 

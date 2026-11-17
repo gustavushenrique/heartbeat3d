@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getQuotes, getWaitlist, setQuoteStatus } from '@/api/endpoints';
 import type { Quote, QuoteStatus } from '@/api/types';
 import { Badge, Icon } from '@/components/ds';
-import { toast } from '@/features/toast/toast';
+import { notify, notifyFromProblem } from '@/components/Toast';
 import { formatDate } from '@/lib/format';
 import { quoteKindLabel, quoteStatusLabel } from '@/lib/labels';
 import styles from './AdminFinance.module.css';
@@ -15,9 +15,9 @@ function StatusSelect({ quote }: { quote: Quote }) {
     mutationFn: (s: QuoteStatus) => setQuoteStatus(quote.id, s),
     onSuccess: (q) => {
       qc.setQueryData<Quote[]>(['admin', 'quotes'], (old) => old?.map((x) => (x.id === q.id ? q : x)));
-      toast({ tone: 'success', title: `Orçamento ${q.number}: ${quoteStatusLabel[q.status]}` });
+      notify.ok(`Orçamento ${q.number}: ${quoteStatusLabel[q.status]}`);
     },
-    onError: () => toast({ tone: 'error', title: 'Não deu para mudar o status. Tente de novo.' }),
+    onError: (e) => notifyFromProblem(e, { title: 'Não deu para mudar o status.' }),
   });
   return (
     <select

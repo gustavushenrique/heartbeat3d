@@ -6,7 +6,8 @@ import { useCart } from '@/features/cart/store';
 import { countItems } from '@/features/cart/rules';
 import { ThemeToggle } from '@/features/theme/ThemeToggle';
 import { plural } from '@/lib/format';
-import { Toaster } from '@/features/toast/Toaster';
+import { NotificationBell } from '@/components/Toast';
+import { useAlturaDoCabecalho } from './useAlturaDoCabecalho';
 import styles from './Layout.module.css';
 import { Logo } from './Logo';
 import { MegaNav } from './MegaNav';
@@ -67,13 +68,15 @@ function AccountLink() {
 }
 
 export function StoreHeader() {
+  const cabecalho = useAlturaDoCabecalho();
   return (
-    <header className={styles.header}>
+    <header ref={cabecalho} className={styles.header}>
       <div className={`container ${styles.headerInner} ${styles.headerTop}`}>
         <Logo />
         <div className={styles.tools}>
           <SearchBox />
           <ThemeToggle />
+          <NotificationBell />
           <CartLink />
           <AccountLink />
         </div>
@@ -142,7 +145,6 @@ export function StoreLayout() {
         <Outlet />
       </div>
       <StoreFooter />
-      <Toaster />
       <CommandPalette />
     </div>
   );

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError } from '@/api/client';
 import { getAdminTickets, replyTicket, setTicketStatus } from '@/api/endpoints';
 import type { ContactChannel, Ticket, TicketCategory, TicketStatus } from '@/api/types';
 import { Button, ChipGroup, ChipLink, Icon } from '@/components/ds';
 import { brand } from '@/config/brand';
-import { toast } from '@/features/toast/toast';
+import { notify, notifyFromProblem } from '@/components/Toast';
 import { formatDate } from '@/lib/format';
 import { channelLabel, ticketCategoryLabel, ticketStatusLabel } from '@/lib/labels';
 import { TicketStatusBadge } from '@/pages/account/SupportPages';
@@ -140,16 +139,16 @@ function TicketDetail({ t }: { t: Ticket }) {
   const reply = useMutation({
     mutationFn: () => replyTicket(t.id, { channel, text, status: after }),
     onSuccess: () => {
-      toast({ tone: 'success', title: channel === 'site' ? `Resposta enviada para ${firstName}.` : `Contato ${channelLabel[channel]} registrado.` });
+      notify.created(channel === 'site' ? `Resposta enviada para ${firstName}.` : `Contato ${channelLabel[channel]} registrado.`);
       setText('');
       refresh();
     },
-    onError: (e) => toast({ tone: 'error', title: 'Não deu para salvar.', detail: e instanceof ApiError ? e.message : String(e) }),
+    onError: (e) => notifyFromProblem(e, { title: 'Não deu para salvar.' }),
   });
   const setStatus = useMutation({
     mutationFn: (s: TicketStatus) => setTicketStatus(t.id, s),
     onSuccess: (r) => {
-      toast({ tone: 'success', title: `#${r.number} agora está "${ticketStatusLabel[r.status]}".` });
+      notify.ok(`#${r.number} agora está "${ticketStatusLabel[r.status]}".`);
       refresh();
     },
   });

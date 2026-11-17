@@ -86,7 +86,8 @@ src/
   app/            rotas, providers, QueryClient
   components/ds/  design system em TSX + CSS Modules (Button, Badge, PlatePreview, ProductVisual, …)
   components/charts/  gráfico de barras do admin
-  features/       carrinho (Zustand), conta/sessão, montador, tema, avisos (toast), admin
+  components/Toast/   avisos "Status HTTP" (notify), região no topo e o sininho com o histórico
+  features/       carrinho (Zustand), conta/sessão, montador, tema, admin
   layouts/        loja (com mármore + mega menu), checkout, admin (sem mármore)
   lib/            dinheiro/datas, máscaras, validadores, paletas, personalização, preço (pricing.ts)
   mocks/          MSW: handlers por módulo (handlers/), "bancos" em memória (db, finance, accounts) e catalogoDaApi (o catálogo lido da API pelos mocks)
@@ -96,6 +97,58 @@ src/
 mocks/            dados fictícios dos módulos ainda mock: produtos (pedidos de exemplo, financeiro, comunidade), pedidos, personalização, changelog
 scripts/          gerador do catálogo e checagem de contraste
 ```
+
+## Notificações
+
+Avisos no estilo **"Status HTTP"**: cada um começa com o código que representaria (`200 OK`,
+`201 Created`, `422`, `ERR`). Ficam no topo à direita, logo abaixo do cabeçalho, até 3 por vez
+(o mais novo em cima; o resto espera na fila). O **sininho** do cabeçalho guarda os últimos 20
+avisos da sessão, com o número dos ainda não vistos. Código em `src/components/Toast/`, montado
+uma vez na rota raiz (`src/app/Raiz.tsx`).
+
+```ts
+import { notify, notifyFromProblem } from '@/components/Toast';
+
+notify({ code, title, description?, actions?, key?, duration?, persistent? }); // devolve o id
+notify.ok(title, opts?);        // 200
+notify.created(title, opts?);   // 201
+notify.accepted(title, opts?);  // 202
+notify.promise(promise, { loading, success, error? }); // 102 e depois o resultado, no mesmo aviso
+notify.update(id, opts); notify.dismiss(id?);
+notifyFromProblem(erro, opts?); // problem+json do mock, ApiError da API, falha de rede
+```
+
+| Código | Tom | Leitor de tela | Fecha sozinho? |
+|---|---|---|---|
+| 1xx | marinho, com spinner | polite | não: espera a promise |
+| 2xx | verde | polite | sim |
+| 3xx | marinho | polite | sim |
+| 400, 422 | danger | assertive | não |
+| 401, 403, 404, 409, 429 | warn | assertive | sim, com o dobro do tempo |
+| 5xx e `ERR` (sem resposta) | danger | assertive | não |
+
+- **Tempo:** 4 s + 60 ms por caractere de título e descrição, teto de 10 s. Para com o mouse em
+  cima ou o foco dentro, e retoma de onde parou. Aviso com "Desfazer" (`desfazer: true` na ação)
+  só fecha à mão.
+- **Agrupamento:** a mesma `key` atualiza o aviso que já aparece e mostra `×N`.
+- **Teclado:** `Alt+T` leva o foco ao aviso mais novo; `Esc` fecha o aviso focado.
+- **O cliente HTTP não mostra aviso sozinho.** Quem chama decide: erro de formulário aparece no
+  campo, e o aviso só resume. `notifyFromProblem(erro, { title: 'Não deu para salvar.' })` usa o
+  título da tela e põe o que a API disse na descrição.
+
+Exemplos em uso:
+
+| Onde | Aviso |
+|---|---|
+| Adicionar ao carrinho (produto, kit, placa montada) | `200 OK` "Adicionada ao carrinho", "{produto} · {paleta} · {opção}", "Ver carrinho" e "Desfazer", `key: 'cart-add'` |
+| Remover do carrinho | `200 OK` "{produto} saiu do carrinho", "Desfazer" |
+| Fechar o pedido | `102` "Processing… criando o pedido" → `201 Created` "Pedido criado" |
+| CEP recusado na cotação de frete | `422` "CEP não encontrado", "Confira os 8 dígitos." (o campo também fica marcado) |
+| Muitas tentativas | `429` "Calma, dev: muitas tentativas", "Tente de novo em {n} s." (do `Retry-After`) |
+| Admin: mudar status | `204 No Content` "Status atualizado", com "Desfazer" |
+| Admin: gerar SVG | `202 Accepted` "SVG na fila de geração" |
+
+Todos os casos têm um botão em `/dev/componentes`, na seção "Avisos (Toast)".
 
 ## Telas
 

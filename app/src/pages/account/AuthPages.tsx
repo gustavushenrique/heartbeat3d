@@ -8,7 +8,7 @@ import { PasswordChecklist } from '@/features/account/PasswordChecklist';
 import { senhaAtendeAPolitica } from '@/features/account/senha';
 import { useSession } from '@/features/account/session';
 import { useTurnstile } from '@/features/account/useTurnstile';
-import { toast } from '@/features/toast/toast';
+import { notify, notifyFromProblem } from '@/components/Toast';
 import styles from './Auth.module.css';
 
 /** Destino depois de entrar: só caminhos internos (evita redirecionamento aberto). */
@@ -93,7 +93,7 @@ export function LoginPage() {
     mutationFn: () => entrar({ email: email.trim(), senha, turnstile_token: humano.token ?? '' }),
     onSuccess: (s) => {
       signIn(s);
-      toast({ tone: 'success', title: `Oi, ${s.usuario.nome.split(' ')[0]}!` });
+      notify.ok(`Oi, ${s.usuario.nome.split(' ')[0]}!`);
       navigate(back, { replace: true });
     },
     onError: (e) => {
@@ -284,7 +284,7 @@ export function CodePage() {
     onSuccess: (s) => {
       signIn(s);
       if (isSignup) {
-        toast({ tone: 'success', title: 'Conta criada.', detail: `Bem-vindo(a), ${s.usuario.nome.split(' ')[0]}.` });
+        notify.created('Conta criada.', { description: `Bem-vindo(a), ${s.usuario.nome.split(' ')[0]}.` });
         navigate(safeBack(params.get('voltar')), { replace: true });
       } else if (!s.usuario.tem_senha) navigate('/conta/nova-senha?primeiro=1', { replace: true });
       else setVerified(true);
@@ -303,9 +303,9 @@ export function CodePage() {
       verify.reset();
       setValidade(novo.validade_em_minutos);
       setEspera(novo.reenvio_em_segundos);
-      toast({ tone: 'info', title: 'Enviamos um código novo.', detail: email });
+      notify.accepted('Enviamos um código novo.', { description: email });
     },
-    onError: (e) => toast({ tone: 'error', title: 'Não deu para reenviar.', detail: e.message }),
+    onError: (e) => notifyFromProblem(e, { title: 'Não deu para reenviar.' }),
     onSettled: () => humano.reset(),
   });
 
@@ -430,7 +430,7 @@ export function NewPasswordPage() {
     mutationFn: () => trocarSenha({ nova_senha: pw, ...(pedeAtual ? { senha_atual: atual } : {}) }),
     onSuccess: (usuario) => {
       setUsuario(usuario);
-      toast({ tone: 'success', title: first ? 'Senha criada. Bem-vindo(a)!' : 'Senha alterada.' });
+      notify.ok(first ? 'Senha criada. Bem-vindo(a)!' : 'Senha alterada.');
       navigate('/conta', { replace: true });
     },
     onError: (e) => {

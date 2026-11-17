@@ -76,6 +76,10 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
   porque o texto cifrado muda a cada gravação; as duas chaves derivadas por HKDF de **uma**
   variável de ambiente, conferida no boot e guardada fora do backup do banco. Fazer antes de
   haver dados de produção custa uma migração simples; depois, exige converter os registros.
+- [ ] **PT-029 · Notificações do servidor no sininho.** Hoje o sininho guarda só os avisos da
+  sessão, na memória da aba. Pedido pago e enviado (módulos 7 a 9) e chamado respondido
+  (módulo 10) entram como notificações gravadas na API para a pessoa logada, lidas pelo mesmo
+  sininho. Exige tabela, rotas e a regra de quando notificar.
 
 ## PT-03x · Front-end
 

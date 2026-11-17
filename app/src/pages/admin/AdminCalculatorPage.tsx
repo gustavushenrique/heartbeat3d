@@ -5,7 +5,7 @@ import { getCostSettings, getStock, saveCostSettings } from '@/api/endpoints';
 import { useCores } from '@/api/queries';
 import type { CostSettings } from '@/api/types';
 import { Button, Icon } from '@/components/ds';
-import { toast } from '@/features/toast/toast';
+import { notify, notifyFromProblem } from '@/components/Toast';
 import { formatMoney } from '@/lib/format';
 import { materialShort } from '@/lib/labels';
 import { priceFor } from '@/lib/pricing';
@@ -53,11 +53,11 @@ export function AdminCalculatorPage() {
       qc.setQueryData(['admin', 'cost-settings'], data);
       void qc.invalidateQueries({ queryKey: ['admin', 'stock'] });
       void qc.invalidateQueries({ queryKey: ['admin', 'sales'] });
-      toast({ tone: 'success', title: 'Parâmetros salvos como padrão.', detail: 'O custo estimado do faturamento e o estoque usam estes valores.' });
+      notify.ok('Parâmetros salvos como padrão.', { description: 'O custo estimado do faturamento e o estoque usam estes valores.' });
     },
     onError: (e) => {
       if (e instanceof ApiError) setErrors(Object.fromEntries(Object.entries(e.fieldErrors).map(([k, v]) => [k, v[0] ?? ''])));
-      toast({ tone: 'error', title: 'Não deu para salvar.', detail: e.message });
+      notifyFromProblem(e, { title: 'Não deu para salvar.' });
     },
   });
 
