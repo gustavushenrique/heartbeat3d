@@ -223,7 +223,7 @@ Decisões desta etapa:
 - **Imagens do produto ainda não saem na API** (módulo 5, PT-026); a vitrine usa a prévia gerada.
 
 **Fora dos módulos, em 17/11/2026:** avisos novos no estilo "Status HTTP" (`notify`, em
-`app/src/components/Toast/`), no topo à direita, com 440 px, e um **sininho** no cabeçalho com o
+`app/src/components/Toast/`), no topo à direita, com 520 px, e um **sininho** no cabeçalho com o
 histórico da sessão. Adicionar ao carrinho não leva mais à página do carrinho: o aviso oferece
 "Ver carrinho" e "Desfazer". O total do montador saiu do rodapé fixo para a coluna da prévia.
 
