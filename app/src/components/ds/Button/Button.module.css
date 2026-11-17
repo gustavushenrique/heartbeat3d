@@ -8,7 +8,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 44px;
+  /* A mesma altura do TextField (24px de linha + 12px de respiro em cima e embaixo + borda): botão
+     ao lado de um campo, como o "OK" do frete, fica alinhado em cima e embaixo. */
+  min-height: 50px;
   text-decoration: none;
   white-space: nowrap;
   transition:
