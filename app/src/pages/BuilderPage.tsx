@@ -25,6 +25,7 @@ import { toast } from '@/features/toast/toast';
 import { CUSTOM_PHRASE_ID } from '@/api/types';
 import { useCart } from '@/features/cart/store';
 import { formatMoney } from '@/lib/format';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import styles from './BuilderPage.module.css';
 
 export function BuilderPage() {
@@ -193,6 +194,8 @@ function Builder({ options: o }: { options: OpcoesDaPlaca }) {
   }
 
   const color = (k: 'baseColor' | 'textColor' | 'accentColor') => (f: Filament) => set(k, f);
+  // Mesmo ponto de quebra do CSS (BuilderPage.module.css), onde a prévia deixa de acompanhar a rolagem.
+  const empilhado = useMediaQuery('(max-width: 960px)');
   const colorsForMaterial = filamentsFor(o, build.materialId);
 
   /** Troca o material e, se alguma cor não existir nele, troca pela primeira disponível. */
@@ -204,6 +207,35 @@ function Builder({ options: o }: { options: OpcoesDaPlaca }) {
       return { ...b, materialId, baseColor, textColor: fix(b.textColor, baseColor), accentColor: ok.includes(b.accentColor) ? b.accentColor : fix(b.accentColor, baseColor) };
     });
   }
+
+  // Total e botão de compra. Com duas colunas, ficam na coluna da prévia, que acompanha a
+  // rolagem: o preço segue à vista sem cobrir as opções. Com as colunas empilhadas, ficam no
+  // fim dos passos, depois da última escolha.
+  const compra = (
+    <div className={styles.buy}>
+      <div className={styles.total}>
+        <span>
+          <span className="eyebrow">Total da placa</span>
+          <span className={styles.price} aria-live="polite">
+            {formatMoney(priceCents)}
+          </span>
+        </span>
+        <span className={styles.prod}>
+          <Icon name="clock" size={16} />
+          Produção em {m.dias_producao} dias úteis
+        </span>
+      </div>
+      <Button block onClick={addToCart} disabled={blocking}>
+        Adicionar ao carrinho
+      </Button>
+      {blocking && <p className={styles.blockMsg}>Resolva o que está em vermelho para continuar.</p>}
+      <div className={styles.secondaryActions}>
+        <Button variant="ghost" size="sm" onClick={share}>
+          <Icon name="copy" size={16} /> Compartilhar esta placa
+        </Button>
+      </div>
+    </div>
+  );
 
   return (
     <main className={`container ${styles.page}`}>
@@ -218,6 +250,7 @@ function Builder({ options: o }: { options: OpcoesDaPlaca }) {
             </span>
             <PlatePreview palette={colors} shape={shapeView} texture={texture?.slug} size="lg" lines={lines} />
           </div>
+          {!empilhado && compra}
           <dl className={styles.specs}>
             <div>
               <dt>Formato</dt>
@@ -409,29 +442,7 @@ function Builder({ options: o }: { options: OpcoesDaPlaca }) {
             />
           </Step>
 
-          <div className={styles.buy}>
-            <div className={styles.total}>
-              <span>
-                <span className="eyebrow">Total da placa</span>
-                <span className={styles.price} aria-live="polite">
-                  {formatMoney(priceCents)}
-                </span>
-              </span>
-              <span className={styles.prod}>
-                <Icon name="clock" size={16} />
-                Produção em {m.dias_producao} dias úteis
-              </span>
-            </div>
-            <Button block onClick={addToCart} disabled={blocking}>
-              Adicionar ao carrinho
-            </Button>
-            {blocking && <p className={styles.blockMsg}>Resolva o que está em vermelho para continuar.</p>}
-            <div className={styles.secondaryActions}>
-              <Button variant="ghost" size="sm" onClick={share}>
-                <Icon name="copy" size={16} /> Compartilhar esta placa
-              </Button>
-            </div>
-          </div>
+          {empilhado && compra}
         </div>
       </div>
     </main>

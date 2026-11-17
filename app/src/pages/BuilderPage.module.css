@@ -315,10 +315,9 @@
   margin-top: 2px;
 }
 
-/* Compra */
+/* Compra: na coluna da prévia (duas colunas) ou no fim dos passos (empilhado). Não flutua por
+   cima das opções. */
 .buy {
-  position: sticky;
-  bottom: var(--space-4);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
