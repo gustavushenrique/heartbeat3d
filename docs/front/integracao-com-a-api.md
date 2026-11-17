@@ -130,7 +130,11 @@ passa a ser a fonte; quem ainda é mock lê do mock até migrar.**
   "Endereços" reenvia nome, CPF e telefones: lista que falta no corpo é erro.
 - **Erro de campo vem com o caminho completo** (`telefones[1].numero`) e aparece no campo.
 - **CEP:** `consultarCep` só é chamado com os 8 dígitos e é ajuda de preenchimento (RN-025).
-  404 e 503 viram um aviso embaixo do campo, e a pessoa preenche à mão.
+  404 e 503 viram um aviso embaixo do campo, e a pessoa preenche à mão. A consulta passa por
+  `consultaDeCep` (`src/api/queries.ts`), com 24 horas de cache na tela, e é a mesma em três
+  lugares: o formulário de endereços e a linha "Entrega em {bairro} · {cidade}/{UF}" do frete,
+  no carrinho e no checkout (`DestinoDoCep`). CEP não achado ou serviço fora do ar não mostram a
+  linha.
 - **O checkout ainda é mock:** ele lê o perfil da API para preencher o formulário, mas a compra
   não grava telefone nem endereço no perfil até o módulo 7.
 

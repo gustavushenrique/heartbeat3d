@@ -6,10 +6,11 @@ import { quoteShipping } from '@/api/endpoints';
 import { Button, ButtonLink, CartSummary, Icon, ProductVisual, TextField } from '@/components/ds';
 import { linePlate, lineVariant } from '@/features/cart/cartView';
 import { countItems, MAX_QTY, maxProductionDays, subtotalCents, toInput, type CartItem } from '@/features/cart/rules';
+import { DestinoDoCep } from '@/features/cep/DestinoDoCep';
 import { avisarErroDoFrete, removerComAviso } from '@/features/cart/avisos';
 import { useCart } from '@/features/cart/store';
 import { formatMoney, plural } from '@/lib/format';
-import { maskCep } from '@/lib/masks';
+import { maskCep, onlyDigits } from '@/lib/masks';
 import { usePaletteMap } from '@/lib/palettes';
 import { customTextMessage, validateCustomText } from '@/lib/personalization';
 import styles from './CartPage.module.css';
@@ -51,10 +52,13 @@ function FilledCart({ items }: { items: CartItem[] }) {
   const count = countItems(items);
   const days = maxProductionDays(items);
   const [cep, setCep] = useState('');
+  // O CEP do último cálculo: a linha "Entrega em…" só aparece depois do OK, e some ao editar.
+  const [cepCalculado, setCepCalculado] = useState('');
   const quote = useMutation({ mutationFn: quoteShipping, onError: avisarErroDoFrete });
 
   function calc(e: FormEvent) {
     e.preventDefault();
+    setCepCalculado(onlyDigits(cep));
     quote.mutate({ cep, items: items.map(toInput) });
   }
 
@@ -100,7 +104,10 @@ function FilledCart({ items }: { items: CartItem[] }) {
             <TextField
               label="Calcular frete"
               value={cep}
-              onChange={(e) => setCep(maskCep(e.target.value))}
+              onChange={(e) => {
+                setCep(maskCep(e.target.value));
+                setCepCalculado('');
+              }}
               placeholder="00000-000"
               inputMode="numeric"
               autoComplete="postal-code"
@@ -112,6 +119,7 @@ function FilledCart({ items }: { items: CartItem[] }) {
               OK
             </Button>
           </form>
+          <DestinoDoCep cep={cepCalculado} />
         </CartSummary>
       </aside>
     </div>

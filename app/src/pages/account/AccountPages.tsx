@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
-import { atualizarPerfil, consultarCep, sair, type EdicaoDoPerfil, type Endereco, type Perfil, type Telefone } from '@/api/endpoints';
+import { consultaDeCep } from '@/api/queries';
+import { atualizarPerfil, sair, type EdicaoDoPerfil, type Endereco, type Perfil, type Telefone } from '@/api/endpoints';
 import { Button, ButtonLink, Icon, StatusBadge, TextField, type IconName } from '@/components/ds';
 import { accountKeys, useMe, useMyOrders } from '@/features/account/queries';
 import { useSession } from '@/features/account/session';
@@ -307,7 +308,7 @@ function AddressesForm({ me }: { me: Perfil }) {
     }
     setCeps((s) => ({ ...s, [id]: 'buscando' }));
     try {
-      const achado = await qc.fetchQuery({ queryKey: ['cep', cep], queryFn: ({ signal }) => consultarCep(cep, signal), staleTime: 24 * 60 * 60 * 1000, retry: false });
+      const achado = await qc.fetchQuery(consultaDeCep(cep));
       // CEP único de cidade vem sem rua nem bairro: só entra o que veio preenchido.
       setById(id, {
         ...(achado.logradouro ? { logradouro: achado.logradouro } : {}),

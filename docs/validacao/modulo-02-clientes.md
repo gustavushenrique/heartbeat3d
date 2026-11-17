@@ -53,6 +53,9 @@ criada pela loja. Regras: RN-016, RN-020 a RN-023, RN-025.
 - [ ] Pôr um produto no carrinho e ir ao checkout, logado: nome, e-mail, CPF, telefone (o de
       WhatsApp principal) e o CEP do endereço principal vêm preenchidos.
 - [ ] Trocar o endereço principal em "Endereços" e voltar ao checkout: vem o CEP novo.
+- [ ] No carrinho, calcular o frete com `38400-000` mostra "Entrega em Centro · Uberlândia/MG"
+      embaixo do campo; editar o CEP tira a linha. No checkout, a linha aparece junto das opções
+      de frete. CEP que não existe não mostra a linha.
 - [ ] Em "Suporte → Pedir ajuda", marcar "Prefiro ser respondido pelo WhatsApp": aparece o seu
       número de WhatsApp.
 - [ ] Salvar em "Meus dados" **não apaga** os endereços, e salvar em "Endereços" não apaga os

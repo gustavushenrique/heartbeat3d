@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import * as api from './endpoints';
 import type { FiltroDaVitrine } from './endpoints';
 import type { OrderStatus } from './types';
@@ -63,3 +63,11 @@ export const useProductionBatches = () =>
 export const usePublicQueue = () =>
   useQuery({ queryKey: ['queue', 'public'], queryFn: ({ signal }) => api.getPublicQueue(signal), refetchInterval: 60_000, staleTime: 30_000 });
 
+
+/**
+ * Consulta de endereço pelo CEP (RN-025). O servidor guarda a resposta por 24 horas; a tela
+ * também, para o carrinho, o checkout e o formulário de endereços não perguntarem duas vezes o
+ * mesmo CEP. Sem nova tentativa: CEP não achado não muda com a repetição.
+ */
+export const consultaDeCep = (cep: string) =>
+  queryOptions({ queryKey: ['cep', cep] as const, queryFn: ({ signal }) => api.consultarCep(cep, signal), staleTime: 24 * 60 * 60 * 1000, retry: false });

@@ -10,12 +10,13 @@ import type { PaymentMethod, ShippingOption } from '@/api/types';
 import { Button, CartSummary, Icon, OptionGroup, TextField } from '@/components/ds';
 import { toSummaryItems } from '@/features/cart/cartView';
 import { maxProductionDays, subtotalCents, toInput } from '@/features/cart/rules';
+import { DestinoDoCep } from '@/features/cep/DestinoDoCep';
 import { avisarErroDoFrete } from '@/features/cart/avisos';
 import { useCart } from '@/features/cart/store';
 import { notify } from '@/components/Toast';
 import { checkoutSchema, emptyCheckout, PICKUP_ID, serverFieldMap, toOrderRequest, type CheckoutForm } from '@/features/checkout/schema';
 import { formatMoney } from '@/lib/format';
-import { maskCep, maskCpf, maskPhone } from '@/lib/masks';
+import { maskCep, maskCpf, maskPhone, onlyDigits } from '@/lib/masks';
 import { usePaletteMap } from '@/lib/palettes';
 import { UFS } from '@/lib/validators';
 // TODO(decisão): valor real do embrulho (o servidor recalcula; o mock usa o mesmo valor).
@@ -80,6 +81,7 @@ export function CheckoutPage() {
   }, [me.data, reset, getFieldState]);
 
   const shippingId = useWatch({ control, name: 'shippingOptionId' });
+  const cepDigitado = useWatch({ control, name: 'cep' });
   const selected = options?.find((o) => o.id === shippingId);
   const needsAddress = !!selected && selected.id !== PICKUP_ID;
 
@@ -216,6 +218,8 @@ export function CheckoutPage() {
               Calcular frete
             </Button>
           </div>
+          {/* Junto das opções de frete: as duas somem quando o CEP muda. */}
+          {options && <DestinoDoCep cep={onlyDigits(cepDigitado ?? '')} />}
 
           {options ? (
             <Controller

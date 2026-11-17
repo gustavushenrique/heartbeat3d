@@ -225,7 +225,9 @@ Decisões desta etapa:
 **Fora dos módulos, em 17/11/2026:** avisos novos no estilo "Status HTTP" (`notify`, em
 `app/src/components/Toast/`), no topo à direita, com 382 px, e um **sininho** no cabeçalho com o
 histórico da sessão. Adicionar ao carrinho não leva mais à página do carrinho: o aviso oferece
-"Ver carrinho" e "Desfazer". O total do montador saiu do rodapé fixo para a coluna da prévia.
+"Ver carrinho" e "Desfazer". O total do montador saiu do rodapé fixo para a coluna da prévia. O frete, no
+carrinho e no checkout, mostra para onde vai o pedido ("Entrega em Centro · Uberlândia/MG"), pela
+consulta de CEP da API.
 
 **Próximo passo: etapa A5, módulo 4 (admin: personalização).** Começa com o plano do módulo,
 apresentado para aprovação antes de qualquer arquivo.
