@@ -51,14 +51,16 @@
   position: relative;
   overflow: hidden;
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  min-height: 64px;
-  padding: 18px 20px 21px;
+  /* Formato do desenho do dono (17/11): mais alto, cantos bem arredondados e o conteúdo no meio
+     da altura. A barra de tempo segue a curva porque o card corta o que passa da borda. */
+  align-items: center;
+  gap: 20px;
+  min-height: 88px;
+  padding: 22px 24px 24px 28px;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 18px;
   box-shadow: var(--shadow-card-hover);
   animation: entrar 200ms ease-out;
 }
@@ -167,9 +169,9 @@
 
 .fechar {
   flex: none;
-  width: 28px;
-  height: 28px;
-  margin: -4px -6px 0 0;
+  width: 32px;
+  height: 32px;
+  margin-right: -6px;
   display: grid;
   place-items: center;
   background: none;
