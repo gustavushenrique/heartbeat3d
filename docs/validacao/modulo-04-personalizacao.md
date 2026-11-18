@@ -24,18 +24,21 @@ Regras: RN-038, RN-040 a RN-049, RN-140, RN-141.
       produto (RN-038, RN-040). Voltar o Preto para disponível desfaz.
 - [ ] Trocar o hex do Verde (ex.: `#00aa55`) e salvar: na loja, a prévia e as bolinhas de cor
       mudam de tom sem deploy.
-- [ ] "Excluir Preto" → "Confirmar exclusão": aviso de erro dizendo que a cor está em uso nas
-      paletas e "Marque como indisponível em vez de excluir." (RN-041).
+- [ ] "Excluir" no Preto abre o diálogo "Não dá para excluir Preto", com onde ele é usado e sem
+      botão de excluir. "Marcar como indisponível" salva na hora: aviso "Indisponível: Preto." e o
+      selo no card (RN-041). Volte o Preto para disponível.
 - [ ] "Adicionar cor" com tudo vazio e o hex `azul`: os erros aparecem todos de uma vez, no
       nome, no hex e nos materiais.
 - [ ] Cor nova com o nome "Préto": "Já existe um item com esse nome" no campo do nome (RN-048).
-- [ ] Cor nova "Azul-claro", `#4a90d9`, PLA: aparece na lista. Excluí-la (sem uso) funciona.
+- [ ] Cor nova "Azul-claro", `#4a90d9`, PLA: aparece na lista. "Excluir" abre "Excluir
+      Azul-claro?" com "Cancelar" e "Excluir"; Esc ou Cancelar fecham sem excluir, e Excluir tira o
+      card.
 
 ## 2. Formatos e acabamentos
 
 - [ ] Formatos: o card mostra a prévia com a proporção e o texto "24×12" em cm.
 - [ ] Marcar o Círculo como indisponível e salvar: some do montador da loja. Voltar desfaz.
-- [ ] Tentar excluir o Retangular: em uso "como padrão do montador".
+- [ ] "Excluir" no Retangular: o diálogo diz que ele está em uso "como padrão do montador".
 - [ ] Largura `0,5` cm: "De 1 a 30 cm" no campo.
 - [ ] Acabamentos: o card do Texturizado mostra a textura na prévia; tentar excluir a
       Texturizada diz que está em uso (é o padrão do montador).
@@ -45,7 +48,8 @@ Regras: RN-038, RN-040 a RN-049, RN-140, RN-141.
 
 - [ ] A aba Paletas lista Dark Mode, Deep Blue, Light Mode e Build Passing, cada uma com a prévia
       nas suas cores e onde é usada (produtos e kits).
-- [ ] "Excluir Dark Mode": em uso, "Tire a paleta dos produtos e kits antes de excluir." (RN-049).
+- [ ] "Excluir" na Dark Mode: o diálogo diz que ela está em uso em produtos e kits, só com
+      "Entendi" (paleta não tem "indisponível"; RN-049).
 - [ ] Paleta nova com base e texto Preto: "O texto precisa ser de outra cor que a base" (RN-042).
 - [ ] Paleta nova "Sunset" (base Preto, texto Branco, borda e 1ª linha Verde): aparece na lista.
       `curl -s localhost:5173/api/v1/paletas` traz a `sunset` com `disponivel_em` `pla` e `petg`.

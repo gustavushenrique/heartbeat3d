@@ -56,9 +56,15 @@ describe('admin · personalização', () => {
     const user = userEvent.setup();
     renderApp('/admin/personalizacao?aba=cores');
     const preto = await screen.findByRole('article', { name: 'Preto' });
+    // Item em uso: o diálogo diz onde e oferece tirar da loja, sem botão de excluir (RN-041).
     await user.click(within(preto).getByRole('button', { name: 'Excluir Preto' }));
-    await user.click(within(preto).getByRole('button', { name: 'Confirmar exclusão' }));
-    expect(await within(avisos()).findByText(/Esta cor está em uso nas paletas Dark Mode.*Marque como indisponível/)).toBeInTheDocument();
+    const emUso = screen.getByRole('dialog', { name: 'Não dá para excluir Preto' });
+    expect(within(emUso).getByText(/Em uso nas paletas Dark Mode/)).toBeInTheDocument();
+    expect(within(emUso).queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
+    await user.click(within(emUso).getByRole('button', { name: 'Marcar como indisponível' }));
+    await within(avisos()).findByText('Indisponível: Preto.');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(card('Preto')).getByText('Indisponível')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Adicionar cor' }));
     const nova = screen.getByRole('article', { name: 'Nova cor' });
@@ -78,7 +84,13 @@ describe('admin · personalização', () => {
     await user.clear(within(nova).getByLabelText('Nome'));
     await user.type(within(nova).getByLabelText('Nome'), 'Azul-claro');
     await user.click(within(nova).getByRole('button', { name: 'Adicionar' }));
-    expect(await screen.findByRole('article', { name: 'Azul-claro' })).toBeInTheDocument();
+    const azul = await screen.findByRole('article', { name: 'Azul-claro' });
+
+    // Item sem uso: o diálogo pede confirmação e a exclusão tira o card.
+    await user.click(within(azul).getByRole('button', { name: 'Excluir Azul-claro' }));
+    const confirmar = screen.getByRole('dialog', { name: 'Excluir Azul-claro?' });
+    await user.click(within(confirmar).getByRole('button', { name: 'Excluir' }));
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Azul-claro' })).not.toBeInTheDocument());
   });
 
   it('formato marcado como indisponível some do montador', async () => {
@@ -98,9 +110,12 @@ describe('admin · personalização', () => {
     const user = userEvent.setup();
     renderApp('/admin/personalizacao?aba=paletas');
     const dark = await screen.findByRole('article', { name: 'Dark Mode' });
+    // Paleta não tem "disponível": o diálogo só explica onde ela está em uso (RN-049).
     await user.click(within(dark).getByRole('button', { name: 'Excluir Dark Mode' }));
-    await user.click(within(dark).getByRole('button', { name: 'Confirmar exclusão' }));
-    expect(await within(avisos()).findByText(/Esta paleta está em uso.*Tire a paleta dos produtos e kits/)).toBeInTheDocument();
+    const emUso = screen.getByRole('dialog', { name: 'Não dá para excluir Dark Mode' });
+    expect(within(emUso).getByText(/Em uso em \d+ produto/)).toBeInTheDocument();
+    expect(within(emUso).queryByRole('button', { name: /indisponível|^Excluir$/ })).not.toBeInTheDocument();
+    await user.click(within(emUso).getByRole('button', { name: 'Entendi' }));
 
     await user.click(screen.getByRole('button', { name: 'Adicionar paleta' }));
     const nova = screen.getByRole('article', { name: 'Nova paleta' });

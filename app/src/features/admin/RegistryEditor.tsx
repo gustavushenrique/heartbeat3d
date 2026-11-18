@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
 import type { Cadastro, UsoNoCatalogo } from '@/api/endpoints';
-import { Badge, Button, Icon } from '@/components/ds';
+import { Badge, Button, Icon, Modal } from '@/components/ds';
 import { notify, notifyFromProblem } from '@/components/Toast';
 import styles from './RegistryEditor.module.css';
 
@@ -65,7 +65,7 @@ function textoDoUso(uso: UsoNoCatalogo): string | undefined {
   return partes.length ? `Em uso ${partes.join(', ')}.` : undefined;
 }
 
-/** Editor de cadastro do admin: um card por item, salvar só quando mudou, excluir com confirmação. */
+/** Editor de cadastro do admin: um card por item, salvar só quando mudou, excluir por um diálogo. */
 export function RegistryEditor<Item extends ItemDoCadastro, Edicao extends EdicaoBase>(props: Props<Item, Edicao>) {
   const [adding, setAdding] = useState(false);
   const { items, noun } = props;
@@ -106,7 +106,7 @@ function ItemCard<Item extends ItemDoCadastro, Edicao extends EdicaoBase>({
   const [draft, setDraft] = useState<Edicao>(inicial);
   const [base, setBase] = useState<Edicao>(inicial);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const dirty = isNew || JSON.stringify(draft) !== JSON.stringify(base);
   const used = item ? textoDoUso(item.uso) : undefined;
   const temDisponivel = 'disponivel' in draft;
@@ -147,9 +147,27 @@ function ItemCard<Item extends ItemDoCadastro, Edicao extends EdicaoBase>({
       refresh();
     },
     onError: (err) => {
-      setConfirmDelete(false);
-      // Em uso (RN-041): a mensagem do servidor diz onde e o que fazer.
+      setExcluindo(false);
+      // O diálogo já barra o item em uso, mas o servidor decide (RN-150): se alguém passou a usar
+      // o item depois que a lista carregou, o 409 chega aqui com onde e o que fazer (RN-041).
       notifyFromProblem(err, { title: 'Não deu para excluir.' });
+    },
+  });
+
+  // A saída para o item em uso (RN-041): tira da loja sem apagar. Salva só a disponibilidade, a
+  // partir do que já está salvo, para não levar junto edições do card ainda não salvas.
+  const desativar = useMutation({
+    mutationFn: () => cadastro.atualizar(item!.id, { ...base, disponivel: false }),
+    onSuccess: (saved) => {
+      setExcluindo(false);
+      notify.ok(`Indisponível: ${saved.nome}.`);
+      setBase(paraEdicao(saved));
+      setDraft((d) => ({ ...d, disponivel: false }));
+      refresh();
+    },
+    onError: (err) => {
+      setExcluindo(false);
+      onError(err);
     },
   });
 
@@ -353,24 +371,50 @@ function ItemCard<Item extends ItemDoCadastro, Edicao extends EdicaoBase>({
                 </Button>
               )}
               <span className={styles.spacer} />
-              {confirmDelete ? (
-                <>
-                  <Button variant="secondary" size="sm" onClick={() => remove.mutate()} loading={remove.isPending} className={styles.danger}>
-                    Confirmar exclusão
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
-                    Manter
-                  </Button>
-                </>
-              ) : (
-                <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(true)} className={styles.deleteBtn}>
-                  Excluir<span className="visually-hidden"> {item!.nome}</span>
-                </Button>
-              )}
+              <Button variant="ghost" size="sm" onClick={() => setExcluindo(true)} className={styles.deleteBtn}>
+                Excluir<span className="visually-hidden"> {item!.nome}</span>
+              </Button>
             </>
           )}
         </div>
       </form>
+
+      {item && (
+        <Modal
+          open={excluindo}
+          onClose={() => setExcluindo(false)}
+          title={used ? `Não dá para excluir ${base.nome}` : `Excluir ${base.nome}?`}
+          description={used ?? `Sai do cadastro e da loja. Pedidos já feitos não mudam.`}
+        >
+          {used ? (
+            <>
+              <p className={styles.dialogText}>
+                Para excluir, tire primeiro desses lugares.
+                {temDisponivel && base.disponivel && ` Se a ideia é só tirar da loja, marque como indisponível: some da vitrine e continua nos pedidos já feitos.`}
+              </p>
+              <div className={styles.dialogActions}>
+                <Button variant="ghost" onClick={() => setExcluindo(false)}>
+                  Entendi
+                </Button>
+                {temDisponivel && base.disponivel && (
+                  <Button onClick={() => desativar.mutate()} loading={desativar.isPending} data-autofocus>
+                    Marcar como indisponível
+                  </Button>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className={styles.dialogActions}>
+              <Button variant="ghost" onClick={() => setExcluindo(false)} data-autofocus>
+                Cancelar
+              </Button>
+              <Button variant="secondary" onClick={() => remove.mutate()} loading={remove.isPending} className={styles.danger}>
+                Excluir
+              </Button>
+            </div>
+          )}
+        </Modal>
+      )}
     </article>
   );
 }

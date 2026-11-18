@@ -241,3 +241,15 @@ textarea.input {
   border-color: var(--ink);
   background: var(--surface);
 }
+
+.dialogText {
+  font: var(--text-body-sm);
+  color: var(--ink);
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
