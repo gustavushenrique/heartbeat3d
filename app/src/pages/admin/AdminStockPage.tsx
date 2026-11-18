@@ -12,6 +12,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { materialShort } from '@/lib/labels';
 import { filVar } from '@/lib/palettes';
 import styles from './AdminFinance.module.css';
+import { AdminHeader } from '@/layouts/AdminHeader';
 
 const today = () => {
   const d = new Date();
@@ -35,16 +36,16 @@ export function AdminStockPage() {
 
   return (
     <main className={styles.page}>
-      <div className={styles.head}>
-        <div>
-          <span className="eyebrow">dados de exemplo · estimativa</span>
-          <h1 className={styles.title}>Estoque e compras</h1>
-          <p className={styles.lead}>
+      <AdminHeader
+        eyebrow="dados de exemplo · estimativa"
+        title="Estoque e compras"
+        lead={
+          <>
             Controle simples para saber <strong>quando comprar</strong> cada cor. O consumo é estimado pelas peças impressas (gramas por peça + perda de purga, falha e
             umidade definida na <Link to="/admin/calculadora">calculadora</Link>). Quando quiser, pese os rolos e atualize o saldo.
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {stock.isError && (
         <p role="alert" className={styles.error}>

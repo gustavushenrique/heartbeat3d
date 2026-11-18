@@ -8,6 +8,7 @@ import { Button, ChipGroup, ChipLink, Icon, type IconName } from '@/components/d
 import { formatDate, formatMoney } from '@/lib/format';
 import { useCategorias } from '@/api/queries';
 import styles from './AdminFinance.module.css';
+import { AdminHeader } from '@/layouts/AdminHeader';
 
 /**
  * Nome curto da categoria pelo slug, a partir do catálogo (GET /categorias). O relatório ainda é
@@ -65,15 +66,15 @@ export function AdminRevenuePage() {
 
   return (
     <main className={styles.page}>
-      <div className={styles.head}>
-        <div>
-          <span className="eyebrow">dados de exemplo · estimativa</span>
-          <h1 className={styles.title}>Faturamento</h1>
-          <p className={styles.lead}>
+      <AdminHeader
+        eyebrow="dados de exemplo · estimativa"
+        title="Faturamento"
+        lead={
+          <>
             O que foi vendido no período: peças, valores e o que mais sai. Custo e lucro são <strong>estimados</strong> com os parâmetros da calculadora.
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Filtros: uma linha, acima de tudo */}
       <div className={styles.filters}>

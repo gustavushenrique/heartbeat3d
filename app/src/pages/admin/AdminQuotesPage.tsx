@@ -6,6 +6,7 @@ import { notify, notifyFromProblem } from '@/components/Toast';
 import { formatDate } from '@/lib/format';
 import { quoteKindLabel, quoteStatusLabel } from '@/lib/labels';
 import styles from './AdminFinance.module.css';
+import { AdminHeader } from '@/layouts/AdminHeader';
 
 const STATUSES = Object.keys(quoteStatusLabel) as QuoteStatus[];
 
@@ -44,16 +45,11 @@ export function AdminQuotesPage() {
 
   return (
     <main className={styles.page}>
-      <div className={styles.head}>
-        <div>
-          <span className="eyebrow">quem pediu e quem está esperando</span>
-          <h1 className={styles.title}>Orçamentos e lista de espera</h1>
-          <p className={styles.lead}>
-            Pedidos de orçamento vindos da página de empresas e quantas pessoas pediram aviso de cada produto que ainda não saiu. Use a lista de espera para
-            decidir o que imprimir primeiro.
-          </p>
-        </div>
-      </div>
+      <AdminHeader
+        eyebrow="quem pediu e quem está esperando"
+        title="Orçamentos e lista de espera"
+        lead="Pedidos de orçamento vindos da página de empresas e quantas pessoas pediram aviso de cada produto que ainda não saiu. Use a lista de espera para decidir o que imprimir primeiro."
+      />
 
       <section className={styles.card} aria-labelledby="orc-h">
         <div className={styles.cardHead}>

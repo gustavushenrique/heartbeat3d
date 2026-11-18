@@ -21,6 +21,7 @@ import { MontadorEditor } from '@/features/admin/MontadorEditor';
 import { RegistryEditor, type FieldDef } from '@/features/admin/RegistryEditor';
 import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
 import styles from './AdminPersonalizationPage.module.css';
+import { AdminHeader } from '@/layouts/AdminHeader';
 
 type Aba = 'cores' | 'formatos' | 'acabamentos' | 'paletas' | 'montador';
 
@@ -114,11 +115,7 @@ export function AdminPersonalizationPage() {
   const tab = TABS.find((t) => t.id === params.get('aba')) ?? TABS[0]!;
   return (
     <main className={styles.page}>
-      <div className={styles.head}>
-        <span className="eyebrow">cadastro</span>
-        <h1 className={styles.title}>Personalização</h1>
-        <p className={styles.lead}>O que você consegue imprimir hoje. A loja só oferece o que estiver marcado como disponível aqui.</p>
-      </div>
+      <AdminHeader eyebrow="cadastro" title="Personalização" lead="O que você consegue imprimir hoje. A loja só oferece o que estiver marcado como disponível aqui." />
 
       <nav aria-label="Seções do cadastro" className={styles.tabs}>
         {TABS.map((t) => (

@@ -10,6 +10,7 @@ import { formatMoney } from '@/lib/format';
 import { materialShort } from '@/lib/labels';
 import { priceFor } from '@/lib/pricing';
 import styles from './AdminFinance.module.css';
+import { AdminHeader } from '@/layouts/AdminHeader';
 
 type Unit = 'money' | 'pct' | 'num';
 const SETTING_FIELDS: { key: keyof CostSettings; label: string; unit: Unit; suffix?: string; step?: number; hint?: string }[] = [
@@ -64,7 +65,7 @@ export function AdminCalculatorPage() {
   if (!s) {
     return (
       <main className={styles.page}>
-        <h1 className={styles.title}>Calculadora de preço</h1>
+        <AdminHeader eyebrow="ferramenta do dia a dia · estimativa" title="Calculadora de preço" />
         <p className={styles.muted}>{saved.isError ? 'Não foi possível carregar os parâmetros.' : 'Carregando…'}</p>
       </main>
     );
@@ -90,13 +91,11 @@ export function AdminCalculatorPage() {
 
   return (
     <main className={styles.page}>
-      <div className={styles.head}>
-        <div>
-          <span className="eyebrow">ferramenta do dia a dia · estimativa</span>
-          <h1 className={styles.title}>Calculadora de preço</h1>
-          <p className={styles.lead}>Preencha a peça (gramas e horas, que o fatiador mostra) e veja quanto ela custa e por quanto vender. Os parâmetros de baixo podem ser salvos como padrão.</p>
-        </div>
-      </div>
+      <AdminHeader
+        eyebrow="ferramenta do dia a dia · estimativa"
+        title="Calculadora de preço"
+        lead="Preencha a peça (gramas e horas, que o fatiador mostra) e veja quanto ela custa e por quanto vender. Os parâmetros de baixo podem ser salvos como padrão."
+      />
 
       <div className={styles.calc}>
         <div className={styles.calcInputs}>

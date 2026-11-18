@@ -10,6 +10,7 @@ import { formatDate } from '@/lib/format';
 import { channelLabel, ticketCategoryLabel, ticketStatusLabel } from '@/lib/labels';
 import { TicketStatusBadge } from '@/pages/account/SupportPages';
 import styles from './AdminSupport.module.css';
+import { AdminHeader } from '@/layouts/AdminHeader';
 
 const CATEGORIES = Object.keys(ticketCategoryLabel) as TicketCategory[];
 const STATUSES = Object.keys(ticketStatusLabel) as TicketStatus[];
@@ -49,11 +50,11 @@ export function AdminSupportPage() {
 
   return (
     <main className={styles.page}>
-      <div className={styles.head}>
-        <span className="eyebrow">pedidos de ajuda dos clientes</span>
-        <h1 className={styles.title}>Suporte</h1>
-        <p className={styles.muted}>Responda pelo site ou registre o contato feito por WhatsApp, ligação ou e-mail. O cliente vê o histórico na conta dele.</p>
-      </div>
+      <AdminHeader
+        eyebrow="pedidos de ajuda dos clientes"
+        title="Suporte"
+        lead="Responda pelo site ou registre o contato feito por WhatsApp, ligação ou e-mail. O cliente vê o histórico na conta dele."
+      />
 
       <div className={styles.filters}>
         <ChipGroup label="Filtrar por tipo de problema">

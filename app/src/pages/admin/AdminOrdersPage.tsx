@@ -9,6 +9,7 @@ import { formatDate, plural } from '@/lib/format';
 import { statusLabel } from '@/lib/labels';
 import { coresDaPaleta, usePaletteMap } from '@/lib/palettes';
 import styles from './AdminOrdersPage.module.css';
+import { AdminHeader } from '@/layouts/AdminHeader';
 
 const ALL_STATUSES: OrderStatus[] = ['aguardando_pagamento', 'pago', 'fila', 'imprimindo', 'enviado', 'entregue', 'atrasado', 'cancelado'];
 /** Filtros sempre visíveis (como no desenho). Os demais aparecem quando há pedidos. */
@@ -49,21 +50,15 @@ export function AdminOrdersPage() {
 
   return (
     <main className={styles.page}>
-      <div className={styles.head}>
-        <div className={styles.titleBlock}>
-          <span className="eyebrow">dados de exemplo</span>
-          <h1 className={styles.title}>Pedidos</h1>
-        </div>
-        <div className={styles.actions}>
-          <Button variant="secondary" onClick={() => exportCsv(visible, map)} disabled={!visible.length}>
-            <Icon name="download" size={18} />
-            Exportar CSV
-          </Button>
-          <Button onClick={() => svg.mutate(queue)} loading={svg.isPending} disabled={!queue.length}>
-            Gerar SVGs da fila{queue.length ? ` (${queue.length})` : ''}
-          </Button>
-        </div>
-      </div>
+      <AdminHeader eyebrow="dados de exemplo" title="Pedidos">
+        <Button variant="secondary" onClick={() => exportCsv(visible, map)} disabled={!visible.length}>
+          <Icon name="download" size={18} />
+          Exportar CSV
+        </Button>
+        <Button onClick={() => svg.mutate(queue)} loading={svg.isPending} disabled={!queue.length}>
+          Gerar SVGs da fila{queue.length ? ` (${queue.length})` : ''}
+        </Button>
+      </AdminHeader>
 
       <ul className={styles.kpis} aria-label="Indicadores">
         {kpis.map((k) => (

@@ -1,0 +1,59 @@
+/* Título à esquerda; ações e ferramentas à direita, alinhadas à base do bloco do título. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.title {
+  font: var(--text-display);
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  color: var(--ink-muted);
+  font: var(--text-body-sm);
+  max-width: 760px;
+}
+
+/*
+ * Ações e ferramentas ficam sempre na altura do título, e não na base do bloco: assim o tema e o
+ * sininho caem no mesmo lugar em toda tela, com ou sem texto de apoio, com ou sem botões. A
+ * altura mínima é a do botão (50px), e a margem centraliza a linha no h1: 16px da etiqueta + 4px
+ * de espaço + metade dos 38px do título = 39px, menos metade dos 50px da linha = 14px.
+ */
+.side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  min-height: 50px;
+  margin-top: 14px;
+}
+
+.actions,
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Separa as ações da tela das ferramentas do painel, que são as mesmas em toda tela. */
+.divider {
+  width: 1px;
+  height: 32px;
+  background: var(--line);
+  margin: 0 var(--space-2);
+}

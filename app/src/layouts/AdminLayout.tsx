@@ -6,9 +6,6 @@ import { conferirSessaoDeAdmin } from '@/api/endpoints';
 import { brand } from '@/config/brand';
 import { Icon, type IconName } from '@/components/ds';
 import { useSession } from '@/features/account/session';
-import { ThemeToggle } from '@/features/theme/ThemeToggle';
-import { NotificationBell } from '@/components/Toast';
-import { useAlturaDoCabecalho } from './useAlturaDoCabecalho';
 import styles from './AdminLayout.module.css';
 
 const NAV: { to: string; label: string; icon: IconName; ready: boolean }[] = [
@@ -42,8 +39,6 @@ function Aviso({ titulo, children }: { titulo: string; children?: ReactNode }) {
  */
 export function AdminLayout() {
   const { pathname, search } = useLocation();
-  // O admin não tem cabeçalho fixo: os avisos ficam logo abaixo da barra do tema e do sininho.
-  const barraDoTopo = useAlturaDoCabecalho();
   const status = useSession((s) => s.status);
   const usuario = useSession((s) => s.usuario);
   const setUsuario = useSession((s) => s.setUsuario);
@@ -130,10 +125,6 @@ export function AdminLayout() {
         </Link>
       </nav>
       <div className={styles.main}>
-        <div ref={barraDoTopo} className={styles.topbar}>
-          <ThemeToggle />
-          <NotificationBell />
-        </div>
         <div id="conteudo">
           <Outlet />
         </div>

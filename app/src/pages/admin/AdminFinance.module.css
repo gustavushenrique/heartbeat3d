@@ -6,31 +6,6 @@
   max-width: 1440px;
 }
 
-.head {
-  padding-right: 60px; /* espaço do toggle de tema */
-}
-
-.head > div {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.title {
-  font: var(--text-display);
-  letter-spacing: -0.01em;
-}
-
-.lead {
-  color: var(--ink-muted);
-  font: var(--text-body-sm);
-  max-width: 780px;
-}
-
-.lead strong {
-  color: var(--ink);
-}
-
 .muted {
   color: var(--ink-muted);
   font: var(--text-body-sm);
