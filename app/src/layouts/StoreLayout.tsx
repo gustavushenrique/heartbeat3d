@@ -56,6 +56,23 @@ function SearchBox() {
   );
 }
 
+/**
+ * Atalho para o painel, só para quem tem o papel ADMIN na sessão. É conveniência: quem protege o
+ * painel é a API, que confere o papel no banco a cada requisição (RN-014).
+ */
+function AdminLink() {
+  const admin = useSession((s) => s.usuario?.papel === 'ADMIN');
+  if (!admin) return null;
+  return (
+    <Link to="/admin" className={styles.account} aria-label="Painel admin">
+      <Icon name="lock" size={18} />
+      <span className={styles.accountText} aria-hidden="true">
+        Admin
+      </span>
+    </Link>
+  );
+}
+
 function AccountLink() {
   const firstName = useSession((s) => s.firstName);
   return (
@@ -78,6 +95,7 @@ export function StoreHeader() {
           <ThemeToggle />
           <NotificationBell />
           <CartLink />
+          <AdminLink />
           <AccountLink />
         </div>
       </div>

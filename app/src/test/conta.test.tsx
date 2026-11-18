@@ -268,3 +268,25 @@ describe('minha conta', () => {
     await waitFor(() => expect(within(screen.getByRole('article', { name: /#0001/ })).getByText('A placa nova saiu hoje.')).toBeInTheDocument());
   });
 });
+
+// Atalho para o painel: só aparece para o papel ADMIN; o painel e a API conferem de novo (RN-014).
+describe('atalho para o painel', () => {
+  it('admin vê o atalho no cabeçalho e no menu da conta, e chega ao painel', async () => {
+    const user = userEvent.setup();
+    entrarComoAdmin();
+    const { location } = renderApp('/conta');
+    const menu = await screen.findByRole('navigation', { name: 'Minha conta' });
+    // Um no cabeçalho da loja, outro no menu da conta.
+    expect(screen.getAllByRole('link', { name: 'Painel admin' })).toHaveLength(2);
+    await user.click(within(menu).getByRole('link', { name: 'Painel admin' }));
+    await screen.findByRole('heading', { level: 1, name: 'Pedidos' });
+    expect(location.pathname).toBe('/admin/pedidos');
+  });
+
+  it('cliente comum não vê o atalho', async () => {
+    entrarComo('ana@exemplo.com');
+    renderApp('/conta');
+    await screen.findByRole('navigation', { name: 'Minha conta' });
+    expect(screen.queryByRole('link', { name: 'Painel admin' })).not.toBeInTheDocument();
+  });
+});

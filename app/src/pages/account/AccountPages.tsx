@@ -25,6 +25,7 @@ export function AccountLayout() {
   const status = useSession((s) => s.status);
   const token = useSession((s) => s.token);
   const signOut = useSession((s) => s.signOut);
+  const admin = useSession((s) => s.usuario?.papel === 'ADMIN');
   const me = useMe();
   const location = useLocation();
   const navigate = useNavigate();
@@ -62,6 +63,15 @@ export function AccountLayout() {
                 </NavLink>
               </li>
             ))}
+            {admin && (
+              // Só para o papel ADMIN; o painel confere o papel de novo, e a API protege os dados (RN-014).
+              <li className={styles.sideSep}>
+                <Link to="/admin" className={styles.sideLink}>
+                  <Icon name="lock" size={18} />
+                  Painel admin
+                </Link>
+              </li>
+            )}
             <li>
               <button type="button" className={styles.sideLink} onClick={exit}>
                 <Icon name="logout" size={18} />
