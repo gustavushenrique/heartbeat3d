@@ -12,8 +12,9 @@ demanda (Bambu Lab A1 com AMS Lite, PLA e PETG, sem pintura manual), em Uberlân
 abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 - **Front** (`app/`): React 18 + Vite + TypeScript, ~30 telas da loja, da conta e do admin.
-  Roda **inteiro sobre mock** (MSW). 114 testes, axe-core em todas as rotas.
-- **API** (`api/`): Go + PostgreSQL 18. Fundação pronta (módulo 0); construída módulo a módulo.
+  Módulos 1 a 4 já falam com a API; o resto ainda roda sobre mock (MSW). 164 testes, axe-core
+  em todas as rotas.
+- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 4 prontos.
 - **Documentação** (`docs/`): padrão AGIIT (base, features, regras numeradas, api) com o que o
   adois tem de melhor (este contexto, checklists de validação, outbox, OpenAPI).
 
@@ -251,6 +252,11 @@ Decisões desta etapa:
   salva aparece na hora, ao custo de uma ida ao servidor quase sempre respondida com 304.
 - **Edição inteira por `PUT`**, e não `PATCH`: o formulário manda o item todo.
 - **O domínio valida, o binding só limita tamanho:** todos os campos errados voltam de uma vez.
+- **Excluir abre um diálogo** (17/11, depois do módulo): item em uso não oferece exclusão, só
+  "Marcar como indisponível" (RN-041) ou a explicação, no caso da paleta; a API continua
+  recusando com 409. Os cards de uma linha do cadastro têm a mesma altura.
+- **Paleta em uso em produtos e kits só sai depois do módulo 5**, que traz a tela para tirá-la
+  deles.
 
 **Para você:** cadastrar as cores reais da bancada, com o hex calibrado por foto (PN-017).
 

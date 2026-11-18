@@ -135,7 +135,9 @@ nome. Nome que gera um slug já usado é recusado com `ERR_SLUG_EM_USO`; a frase
 **Em uso não se exclui (RN-041, RN-049).** Cada item da lista do admin traz `uso`: as paletas
 que usam a cor, os produtos e kits que usam o acabamento ou a paleta, e se é padrão do
 montador. A exclusão de item em uso volta `ERR_EM_USO`, com a mensagem dizendo onde e o que
-fazer; a tela avisa antes de desativar o que está em uso. A exclusão é lógica (`excluido_em`),
+fazer. A tela avisa antes: "Excluir" abre um diálogo que, para item em uso, diz onde ele é usado
+e oferece "Marcar como indisponível" no lugar da exclusão (paleta só explica); e avisa antes de
+desativar o que está em uso. A exclusão é lógica (`excluido_em`),
 salvo nas tabelas de ligação (`cor_filamento_material`, `montador_material`), que são
 substituídas inteiras.
 
