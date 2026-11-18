@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getSalesReport } from '@/api/endpoints';
@@ -8,6 +8,7 @@ import { Button, ChipGroup, ChipLink, Icon, type IconName } from '@/components/d
 import { formatDate, formatMoney } from '@/lib/format';
 import { useCategorias } from '@/api/queries';
 import styles from './AdminFinance.module.css';
+import rv from './AdminRevenuePage.module.css';
 import { AdminHeader } from '@/layouts/AdminHeader';
 
 /**
@@ -55,6 +56,8 @@ export function AdminRevenuePage() {
   const preset = PRESETS.find((p) => p.id === params.get('periodo')) ?? (custom ? undefined : PRESETS[1]!);
   const [from, to] = custom ?? preset!.range();
   const [draft, setDraft] = useState({ de: from, ate: to });
+  // Os campos de data acompanham o período em vigor: escolher "Este ano" mostra 01/01 a hoje.
+  useEffect(() => setDraft({ de: from, ate: to }), [from, to]);
 
   const q = useQuery({ queryKey: ['admin', 'sales', from, to], queryFn: ({ signal }) => getSalesReport(from, to, signal), placeholderData: (prev) => prev });
   const r = q.data;
@@ -115,8 +118,7 @@ export function AdminRevenuePage() {
       ) : (
         <div aria-busy={q.isFetching}>
           <Kpis t={r.totals} prev={r.previous.totals} />
-          <div className={styles.cols}>
-            <section className={`${styles.card} ${styles.wide}`} aria-labelledby="graf">
+          <section className={`${styles.card} ${rv.chart}`} aria-labelledby="graf">
               <div className={styles.cardHead}>
                 <h2 id="graf" className={styles.h2}>
                   Faturamento por {r.series.length > 45 ? 'semana' : 'dia'}
@@ -124,7 +126,8 @@ export function AdminRevenuePage() {
                 <span className={styles.muted}>passe o mouse nas barras · setas ←/→ no teclado</span>
               </div>
               <RevenueChart report={r} />
-            </section>
+          </section>
+          <div className={rv.pair}>
             <TopProducts report={r} />
             <ByCategory report={r} />
           </div>
@@ -139,39 +142,78 @@ function delta(cur: number, prev: number) {
   return Math.round(((cur - prev) / prev) * 1000) / 10;
 }
 
+interface Indicador {
+  label: string;
+  value: string;
+  d: number | null;
+  icon: IconName;
+  hint?: string;
+  /** Subir é bom (faturamento, lucro) ou ruim (custo): decide a cor da variação. */
+  subirEBom?: boolean;
+}
+
+/**
+ * Indicadores em dois níveis: os quatro que dizem como foi o período, maiores; e os de apoio, mais
+ * leves. Sem período anterior com venda, a variação não tem base e o card diz isso.
+ */
 function Kpis({ t, prev }: { t: SalesTotals; prev: SalesTotals }) {
   const margin = t.revenueCents ? Math.round((t.profitCents / t.revenueCents) * 1000) / 10 : 0;
-  const items: { label: string; value: string; d: number | null; icon: IconName; hint?: string }[] = [
-    { label: 'Faturamento', value: formatMoney(t.revenueCents), d: delta(t.revenueCents, prev.revenueCents), icon: 'cart' },
-    { label: 'Pedidos', value: String(t.orders), d: delta(t.orders, prev.orders), icon: 'file' },
-    { label: 'Peças vendidas', value: String(t.pieces), d: delta(t.pieces, prev.pieces), icon: 'box' },
-    { label: 'Ticket médio', value: formatMoney(t.avgTicketCents), d: delta(t.avgTicketCents, prev.avgTicketCents), icon: 'info' },
-    { label: 'Custo estimado', value: formatMoney(t.costCents), d: delta(t.costCents, prev.costCents), icon: 'clock', hint: 'filamento, energia, máquina, mão de obra, embalagem' },
-    { label: 'Lucro estimado', value: formatMoney(t.profitCents), d: delta(t.profitCents, prev.profitCents), icon: 'check', hint: `margem de ${margin.toLocaleString('pt-BR')}% · já sem taxas e impostos (${formatMoney(t.feesAndTaxCents)})` },
+  const principais: Indicador[] = [
+    { label: 'Faturamento', value: formatMoney(t.revenueCents), d: delta(t.revenueCents, prev.revenueCents), icon: 'cart', subirEBom: true },
+    { label: 'Pedidos', value: t.orders.toLocaleString('pt-BR'), d: delta(t.orders, prev.orders), icon: 'file', subirEBom: true },
+    { label: 'Ticket médio', value: formatMoney(t.avgTicketCents), d: delta(t.avgTicketCents, prev.avgTicketCents), icon: 'info', subirEBom: true },
+    {
+      label: 'Lucro estimado',
+      value: formatMoney(t.profitCents),
+      d: delta(t.profitCents, prev.profitCents),
+      icon: 'check',
+      subirEBom: true,
+      hint: `margem de ${margin.toLocaleString('pt-BR')}% · já sem taxas e impostos (${formatMoney(t.feesAndTaxCents)})`,
+    },
+  ];
+  const apoio: Indicador[] = [
+    { label: 'Peças vendidas', value: t.pieces.toLocaleString('pt-BR'), d: delta(t.pieces, prev.pieces), icon: 'box', subirEBom: true },
+    { label: 'Custo estimado', value: formatMoney(t.costCents), d: delta(t.costCents, prev.costCents), icon: 'clock', subirEBom: false, hint: 'filamento, energia, máquina, mão de obra, embalagem' },
     { label: 'Compras de filamento', value: formatMoney(t.purchasesCents), d: null, icon: 'download', hint: 'saída de caixa no período' },
   ];
   return (
-    <ul className={styles.kpis} aria-label="Indicadores do período">
-      {items.map((k) => (
-        <li key={k.label} className={styles.kpi}>
-          <span className={styles.kpiHead}>
-            <Icon name={k.icon} size={16} />
-            <span className="eyebrow">{k.label}</span>
+    <div>
+      <ul className={`${rv.kpis} ${rv.main}`} aria-label="Indicadores do período">
+        {principais.map((k) => (
+          <Tile key={k.label} k={k} />
+        ))}
+      </ul>
+      <ul className={`${rv.kpis} ${rv.minor}`} aria-label="Indicadores de apoio">
+        {apoio.map((k) => (
+          <Tile key={k.label} k={k} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Tile({ k }: { k: Indicador }) {
+  const tom = k.d === null || k.d === 0 || k.subirEBom === undefined ? '' : k.d > 0 === k.subirEBom ? rv.good : rv.bad;
+  return (
+    <li className={rv.kpi}>
+      <span className={rv.kpiHead}>
+        <Icon name={k.icon} size={16} />
+        <span className="eyebrow">{k.label}</span>
+      </span>
+      <span className={rv.value}>{k.value}</span>
+      <span className={rv.foot}>
+        {k.d !== null ? (
+          <span className={`${rv.delta} ${tom}`}>
+            <Icon name="arrowRight" size={12} className={k.d >= 0 ? rv.arrowUp : rv.arrowDown} />
+            {k.d > 0 ? '+' : ''}
+            {k.d.toLocaleString('pt-BR')}%<span className="visually-hidden"> em relação ao período anterior</span>
           </span>
-          <span className={styles.kpiValue}>{k.value}</span>
-          <span className={styles.kpiFoot}>
-            {k.d !== null && (
-              <span className={k.d >= 0 ? styles.up : styles.down}>
-                <Icon name="arrowRight" size={12} className={k.d >= 0 ? styles.arrowUp : styles.arrowDown} />
-                {k.d > 0 ? '+' : ''}
-                {k.d.toLocaleString('pt-BR')}%<span className="visually-hidden"> em relação ao período anterior</span>
-              </span>
-            )}
-            {k.hint && <span className={styles.kpiHint}>{k.hint}</span>}
-          </span>
-        </li>
-      ))}
-    </ul>
+        ) : (
+          k.subirEBom !== undefined && <span>sem venda no período anterior para comparar</span>
+        )}
+        {k.hint && <span>{k.hint}</span>}
+      </span>
+    </li>
   );
 }
 
@@ -217,7 +259,7 @@ function TopProducts({ report }: { report: SalesReport }) {
   const nomeDaCategoria = useNomeDaCategoria();
   const total = Math.max(1, report.totals.revenueCents);
   return (
-    <section className={`${styles.card} ${styles.wide}`} aria-labelledby="top">
+    <section className={styles.card} aria-labelledby="top">
       <div className={styles.cardHead}>
         <h2 id="top" className={styles.h2}>
           Mais vendidos
@@ -280,27 +322,39 @@ function TopProducts({ report }: { report: SalesReport }) {
 function ByCategory({ report }: { report: SalesReport }) {
   const nomeDaCategoria = useNomeDaCategoria();
   const max = Math.max(1, ...report.byCategory.map((c) => c.revenueCents));
+  const total = Math.max(1, report.totals.revenueCents);
   return (
     <section className={styles.card} aria-labelledby="cat">
       <div className={styles.cardHead}>
         <h2 id="cat" className={styles.h2}>
           Por categoria
         </h2>
+        <span className={styles.muted}>faturamento no período</span>
       </div>
-      <ul className={styles.hbars}>
-        {report.byCategory.map((c) => (
-          <li key={c.category} className={styles.hbar}>
-            <span className={styles.hbarLabel}>
-              {nomeDaCategoria(c.category)}
-              <span className={styles.muted}> · {c.pieces} peças</span>
-            </span>
-            <span className={styles.track} aria-hidden="true">
-              <span className={styles.fill} style={{ width: `${Math.max(2, (c.revenueCents / max) * 100)}%` }} />
-            </span>
-            <span className={styles.hbarValue}>{formatMoney(c.revenueCents)}</span>
-          </li>
-        ))}
-      </ul>
+      {report.byCategory.length === 0 ? (
+        <p className={styles.muted}>Nenhuma venda no período.</p>
+      ) : (
+        <ul className={rv.cats}>
+          {report.byCategory.map((c) => {
+            const nome = nomeDaCategoria(c.category);
+            const share = (c.revenueCents / total) * 100;
+            return (
+              <li key={c.category} className={rv.cat}>
+                <span className={rv.catName} title={nome}>
+                  {nome}
+                </span>
+                <span className={rv.catValue}>{formatMoney(c.revenueCents)}</span>
+                <span className={`${styles.track} ${rv.catBar}`} aria-hidden="true">
+                  <span className={styles.fill} style={{ width: `${Math.max(2, (c.revenueCents / max) * 100)}%` }} />
+                </span>
+                <span className={rv.catMeta}>
+                  {c.pieces.toLocaleString('pt-BR')} {c.pieces === 1 ? 'peça' : 'peças'} · {share.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do faturamento
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

@@ -26,6 +26,16 @@ que foi consertado. Não há seção de resolvidos: o histórico do git já é e
 
 ---
 
+## 2026-11-18 — "Este ano" no faturamento compara com um período que não é o ano anterior
+
+**Onde:** app/src/mocks/finance.ts:320 (o relatório do financeiro ainda é mock, módulo 11)
+**Observado:** com "Este ano" (01/01/2026 a 18/11/2026), a comparação vai para 13/02/2025 a
+31/12/2025: um período do mesmo tamanho logo antes. Quem olha o ano espera o mesmo trecho do ano
+passado (01/01 a 18/11/2025); o mesmo vale para "Este mês" (o mês anterior até o mesmo dia).
+**Impacto:** as variações dos indicadores do ano e do mês comparam com o período errado. Os atalhos
+de 7, 30 e 90 dias não são afetados. A regra de comparação vira decisão do módulo 11, quando o
+relatório sair do mock.
+
 ## 2026-11-17 — Dois testes da fila de e-mail falham de vez em quando
 
 **Onde:** api/internal/repository/postgres/email_saida_test.go:201 (`TestDevolverEmailsPresos`) e

@@ -101,47 +101,12 @@
   overflow-wrap: anywhere;
 }
 
-.kpiFoot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  align-items: center;
-}
-
 .kpiHint {
   font: 400 12px/16px var(--font-sans);
   color: var(--ink-muted);
 }
 
-.up,
-.down {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font: 600 12px/16px var(--font-mono);
-  color: var(--ink);
-}
-
-.arrowUp {
-  transform: rotate(-90deg);
-}
-
-.arrowDown {
-  transform: rotate(90deg);
-}
-
 /* ---------- Cards ---------- */
-.cols {
-  margin-top: var(--space-4);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--space-4);
-}
-
-.wide {
-  grid-column: 1 / -1;
-}
-
 .card {
   background: var(--surface);
   border: 1px solid var(--line);

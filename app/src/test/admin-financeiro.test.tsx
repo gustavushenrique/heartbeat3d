@@ -15,13 +15,22 @@ describe('admin · financeiro', () => {
     renderApp('/admin/faturamento');
     await screen.findByRole('heading', { level: 1, name: 'Faturamento' });
     const kpis = await screen.findByRole('list', { name: 'Indicadores do período' });
-    for (const k of ['Faturamento', 'Pedidos', 'Peças vendidas', 'Ticket médio', 'Custo estimado', 'Lucro estimado']) expect(within(kpis).getByText(k)).toBeInTheDocument();
+    for (const k of ['Faturamento', 'Pedidos', 'Ticket médio', 'Lucro estimado']) expect(within(kpis).getByText(k)).toBeInTheDocument();
+    const apoio = screen.getByRole('list', { name: 'Indicadores de apoio' });
+    for (const k of ['Peças vendidas', 'Custo estimado', 'Compras de filamento']) expect(within(apoio).getByText(k)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Faturamento de R\$.*Melhor dia/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Mais vendidos' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '30 dias', current: true })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: '90 dias' }));
     expect(await screen.findByRole('heading', { name: 'Faturamento por semana' })).toBeInTheDocument();
+    // Os campos de data acompanham o atalho escolhido.
+    const hoje = new Date();
+    const inicio = new Date(hoje);
+    inicio.setDate(hoje.getDate() - 89);
+    const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    expect(screen.getByLabelText('De')).toHaveValue(ymd(inicio));
+    expect(screen.getByLabelText('Até')).toHaveValue(ymd(hoje));
   });
 
   it('estoque: mostra o que comprar, registra compra e pesagem', async () => {
