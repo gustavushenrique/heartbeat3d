@@ -173,7 +173,9 @@ function ItemCard<Item extends ItemDoCadastro, Edicao extends EdicaoBase>({
             </Badge>
           ))}
       </div>
-      {used && <p className={styles.usage}>{used}</p>}
+      <p className={styles.usage} title={used || undefined}>
+        {used}
+      </p>
 
       <form
         className={styles.form}

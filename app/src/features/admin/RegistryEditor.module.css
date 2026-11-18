@@ -2,7 +2,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--space-4);
-  align-items: start;
+  /* Os cards da mesma linha ficam com a mesma altura; a barra de ações desce para o pé. */
+  align-items: stretch;
 }
 
 .card {
@@ -52,11 +53,21 @@
   font: 400 12px/16px var(--font-sans);
   color: var(--ink-muted);
   margin-top: calc(-1 * var(--space-2));
+  /* Reserva sempre duas linhas, para os campos começarem na mesma altura em todos os cards;
+     o texto mais longo é cortado e aparece inteiro no title. */
+  min-height: 32px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .form {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  /* Quando um card cresce (erro ou aviso), os campos dos outros não se espalham pela sobra. */
+  align-content: start;
   gap: var(--space-3);
 }
 
