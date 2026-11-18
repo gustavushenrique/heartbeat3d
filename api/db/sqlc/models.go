@@ -237,7 +237,7 @@ type Produto struct {
 	Tipo                        string
 	Ilustracao                  pgtype.Text
 	CategoriaID                 uuid.UUID
-	Descricao                   string
+	Descricao                   pgtype.Text
 	LinhasPrevia                []string
 	AcabamentoID                uuid.NullUUID
 	PaletaPadraoID              uuid.NullUUID
@@ -246,7 +246,7 @@ type Produto struct {
 	Visivel                     bool
 	Disponibilidade             string
 	PrevisaoTexto               pgtype.Text
-	DiasProducao                int32
+	DiasProducao                pgtype.Int4
 	PersonalizacaoAtiva         bool
 	PersonalizacaoObrigatoria   bool
 	PersonalizacaoRotulo        pgtype.Text

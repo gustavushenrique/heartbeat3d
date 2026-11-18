@@ -44,6 +44,10 @@ const ROUTES: [string, string | RegExp][] = [
   ['/admin/calculadora', 'Calculadora de preço'],
   ['/admin/personalizacao', 'Personalização'],
   ['/admin/orcamentos', 'Orçamentos e lista de espera'],
+  ['/admin/produtos', 'Produtos'],
+  ['/admin/produtos/019b0000-0000-7000-8000-000000001000', 'HTTP/1.1 200 OK'],
+  ['/admin/kits', 'Kits'],
+  ['/admin/profissoes', 'Profissões'],
   ['/dev/componentes', 'Design system'],
 ];
 

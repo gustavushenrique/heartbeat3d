@@ -53,6 +53,14 @@ var (
 	ErrSlugEmUso = errors.New("slug already in use")
 )
 
+// Erros do cadastro de produtos e kits (módulo 5).
+var (
+	// RN-034: outro produto já usa o endereço.
+	ErrSlugDoProdutoEmUso = errors.New("product slug already in use")
+	// RN-048: outro kit já usa o slug tirado do título.
+	ErrSlugDoKitEmUso = errors.New("kit slug already in use")
+)
+
 // ErroEmUso é a exclusão recusada porque o item está em uso (RN-041, RN-049). A mensagem diz
 // onde, para o admin saber o que fazer.
 type ErroEmUso struct {

@@ -142,8 +142,9 @@ func (r *CatalogoRepo) BuscarProduto(ctx context.Context, slug string) (domain.P
 			PaletaPadrao: l.PaletaPadraoSlug.String, Disponibilidade: l.Disponibilidade,
 			PrevisaoTexto: l.PrevisaoTexto.String, Selo: l.Selo.String,
 		},
-		Descricao:    l.Descricao,
-		DiasProducao: l.DiasProducao,
+		// A vitrine só lê produto ATIVO, que sempre tem os dois (CHECK da 000007).
+		Descricao:    l.Descricao.String,
+		DiasProducao: l.DiasProducao.Int32,
 		Personalizacao: domain.Personalizacao{
 			Ativa: l.PersonalizacaoAtiva, Obrigatoria: l.PersonalizacaoObrigatoria,
 			Rotulo: l.PersonalizacaoRotulo.String, Exemplo: l.PersonalizacaoExemplo.String,

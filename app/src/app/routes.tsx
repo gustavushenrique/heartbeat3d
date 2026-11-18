@@ -25,6 +25,10 @@ import { ProductPage } from '@/pages/ProductPage';
 import { AboutPage, BusinessPage, ChangelogPage } from '@/pages/InfoPages';
 import { KitPage, KitsPage } from '@/pages/KitsPages';
 import { AdminQuotesPage } from '@/pages/admin/AdminQuotesPage';
+import { AdminProductsPage } from '@/pages/admin/produtos/AdminProductsPage';
+import { AdminProductEditorPage } from '@/pages/admin/produtos/AdminProductEditorPage';
+import { AdminKitsPage } from '@/pages/admin/kits/AdminKitsPage';
+import { AdminProfessionsPage } from '@/pages/admin/profissoes/AdminProfessionsPage';
 
 const telas: RouteObject[] = [
   {
@@ -80,6 +84,12 @@ const telas: RouteObject[] = [
       { path: 'estoque', element: <AdminStockPage /> },
       { path: 'calculadora', element: <AdminCalculatorPage /> },
       { path: 'personalizacao', element: <AdminPersonalizationPage /> },
+      { path: 'produtos', element: <AdminProductsPage /> },
+      { path: 'produtos/novo', element: <AdminProductsPage novo /> },
+      { path: 'produtos/:id', element: <AdminProductEditorPage /> },
+      { path: 'kits', element: <AdminKitsPage /> },
+      { path: 'kits/:id', element: <AdminKitsPage /> },
+      { path: 'profissoes', element: <AdminProfessionsPage /> },
       { path: 'suporte', element: <AdminSupportPage /> },
       { path: 'orcamentos', element: <AdminQuotesPage /> },
     ],

@@ -684,10 +684,534 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/produtos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Produtos do cadastro
+         * @description Todos os status, com a contagem de cada status no catálogo inteiro. Sem paginação (centenas, no máximo).
+         */
+        get: operations["listarProdutosDoAdmin"];
+        put?: never;
+        /**
+         * Cria o rascunho
+         * @description Só título, tipo e categoria; nasce em RASCUNHO, com o slug tirado do título (RN-030). Grava a auditoria na mesma transação (RN-140).
+         */
+        post: operations["criarProduto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/produtos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Produto completo
+         * @description Com os dados internos (produção, modelo 3D), o que falta para publicar (RN-033) e os kits em que aparece.
+         */
+        get: operations["obterProdutoDoAdmin"];
+        /**
+         * Salva a edição inteira
+         * @description Dados, opções, materiais, paletas, profissões e ficha técnica, inteiros. Opção com id é atualizada; sem id, criada; fora da lista, excluída, salvo se estiver em kit (409). O slug trava depois da primeira publicação (RN-034). Produto já publicado precisa continuar com tudo o que RN-033 exige (422 ERR_PRODUTO_INCOMPLETO).
+         */
+        put: operations["atualizarProduto"];
+        post?: never;
+        /**
+         * Exclui (exclusão lógica)
+         * @description Só o produto que nunca foi vendido (RN-039); os kits que o usam saem da loja (RN-051).
+         */
+        delete: operations["excluirProduto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/produtos/{id}/publicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publica
+         * @description RASCUNHO ou INATIVO vira ATIVO, se o produto tiver tudo o que RN-033 exige; senão 422 ERR_PRODUTO_INCOMPLETO com os campos. A primeira publicação trava o slug (RN-034).
+         */
+        post: operations["publicarProduto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/produtos/{id}/inativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inativa
+         * @description Tira da loja sem apagar nada (RN-030). Rascunho não é inativado: publique ou exclua.
+         */
+        post: operations["inativarProduto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/produtos/{id}/vitrine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Muda visível e disponibilidade
+         * @description Os atalhos da lista (RN-031, RN-032). Campo ausente não muda; EM_BREVE exige a previsão.
+         */
+        patch: operations["atualizarVitrineDoProduto"];
+        trace?: never;
+    };
+    "/api/v1/admin/produtos/{id}/duplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplica
+         * @description Cópia em RASCUNHO, com " (cópia)" no título e slug -copia; vão juntos opções, materiais, paletas, profissões, ficha técnica e personalização.
+         */
+        post: operations["duplicarProduto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/kits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kits do cadastro
+         * @description Todos os status, com a soma avulsa, a economia e o motivo de estar fora da loja (RN-050, RN-051).
+         */
+        get: operations["listarKitsDoAdmin"];
+        put?: never;
+        /**
+         * Cadastra
+         * @description De 2 a 6 itens, preço menor que a soma avulsa e paletas que valem em todos os itens (RN-050, RN-038). O slug nasce do título e não muda (RN-048).
+         */
+        post: operations["criarKit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/kits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kit completo
+         * @description Com as contas do servidor e as paletas que cada item aceita.
+         */
+        get: operations["obterKitDoAdmin"];
+        /**
+         * Salva a edição inteira
+         * @description Itens e paletas substituem as listas atuais. O slug não muda (RN-048).
+         */
+        put: operations["atualizarKit"];
+        post?: never;
+        /**
+         * Exclui (exclusão lógica)
+         * @description O pedido guarda a composição do kit (RN-052): excluir não muda pedido.
+         */
+        delete: operations["excluirKit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/profissoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Profissões do cadastro
+         * @description Ativas e inativas, com quantos produtos (em qualquer status) estão em cada uma. A ligação se faz no editor do produto (RN-053).
+         */
+        get: operations["listarProfissoesDoAdmin"];
+        put?: never;
+        /**
+         * Cadastra
+         * @description O slug nasce do nome e não muda (RN-048).
+         */
+        post: operations["criarProfissao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/profissoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Salva a edição inteira
+         * @description Tudo, menos o slug (RN-048).
+         */
+        put: operations["atualizarProfissao"];
+        post?: never;
+        /**
+         * Exclui (exclusão lógica)
+         * @description Profissão com produto responde 409 ERR_EM_USO: tire dos produtos ou marque como inativa.
+         */
+        delete: operations["excluirProfissao"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description RASCUNHO só o admin vê; INATIVO saiu de linha (RN-030).
+         * @enum {string}
+         */
+        StatusDoCadastro: "RASCUNHO" | "ATIVO" | "INATIVO";
+        /** @enum {string} */
+        NivelDaOpcao: "ESSENCIAL" | "PADRAO" | "PREMIUM";
+        /** @enum {string} */
+        OrigemDoModelo3D: "PROPRIO" | "CRIAR" | "MAKERWORLD" | "MAKERWORLD_REMIX";
+        NovoProduto: {
+            titulo: string;
+            tipo: components["schemas"]["TipoDeProduto"];
+            /** @description Slug da categoria raiz. */
+            categoria: string;
+            /** @description Slug da subcategoria dentro da raiz. */
+            subcategoria?: string | null;
+        };
+        /** @description Preço absoluto, não acréscimo (RN-035). Medidas, pesos e tempos nulos ainda não foram informados; o peso e as medidas da embalagem são exigidos para publicar (RN-033). */
+        OpcaoDoAdmin: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            tipo: "TAMANHO" | "NIVEL";
+            nivel: components["schemas"]["NivelDaOpcao"] | null;
+            nome: string;
+            descricao: string | null;
+            medida_texto: string | null;
+            /** Format: int64 */
+            preco_centavos: number;
+            largura_mm: number | null;
+            altura_mm: number | null;
+            profundidade_mm: number | null;
+            peso_g: number | null;
+            embalagem_largura_mm: number | null;
+            embalagem_altura_mm: number | null;
+            embalagem_profundidade_mm: number | null;
+            peso_embalado_g: number | null;
+            filamento_g: number | null;
+            impressao_min: number | null;
+            max_caracteres: number | null;
+            recomendada: boolean;
+            ativa: boolean;
+        };
+        /** @description Sem id, a opção é nova. Zero ou nulo nas medidas quer dizer "não informado". */
+        EdicaoDeOpcao: {
+            /** Format: uuid */
+            id?: string | null;
+            /** @enum {string} */
+            tipo: "TAMANHO" | "NIVEL";
+            nivel?: components["schemas"]["NivelDaOpcao"] | null;
+            nome: string;
+            descricao?: string | null;
+            medida_texto?: string | null;
+            /** Format: int64 */
+            preco_centavos: number;
+            largura_mm?: number | null;
+            altura_mm?: number | null;
+            profundidade_mm?: number | null;
+            peso_g?: number | null;
+            embalagem_largura_mm?: number | null;
+            embalagem_altura_mm?: number | null;
+            embalagem_profundidade_mm?: number | null;
+            peso_embalado_g?: number | null;
+            filamento_g?: number | null;
+            impressao_min?: number | null;
+            max_caracteres?: number | null;
+            recomendada: boolean;
+            ativa: boolean;
+        };
+        MaterialDaEdicao: {
+            /** @description Slug do material. */
+            material: string;
+            rotulo: string;
+            dica: string;
+            /** Format: int64 */
+            acrescimo_centavos: number;
+            padrao: boolean;
+        };
+        /** @description Só admin. Origem e licença do arquivo de impressão. */
+        Modelo3D: {
+            origem: components["schemas"]["OrigemDoModelo3D"] | null;
+            licenca: string | null;
+            url: string | null;
+        };
+        /** @description O produto inteiro. Status e publicação mudam só por publicar e inativar. */
+        EdicaoDoProduto: {
+            slug: string;
+            titulo: string;
+            tipo_rotulo: string;
+            tipo: components["schemas"]["TipoDeProduto"];
+            ilustracao?: string | null;
+            categoria: string;
+            subcategoria?: string | null;
+            descricao?: string | null;
+            linhas_previa: string[];
+            acabamento?: string | null;
+            paleta_padrao?: string | null;
+            selo?: string | null;
+            visivel: boolean;
+            disponibilidade: components["schemas"]["Disponibilidade"];
+            previsao_texto?: string | null;
+            dias_producao?: number | null;
+            ordem: number;
+            personalizacao: components["schemas"]["Personalizacao"];
+            modelo_3d: components["schemas"]["Modelo3D"];
+            opcoes: components["schemas"]["EdicaoDeOpcao"][];
+            materiais: components["schemas"]["MaterialDaEdicao"][];
+            paletas: string[];
+            profissoes: string[];
+            especificacoes: components["schemas"]["Especificacao"][];
+        };
+        KitQueUsa: {
+            /** Format: uuid */
+            id: string;
+            titulo: string;
+            status: components["schemas"]["StatusDoCadastro"];
+        };
+        ProdutoDoAdmin: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            /** @description Depois da primeira publicação o slug não muda (RN-034). */
+            slug_travado: boolean;
+            titulo: string;
+            tipo_rotulo: string;
+            tipo: components["schemas"]["TipoDeProduto"];
+            ilustracao: string | null;
+            categoria: string;
+            subcategoria: string | null;
+            descricao: string | null;
+            linhas_previa: string[];
+            acabamento: string | null;
+            paleta_padrao: string | null;
+            selo: string | null;
+            status: components["schemas"]["StatusDoCadastro"];
+            visivel: boolean;
+            disponibilidade: components["schemas"]["Disponibilidade"];
+            previsao_texto: string | null;
+            dias_producao: number | null;
+            ordem: number;
+            personalizacao: components["schemas"]["Personalizacao"];
+            modelo_3d: components["schemas"]["Modelo3D"];
+            opcoes: components["schemas"]["OpcaoDoAdmin"][];
+            materiais: components["schemas"]["MaterialDaEdicao"][];
+            paletas: string[];
+            profissoes: string[];
+            especificacoes: components["schemas"]["Especificacao"][];
+            /**
+             * Format: int64
+             * @description A conta da vitrine (RN-054), sobre as opções ativas com preço. Zero sem opção ou material.
+             */
+            preco_a_partir_de_centavos: number;
+            /** @description O que falta para publicar (RN-033), pelo caminho do campo. Vazio quando dá para publicar. */
+            pendencias: {
+                [key: string]: string;
+            };
+            kits: components["schemas"]["KitQueUsa"][];
+            /** @description Só sai de vez o produto que nunca foi vendido (RN-039). */
+            pode_excluir: boolean;
+            /** Format: date-time */
+            publicado_em: string | null;
+            /** Format: date-time */
+            atualizado_em: string;
+        };
+        ProdutoNaLista: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            titulo: string;
+            tipo: components["schemas"]["TipoDeProduto"];
+            tipo_rotulo: string;
+            categoria: string;
+            subcategoria: string | null;
+            ilustracao: string | null;
+            linhas_previa: string[];
+            acabamento: string | null;
+            paleta_padrao: string | null;
+            status: components["schemas"]["StatusDoCadastro"];
+            visivel: boolean;
+            disponibilidade: components["schemas"]["Disponibilidade"];
+            previsao_texto: string | null;
+            /** Format: int64 */
+            preco_a_partir_de_centavos: number;
+            /** @description Quantos itens faltam para publicar (RN-033). */
+            quantidade_pendencias: number;
+            /** Format: date-time */
+            atualizado_em: string;
+        };
+        ListaDeProdutosDoAdmin: {
+            itens: components["schemas"]["ProdutoNaLista"][];
+            /** @description Quantos produtos há em cada status, no catálogo inteiro (sem os outros filtros). */
+            por_status: {
+                RASCUNHO: number;
+                ATIVO: number;
+                INATIVO: number;
+            };
+        };
+        AlteracaoDaVitrine: {
+            visivel?: boolean;
+            disponibilidade?: components["schemas"]["Disponibilidade"];
+            previsao_texto?: string;
+        };
+        ItemDoKitDoAdmin: {
+            /** Format: uuid */
+            opcao_id: string;
+            opcao_nome: string;
+            /** @enum {string} */
+            opcao_tipo: "TAMANHO" | "NIVEL";
+            opcao_ativa: boolean;
+            /** Format: uuid */
+            produto_id: string;
+            produto_slug: string;
+            produto_titulo: string;
+            produto_tipo: components["schemas"]["TipoDeProduto"];
+            tipo_rotulo: string;
+            ilustracao: string | null;
+            linhas_previa: string[];
+            produto_status: components["schemas"]["StatusDoCadastro"];
+            produto_visivel: boolean;
+            produto_disponibilidade: components["schemas"]["Disponibilidade"];
+            previsao_texto: string | null;
+            dias_producao: number | null;
+            quantidade: number;
+            /**
+             * Format: int64
+             * @description A opção no material mais barato (RN-054), uma unidade.
+             */
+            preco_unitario_centavos: number;
+            /** @description As paletas do produto, menos as não permitidas em porta (RN-038). */
+            paletas_permitidas: string[];
+            /** @description Por que este item tira o kit da loja (RN-051). */
+            motivo_fora_da_loja: string | null;
+        };
+        KitDoAdmin: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            titulo: string;
+            chamada: string;
+            descricao: string;
+            /** Format: int64 */
+            preco_centavos: number;
+            /** Format: int64 */
+            preco_avulso_centavos: number;
+            /** Format: int64 */
+            economia_centavos: number;
+            dias_producao: number;
+            /** @description O maior entre os itens. */
+            dias_producao_sugeridos: number | null;
+            paleta_padrao: string;
+            paletas: string[];
+            status: components["schemas"]["StatusDoCadastro"];
+            visivel: boolean;
+            ordem: number;
+            na_loja: boolean;
+            motivo_fora_da_loja: string | null;
+            itens: components["schemas"]["ItemDoKitDoAdmin"][];
+        };
+        EdicaoDoKit: {
+            titulo: string;
+            chamada: string;
+            descricao: string;
+            /** Format: int64 */
+            preco_centavos: number;
+            dias_producao: number;
+            paleta_padrao: string;
+            paletas: string[];
+            status: components["schemas"]["StatusDoCadastro"];
+            visivel: boolean;
+            ordem: number;
+            itens: {
+                /** Format: uuid */
+                opcao_id: string;
+                quantidade: number;
+            }[];
+        };
+        ProfissaoDoAdmin: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            nome: string;
+            descricao: string | null;
+            ordem: number;
+            ativa: boolean;
+            quantidade_produtos: number;
+        };
+        EdicaoDeProfissao: {
+            nome: string;
+            descricao?: string | null;
+            ordem: number;
+            ativa: boolean;
+        };
         /** @description Onde o item é usado. Em uso, ele não é excluído (RN-041, RN-049). */
         UsoNoCatalogo: {
             paletas: string[];
@@ -1232,7 +1756,7 @@ export interface components {
          * @description Código técnico do erro. Cada módulo acrescenta os dele.
          * @enum {string}
          */
-        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO";
+        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO" | "ERR_PRODUTO_INCOMPLETO";
     };
     responses: {
         /** @description Árvore de categorias, com a contagem de produtos à venda. */
@@ -2648,6 +3172,617 @@ export interface operations {
             403: components["responses"]["Recusada"];
             404: components["responses"]["Recusada"];
             422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    listarProdutosDoAdmin: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["StatusDoCadastro"];
+                tipo?: components["schemas"]["TipoDeProduto"];
+                /** @description Slug da categoria raiz; inclui as subcategorias. */
+                categoria?: string;
+                disponibilidade?: components["schemas"]["Disponibilidade"];
+                visivel?: "true" | "false";
+                /** @description De 2 a 60 caracteres, sem acento, no título e no slug. */
+                busca?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ListaDeProdutosDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    criarProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovoProduto"];
+            };
+        };
+        responses: {
+            /** @description Sucesso. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ProdutoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    obterProdutoDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ProdutoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    atualizarProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDoProduto"];
+            };
+        };
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ProdutoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    excluirProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSemDados"];
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    publicarProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ProdutoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    inativarProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ProdutoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    atualizarVitrineDoProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlteracaoDaVitrine"];
+            };
+        };
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ProdutoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    duplicarProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ProdutoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    listarKitsDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["KitDoAdmin"][];
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    criarKit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDoKit"];
+            };
+        };
+        responses: {
+            /** @description Sucesso. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["KitDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    obterKitDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["KitDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    atualizarKit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDoKit"];
+            };
+        };
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["KitDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    excluirKit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSemDados"];
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    listarProfissoesDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["ProfissaoDoAdmin"][];
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    criarProfissao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeProfissao"];
+            };
+        };
+        responses: {
+            /** @description Sucesso. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ProfissaoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    atualizarProfissao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeProfissao"];
+            };
+        };
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ProfissaoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["Recusada"];
+        };
+    };
+    excluirProfissao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSemDados"];
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
             429: components["responses"]["Recusada"];
         };
     };

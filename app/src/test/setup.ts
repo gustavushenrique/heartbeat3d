@@ -12,6 +12,7 @@ import { acessoDeTeste, resetAcessoDeTeste, TOKEN_HUMANO_DE_TESTE } from './hand
 import { catalogoDeTeste, resetCatalogoDeTeste } from './handlers/catalogo';
 import { clientesDeTeste, resetClientesDeTeste } from './handlers/clientes';
 import { personalizacaoDeTeste } from './handlers/personalizacao';
+import { produtosDeTesteDoAdmin, resetProdutosDeTeste } from './handlers/produtos';
 
 // jsdom não tem matchMedia
 if (!window.matchMedia) {
@@ -59,13 +60,14 @@ beforeAll(() => {
 // Acesso, dados do cliente, catálogo e admin de personalização já são da API real: nos testes de tela, quem responde
 // /api/v1 são os simuladores de src/test/handlers. Eles entram a cada teste porque o
 // resetHandlers os remove.
-beforeEach(() => server.use(...acessoDeTeste, ...clientesDeTeste, ...catalogoDeTeste, ...personalizacaoDeTeste));
+beforeEach(() => server.use(...acessoDeTeste, ...clientesDeTeste, ...catalogoDeTeste, ...personalizacaoDeTeste, ...produtosDeTesteDoAdmin));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
   resetAcessoDeTeste();
   resetClientesDeTeste();
   resetCatalogoDeTeste();
+  resetProdutosDeTeste();
   useSession.getState().signOut();
   resetDb();
   resetAccounts();

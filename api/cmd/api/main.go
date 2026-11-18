@@ -25,6 +25,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/produtos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/verificacaohumana"
 )
@@ -108,6 +109,14 @@ func executar() error {
 				})
 			},
 			postgres.NewPersonalizacaoRepo(pool),
+		)),
+		produtos: handler.NewProdutosHandler(produtos.New(
+			func(ctx context.Context, operacao func(produtos.Repositorio) error) error {
+				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+					return operacao(postgres.NewProdutosRepo(tx))
+				})
+			},
+			postgres.NewProdutosRepo(pool),
 		)),
 		autenticador: servicoDeAcesso,
 		cookies:      cookies,

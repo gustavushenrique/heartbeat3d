@@ -1313,6 +1313,809 @@ paths:
           $ref: "#/components/responses/Recusada"
         "429":
           $ref: "#/components/responses/Recusada"
+  /api/v1/admin/produtos:
+    get:
+      tags: [Admin · Produtos]
+      operationId: listarProdutosDoAdmin
+      summary: Produtos do cadastro
+      description: >-
+        Todos os status, com a contagem de cada status no catálogo inteiro. Sem paginação (centenas, no máximo).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/StatusDoCadastro"
+        - name: tipo
+          in: query
+          schema:
+            $ref: "#/components/schemas/TipoDeProduto"
+        - name: categoria
+          in: query
+          description: Slug da categoria raiz; inclui as subcategorias.
+          schema:
+            type: string
+        - name: disponibilidade
+          in: query
+          schema:
+            $ref: "#/components/schemas/Disponibilidade"
+        - name: visivel
+          in: query
+          schema:
+            type: string
+            enum: ["true", "false"]
+        - name: busca
+          in: query
+          description: De 2 a 60 caracteres, sem acento, no título e no slug.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ListaDeProdutosDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    post:
+      tags: [Admin · Produtos]
+      operationId: criarProduto
+      summary: Cria o rascunho
+      description: >-
+        Só título, tipo e categoria; nasce em RASCUNHO, com o slug tirado do título (RN-030). Grava a auditoria na mesma transação (RN-140).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NovoProduto"
+      responses:
+        "201":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProdutoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/produtos/{id}:
+    get:
+      tags: [Admin · Produtos]
+      operationId: obterProdutoDoAdmin
+      summary: Produto completo
+      description: >-
+        Com os dados internos (produção, modelo 3D), o que falta para publicar (RN-033) e os kits em que aparece.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProdutoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    put:
+      tags: [Admin · Produtos]
+      operationId: atualizarProduto
+      summary: Salva a edição inteira
+      description: >-
+        Dados, opções, materiais, paletas, profissões e ficha técnica, inteiros. Opção com id é atualizada; sem id, criada; fora da lista, excluída, salvo se estiver em kit (409). O slug trava depois da primeira publicação (RN-034). Produto já publicado precisa continuar com tudo o que RN-033 exige (422 ERR_PRODUTO_INCOMPLETO).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDoProduto"
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProdutoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    delete:
+      tags: [Admin · Produtos]
+      operationId: excluirProduto
+      summary: Exclui (exclusão lógica)
+      description: >-
+        Só o produto que nunca foi vendido (RN-039); os kits que o usam saem da loja (RN-051).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/produtos/{id}/publicar:
+    post:
+      tags: [Admin · Produtos]
+      operationId: publicarProduto
+      summary: Publica
+      description: >-
+        RASCUNHO ou INATIVO vira ATIVO, se o produto tiver tudo o que RN-033 exige; senão 422 ERR_PRODUTO_INCOMPLETO com os campos. A primeira publicação trava o slug (RN-034).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProdutoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/produtos/{id}/inativar:
+    post:
+      tags: [Admin · Produtos]
+      operationId: inativarProduto
+      summary: Inativa
+      description: >-
+        Tira da loja sem apagar nada (RN-030). Rascunho não é inativado: publique ou exclua.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProdutoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/produtos/{id}/vitrine:
+    patch:
+      tags: [Admin · Produtos]
+      operationId: atualizarVitrineDoProduto
+      summary: Muda visível e disponibilidade
+      description: >-
+        Os atalhos da lista (RN-031, RN-032). Campo ausente não muda; EM_BREVE exige a previsão.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlteracaoDaVitrine"
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProdutoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/produtos/{id}/duplicar:
+    post:
+      tags: [Admin · Produtos]
+      operationId: duplicarProduto
+      summary: Duplica
+      description: >-
+        Cópia em RASCUNHO, com " (cópia)" no título e slug -copia; vão juntos opções, materiais, paletas, profissões, ficha técnica e personalização.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProdutoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/kits:
+    get:
+      tags: [Admin · Produtos]
+      operationId: listarKitsDoAdmin
+      summary: Kits do cadastro
+      description: >-
+        Todos os status, com a soma avulsa, a economia e o motivo de estar fora da loja (RN-050, RN-051).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/KitDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    post:
+      tags: [Admin · Produtos]
+      operationId: criarKit
+      summary: Cadastra
+      description: >-
+        De 2 a 6 itens, preço menor que a soma avulsa e paletas que valem em todos os itens (RN-050, RN-038). O slug nasce do título e não muda (RN-048).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDoKit"
+      responses:
+        "201":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/KitDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/kits/{id}:
+    get:
+      tags: [Admin · Produtos]
+      operationId: obterKitDoAdmin
+      summary: Kit completo
+      description: >-
+        Com as contas do servidor e as paletas que cada item aceita.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/KitDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    put:
+      tags: [Admin · Produtos]
+      operationId: atualizarKit
+      summary: Salva a edição inteira
+      description: >-
+        Itens e paletas substituem as listas atuais. O slug não muda (RN-048).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDoKit"
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/KitDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    delete:
+      tags: [Admin · Produtos]
+      operationId: excluirKit
+      summary: Exclui (exclusão lógica)
+      description: >-
+        O pedido guarda a composição do kit (RN-052): excluir não muda pedido.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/profissoes:
+    get:
+      tags: [Admin · Produtos]
+      operationId: listarProfissoesDoAdmin
+      summary: Profissões do cadastro
+      description: >-
+        Ativas e inativas, com quantos produtos (em qualquer status) estão em cada uma. A ligação se faz no editor do produto (RN-053).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ProfissaoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    post:
+      tags: [Admin · Produtos]
+      operationId: criarProfissao
+      summary: Cadastra
+      description: >-
+        O slug nasce do nome e não muda (RN-048).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeProfissao"
+      responses:
+        "201":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProfissaoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/profissoes/{id}:
+    put:
+      tags: [Admin · Produtos]
+      operationId: atualizarProfissao
+      summary: Salva a edição inteira
+      description: >-
+        Tudo, menos o slug (RN-048).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeProfissao"
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProfissaoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
+    delete:
+      tags: [Admin · Produtos]
+      operationId: excluirProfissao
+      summary: Exclui (exclusão lógica)
+      description: >-
+        Profissão com produto responde 409 ERR_EM_USO: tire dos produtos ou marque como inativa.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/Recusada"
 components:
   securitySchemes:
     tokenDeAcesso:
@@ -1709,6 +2512,671 @@ components:
             data: null
             error: ERR_LIMITE_DE_REQUISICOES
   schemas:
+    StatusDoCadastro:
+      type: string
+      enum: [RASCUNHO, ATIVO, INATIVO]
+      description: RASCUNHO só o admin vê; INATIVO saiu de linha (RN-030).
+    NivelDaOpcao:
+      type: string
+      enum: [ESSENCIAL, PADRAO, PREMIUM]
+    OrigemDoModelo3D:
+      type: string
+      enum: [PROPRIO, CRIAR, MAKERWORLD, MAKERWORLD_REMIX]
+    NovoProduto:
+      type: object
+      required: [titulo, tipo, categoria]
+      properties:
+        titulo:
+          type: string
+          maxLength: 120
+        tipo:
+          $ref: "#/components/schemas/TipoDeProduto"
+        categoria:
+          type: string
+          description: Slug da categoria raiz.
+        subcategoria:
+          type: string
+          nullable: true
+          description: Slug da subcategoria dentro da raiz.
+    OpcaoDoAdmin:
+      type: object
+      description: >-
+        Preço absoluto, não acréscimo (RN-035). Medidas, pesos e tempos nulos ainda não foram
+        informados; o peso e as medidas da embalagem são exigidos para publicar (RN-033).
+      required: [id, tipo, nivel, nome, descricao, medida_texto, preco_centavos, largura_mm, altura_mm, profundidade_mm, peso_g,
+        embalagem_largura_mm, embalagem_altura_mm, embalagem_profundidade_mm, peso_embalado_g, filamento_g, impressao_min,
+        max_caracteres, recomendada, ativa]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [TAMANHO, NIVEL]
+        nivel:
+          allOf:
+            - $ref: "#/components/schemas/NivelDaOpcao"
+          nullable: true
+        nome:
+          type: string
+        descricao:
+          type: string
+          nullable: true
+        medida_texto:
+          type: string
+          nullable: true
+        preco_centavos:
+          type: integer
+          format: int64
+        largura_mm:
+          type: integer
+          nullable: true
+        altura_mm:
+          type: integer
+          nullable: true
+        profundidade_mm:
+          type: integer
+          nullable: true
+        peso_g:
+          type: integer
+          nullable: true
+        embalagem_largura_mm:
+          type: integer
+          nullable: true
+        embalagem_altura_mm:
+          type: integer
+          nullable: true
+        embalagem_profundidade_mm:
+          type: integer
+          nullable: true
+        peso_embalado_g:
+          type: integer
+          nullable: true
+        filamento_g:
+          type: integer
+          nullable: true
+        impressao_min:
+          type: integer
+          nullable: true
+        max_caracteres:
+          type: integer
+          nullable: true
+        recomendada:
+          type: boolean
+        ativa:
+          type: boolean
+    EdicaoDeOpcao:
+      type: object
+      description: Sem id, a opção é nova. Zero ou nulo nas medidas quer dizer "não informado".
+      required: [tipo, nome, preco_centavos, recomendada, ativa]
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        tipo:
+          type: string
+          enum: [TAMANHO, NIVEL]
+        nivel:
+          allOf:
+            - $ref: "#/components/schemas/NivelDaOpcao"
+          nullable: true
+        nome:
+          type: string
+          maxLength: 60
+        descricao:
+          type: string
+          nullable: true
+        medida_texto:
+          type: string
+          nullable: true
+        preco_centavos:
+          type: integer
+          format: int64
+          minimum: 0
+        largura_mm:
+          type: integer
+          nullable: true
+        altura_mm:
+          type: integer
+          nullable: true
+        profundidade_mm:
+          type: integer
+          nullable: true
+        peso_g:
+          type: integer
+          nullable: true
+        embalagem_largura_mm:
+          type: integer
+          nullable: true
+        embalagem_altura_mm:
+          type: integer
+          nullable: true
+        embalagem_profundidade_mm:
+          type: integer
+          nullable: true
+        peso_embalado_g:
+          type: integer
+          nullable: true
+        filamento_g:
+          type: integer
+          nullable: true
+        impressao_min:
+          type: integer
+          nullable: true
+        max_caracteres:
+          type: integer
+          nullable: true
+        recomendada:
+          type: boolean
+        ativa:
+          type: boolean
+    MaterialDaEdicao:
+      type: object
+      required: [material, rotulo, dica, acrescimo_centavos, padrao]
+      properties:
+        material:
+          type: string
+          description: Slug do material.
+        rotulo:
+          type: string
+        dica:
+          type: string
+        acrescimo_centavos:
+          type: integer
+          format: int64
+          minimum: 0
+        padrao:
+          type: boolean
+    Modelo3D:
+      type: object
+      description: Só admin. Origem e licença do arquivo de impressão.
+      required: [origem, licenca, url]
+      properties:
+        origem:
+          allOf:
+            - $ref: "#/components/schemas/OrigemDoModelo3D"
+          nullable: true
+        licenca:
+          type: string
+          nullable: true
+        url:
+          type: string
+          nullable: true
+    EdicaoDoProduto:
+      type: object
+      description: O produto inteiro. Status e publicação mudam só por publicar e inativar.
+      required: [slug, titulo, tipo_rotulo, tipo, categoria, linhas_previa, visivel, disponibilidade, ordem, personalizacao,
+        modelo_3d, opcoes, materiais, paletas, profissoes, especificacoes]
+      properties:
+        slug:
+          type: string
+          maxLength: 80
+        titulo:
+          type: string
+          maxLength: 120
+        tipo_rotulo:
+          type: string
+          maxLength: 60
+        tipo:
+          $ref: "#/components/schemas/TipoDeProduto"
+        ilustracao:
+          type: string
+          nullable: true
+        categoria:
+          type: string
+        subcategoria:
+          type: string
+          nullable: true
+        descricao:
+          type: string
+          nullable: true
+        linhas_previa:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+        acabamento:
+          type: string
+          nullable: true
+        paleta_padrao:
+          type: string
+          nullable: true
+        selo:
+          type: string
+          nullable: true
+        visivel:
+          type: boolean
+        disponibilidade:
+          $ref: "#/components/schemas/Disponibilidade"
+        previsao_texto:
+          type: string
+          nullable: true
+        dias_producao:
+          type: integer
+          nullable: true
+        ordem:
+          type: integer
+        personalizacao:
+          $ref: "#/components/schemas/Personalizacao"
+        modelo_3d:
+          $ref: "#/components/schemas/Modelo3D"
+        opcoes:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/EdicaoDeOpcao"
+        materiais:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/MaterialDaEdicao"
+        paletas:
+          type: array
+          items:
+            type: string
+        profissoes:
+          type: array
+          items:
+            type: string
+        especificacoes:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/Especificacao"
+    KitQueUsa:
+      type: object
+      required: [id, titulo, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        titulo:
+          type: string
+        status:
+          $ref: "#/components/schemas/StatusDoCadastro"
+    ProdutoDoAdmin:
+      type: object
+      required: [id, slug, slug_travado, titulo, tipo_rotulo, tipo, ilustracao, categoria, subcategoria, descricao, linhas_previa,
+        acabamento, paleta_padrao, selo, status, visivel, disponibilidade, previsao_texto, dias_producao, ordem, personalizacao,
+        modelo_3d, opcoes, materiais, paletas, profissoes, especificacoes, preco_a_partir_de_centavos, pendencias, kits,
+        pode_excluir, publicado_em, atualizado_em]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        slug_travado:
+          type: boolean
+          description: Depois da primeira publicação o slug não muda (RN-034).
+        titulo:
+          type: string
+        tipo_rotulo:
+          type: string
+        tipo:
+          $ref: "#/components/schemas/TipoDeProduto"
+        ilustracao:
+          type: string
+          nullable: true
+        categoria:
+          type: string
+        subcategoria:
+          type: string
+          nullable: true
+        descricao:
+          type: string
+          nullable: true
+        linhas_previa:
+          type: array
+          items:
+            type: string
+        acabamento:
+          type: string
+          nullable: true
+        paleta_padrao:
+          type: string
+          nullable: true
+        selo:
+          type: string
+          nullable: true
+        status:
+          $ref: "#/components/schemas/StatusDoCadastro"
+        visivel:
+          type: boolean
+        disponibilidade:
+          $ref: "#/components/schemas/Disponibilidade"
+        previsao_texto:
+          type: string
+          nullable: true
+        dias_producao:
+          type: integer
+          nullable: true
+        ordem:
+          type: integer
+        personalizacao:
+          $ref: "#/components/schemas/Personalizacao"
+        modelo_3d:
+          $ref: "#/components/schemas/Modelo3D"
+        opcoes:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpcaoDoAdmin"
+        materiais:
+          type: array
+          items:
+            $ref: "#/components/schemas/MaterialDaEdicao"
+        paletas:
+          type: array
+          items:
+            type: string
+        profissoes:
+          type: array
+          items:
+            type: string
+        especificacoes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Especificacao"
+        preco_a_partir_de_centavos:
+          type: integer
+          format: int64
+          description: A conta da vitrine (RN-054), sobre as opções ativas com preço. Zero sem opção ou material.
+        pendencias:
+          type: object
+          description: O que falta para publicar (RN-033), pelo caminho do campo. Vazio quando dá para publicar.
+          additionalProperties:
+            type: string
+        kits:
+          type: array
+          items:
+            $ref: "#/components/schemas/KitQueUsa"
+        pode_excluir:
+          type: boolean
+          description: Só sai de vez o produto que nunca foi vendido (RN-039).
+        publicado_em:
+          type: string
+          format: date-time
+          nullable: true
+        atualizado_em:
+          type: string
+          format: date-time
+    ProdutoNaLista:
+      type: object
+      required: [id, slug, titulo, tipo, tipo_rotulo, categoria, subcategoria, ilustracao, linhas_previa, acabamento, paleta_padrao,
+        status, visivel, disponibilidade, previsao_texto, preco_a_partir_de_centavos, quantidade_pendencias, atualizado_em]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        titulo:
+          type: string
+        tipo:
+          $ref: "#/components/schemas/TipoDeProduto"
+        tipo_rotulo:
+          type: string
+        categoria:
+          type: string
+        subcategoria:
+          type: string
+          nullable: true
+        ilustracao:
+          type: string
+          nullable: true
+        linhas_previa:
+          type: array
+          items:
+            type: string
+        acabamento:
+          type: string
+          nullable: true
+        paleta_padrao:
+          type: string
+          nullable: true
+        status:
+          $ref: "#/components/schemas/StatusDoCadastro"
+        visivel:
+          type: boolean
+        disponibilidade:
+          $ref: "#/components/schemas/Disponibilidade"
+        previsao_texto:
+          type: string
+          nullable: true
+        preco_a_partir_de_centavos:
+          type: integer
+          format: int64
+        quantidade_pendencias:
+          type: integer
+          description: Quantos itens faltam para publicar (RN-033).
+        atualizado_em:
+          type: string
+          format: date-time
+    ListaDeProdutosDoAdmin:
+      type: object
+      required: [itens, por_status]
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProdutoNaLista"
+        por_status:
+          type: object
+          description: Quantos produtos há em cada status, no catálogo inteiro (sem os outros filtros).
+          required: [RASCUNHO, ATIVO, INATIVO]
+          properties:
+            RASCUNHO:
+              type: integer
+            ATIVO:
+              type: integer
+            INATIVO:
+              type: integer
+    AlteracaoDaVitrine:
+      type: object
+      properties:
+        visivel:
+          type: boolean
+        disponibilidade:
+          $ref: "#/components/schemas/Disponibilidade"
+        previsao_texto:
+          type: string
+          maxLength: 40
+    ItemDoKitDoAdmin:
+      type: object
+      required: [opcao_id, opcao_nome, opcao_tipo, opcao_ativa, produto_id, produto_slug, produto_titulo, produto_tipo, tipo_rotulo,
+        ilustracao, linhas_previa, produto_status, produto_visivel, produto_disponibilidade, previsao_texto, dias_producao,
+        quantidade, preco_unitario_centavos, paletas_permitidas, motivo_fora_da_loja]
+      properties:
+        opcao_id:
+          type: string
+          format: uuid
+        opcao_nome:
+          type: string
+        opcao_tipo:
+          type: string
+          enum: [TAMANHO, NIVEL]
+        opcao_ativa:
+          type: boolean
+        produto_id:
+          type: string
+          format: uuid
+        produto_slug:
+          type: string
+        produto_titulo:
+          type: string
+        produto_tipo:
+          $ref: "#/components/schemas/TipoDeProduto"
+        tipo_rotulo:
+          type: string
+        ilustracao:
+          type: string
+          nullable: true
+        linhas_previa:
+          type: array
+          items:
+            type: string
+        produto_status:
+          $ref: "#/components/schemas/StatusDoCadastro"
+        produto_visivel:
+          type: boolean
+        produto_disponibilidade:
+          $ref: "#/components/schemas/Disponibilidade"
+        previsao_texto:
+          type: string
+          nullable: true
+        dias_producao:
+          type: integer
+          nullable: true
+        quantidade:
+          type: integer
+        preco_unitario_centavos:
+          type: integer
+          format: int64
+          description: A opção no material mais barato (RN-054), uma unidade.
+        paletas_permitidas:
+          type: array
+          description: As paletas do produto, menos as não permitidas em porta (RN-038).
+          items:
+            type: string
+        motivo_fora_da_loja:
+          type: string
+          nullable: true
+          description: Por que este item tira o kit da loja (RN-051).
+    KitDoAdmin:
+      type: object
+      required: [id, slug, titulo, chamada, descricao, preco_centavos, preco_avulso_centavos, economia_centavos, dias_producao,
+        dias_producao_sugeridos, paleta_padrao, paletas, status, visivel, ordem, na_loja, motivo_fora_da_loja, itens]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        titulo:
+          type: string
+        chamada:
+          type: string
+        descricao:
+          type: string
+        preco_centavos:
+          type: integer
+          format: int64
+        preco_avulso_centavos:
+          type: integer
+          format: int64
+        economia_centavos:
+          type: integer
+          format: int64
+        dias_producao:
+          type: integer
+        dias_producao_sugeridos:
+          type: integer
+          nullable: true
+          description: O maior entre os itens.
+        paleta_padrao:
+          type: string
+        paletas:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: "#/components/schemas/StatusDoCadastro"
+        visivel:
+          type: boolean
+        ordem:
+          type: integer
+        na_loja:
+          type: boolean
+        motivo_fora_da_loja:
+          type: string
+          nullable: true
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemDoKitDoAdmin"
+    EdicaoDoKit:
+      type: object
+      required: [titulo, chamada, descricao, preco_centavos, dias_producao, paleta_padrao, paletas, status, visivel, ordem, itens]
+      properties:
+        titulo:
+          type: string
+          maxLength: 120
+        chamada:
+          type: string
+          maxLength: 120
+        descricao:
+          type: string
+          maxLength: 2000
+        preco_centavos:
+          type: integer
+          format: int64
+        dias_producao:
+          type: integer
+          minimum: 1
+          maximum: 60
+        paleta_padrao:
+          type: string
+        paletas:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: "#/components/schemas/StatusDoCadastro"
+        visivel:
+          type: boolean
+        ordem:
+          type: integer
+        itens:
+          type: array
+          minItems: 2
+          maxItems: 6
+          items:
+            type: object
+            required: [opcao_id, quantidade]
+            properties:
+              opcao_id:
+                type: string
+                format: uuid
+              quantidade:
+                type: integer
+                minimum: 1
+                maximum: 20
+    ProfissaoDoAdmin:
+      type: object
+      required: [id, slug, nome, descricao, ordem, ativa, quantidade_produtos]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        nome:
+          type: string
+        descricao:
+          type: string
+          nullable: true
+        ordem:
+          type: integer
+        ativa:
+          type: boolean
+        quantidade_produtos:
+          type: integer
+    EdicaoDeProfissao:
+      type: object
+      required: [nome, ordem, ativa]
+      properties:
+        nome:
+          type: string
+          maxLength: 60
+        descricao:
+          type: string
+          nullable: true
+          maxLength: 400
+        ordem:
+          type: integer
+        ativa:
+          type: boolean
     UsoNoCatalogo:
       type: object
       description: Onde o item é usado. Em uso, ele não é excluído (RN-041, RN-049).
@@ -2827,3 +4295,4 @@ components:
         - ERR_KIT_NAO_ENCONTRADO
         - ERR_SLUG_EM_USO
         - ERR_EM_USO
+        - ERR_PRODUTO_INCOMPLETO

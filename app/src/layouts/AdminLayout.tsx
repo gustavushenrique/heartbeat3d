@@ -15,10 +15,12 @@ const NAV: { to: string; label: string; icon: IconName; ready: boolean }[] = [
   { to: '/admin/faturamento', label: 'Faturamento', icon: 'cart', ready: true },
   { to: '/admin/estoque', label: 'Estoque e compras', icon: 'box', ready: true },
   { to: '/admin/calculadora', label: 'Calculadora', icon: 'info', ready: true },
+  { to: '/admin/produtos', label: 'Produtos', icon: 'box', ready: true },
+  { to: '/admin/kits', label: 'Kits', icon: 'box', ready: true },
+  { to: '/admin/profissoes', label: 'Profissões', icon: 'user', ready: true },
   { to: '/admin/personalizacao', label: 'Personalização', icon: 'pencil', ready: true },
-  // TODO(decisão): telas ainda não desenhadas.
+  // TODO(decisão): tela ainda não desenhada.
   { to: '/admin/fila', label: 'Fila de impressão', icon: 'clock', ready: false },
-  { to: '/admin/produtos', label: 'Produtos', icon: 'box', ready: false },
 ];
 
 function Aviso({ titulo, children }: { titulo: string; children?: ReactNode }) {

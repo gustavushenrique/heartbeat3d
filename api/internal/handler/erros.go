@@ -54,6 +54,7 @@ const (
 	CodigoKitNaoEncontrado     = "ERR_KIT_NAO_ENCONTRADO"
 	CodigoSlugEmUso            = "ERR_SLUG_EM_USO"
 	CodigoEmUso                = "ERR_EM_USO"
+	CodigoProdutoIncompleto    = "ERR_PRODUTO_INCOMPLETO"
 )
 
 // Mensagens que mais de um ponto da borda usa.
@@ -101,6 +102,9 @@ var traducoes = []traducao{
 	{erro: domain.ErrKitNaoEncontrado, status: http.StatusNotFound, codigo: CodigoKitNaoEncontrado, mensagem: "Kit não encontrado"},
 	// RN-048: o slug sai do nome, e é no nome que o admin corrige.
 	{erro: domain.ErrSlugEmUso, status: http.StatusConflict, codigo: CodigoSlugEmUso, mensagem: "Já existe um item com esse nome", campo: "nome"},
+	// RN-034: no produto, o slug é um campo do editor; no kit, sai do título.
+	{erro: domain.ErrSlugDoProdutoEmUso, status: http.StatusConflict, codigo: CodigoSlugEmUso, mensagem: "Outro produto já usa este endereço", campo: "slug"},
+	{erro: domain.ErrSlugDoKitEmUso, status: http.StatusConflict, codigo: CodigoSlugEmUso, mensagem: "Já existe um kit com esse título", campo: "titulo"},
 	{erro: domain.ErrVerificacaoHumana, status: http.StatusUnprocessableEntity, codigo: CodigoVerificacaoHumana, mensagem: "Não conseguimos confirmar que você é uma pessoa. Tente de novo"},
 }
 
@@ -122,6 +126,13 @@ func ErroDeSenha(c *gin.Context, err error, campoDaSenha string) {
 	var deValidacao *domain.ErroDeValidacao
 	if errors.As(err, &deValidacao) {
 		falhaComDados(c, http.StatusUnprocessableEntity, CodigoValidacao, mensagemDadosInvalidos, gin.H{"campos": deValidacao.Campos})
+		return
+	}
+	var incompleto *domain.ErroProdutoIncompleto
+	if errors.As(err, &incompleto) {
+		// RN-033: o que falta vem por campo, no mesmo formato da validação, para o editor marcar
+		// cada um e montar a lista do topo.
+		falhaComDados(c, http.StatusUnprocessableEntity, CodigoProdutoIncompleto, "Faltam dados para o produto estar na loja", gin.H{"campos": incompleto.Campos})
 		return
 	}
 	var emUso *domain.ErroEmUso

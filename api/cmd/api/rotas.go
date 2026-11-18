@@ -24,6 +24,7 @@ type dependencias struct {
 	cep          *handler.CEPHandler
 	catalogo     *handler.CatalogoHandler
 	personaliza  *handler.PersonalizacaoHandler
+	produtos     *handler.ProdutosHandler
 	autenticador middleware.Autenticador
 	cookies      handler.Cookies
 }
@@ -118,6 +119,27 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	admin.DELETE("/paletas/:id", deps.personaliza.ExcluirPaleta)
 	admin.GET("/montador", deps.personaliza.Montador)
 	admin.PUT("/montador", deps.personaliza.SalvarMontador)
+
+	// Cadastro de produtos, kits e profissões (módulo 5). Publicar e inativar são rotas próprias,
+	// e não um campo do PUT: têm pré-condição (RN-033) e ficam na trilha como mudança de status.
+	admin.GET("/produtos", deps.produtos.Produtos)
+	admin.POST("/produtos", deps.produtos.CriarProduto)
+	admin.GET("/produtos/:id", deps.produtos.Produto)
+	admin.PUT("/produtos/:id", deps.produtos.AtualizarProduto)
+	admin.DELETE("/produtos/:id", deps.produtos.ExcluirProduto)
+	admin.POST("/produtos/:id/publicar", deps.produtos.Publicar)
+	admin.POST("/produtos/:id/inativar", deps.produtos.Inativar)
+	admin.PATCH("/produtos/:id/vitrine", deps.produtos.AtualizarVitrine)
+	admin.POST("/produtos/:id/duplicar", deps.produtos.Duplicar)
+	admin.GET("/kits", deps.produtos.Kits)
+	admin.POST("/kits", deps.produtos.CriarKit)
+	admin.GET("/kits/:id", deps.produtos.Kit)
+	admin.PUT("/kits/:id", deps.produtos.AtualizarKit)
+	admin.DELETE("/kits/:id", deps.produtos.ExcluirKit)
+	admin.GET("/profissoes", deps.produtos.Profissoes)
+	admin.POST("/profissoes", deps.produtos.CriarProfissao)
+	admin.PUT("/profissoes/:id", deps.produtos.AtualizarProfissao)
+	admin.DELETE("/profissoes/:id", deps.produtos.ExcluirProfissao)
 
 	return roteador, nil
 }

@@ -186,6 +186,55 @@ export const cadastroDePaletas = cadastro<PaletaDoAdmin, EdicaoDePaleta>('paleta
 export const obterMontadorDoAdmin = (signal?: AbortSignal) => request<MontadorDoAdmin>('/v1/admin/montador', { signal });
 export const salvarMontador = (body: EdicaoDoMontador) => request<MontadorDoAdmin>('/v1/admin/montador', { method: 'PUT', body });
 
+// Admin · cadastro de produtos, kits e profissões (módulo 5). Exige o papel ADMIN; toda escrita
+// entra na trilha. Status muda só por publicar e inativar, que têm pré-condição (RN-033).
+export type StatusDoCadastro = Esquemas['StatusDoCadastro'];
+export type ProdutoDoAdmin = Esquemas['ProdutoDoAdmin'];
+export type ProdutoNaLista = Esquemas['ProdutoNaLista'];
+export type ListaDeProdutosDoAdmin = Esquemas['ListaDeProdutosDoAdmin'];
+export type NovoProduto = Esquemas['NovoProduto'];
+export type EdicaoDoProduto = Esquemas['EdicaoDoProduto'];
+export type EdicaoDeOpcao = Esquemas['EdicaoDeOpcao'];
+export type OpcaoDoAdmin = Esquemas['OpcaoDoAdmin'];
+export type MaterialDaEdicao = Esquemas['MaterialDaEdicao'];
+export type AlteracaoDaVitrine = Esquemas['AlteracaoDaVitrine'];
+export type KitDoAdmin = Esquemas['KitDoAdmin'];
+export type ItemDoKitDoAdmin = Esquemas['ItemDoKitDoAdmin'];
+export type EdicaoDoKit = Esquemas['EdicaoDoKit'];
+export type ProfissaoDoAdmin = Esquemas['ProfissaoDoAdmin'];
+export type EdicaoDeProfissao = Esquemas['EdicaoDeProfissao'];
+
+/** Filtros da lista do admin, os mesmos da query string da tela. */
+export interface FiltroDoAdmin {
+  status?: StatusDoCadastro;
+  tipo?: TipoDeProduto;
+  categoria?: string;
+  disponibilidade?: 'DISPONIVEL' | 'EM_BREVE';
+  visivel?: 'true' | 'false';
+  busca?: string;
+}
+
+const PRODUTOS = '/v1/admin/produtos';
+const doProduto = (id: string, resto = '') => `${PRODUTOS}/${encodeURIComponent(id)}${resto}`;
+
+export const listarProdutosDoAdmin = (filtro: FiltroDoAdmin = {}, signal?: AbortSignal) =>
+  request<ListaDeProdutosDoAdmin>(PRODUTOS, { query: { ...filtro }, signal });
+export const obterProdutoDoAdmin = (id: string, signal?: AbortSignal) => request<ProdutoDoAdmin>(doProduto(id), { signal });
+export const criarProduto = (body: NovoProduto) => request<ProdutoDoAdmin>(PRODUTOS, { method: 'POST', body });
+export const atualizarProduto = (id: string, body: EdicaoDoProduto) => request<ProdutoDoAdmin>(doProduto(id), { method: 'PUT', body });
+export const publicarProduto = (id: string) => request<ProdutoDoAdmin>(doProduto(id, '/publicar'), { method: 'POST' });
+export const inativarProduto = (id: string) => request<ProdutoDoAdmin>(doProduto(id, '/inativar'), { method: 'POST' });
+export const atualizarVitrineDoProduto = (id: string, body: AlteracaoDaVitrine) => request<ProdutoDoAdmin>(doProduto(id, '/vitrine'), { method: 'PATCH', body });
+export const duplicarProduto = (id: string) => request<ProdutoDoAdmin>(doProduto(id, '/duplicar'), { method: 'POST' });
+export const excluirProduto = (id: string) => request<null>(doProduto(id), { method: 'DELETE' });
+
+export const listarKitsDoAdmin = (signal?: AbortSignal) => request<Lista<KitDoAdmin>>('/v1/admin/kits', { signal }).then(itens);
+export const criarKit = (body: EdicaoDoKit) => request<KitDoAdmin>('/v1/admin/kits', { method: 'POST', body });
+export const atualizarKit = (id: string, body: EdicaoDoKit) => request<KitDoAdmin>(`/v1/admin/kits/${encodeURIComponent(id)}`, { method: 'PUT', body });
+export const excluirKit = (id: string) => request<null>(`/v1/admin/kits/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export const cadastroDeProfissoes = cadastro<ProfissaoDoAdmin, EdicaoDeProfissao>('profissoes');
+
 // Pedidos e suporte do cliente (mock até os módulos 7 e 10)
 export const getMyOrders = (signal?: AbortSignal) => request<CustomerOrderSummary[]>('/me/orders', { signal });
 export const getMyTickets = (signal?: AbortSignal) => request<Ticket[]>('/me/tickets', { signal });

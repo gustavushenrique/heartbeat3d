@@ -91,8 +91,8 @@ type BuscarProdutoPorSlugRow struct {
 	Selo                        pgtype.Text
 	Disponibilidade             string
 	PrevisaoTexto               pgtype.Text
-	Descricao                   string
-	DiasProducao                int32
+	Descricao                   pgtype.Text
+	DiasProducao                pgtype.Int4
 	PersonalizacaoAtiva         bool
 	PersonalizacaoObrigatoria   bool
 	PersonalizacaoRotulo        pgtype.Text

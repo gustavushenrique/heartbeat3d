@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import * as api from './endpoints';
-import type { FiltroDaVitrine } from './endpoints';
+import type { FiltroDaVitrine, FiltroDoAdmin } from './endpoints';
 import type { OrderStatus } from './types';
 
 /**
@@ -23,6 +23,11 @@ export const queryKeys = {
   kit: (slug: string) => ['catalogo', 'kit', slug] as const,
   cadastro: (k: 'cores' | 'formatos' | 'acabamentos' | 'paletas') => ['admin', 'personalizacao', k] as const,
   montadorDoAdmin: ['admin', 'personalizacao', 'montador'] as const,
+  // A raiz ['admin', 'produtos'] é invalidada inteira depois de cada escrita: lista e editor.
+  produtosDoAdmin: (filtro: FiltroDoAdmin) => ['admin', 'produtos', 'lista', filtro] as const,
+  produtoDoAdmin: (id: string) => ['admin', 'produtos', 'item', id] as const,
+  kitsDoAdmin: ['admin', 'kits'] as const,
+  profissoesDoAdmin: ['admin', 'profissoes'] as const,
   order: (id: string) => ['order', id] as const,
   adminOrders: (status?: OrderStatus) => ['admin', 'orders', status ?? 'todos'] as const,
   batches: ['admin', 'batches'] as const,

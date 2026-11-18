@@ -31,6 +31,13 @@ var tabelasComDelete = map[string]bool{
 	// Listas trocadas inteiras pelo admin de personalização (migração 000006).
 	"cor_filamento_material": true,
 	"montador_material":      true,
+	// Listas trocadas inteiras pelo cadastro de produtos e kits (migração 000007).
+	"produto_material":      true,
+	"produto_paleta":        true,
+	"produto_profissao":     true,
+	"produto_especificacao": true,
+	"kit_item":              true,
+	"kit_paleta":            true,
 }
 
 // Tabelas de evento, só de inclusão: a aplicação não altera nem apaga (RN-142).

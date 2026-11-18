@@ -28,6 +28,11 @@ var unicidades = map[string]error{
 	"acabamento_slug_uq":    domain.ErrSlugEmUso,
 	"paleta_slug_uq":        domain.ErrSlugEmUso,
 	"frase_pronta_slug_uq":  domain.ErrSlugEmUso,
+	"profissao_slug_uq":     domain.ErrSlugEmUso,
+	// RN-034: o slug do produto é editado à mão no rascunho, e o do kit nasce do título; o
+	// serviço escolhe um livre, e o índice só pega a corrida entre duas gravações.
+	"produto_slug_uq": domain.ErrSlugDoProdutoEmUso,
+	"kit_slug_uq":     domain.ErrSlugDoKitEmUso,
 }
 
 // traduzir é o único lugar onde erro do pgx vira erro de domínio. Sem a tradução, uma
