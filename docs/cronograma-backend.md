@@ -174,18 +174,22 @@ conferência no navegador ([`validacao/modulo-03-catalogo.md`](validacao/modulo-
 **Telas novas:** `/admin/produtos`, `/admin/produtos/:id`, `/admin/kits`,
 `/admin/profissoes`. **Regras:** RN-030 a RN-039, RN-050 a RN-053.
 
-- [ ] Lista com filtros por status, visibilidade, disponibilidade e categoria.
-- [ ] Criar produto em rascunho, editar tudo (opções com preço próprio, materiais, paletas,
+- [x] Lista com filtros por status, tipo, visibilidade, disponibilidade, categoria e busca, na
+  URL.
+- [x] Criar produto em rascunho, editar tudo (opções com preço próprio, materiais, paletas,
   profissões, ficha técnica, personalização, dados de produção, origem e licença do modelo
   3D), duplicar.
-- [ ] Publicar com conferência de RN-033; inativar; mostrar ou ocultar; em breve com
+- [x] Publicar com conferência de RN-033; inativar; mostrar ou ocultar; em breve com
   previsão.
-- [ ] Imagens com texto alternativo obrigatório.
-- [ ] Kits e profissões.
-- [ ] Gerador do `catalogo.md` a partir do banco (PT-024).
+- [ ] Imagens com texto alternativo obrigatório: **saiu do módulo 5** e entra com o endereço
+  público do armazenamento (PT-026).
+- [x] Kits e profissões.
+- [ ] Gerador do `catalogo.md` a partir do banco (PT-024): **saiu do módulo 5**, sem bloquear
+  nada; o script de hoje continua lendo o `produtos.json`.
 
 **Pronto quando:** lançar um chaveiro novo do zero, publicar, vê-lo na loja; inativar e ele
-sumir; ocultar e ele sumir das listas.
+sumir; ocultar e ele sumir das listas. **Concluído em 18/11/2026**; falta só a conferência no
+navegador ([`validacao/modulo-05-produtos.md`](validacao/modulo-05-produtos.md)).
 
 ---
 

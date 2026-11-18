@@ -84,6 +84,11 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 - [ ] **PN-023 · Profissões**: lista definitiva e quais produtos entram em cada uma (hoje 4
   de exemplo, com 6 produtos).
 - [ ] **PN-024 · Kits**: quais kits, peças e paletas (hoje 3 de exemplo).
+- [ ] **PN-026 · Produto sem escolha de cor** (RN-033): a regra só exige paleta quando o
+  cliente escolhe a cor, mas o cadastro não tem como marcar um produto sem escolha, e a loja
+  sempre mostra uma paleta. Existe produto sem escolha de cor (acessório de uma cor só)? Se
+  existir, como a loja mostra? **Decidido por padrão, reversível.** Proposta em vigor: toda
+  publicação exige pelo menos uma paleta.
 - [ ] **PN-025 · Dados de produção e de frete de cada opção**: peso da peça, medidas e peso da
   embalagem, gramas de filamento e minutos de impressão. No banco são opcionais até haver os
   valores reais (módulo 3); a publicação passa a exigi-los no cadastro (RN-033, módulo 5).

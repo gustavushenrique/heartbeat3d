@@ -156,9 +156,12 @@ avise quando sair" (RN-120). Passar de `EM_BREVE` para `DISPONIVEL` dispara o av
 (RN-121).
 
 **RN-033** — Para publicar (`RASCUNHO` → `ATIVO`), o produto precisa de: título, slug,
-categoria, descrição, pelo menos uma opção ativa com preço maior que zero, material, peso e
-medidas da embalagem (para o frete), e pelo menos uma paleta permitida, quando o produto
-tem cor escolhida pelo cliente.
+categoria, descrição, dias de produção, pelo menos uma opção ativa com preço maior que zero,
+material, peso e medidas da embalagem (para o frete) de cada opção ativa, e pelo menos uma
+paleta permitida, quando o produto tem cor escolhida pelo cliente. Toda opção ativa tem preço
+maior que zero: o servidor nunca vende por R$ 0,00. A conferência vale também ao salvar um
+produto já publicado, para a edição não esvaziar o que está à venda. `[DEFINIR · PN-026]` o
+cadastro ainda não marca produto sem escolha de cor; até lá, toda publicação exige paleta.
 
 **RN-034** — Slug é único, em minúsculas, só letras sem acento, números e hífen. Depois da
 primeira publicação o slug não muda: o link já pode estar compartilhado. `[DEFINIR ·
@@ -215,8 +218,9 @@ material e acabamento, calculado pelo servidor.
 `[DEFINIR · PN-012]` se há revisão obrigatória (palavrão, marca, personagem) e se o pedido
 pode ser recusado por isso.
 
-**RN-048** — O slug de cor, formato, acabamento, paleta e frase pronta é gerado do nome (na
-frase, do texto) na criação e não muda depois. Renomear muda só o nome exibido. O slug é o que
+**RN-048** — O slug de cor, formato, acabamento, paleta, frase pronta, profissão e kit é gerado
+do nome (na frase, do texto; no kit, do título) na criação e não muda depois. No kit, o slug
+repetido ganha -2, -3 no fim. Renomear muda só o nome exibido. O slug é o que
 identifica o item no CSS das prévias, no carrinho, no link da placa montada e nos pedidos.
 
 **RN-049** — Paletas são cadastradas no admin (PN-022): nome, as quatro cores (base, texto,

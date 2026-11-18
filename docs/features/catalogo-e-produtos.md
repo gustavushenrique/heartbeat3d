@@ -7,10 +7,12 @@
 > `/profissao/:slug`, `/produto/:slug`, `/kits`, `/kit/:slug`, mega menu e o terminal
 > (Ctrl+K), que usa a mesma busca.
 >
-> **Telas do admin:** `/admin/produtos`, `/admin/produtos/:id`, `/admin/kits`,
-> `/admin/profissoes`. **Ainda não existem** e são desenhadas no módulo 5.
+> **Telas do admin:** `/admin/produtos` (lista e criação), `/admin/produtos/:id` (editor),
+> `/admin/kits[/:id]`, `/admin/profissoes`, desenhadas em
+> `telas-referencia/admin-produtos-referencia.zip` (com as 20 decisões de interface).
 >
-> **Migração:** `api/db/migrations/000005_catalogo.up.sql` · **Seed:** `api/db/seed/*.json`
+> **Migrações:** `api/db/migrations/000005_catalogo.up.sql` e `000007_admin_produtos.up.sql`
+> (rascunho incompleto, opção sem preço no rascunho, `DELETE` nas listas) · **Seed:** `api/db/seed/*.json`
 > (`cmd/seed`, PT-020) · **Regra do "a partir de":** RN-054.
 >
 > **Rotas:** [vitrine](../api/endpoints.md#catálogo) e
@@ -173,8 +175,16 @@ prévia. O termo digitado passa pela mesma `sem_acento`, e `%` e `_` são escapa
 garantido pelo índice único.
 
 **Dados de produção opcionais por enquanto** (peso, embalagem, filamento, impressão): os mocks
-não tinham esses valores, e eles não se inventam (PN-025). A publicação passa a exigi-los no
-cadastro (RN-033, módulo 5), e o frete (módulo 6) depende deles.
+não tinham esses valores, e eles não se inventam (PN-025). Desde o módulo 5, publicar exige o
+peso e as medidas da embalagem de cada opção ativa (RN-033), também ao salvar um produto já
+publicado: os 42 produtos do seed só voltam a ser salvos no editor depois de preenchidos. Gramas
+de filamento e minutos de impressão continuam opcionais (só admin). O frete (módulo 6) depende da
+embalagem.
+
+**Opção no editor.** O `PUT` atualiza a opção pelo `id`, porque o carrinho e o kit apontam para
+ela; a que sai da lista é excluída logicamente, e a que está em kit não sai (409). Trocar tamanho
+por nível deixa as opções antigas inativas, e o rascunho guarda opção sem preço (RN-033 cobra na
+publicação).
 
 ---
 
@@ -219,8 +229,8 @@ Ficha técnica da página do produto: `id`, `produto_id`, `rotulo` ("Fixação")
 
 Enquanto o produto não tem foto, a vitrine usa a prévia gerada (placa e chaveiro) ou a
 ilustração (acessório). A tabela existe desde o módulo 3, mas a vitrine ainda não entrega
-imagens: o link do arquivo depende do endereço público do armazenamento (PT-026) e entra com o
-cadastro, no módulo 5.
+imagens: o link do arquivo depende do endereço público do armazenamento (PT-026), e o cadastro
+das imagens (texto alternativo obrigatório, ordem, capa) entra junto com ele, fora do módulo 5.
 
 ---
 

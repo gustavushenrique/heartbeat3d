@@ -175,7 +175,7 @@ Preencher ao concluir cada módulo.
 | 2 Clientes | `GET`/`PUT /sessao`, `GET /ceps/:cep` | `handlers/clientes.ts`; telefones, endereços e CPF de `src/mocks/accounts.ts` | 17/11/2026 |
 | 3 Catálogo | `/categorias`, `/produtos`, `/produtos/:slug`, `/paletas`, `/cores`, `/profissoes`, `/montador`, `/kits`, `/kits/:slug` | `handlers/catalogo.ts`; `mocks/kits.json`, `montagem.json`, `profissoes.json`; paletas, montador, profissões, resumo e detalhe de produto de `src/mocks/db.ts`; kits de `src/mocks/extras.ts`. `produtos.json` fica para os mocks de pedidos de exemplo, financeiro e comunidade | 17/11/2026 |
 | 4 Personalização | `/admin/cores`, `/admin/formatos`, `/admin/acabamentos`, `/admin/paletas` (com `/:id`), `/admin/montador` | `handlers/personalizacao.ts`, `mocks/personalizacao.json`; o cadastro (`registry`) de `src/mocks/db.ts`. O mock do financeiro passou a conferir a cor pela API (`coresDaApi`) | 17/11/2026 |
-| 5 Produtos (admin) | | — (novo) | |
+| 5 Produtos (admin) | `/admin/produtos` (com `/:id`, `/publicar`, `/inativar`, `/vitrine`, `/duplicar`), `/admin/kits` (com `/:id`), `/admin/profissoes` (com `/:id`) | — (novo) | 18/11/2026 |
 | 6 Frete | | `handlers/frete.ts` | |
 | 7 Pedidos e cupons | | `handlers/pedidos.ts`, `pedidos.json` | |
 | 8 Pagamento | | — (novo) | |

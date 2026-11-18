@@ -238,22 +238,23 @@ a RN-039, RN-050 a RN-053. **Tudo novo:** o mock não tem cadastro de produtos.
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/admin/produtos` | Todos os status. Filtros `status`, `visivel`, `disponibilidade`, `categoria`, `busca` |
-| POST | `/admin/produtos` | Cria em `RASCUNHO` (campos mínimos: título, categoria, tipo) |
-| GET | `/admin/produtos/:id` | Completo, com dados internos (origem e licença do modelo 3D, gramas, minutos) |
-| PUT | `/admin/produtos/:id` | Atualiza dados, opções, materiais, paletas, profissões e especificações, inteiros |
+| GET | `/admin/produtos` | Todos os status, sem paginação. Filtros `status`, `tipo`, `visivel`, `disponibilidade`, `categoria` (raiz), `busca` (título e slug). Traz `por_status` (contagem no catálogo inteiro) e, por linha, `quantidade_pendencias` |
+| POST | `/admin/produtos` | Cria em `RASCUNHO` (campos mínimos: título, tipo, categoria e subcategoria). O slug sai do título, com -2, -3 se já existir |
+| GET | `/admin/produtos/:id` | Completo, com dados internos (origem e licença do modelo 3D, gramas, minutos), `pendencias` (RN-033), `kits` em que aparece, `pode_excluir` e `slug_travado` |
+| PUT | `/admin/produtos/:id` | Atualiza dados, opções, materiais, paletas, profissões e especificações, inteiros. Opção com `id` é atualizada, sem `id` é criada, fora da lista é excluída (logicamente), salvo se estiver em kit (409). Slug só muda antes da primeira publicação (RN-034). Produto publicado continua exigindo RN-033 |
 | POST | `/admin/produtos/:id/publicar` | `RASCUNHO`/`INATIVO` → `ATIVO`. Confere RN-033; erro `ERR_PRODUTO_INCOMPLETO` com os campos |
-| POST | `/admin/produtos/:id/inativar` | → `INATIVO` (RN-030) |
-| PATCH | `/admin/produtos/:id/vitrine` | `{ visivel?, disponibilidade?, previsao_texto? }`. `EM_BREVE` → `DISPONIVEL` dispara o aviso (RN-121) |
+| POST | `/admin/produtos/:id/inativar` | → `INATIVO` (RN-030). Rascunho não se inativa |
+| PATCH | `/admin/produtos/:id/vitrine` | `{ visivel?, disponibilidade?, previsao_texto? }`. `EM_BREVE` → `DISPONIVEL` dispara o aviso (RN-121), quando a lista de espera existir (módulo 12, PN-053) |
 | POST | `/admin/produtos/:id/duplicar` | Cópia em `RASCUNHO`, com slug `-copia`. Atalho para "um chaveiro novo igual àquele" |
-| DELETE | `/admin/produtos/:id` | Só se nunca vendido (RN-039); senão `ERR_EM_USO` |
-| POST | `/admin/produtos/:id/imagens` | `multipart`: arquivo + `texto_alternativo` |
-| PATCH · DELETE | `/admin/produtos/:id/imagens/:imagem_id` | Ordem, texto alternativo, remoção |
-| GET · POST | `/admin/kits` | |
-| GET · PUT · DELETE | `/admin/kits/:id` | Inclui itens e paletas |
-| GET · POST | `/admin/profissoes` | |
-| PATCH · DELETE | `/admin/profissoes/:id` | |
-| GET · PATCH | `/admin/categorias[/:id]` | Textos e ordem |
+| DELETE | `/admin/produtos/:id` | Só se nunca vendido (RN-039); senão `ERR_EM_USO`. Até o módulo 7 nenhum produto foi vendido. Os kits que o usam saem da loja (RN-051) |
+| GET · POST | `/admin/kits` | Com a soma avulsa, a economia, os dias sugeridos, `na_loja` e o motivo de estar fora; cada item traz o preço unitário e `paletas_permitidas`. Preço menor que a soma avulsa e paletas que valem em todos os itens (RN-050, RN-038) |
+| GET · PUT · DELETE | `/admin/kits/:id` | Inclui itens e paletas, trocados inteiros. O slug não muda (RN-048) |
+| GET · POST | `/admin/profissoes` | Com `quantidade_produtos` (qualquer status) |
+| PUT · DELETE | `/admin/profissoes/:id` | Edição inteira; profissão com produto não sai (`ERR_EM_USO`) |
+
+**Fora do módulo 5:** as imagens do produto (`POST`, `PATCH` e `DELETE` em
+`/admin/produtos/:id/imagens`) esperam o endereço público do armazenamento (PT-026), e o
+cadastro de categorias continua pelo seed.
 
 **Por que publicar e inativar são rotas próprias**, e não um campo no `PUT`: elas têm
 pré-condição (RN-033) e efeito colateral (aviso, auditoria com ação `STATUS`). Num `PUT`

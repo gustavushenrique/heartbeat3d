@@ -108,12 +108,12 @@ descobre que aquele e-mail comprou na loja).
 | 404 | `ERR_CUPOM_NAO_ENCONTRADO` | Só no admin | |
 | 404 | `ERR_REGISTRO_NAO_ENCONTRADO` | Cor, formato, acabamento, profissão, orçamento… (admin) | |
 | 409 | `ERR_CPF_EM_USO` | CPF já usado em outra conta. `data.campos.cpf` traz a mensagem | RN-020 |
-| 409 | `ERR_SLUG_EM_USO` | Nome que gera um slug já usado. `data.campos.nome` traz a mensagem | RN-034, RN-048 |
+| 409 | `ERR_SLUG_EM_USO` | Nome que gera um slug já usado. `data.campos.nome` traz a mensagem; no produto, `data.campos.slug`; no kit, `data.campos.titulo` | RN-034, RN-048 |
 | 409 | `ERR_SLUG_IMUTAVEL` | Troca de slug depois de publicado | RN-034 |
-| 409 | `ERR_EM_USO` | Excluir cor, formato, acabamento, paleta ou produto já usado. A mensagem diz onde e o que fazer | RN-039, RN-041, RN-049 |
+| 409 | `ERR_EM_USO` | Excluir cor, formato, acabamento, paleta, profissão ou produto já usado, ou tirar do produto uma opção que está em kit. A mensagem diz onde e o que fazer | RN-039, RN-041, RN-049, RN-053 |
 | 409 | `ERR_CODIGO_CUPOM_EM_USO` | | RN-060 |
 | 409 | `ERR_CUPOM_COM_USO` | Alterar código, tipo ou valor de cupom já usado | RN-069 |
-| 422 | `ERR_PRODUTO_INCOMPLETO` | Publicar sem os campos de RN-033; `data.campos` diz quais | RN-033 |
+| 422 | `ERR_PRODUTO_INCOMPLETO` | Publicar sem os campos de RN-033, ou salvar produto publicado que perderia algum; `data.campos` diz quais, pelo caminho (`opcoes[0].peso_embalado_g`) | RN-033 |
 | 422 | `ERR_OPCOES_INVALIDAS` | Mais de 3 níveis, nível repetido, mais de uma recomendada | RN-035 |
 | 422 | `ERR_ITEM_INDISPONIVEL` | Item de produto inativo, em breve, opção, cor ou paleta indisponível; `data.itens` diz quais | RN-071 |
 | 422 | `ERR_PLACA_INVALIDA` | Montador: cor do texto igual à base, cor fora do material, frase que não cabe | RN-042 a RN-045 |

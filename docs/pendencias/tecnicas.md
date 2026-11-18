@@ -64,7 +64,9 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
   hoje cobre só o front.
 - [ ] **PT-026 · Endereço público do armazenamento.** O link temporário de arquivo é assinado
   com o `S3_ENDPOINT`, que no Compose é o nome interno do serviço e o navegador não alcança.
-  Resolver no módulo 10 (fotos de chamado), o primeiro que entrega link ao cliente.
+  Resolver no módulo 10 (fotos de chamado), o primeiro que entrega link ao cliente. As imagens
+  do produto (texto alternativo obrigatório, ordem, capa) ficaram fora do módulo 5 por isso: a
+  tela e as rotas entram junto com esta pendência.
 - [ ] **PT-027 · CPF mascarado nas listas do admin** (`***.456.789-**`), no módulo 9. O CPF
   completo só aparece no detalhe do pedido, onde é preciso para a nota fiscal: quem olha a fila
   de produção não precisa dele (minimização, LGPD art. 6º, III).

@@ -12,9 +12,9 @@ demanda (Bambu Lab A1 com AMS Lite, PLA e PETG, sem pintura manual), em Uberlân
 abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 - **Front** (`app/`): React 18 + Vite + TypeScript, ~30 telas da loja, da conta e do admin.
-  Módulos 1 a 4 já falam com a API; o resto ainda roda sobre mock (MSW). 164 testes, axe-core
+  Módulos 1 a 5 já falam com a API; o resto ainda roda sobre mock (MSW). 190 testes, axe-core
   em todas as rotas.
-- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 4 prontos.
+- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 5 prontos.
 - **Documentação** (`docs/`): padrão AGIIT (base, features, regras numeradas, api) com o que o
   adois tem de melhor (este contexto, checklists de validação, outbox, OpenAPI).
 
@@ -260,5 +260,49 @@ Decisões desta etapa:
 
 **Para você:** cadastrar as cores reais da bancada, com o hex calibrado por foto (PN-017).
 
-**Próximo passo: etapa A6, módulo 5 (admin: cadastro de produtos).** Começa com o plano do
-módulo, apresentado para aprovação antes de qualquer arquivo.
+**Etapa A6, módulo 5 (admin: produtos, kits e profissões), concluída em 18/11/2026.** O cadastro
+de produtos, kits e profissões roda pela API real, com as telas desenhadas em
+`telas-referencia/admin-produtos-referencia.zip`. Não havia mock para apagar.
+
+- API: migração `000007_admin_produtos` (rascunho sem descrição e sem prazo, opção sem preço no
+  rascunho, `DELETE` nas listas trocadas inteiras); 18 rotas em `/admin/produtos`, `/admin/kits`
+  e `/admin/profissoes`; conferência de publicação (RN-033) no domínio, devolvida por campo em
+  `ERR_PRODUTO_INCOMPLETO`; auditoria de toda escrita, com o status como `STATUS`.
+- Front: `/admin/produtos` (lista com filtros na URL, criação num diálogo), o editor em página
+  longa com índice, checklist e prévia ao vivo, `/admin/kits[/:id]` e `/admin/profissoes` (sobre
+  o cadastro genérico do módulo 4).
+- Testes: 190 no front, com o simulador `src/test/handlers/produtos.ts`; na API, o módulo é
+  testado pela cadeia inteira.
+
+**Falta conferir no navegador** os checklists dos módulos
+[0](./validacao/modulo-00-fundacao.md) a [4](./validacao/modulo-04-personalizacao.md) e o
+[5](./validacao/modulo-05-produtos.md).
+
+Decisões desta etapa:
+
+- **RN-033 vale também ao salvar produto publicado**, e passou a exigir os dias de produção e
+  preço em toda opção ativa. Os 42 produtos do seed só voltam a ser salvos no editor depois de
+  ter a embalagem (PN-025).
+- **Excluir produto em kit é permitido**; o kit sai da loja até o item ser trocado (RN-051).
+  Produto vendido não sai (RN-039): a conferência por pedido entra no módulo 7 (`TODO(decisão)`).
+- **Slug de profissão e de kit nasce do nome e não muda** (RN-048 ampliada). O do produto muda até
+  a primeira publicação (RN-034).
+- **Opção atualizada pelo id**, porque carrinho e kit apontam para ela; a que está em kit não sai
+  do produto. Trocar tamanho por nível deixa as antigas inativas.
+- **Paleta do kit vale em todos os itens**: as paletas do próprio produto, menos as proibidas em
+  porta. A disponibilidade das cores continua conferida pela vitrine.
+- **Toda publicação exige paleta** até a PN-026 (produto sem escolha de cor).
+- **Criação num diálogo** sobre a lista (`/admin/produtos/novo` abre a lista com ele); "caracteres
+  aceitos" com três escolhas fixas; o limite de caracteres é do texto inteiro, não por linha.
+- **Fora do módulo:** imagens do produto (esperam a PT-026), gerador do `catalogo.md` (PT-024),
+  cadastro de categorias (seed), arrastar para reordenar (só as setas) e o "quem" na data.
+
+**Armadilhas até os próximos módulos:**
+
+- O aviso do "me avise" ao sair de em breve (RN-121) não é disparado: a lista de espera é do
+  módulo 12 (PN-053).
+- O aviso de sair sem salvar usa o `useBlocker`, que só existe no roteador de dados: nos testes de
+  tela (`MemoryRouter`) ele não é exercitado, só no navegador.
+
+**Próximo passo: etapa A7, módulo 6 (carrinho calculado no servidor e frete).** Depende da PN-025
+(peso e medidas da embalagem) e da PN-062 (transportadora). Começa com o plano do módulo.
