@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ApiError } from '@/api/client';
@@ -6,6 +6,7 @@ import { conferirSessaoDeAdmin } from '@/api/endpoints';
 import { brand } from '@/config/brand';
 import { Icon, type IconName } from '@/components/ds';
 import { useSession } from '@/features/account/session';
+import { useMenuDoAdmin } from '@/features/admin/menu';
 import styles from './AdminLayout.module.css';
 
 const NAV: { to: string; label: string; icon: IconName; ready: boolean }[] = [
@@ -58,9 +59,27 @@ export function AdminLayout() {
   });
   const recusado = conferencia.error instanceof ApiError && conferencia.error.status === 403;
 
+  const recolhido = useMenuDoAdmin((s) => s.recolhido);
+  const alternar = useMenuDoAdmin((s) => s.alternar);
+  // No celular o menu começa fechado e fecha sozinho ao trocar de tela.
+  const [celularAberto, setCelularAberto] = useState(false);
   useEffect(() => {
     window.scrollTo(0, 0);
+    setCelularAberto(false);
   }, [pathname]);
+  // Sem o efeito elástico do macOS no admin: ao rolar além do fim, o navegador mostrava o fundo
+  // por baixo da página e o menu lateral parava antes, deixando uma faixa vazia. A loja mantém o
+  // comportamento do sistema; o estilo sai ao deixar o admin.
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const antes = raiz.style.overscrollBehaviorY;
+    raiz.style.overscrollBehaviorY = 'none';
+    document.body.style.overscrollBehaviorY = 'none';
+    return () => {
+      raiz.style.overscrollBehaviorY = antes;
+      document.body.style.overscrollBehaviorY = '';
+    };
+  }, []);
   useEffect(() => {
     // O servidor disse que a pessoa não é mais admin: a sessão local passa a refletir isso.
     if (recusado && usuario?.papel === 'ADMIN') setUsuario({ ...usuario, papel: 'CLIENTE' });
@@ -95,34 +114,61 @@ export function AdminLayout() {
       <a href="#conteudo" className="skip-link">
         Pular para o conteúdo
       </a>
-      <nav aria-label="Admin" className={styles.side}>
+      <nav aria-label="Admin" className={[styles.side, recolhido && styles.recolhido, !celularAberto && styles.fechadoNoCelular].filter(Boolean).join(' ')}>
         <div className={styles.brand}>
           <span className={styles.mark} aria-hidden="true">
             {brand.mark}
           </span>
-          <span className={styles.name}>{brand.name}</span>
+          <span className={styles.name} title={brand.name}>
+            {brand.name}
+          </span>
           <span className={styles.tag}>admin</span>
+          {/* Um botão para cada tamanho de tela: no desktop recolhe em faixa de ícones; no celular
+              mostra ou esconde a lista. Cada um diz o próprio estado. */}
+          <button
+            type="button"
+            className={`${styles.toggle} ${styles.toggleDesktop}`}
+            onClick={alternar}
+            aria-expanded={!recolhido}
+            aria-controls="menu-do-admin"
+            aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'}
+            title={recolhido ? 'Expandir menu' : 'Recolher menu'}
+          >
+            <Icon name="sidebar" size={20} />
+          </button>
+          <button
+            type="button"
+            className={`${styles.toggle} ${styles.toggleCelular}`}
+            onClick={() => setCelularAberto((v) => !v)}
+            aria-expanded={celularAberto}
+            aria-controls="menu-do-admin"
+            aria-label={celularAberto ? 'Esconder menu' : 'Mostrar menu'}
+          >
+            <Icon name="sidebar" size={20} />
+          </button>
         </div>
-        <ul className={styles.menu}>
+        <ul id="menu-do-admin" className={styles.menu}>
           {NAV.map((n) => (
             <li key={n.to}>
               {n.ready ? (
                 <NavLink to={n.to} className={styles.item}>
                   <Icon name={n.icon} size={18} />
-                  {n.label}
+                  <span className={styles.label}>{n.label}</span>
                 </NavLink>
               ) : (
-                <span className={`${styles.item} ${styles.soon}`} aria-disabled="true">
+                <span className={`${styles.item} ${styles.soon}`} aria-disabled="true" tabIndex={recolhido ? 0 : undefined}>
                   <Icon name={n.icon} size={18} />
-                  {n.label}
-                  <span className={styles.soonTag}>em breve</span>
+                  <span className={styles.label}>
+                    {n.label}
+                    <span className={styles.soonTag}>em breve</span>
+                  </span>
                 </span>
               )}
             </li>
           ))}
         </ul>
         <Link to="/" className={`${styles.item} ${styles.store}`}>
-          Ver loja
+          <span className={styles.label}>Ver loja</span>
           <Icon name="arrowRight" size={16} />
         </Link>
       </nav>

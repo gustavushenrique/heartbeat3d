@@ -4,6 +4,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { server } from '@/mocks/server';
 import { useAvisos } from '@/components/Toast';
+import { useMenuDoAdmin } from '@/features/admin/menu';
 import { entrarComoAdmin } from './handlers/acesso';
 import { renderApp } from './renderApp';
 
@@ -31,6 +32,25 @@ describe('admin de pedidos (MSW)', () => {
     // Deep Blue texturizada (#0013 #0011) separado de Deep Blue fibra (#0009)
     expect(await lote.findByText('#0013 #0011')).toBeInTheDocument();
     expect(lote.getByText('#0009')).toBeInTheDocument();
+  });
+
+  it('recolhe o menu lateral, mantém os nomes acessíveis e lembra a escolha', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderApp('/admin/pedidos');
+    await screen.findByRole('heading', { level: 1, name: 'Pedidos' });
+    const menu = screen.getByRole('navigation', { name: 'Admin' });
+    await user.click(within(menu).getByRole('button', { name: 'Recolher menu' }));
+    const expandir = within(menu).getByRole('button', { name: 'Expandir menu' });
+    expect(expandir).toHaveAttribute('aria-expanded', 'false');
+    // Recolhido, o nome sai da vista mas continua sendo o nome do link.
+    expect(within(menu).getByRole('link', { name: 'Produtos' })).toBeInTheDocument();
+
+    unmount();
+    useMenuDoAdmin.persist.rehydrate();
+    renderApp('/admin/pedidos');
+    await screen.findByRole('heading', { level: 1, name: 'Pedidos' });
+    await user.click(within(screen.getByRole('navigation', { name: 'Admin' })).getByRole('button', { name: 'Expandir menu' }));
+    expect(within(screen.getByRole('navigation', { name: 'Admin' })).getByRole('button', { name: 'Recolher menu' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('filtra por status pela URL', async () => {

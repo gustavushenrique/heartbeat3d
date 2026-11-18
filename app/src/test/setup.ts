@@ -7,6 +7,7 @@ import { resetAccounts } from '@/mocks/accounts';
 import { resetExtras } from '@/mocks/extras';
 import { useSession } from '@/features/account/session';
 import { useCart } from '@/features/cart/store';
+import { useMenuDoAdmin } from '@/features/admin/menu';
 import { resetAvisos } from '@/components/Toast';
 import { acessoDeTeste, resetAcessoDeTeste, TOKEN_HUMANO_DE_TESTE } from './handlers/acesso';
 import { catalogoDeTeste, resetCatalogoDeTeste } from './handlers/catalogo';
@@ -73,6 +74,7 @@ afterEach(() => {
   resetAccounts();
   resetExtras();
   useCart.setState({ items: [] });
+  useMenuDoAdmin.setState({ recolhido: false });
   resetAvisos();
   try {
     localStorage.clear();
