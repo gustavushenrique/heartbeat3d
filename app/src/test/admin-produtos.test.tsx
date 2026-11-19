@@ -137,6 +137,21 @@ describe('admin · produtos', () => {
     expect(screen.getByText('Alterações não salvas')).toBeInTheDocument();
   });
 
+  it('descartar volta o formulário ao que foi salvo', async () => {
+    const user = userEvent.setup();
+    renderApp(`/admin/produtos/${idDe('http-200-ok')}`);
+    await screen.findByRole('heading', { level: 1, name: 'HTTP/1.1 200 OK' });
+    expect(screen.queryByRole('button', { name: 'Descartar alterações' })).not.toBeInTheDocument();
+    const titulo = screen.getByLabelText('Título');
+    await user.clear(titulo);
+    await user.type(titulo, 'Outro título');
+    await user.click(screen.getByRole('button', { name: 'Descartar alterações' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Descartar as alterações deste produto?' });
+    await user.click(within(dialogo).getByRole('button', { name: 'Descartar alterações' }));
+    expect(screen.getByLabelText('Título')).toHaveValue('HTTP/1.1 200 OK');
+    expect(screen.queryByText('Alterações não salvas')).not.toBeInTheDocument();
+  });
+
   it('produto já vendido não oferece excluir, só inativar (RN-039)', async () => {
     const user = userEvent.setup();
     venderProdutoDeTeste('http-200-ok');

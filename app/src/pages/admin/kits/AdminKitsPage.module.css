@@ -80,6 +80,12 @@
   flex-wrap: wrap;
 }
 
+.acoesDoEditor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .resumo {
   flex: 0 0 280px;
   position: sticky;

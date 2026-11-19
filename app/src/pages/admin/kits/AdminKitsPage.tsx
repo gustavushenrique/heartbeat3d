@@ -204,6 +204,8 @@ function EditorDeKit({ kit }: { kit?: KitDoAdmin }) {
   const [r, setR] = useState<Rascunho>(base);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [excluindo, setExcluindo] = useState(false);
+  // Descartar volta o editor ao kit salvo (ou ao kit vazio, se é novo); o cadastro não muda.
+  const [descartando, setDescartando] = useState(false);
   const paletas = usePaletas();
   const porSlug = useMemo(() => new Map((paletas.data ?? []).map((p) => [p.slug, p])), [paletas.data]);
   const recarregar = useRecarregarCatalogo();
@@ -283,9 +285,16 @@ function EditorDeKit({ kit }: { kit?: KitDoAdmin }) {
             <h2 className={styles.h2}>{r.titulo || 'Sem título'}</h2>
             {sujo && <span className={styles.help}>Alterações não salvas</span>}
           </div>
-          <Button type="submit" loading={salvar.isPending}>
-            Salvar kit
-          </Button>
+          <span className={own.acoesDoEditor}>
+            {sujo && (
+              <Button variant="ghost" onClick={() => setDescartando(true)} disabled={salvar.isPending}>
+                Descartar alterações
+              </Button>
+            )}
+            <Button type="submit" loading={salvar.isPending}>
+              Salvar kit
+            </Button>
+          </span>
         </div>
 
         {kit && r.status === 'ATIVO' && foraDaLoja && (
@@ -494,6 +503,26 @@ function EditorDeKit({ kit }: { kit?: KitDoAdmin }) {
             </Button>
             <button type="button" className={styles.dangerBtn} onClick={() => remover.mutate()} disabled={remover.isPending}>
               Excluir de vez
+            </button>
+          </div>
+        </Modal>
+      )}
+      {descartando && (
+        <Modal open onClose={() => setDescartando(false)} title="Descartar as alterações deste kit?" description="O editor volta ao que foi salvo por último. O que está na loja e no cadastro não muda.">
+          <div className={styles.dialogActions}>
+            <Button variant="ghost" onClick={() => setDescartando(false)} data-autofocus>
+              Continuar editando
+            </Button>
+            <button
+              type="button"
+              className={styles.dangerBtn}
+              onClick={() => {
+                setR(base);
+                setErros({});
+                setDescartando(false);
+              }}
+            >
+              Descartar alterações
             </button>
           </div>
         </Modal>

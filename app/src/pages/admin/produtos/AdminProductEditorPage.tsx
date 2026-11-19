@@ -111,6 +111,16 @@ function Editor({ produto: inicial }: { produto: ProdutoDoAdmin }) {
     if (!produto.slug_travado && !slugManual.current) setValue('slug', slugDoTitulo(titulo), { shouldDirty: true });
   }, [titulo, produto.slug_travado, setValue]);
 
+  // Descartar volta o formulário ao último estado salvo; o que está no servidor não muda.
+  const [descartando, setDescartando] = useState(false);
+  const descartar = () => {
+    reset(edicaoDoProduto(produto));
+    slugManual.current = produto.slug !== slugDoTitulo(produto.titulo);
+    setErros({});
+    setResumo(null);
+    setDescartando(false);
+  };
+
   const depoisDeSalvar = (salvo: ProdutoDoAdmin) => {
     setProduto(salvo);
     reset(edicaoDoProduto(salvo));
@@ -226,6 +236,11 @@ function Editor({ produto: inicial }: { produto: ProdutoDoAdmin }) {
             <span className={styles.help} role="status" aria-live="polite">
               {ocupado && <span className={styles.spin} aria-hidden="true" />} {mensagemDoTopo}
             </span>
+            {formState.isDirty && (
+              <Button variant="ghost" onClick={() => setDescartando(true)} disabled={ocupado}>
+                Descartar alterações
+              </Button>
+            )}
             {produto.status === 'ATIVO' ? (
               <Button onClick={onSalvar} disabled={ocupado}>
                 {salvar.isPending ? 'Salvando…' : 'Salvar alterações'}
@@ -353,6 +368,18 @@ function Editor({ produto: inicial }: { produto: ProdutoDoAdmin }) {
         />
       )}
       <AvisoAoSair sujo={sujo} doQue="deste produto" />
+      {descartando && (
+        <Modal open onClose={() => setDescartando(false)} title="Descartar as alterações deste produto?" description="O formulário volta ao que foi salvo por último. O que está na loja e no cadastro não muda.">
+          <div className={styles.dialogActions}>
+            <Button variant="ghost" onClick={() => setDescartando(false)} data-autofocus>
+              Continuar editando
+            </Button>
+            <button type="button" className={styles.dangerBtn} onClick={descartar}>
+              Descartar alterações
+            </button>
+          </div>
+        </Modal>
+      )}
     </main>
   );
 }
