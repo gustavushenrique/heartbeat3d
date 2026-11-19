@@ -12,6 +12,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { maskCep, maskCpf, maskPhone, onlyDigits } from '@/lib/masks';
 import { UFS } from '@/lib/validators';
 import styles from './Account.module.css';
+import { useTransicaoDeTela } from '@/layouts/useTransicaoDeTela';
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/conta', label: 'Meus pedidos', icon: 'box', end: true },
@@ -28,6 +29,7 @@ export function AccountLayout() {
   const admin = useSession((s) => s.usuario?.papel === 'ADMIN');
   const me = useMe();
   const location = useLocation();
+  const conteudo = useTransicaoDeTela<HTMLDivElement>(location.pathname);
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -80,7 +82,7 @@ export function AccountLayout() {
             </li>
           </ul>
         </nav>
-        <div className={styles.content}>{me.isError ? <p role="alert">Não foi possível carregar sua conta.</p> : <Outlet />}</div>
+        <div ref={conteudo} className={styles.content}>{me.isError ? <p role="alert">Não foi possível carregar sua conta.</p> : <Outlet />}</div>
       </div>
     </main>
   );

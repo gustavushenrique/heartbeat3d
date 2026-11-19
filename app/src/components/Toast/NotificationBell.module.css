@@ -51,6 +51,15 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: var(--shadow-card-hover);
+  /* Entra descendo 4px, como o mega menu e os menus do admin. */
+  animation: cair var(--duration-rapida) var(--ease);
+}
+
+@keyframes cair {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 .cabeca {

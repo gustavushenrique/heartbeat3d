@@ -102,7 +102,7 @@ a.build[aria-current='page'] {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   box-shadow: var(--shadow-card-hover);
-  animation: drop 160ms ease-out;
+  animation: drop var(--duration-rapida) var(--ease);
 }
 
 .panel[hidden] {

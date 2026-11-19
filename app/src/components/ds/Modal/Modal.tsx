@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../Icon/Icon';
 import styles from './Modal.module.css';
@@ -15,6 +15,9 @@ export interface ModalProps {
   bare?: boolean;
 }
 
+/** Duração da saída, a mesma de --duration-rapida no CSS. */
+const SAIDA_MS = 150;
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Diálogo modal: foco preso dentro, Esc fecha, devolve o foco para quem abriu, trava a rolagem da página. */
@@ -24,6 +27,31 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
   const descId = useId();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  // Fechar não some na hora: a caixa sai em 150 ms. Nesse intervalo o diálogo já não existe para o
+  // leitor de tela nem para o mouse (aria-hidden, sem eventos); só a imagem esmaece. Com "reduzir
+  // movimento", ou quando quem usa tira o Modal da tela, ele sai de imediato.
+  const [montado, setMontado] = useState(open);
+  const [saindo, setSaindo] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setMontado(true);
+      setSaindo(false);
+      return;
+    }
+    if (!montado) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setMontado(false);
+      return;
+    }
+    setSaindo(true);
+    const fim = setTimeout(() => {
+      setMontado(false);
+      setSaindo(false);
+    }, SAIDA_MS);
+    return () => clearTimeout(fim);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reage só à abertura e ao fechamento.
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -61,9 +89,13 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open && !montado) return null;
   return createPortal(
-    <div className={styles.overlay} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className={[styles.overlay, saindo && styles.saindo].filter(Boolean).join(' ')}
+      aria-hidden={saindo || undefined}
+      onMouseDown={(e) => !saindo && e.target === e.currentTarget && onClose()}
+    >
       <div
         ref={ref}
         role="dialog"

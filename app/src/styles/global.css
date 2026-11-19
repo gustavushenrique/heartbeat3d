@@ -12,7 +12,11 @@
 
   --container: 1200px;
   --gutter: var(--space-6);
+  /* Movimento: curto e suave, só para dar continuidade. Quem pede "reduzir movimento" no sistema
+     não vê nenhum (regra no fim deste arquivo). */
   --duration: 200ms;
+  --duration-rapida: 150ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
   color-scheme: light;
 }
 

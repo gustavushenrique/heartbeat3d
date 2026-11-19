@@ -8,10 +8,22 @@
   justify-content: center;
   padding: 8vh var(--space-4) var(--space-4);
   overflow-y: auto;
-  animation: fade 140ms ease-out;
+  animation: fade var(--duration) var(--ease);
+}
+
+/* Saindo: o fundo e a caixa voltam ao começo, e nada mais recebe clique. */
+.saindo {
+  pointer-events: none;
+  animation: fadeOut var(--duration-rapida) var(--ease) forwards;
+}
+
+.saindo .box {
+  animation: sair var(--duration-rapida) var(--ease) forwards;
 }
 
 .box {
+  /* Entra subindo 8px e crescendo de 98% a 100%: perceptível, sem chamar atenção. */
+  animation: entrar var(--duration) var(--ease);
   width: 100%;
   max-width: 560px;
   background: var(--surface);
@@ -80,8 +92,31 @@
   }
 }
 
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes sair {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .overlay {
+  .overlay,
+  .box,
+  .saindo,
+  .saindo .box {
     animation: none;
   }
 }

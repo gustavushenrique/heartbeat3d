@@ -4,6 +4,7 @@ import { Icon, MarbleBackground } from '@/components/ds';
 import { ThemeToggle } from '@/features/theme/ThemeToggle';
 import { NotificationBell } from '@/components/Toast';
 import { useAlturaDoCabecalho } from './useAlturaDoCabecalho';
+import { useTransicaoDeTela } from './useTransicaoDeTela';
 import styles from './Layout.module.css';
 import { Logo } from './Logo';
 
@@ -39,6 +40,7 @@ export function FlowLayout() {
   const { pathname } = useLocation();
   const current = pathname.startsWith('/pedido') ? 2 : 1;
   const cabecalho = useAlturaDoCabecalho();
+  const conteudo = useTransicaoDeTela<HTMLDivElement>(pathname);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -64,7 +66,7 @@ export function FlowLayout() {
           </div>
         </div>
       </header>
-      <div id="conteudo" className={styles.content}>
+      <div ref={conteudo} id="conteudo" className={styles.content}>
         <Outlet />
       </div>
     </div>

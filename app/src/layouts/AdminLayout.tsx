@@ -8,6 +8,7 @@ import { Icon, type IconName } from '@/components/ds';
 import { useSession } from '@/features/account/session';
 import { useMenuDoAdmin } from '@/features/admin/menu';
 import styles from './AdminLayout.module.css';
+import { useTransicaoDeTela } from './useTransicaoDeTela';
 
 const NAV: { to: string; label: string; icon: IconName; ready: boolean }[] = [
   { to: '/admin/pedidos', label: 'Pedidos', icon: 'file', ready: true },
@@ -59,6 +60,7 @@ export function AdminLayout() {
   });
   const recusado = conferencia.error instanceof ApiError && conferencia.error.status === 403;
 
+  const conteudo = useTransicaoDeTela<HTMLDivElement>(pathname);
   const recolhido = useMenuDoAdmin((s) => s.recolhido);
   const alternar = useMenuDoAdmin((s) => s.alternar);
   // No celular o menu começa fechado e fecha sozinho ao trocar de tela.
@@ -173,7 +175,7 @@ export function AdminLayout() {
         </Link>
       </nav>
       <div className={styles.main}>
-        <div id="conteudo">
+        <div ref={conteudo} id="conteudo">
           <Outlet />
         </div>
       </div>

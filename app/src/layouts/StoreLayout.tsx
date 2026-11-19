@@ -9,6 +9,7 @@ import { plural } from '@/lib/format';
 import { NotificationBell } from '@/components/Toast';
 import { useAlturaDoCabecalho } from './useAlturaDoCabecalho';
 import styles from './Layout.module.css';
+import { useTransicaoDeTela } from './useTransicaoDeTela';
 import { Logo } from './Logo';
 import { MegaNav } from './MegaNav';
 import { useSession } from '@/features/account/session';
@@ -151,6 +152,9 @@ function ScrollManager() {
 export function StoreLayout() {
   useKonami();
   useEffect(greetConsole, []);
+  const { pathname } = useLocation();
+  // A conta suaviza a troca entre as próprias abas; aqui, só a entrada e a saída dela.
+  const conteudo = useTransicaoDeTela<HTMLDivElement>(pathname.startsWith('/conta') ? '/conta' : pathname);
   return (
     <div className={styles.shell}>
       <MarbleBackground />
@@ -159,7 +163,7 @@ export function StoreLayout() {
         Pular para o conteúdo
       </a>
       <StoreHeader />
-      <div id="conteudo" className={styles.content}>
+      <div ref={conteudo} id="conteudo" className={styles.content}>
         <Outlet />
       </div>
       <StoreFooter />

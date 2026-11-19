@@ -417,6 +417,15 @@ textarea.input {
   padding: var(--space-1);
   display: flex;
   flex-direction: column;
+  /* Entra descendo 4px, como o mega menu; fecha na hora, que é o esperado de um menu. */
+  animation: cair var(--duration-rapida) var(--ease);
+}
+
+@keyframes cair {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 .menu button,
