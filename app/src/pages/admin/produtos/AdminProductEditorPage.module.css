@@ -44,6 +44,7 @@
 
 /* Três colunas (índice 200 · formulário · prévia 300) que empilham em 768px. */
 .cols {
+  --topo-das-laterais: calc(var(--altura-do-cabecalho, 136px) + var(--space-6));
   max-width: 1280px;
   padding: var(--space-6) 40px var(--space-12);
   display: flex;
@@ -52,10 +53,18 @@
   align-items: flex-start;
 }
 
+/*
+ * Índice e prévia ficam presos logo abaixo da barra fixa, à mesma distância em que começam (o
+ * espaço do topo das colunas). Com um número fixo menor que a barra, eles subiam ao rolar ou ao
+ * clicar no índice. --altura-do-cabecalho é a base da barra, medida pelo próprio editor.
+ */
 .index {
   flex: 0 0 200px;
   position: sticky;
-  top: 112px;
+  top: var(--topo-das-laterais);
+  /* Mais alto que a tela, o índice rola por dentro em vez de passar do rodapé da janela. */
+  max-height: calc(100vh - var(--topo-das-laterais) - var(--space-6));
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -72,7 +81,7 @@
 .previa {
   flex: 0 0 300px;
   position: sticky;
-  top: 112px;
+  top: var(--topo-das-laterais);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -89,13 +98,19 @@
 }
 
 .bloco {
-  scroll-margin-top: 120px;
+  /* Ao clicar no índice, a seção para à mesma distância da barra em que as colunas começam: a
+     primeira, já no lugar, não rola nada, e nenhuma "sobe" um pouco ao ser escolhida. */
+  scroll-margin-top: var(--topo-das-laterais);
 }
 
+/* O índice numa caixa, como o "Para publicar" logo abaixo: lê-se como menu, e não solto na página. */
 .nav {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 2px;
