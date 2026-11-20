@@ -160,13 +160,22 @@ Módulos 6 e 7 · feature [`pedidos.md`](../features/pedidos.md),
   "texto_personalizado": "Location: /quarto", "quantidade": 1 }
 ```
 
-`tipo: "KIT"` leva `kit_id` e `paleta`; `tipo: "PLACA_MONTADA"` leva `placa` (formato,
-material, acabamento, três cores, frase pronta ou `linhas[]`). **Nenhum item leva preço.**
+`tipo: "KIT"` leva `kit_id` e `paleta`; `tipo: "PLACA_MONTADA"` leva `placa`
+(`formato`, `material`, `acabamento`, `cor_base`, `cor_texto`, `cor_destaque` e `frase`, o slug
+de uma frase pronta, ou `linhas[]`, a frase própria). Tudo pelo slug, menos opção e kit, pelo id.
+Quantidade de 1 a 99, até 50 itens. **Nenhum item leva preço.**
+
+**O carrinho calcula mesmo com item indisponível** (módulo 6). Item que o pedido recusaria volta
+com `disponivel: false` e `problema { codigo, mensagem, campos? }`, fora do subtotal, para a tela
+marcar o item em vez de esconder o carrinho inteiro. Os códigos são os da recusa do pedido
+(`ERR_ITEM_INDISPONIVEL`, `ERR_PLACA_INVALIDA`, `ERR_TEXTO_INVALIDO`); quem recusa de fato é o
+`POST /pedidos` (RN-071). Corpo fora do formato é `ERR_VALIDACAO`.
 
 | Método | Rota | Mock | Corpo → Resposta | Erros |
 |---|---|---|---|---|
-| POST | `/carrinho/calcular` | — (novo; hoje o front estima) | `{ itens[], cupom?, cep? }` → **200** `{ itens[] com preço, subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, embrulho_centavos, total_estimado_centavos, avisos[] }` | `ERR_ITEM_INDISPONIVEL`, `ERR_PLACA_INVALIDA`, `ERR_TEXTO_INVALIDO` |
-| POST | `/frete/cotacao` | `POST /shipping/quote` | `{ cep, itens[] }` → **200** `{ cotacao_id, opcoes[{ id, servico, nome, prazo_dias, valor_centavos }] }` | `ERR_CEP_INVALIDO`, `ERR_SERVICO_INDISPONIVEL` |
+| POST | `/carrinho/calcular` | — | `{ itens[], embrulho?, cupom? }` → **200** `{ itens[{ indice, tipo, titulo, descricao, quantidade, preco_unitario_centavos, total_centavos, dias_producao, disponivel, problema }], subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, embrulho_centavos, embrulho_preco_centavos, total_estimado_centavos, dias_producao, avisos[] }`. `embrulho_preco_centavos` vem sempre, para a tela oferecer o embrulho. `cupom` entra no módulo 7: até lá é aceito e ignorado, e `cupom_aplicado` e `cupom_recusado` saem `null` | `ERR_VALIDACAO` |
+| POST | `/frete/cotacao` | — | `{ cep, itens[] }` → **200** `{ cotacao_id, cep, expira_em, subtotal_centavos, frete_gratis_a_partir_de_centavos, opcoes[{ id, servico, transportadora, nome, prazo_dias, valor_centavos, valor_original_centavos, gratis }] }`. Cota só os itens disponíveis; a retirada (`servico: "RETIRADA"`, `prazo_dias: null`) vem sempre por último (RN-159 a RN-161) | `ERR_VALIDACAO`, `ERR_CEP_INVALIDO`, `ERR_ITEM_INDISPONIVEL` (nenhum item cotável), `ERR_SERVICO_INDISPONIVEL` |
+| GET | `/frete/cotacao/:id` | — | → **200** a mesma resposta da cotação. Lida pelo pedido (módulo 7) e, até lá, pelo mock de pedidos | `ERR_COTACAO_NAO_ENCONTRADA`, `ERR_COTACAO_EXPIRADA` |
 | POST | `/pedidos` | `POST /orders` | Header `Idempotency-Key`. `{ cliente{nome,email,cpf,telefone}, entrega{…}, cotacao_id, frete_opcao_id, forma_pagamento, itens[], cupom?, presente? }` → **201** pedido + `token_acompanhamento` | todos os do carrinho, `ERR_COTACAO_EXPIRADA`, `ERR_CUPOM_*`, `ERR_DOCUMENTO_INVALIDO` |
 | GET | `/pedidos/:id` | `GET /orders/:id` | Sessão do dono ou `?token=` → pedido com itens (cópia), linha do tempo, pagamento | `ERR_PEDIDO_NAO_ENCONTRADO` |
 | GET | `/sessao/pedidos` | `GET /me/orders` | Paginada | |

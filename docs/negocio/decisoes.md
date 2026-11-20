@@ -111,6 +111,25 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
 - **Fato (módulo 3):** no ambiente local, o **seed do catálogo roda sozinho** no
   `docker compose up`, depois das migrações; ele só cria o que falta.
 
+## Decisões de 20/11/2026 (módulo 6)
+
+- **Fato (PN-062):** **o frete é cotado pelo Melhor Envio**, um agregador: uma conta, uma
+  integração e várias transportadoras, sem contrato próprio. A etiqueta é paga com saldo
+  pré-pago. O desenvolvimento usa o sandbox; a conta de produção entra perto do lançamento.
+- **Fato (PN-062):** **serviços oferecidos: PAC, SEDEX e Jadlog .Package.** A Loggi saiu na
+  mesma data: o sandbox do Melhor Envio não a oferece.
+- **Fato (PN-062):** **frete grátis a partir de R$ 300,00** (RN-159), na opção de entrega mais
+  barata, sobre o subtotal com desconto e sem o embrulho.
+- **Fato:** **o CEP de destino é conferido antes de cotar** (RN-160), na consulta de CEP que a
+  loja já usa: o Melhor Envio cota até CEP inexistente, e o erro só apareceria na etiqueta.
+- **Fato:** **a retirada em Uberlândia/MG continua**, gratuita e sem endereço (RN-161).
+- **Fato:** **CEP de origem provisório 38400-100** (Av. Floriano Peixoto, Centro de Uberlândia),
+  configurável, até o
+  endereço de postagem.
+- **Hipótese (PN-025):** peso e medidas das embalagens são **provisórios**, por tipo de produto
+  e por formato do montador.
+- **Hipótese (PN-050):** **embrulho de presente a R$ 5,00**, provisório.
+
 ## Design
 
 - **Opção de cor A: marinho + verde.** A marca é feita das cores do filamento.

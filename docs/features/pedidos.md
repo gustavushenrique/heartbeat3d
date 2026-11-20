@@ -1,6 +1,6 @@
 # Pedidos, carrinho e frete
 
-> **Regras:** RN-046, RN-052, RN-066, RN-067, RN-070 a RN-079.
+> **Regras:** RN-046, RN-052, RN-066, RN-067, RN-070 a RN-079, RN-159 a RN-161.
 >
 > **Telas:** `/carrinho`, `/checkout`, `/pedido/:id`, `/conta` (meus pedidos) e o
 > histórico de pedidos no admin.
@@ -41,12 +41,19 @@ sair, e brigaria com `IMPRIMINDO`.
 |---|---|---|---|
 | `id` | uuid | não | PK; vai para o cliente como `cotacao_id` |
 | `cep` | text | não | |
-| `itens_hash` | text | não | Hash dos itens cotados: o pedido precisa ter os mesmos |
-| `opcoes` | jsonb | não | `[{ id, servico, nome, prazo_dias, valor_centavos }]` |
-| `expira_em` | timestamptz | não | 30 minutos |
+| `itens_hash` | text | não | SHA-256 dos itens cotados, em forma canônica: o pedido precisa ter os mesmos (RN-160) |
+| `subtotal_centavos` | bigint | não | Subtotal sobre o qual o frete grátis foi decidido (RN-159) |
+| `opcoes` | jsonb | não | `[{ id, servico, transportadora, nome, prazo_dias, valor_centavos, valor_original_centavos, gratis }]` |
+| `expira_em` | timestamptz | não | 30 minutos (RN-072) |
 | `criado_em` | timestamptz | não | |
 
-Limpa pelo worker depois de 1 dia.
+Sem `atualizado_em` nem exclusão lógica: a cotação nunca muda, e o worker apaga as vencidas
+há mais de 1 dia. Sem FK para usuário: visitante também cota.
+
+**Embalagem.** O pacote de cada item sai do peso embalado e das medidas da embalagem da
+opção do produto (`produto_opcao`) ou, na placa montada, do formato (`formato`, migração
+000008). O kit soma as embalagens das peças. Quem decide como juntar os pacotes numa caixa é o
+Melhor Envio. Os valores do seed são provisórios até a PN-025.
 
 ## `pedido`
 
@@ -108,3 +115,4 @@ Limpa pelo worker depois de 1 dia.
 `id`, `pedido_id`, `status_anterior`, `status_novo`, `origem` (`CLIENTE`, `ADMIN`,
 `WEBHOOK`, `SISTEMA`), `usuario_id` (nulo fora do admin), `observacao`, `criado_em`. É a
 linha do tempo da tela do pedido.
+

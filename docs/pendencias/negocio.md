@@ -92,7 +92,8 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 - [ ] **PN-025 · Dados de produção e de frete de cada opção**: peso da peça, medidas e peso da
   embalagem, gramas de filamento e minutos de impressão. No banco são opcionais até haver os
   valores reais (módulo 3); a publicação passa a exigi-los no cadastro (RN-033, módulo 5).
-  **Decidir antes do módulo 6:** a cotação de frete depende de peso e medidas.
+  **Desde o módulo 6 (20/11/2026)** a cotação usa valores **provisórios** do seed, por tipo de
+  produto e por formato do montador: o frete cotado só fica certo com os valores medidos.
 
 ## PN-03x · Clientes
 
@@ -128,8 +129,6 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 
 - [ ] **PN-060 · Gateway de pagamento**, parcelamento no cartão e desconto do Pix.
 - [ ] **PN-061 · Prazos de expiração** do Pix e do boleto.
-- [ ] **PN-062 · Transportadora e regras de frete** (Correios direto ou agregador; frete
-  grátis acima de quanto?).
 - [ ] **PN-063 · Nota fiscal**: emissão (manual no portal, ou integração) no Simples
   Nacional.
 

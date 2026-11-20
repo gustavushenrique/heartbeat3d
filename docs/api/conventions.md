@@ -118,8 +118,9 @@ descobre que aquele e-mail comprou na loja).
 | 422 | `ERR_ITEM_INDISPONIVEL` | Item de produto inativo, em breve, opção, cor ou paleta indisponível; `data.itens` diz quais | RN-071 |
 | 422 | `ERR_PLACA_INVALIDA` | Montador: cor do texto igual à base, cor fora do material, frase que não cabe | RN-042 a RN-045 |
 | 422 | `ERR_TEXTO_INVALIDO` | Texto personalizado ou frase própria fora da regra | RN-044 |
-| 422 | `ERR_COTACAO_EXPIRADA` | Cotação de frete vencida ou de outros itens | RN-072 |
-| 422 | `ERR_CEP_INVALIDO` | CEP inexistente ou sem entrega, no frete | RN-022 |
+| 422 | `ERR_COTACAO_EXPIRADA` | Cotação de frete vencida ou de outros itens | RN-072, RN-160 |
+| 404 | `ERR_COTACAO_NAO_ENCONTRADA` | Id de cotação que não existe (ou já apagada pelo worker) | RN-160 |
+| 422 | `ERR_CEP_INVALIDO` | CEP inexistente ou sem entrega, no frete. `data.campos.cep` traz a mensagem | RN-022, RN-160 |
 | 404 | `ERR_CEP_NAO_ENCONTRADO` | A consulta de CEP não achou o endereço. Não impede salvar | RN-025 |
 | 422 | `ERR_DOCUMENTO_INVALIDO` | CPF ou CNPJ reprovado no dígito verificador | RN-020, RN-130 |
 | 422 | `ERR_TRANSICAO_INVALIDA` | Status fora da tabela | RN-077 |

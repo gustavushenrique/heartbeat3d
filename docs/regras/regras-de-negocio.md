@@ -296,6 +296,24 @@ paleta indisponível recusam o pedido, com a indicação do item.
 completo (quando a entrega não for retirada), opção de frete cotada há no máximo 30 minutos
 e forma de pagamento.
 
+**RN-159** — **Frete grátis a partir de R$ 300,00** no subtotal dos itens, já com o desconto do
+cupom e sem o embrulho (como no valor mínimo do cupom, RN-062). O grátis vale para a opção de
+entrega mais barata da cotação; as outras continuam cobradas, e a retirada já é gratuita.
+
+**RN-160** — **A cotação de frete é do servidor.** Ele cota pelo CEP de destino e pelos itens
+(peso e medidas da embalagem de cada opção ou formato, RN-033), guarda as opções com validade de
+**30 minutos** (RN-072) e devolve um id. O pedido manda só o id da cotação e o da opção
+escolhida; valor e prazo vindos do cliente são ignorados (RN-070). Cotação vencida, ou feita para
+outros itens, é recusada com `ERR_COTACAO_EXPIRADA`, e a tela cota de novo. Antes de cotar, o
+CEP de destino é conferido na consulta de CEP (RN-025), porque o agregador cota qualquer número de
+8 dígitos: CEP que não existe é `ERR_CEP_INVALIDO`; com a consulta fora do ar, a cotação segue sem
+conferir. Os serviços
+oferecidos são os configurados no servidor: PAC, SEDEX e Jadlog .Package.
+
+**RN-161** — **Retirada em Uberlândia/MG** é sempre oferecida na cotação, gratuita, sem prazo de
+transporte e sem endereço de entrega (RN-072). O local é combinado com o cliente depois da
+compra.
+
 **RN-073** — Compra sem login com e-mail que **não** tem conta cria a conta automaticamente,
 sem senha (RN-010). Com e-mail que **já** tem conta, o pedido entra nessa conta. Em nenhum
 dos dois casos a resposta revela dados da conta.

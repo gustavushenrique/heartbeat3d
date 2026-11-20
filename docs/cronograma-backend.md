@@ -198,9 +198,11 @@ navegador ([`validacao/modulo-05-produtos.md`](validacao/modulo-05-produtos.md))
 **Telas:** `/carrinho`, passo de frete do checkout. **Regras:** RN-042 a RN-046, RN-070,
 RN-071, RN-072.
 
-- [ ] `POST /carrinho/calcular`: preço de cada item (produto, kit, placa montada) pelo
-  servidor.
-- [ ] Integração com a transportadora (PN-062) e cotação com validade de 30 min.
+- [x] `POST /carrinho/calcular`: preço de cada item (produto, kit, placa montada) pelo
+  servidor, com o item indisponível marcado em vez de recusado.
+- [x] Integração com a transportadora (PN-062: Melhor Envio) e cotação com validade de 30 min,
+  guardada em `cotacao_frete` e lida por `GET /frete/cotacao/:id`.
+- [x] Frete grátis a partir de R$ 300,00 (RN-159) e retirada em Uberlândia (RN-161).
 
 **Pronto quando:** o total do carrinho vem do servidor e o frete é cotado de verdade.
 

@@ -12,9 +12,9 @@ demanda (Bambu Lab A1 com AMS Lite, PLA e PETG, sem pintura manual), em Uberlân
 abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 - **Front** (`app/`): React 18 + Vite + TypeScript, ~30 telas da loja, da conta e do admin.
-  Módulos 1 a 5 já falam com a API; o resto ainda roda sobre mock (MSW). 190 testes, axe-core
+  Módulos 1 a 6 já falam com a API; o resto ainda roda sobre mock (MSW). 197 testes, axe-core
   em todas as rotas.
-- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 5 prontos.
+- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 6 prontos.
 - **Documentação** (`docs/`): padrão AGIIT (base, features, regras numeradas, api) com o que o
   adois tem de melhor (este contexto, checklists de validação, outbox, OpenAPI).
 
@@ -304,5 +304,49 @@ Decisões desta etapa:
 - O aviso de sair sem salvar usa o `useBlocker`, que só existe no roteador de dados: nos testes de
   tela (`MemoryRouter`) ele não é exercitado, só no navegador.
 
-**Próximo passo: etapa A7, módulo 6 (carrinho calculado no servidor e frete).** Depende da PN-025
-(peso e medidas da embalagem) e da PN-062 (transportadora). Começa com o plano do módulo.
+**Etapa A7, módulo 6 (carrinho e frete), concluída em 20/11/2026.** O carrinho e o checkout
+mostram o preço calculado pelo servidor, e o frete é cotado no Melhor Envio (sandbox). O mock de
+frete foi apagado.
+
+- API: migração `000008_frete` (tabela `cotacao_frete` e embalagem no `formato`);
+  `POST /carrinho/calcular`, `POST /frete/cotacao` e `GET /frete/cotacao/:id`; cliente do Melhor
+  Envio em `internal/frete`; rotina do worker que apaga as cotações vencidas; seed com embalagens
+  provisórias, que completa o que estiver vazio.
+- Front: carrinho e checkout sobre o cálculo do servidor (`features/cart/servidor.ts`), item
+  indisponível marcado, "faltam … para o frete grátis", opções de frete com prazo e transportadora,
+  embrulho com o valor da API; o mock de pedidos lê a cotação real.
+- Testes: 197 no front, com o simulador `src/test/handlers/carrinho.ts`; na API, o módulo pela
+  cadeia inteira e o cliente do Melhor Envio contra um servidor de teste.
+
+**Falta conferir no navegador** os checklists dos módulos
+[0](./validacao/modulo-00-fundacao.md) a [5](./validacao/modulo-05-produtos.md) e o
+[6](./validacao/modulo-06-carrinho-frete.md). Para o 6: token do sandbox no `.env` e as cores do
+cadastro local disponíveis (em 20/11 estavam todas indisponíveis no banco local, e nada vendia).
+
+Decisões desta etapa:
+
+- **Melhor Envio** como agregador (PN-062), começando pelo sandbox. Serviços: PAC, SEDEX e Jadlog
+  .Package; a Loggi saiu, porque o sandbox não a oferece.
+- **Frete grátis a partir de R$ 300,00** (RN-159), só na entrega mais barata, sobre o subtotal
+  com desconto e sem o embrulho.
+- **A cotação é do servidor** (RN-160): vale 30 minutos, presa ao CEP e à assinatura dos itens;
+  o pedido manda só os ids.
+- **O CEP de destino é conferido na consulta de CEP antes de cotar** (RN-160): o Melhor Envio cota
+  até CEP que não existe. Com o ViaCEP fora do ar, a cotação segue sem conferir.
+- **Retirada em Uberlândia continua** (RN-161), sempre oferecida, sem endereço.
+- **O carrinho calcula mesmo com item indisponível**: o item volta marcado e fora do subtotal; quem
+  recusa é o pedido (módulo 7).
+- **Embalagem provisória** (PN-025) por tamanho, nível e formato; na placa montada, ela fica no
+  formato (campos ainda fora do admin, PT-061). CEP de origem provisório `38400100`: o geral da cidade (`38400000`) é recusado pelas
+  transportadoras, e com ele só a retirada aparecia.
+- **Embrulho a R$ 5,00, provisório** (PN-050), e o preço vem da API para a tela.
+- **Token do painel** numa variável de ambiente, sem o login OAuth: basta para uma loja só.
+
+**Armadilhas até os próximos módulos:**
+
+- O mock de pedidos confere a opção e o valor pela cotação, mas **não confere os itens** pela
+  assinatura: isso entra no pedido de verdade (módulo 7), com `domain.HashDosItens`.
+- Sem `MELHORENVIO_TOKEN`, a API sobe e a cotação responde `ERR_SERVICO_INDISPONIVEL`; só a
+  retirada não basta para fechar compra sem cotação.
+
+**Próximo passo: etapa A8, módulo 7 (pedidos e cupons).** Começa com o plano do módulo.

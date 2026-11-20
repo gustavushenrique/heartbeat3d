@@ -101,6 +101,15 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-050 · React 19 e React Router 7**, depois do lançamento
   ([`../base/stack.md`](../base/stack.md#front-end)).
 
+## PT-06x · Frete
+
+- [ ] **PT-061 · Embalagem no cadastro de formatos.** A migração 000008 trouxe peso e medidas da
+  embalagem para o formato do montador, preenchidos pelo seed; a tela de formatos do admin
+  (módulo 4) ainda não edita esses campos.
+- [ ] **PT-062 · Conta de produção do Melhor Envio**, perto do lançamento: token de produção,
+  `MELHORENVIO_URL` de produção, CEP de origem real (o de postagem; CEP geral de cidade é
+  recusado) e saldo para as etiquetas.
+
 ## Dívida técnica assumida
 
 Escolhas feitas conscientemente, com o custo conhecido. Ficam aqui para não serem

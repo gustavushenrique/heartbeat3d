@@ -29,3 +29,4 @@ Padrão trazido do adois.
 | 3 Catálogo | [`modulo-03-catalogo.md`](./modulo-03-catalogo.md) |
 | 4 Admin: personalização | [`modulo-04-personalizacao.md`](./modulo-04-personalizacao.md) |
 | 5 Admin: produtos, kits e profissões | [`modulo-05-produtos.md`](./modulo-05-produtos.md) |
+| 6 Carrinho e frete | [`modulo-06-carrinho-frete.md`](./modulo-06-carrinho-frete.md) |

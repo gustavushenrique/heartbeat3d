@@ -102,6 +102,7 @@ passa a ser a fonte; quem ainda é mock lê do mock até migrar.**
 |---|---|
 | Catálogo (3) migrou; pedidos (7), frete (6), produção (9) e comunidade (12) ainda são mock | Quem migra passa a ser a fonte: esses mocks **consultam o catálogo na rota v1** (`src/mocks/catalogoDaApi.ts`) para validar o item e calcular o preço, em vez de aceitar o que o carrinho manda. É um `fetch` comum para `/api/v1`: no navegador ele chega à API real, porque nenhum handler do MSW responde `/api/v1`; nos testes, ao simulador. Limitação até o módulo 7: o mock acha o produto pela vitrine, então **produto oculto não fecha pedido** no mock. O `produtos.json` fica só para os pedidos de exemplo do admin, o financeiro, a fila pública e a lista de espera |
 | Acesso (1) e clientes (2) migraram; pedidos (7) e suporte (10) ainda são mock | O mock aceita qualquer `Authorization` e acha a conta mock pelo **e-mail de quem está logado** (lido da store da sessão, porque os handlers do MSW rodam na própria página); se não existir, cria uma vazia. É `accountFromRequest`, em `src/mocks/accounts.ts`, e sai com o último mock que usa conta |
+| Frete (6) migrou; pedidos (7) ainda é mock | O checkout manda ao mock o `quoteId` (o `cotacao_id` da API) e o id da opção. O mock **lê a cotação na rota v1** (`cotacaoDaApi`, em `src/mocks/catalogoDaApi.ts`) e cobra o valor cotado; cotação vencida volta como erro do campo de frete. A conferência dos itens pela assinatura da cotação fica para o pedido de verdade (módulo 7). O embrulho do mock continua com o valor provisório, igual ao da API (PN-050) |
 | Pedidos (7) migrou, admin de pedidos (9) ainda é mock | Pedido novo vai para o banco e não aparece no admin mockado. Esperado: os dois módulos são seguidos, e o roteiro do 7 confere pelo banco |
 
 ## Sessão e chamadas autenticadas (desde o módulo 1)
@@ -176,7 +177,7 @@ Preencher ao concluir cada módulo.
 | 3 Catálogo | `/categorias`, `/produtos`, `/produtos/:slug`, `/paletas`, `/cores`, `/profissoes`, `/montador`, `/kits`, `/kits/:slug` | `handlers/catalogo.ts`; `mocks/kits.json`, `montagem.json`, `profissoes.json`; paletas, montador, profissões, resumo e detalhe de produto de `src/mocks/db.ts`; kits de `src/mocks/extras.ts`. `produtos.json` fica para os mocks de pedidos de exemplo, financeiro e comunidade | 17/11/2026 |
 | 4 Personalização | `/admin/cores`, `/admin/formatos`, `/admin/acabamentos`, `/admin/paletas` (com `/:id`), `/admin/montador` | `handlers/personalizacao.ts`, `mocks/personalizacao.json`; o cadastro (`registry`) de `src/mocks/db.ts`. O mock do financeiro passou a conferir a cor pela API (`coresDaApi`) | 17/11/2026 |
 | 5 Produtos (admin) | `/admin/produtos` (com `/:id`, `/publicar`, `/inativar`, `/vitrine`, `/duplicar`), `/admin/kits` (com `/:id`), `/admin/profissoes` (com `/:id`) | — (novo) | 18/11/2026 |
-| 6 Frete | | `handlers/frete.ts` | |
+| 6 Carrinho e frete | `POST /carrinho/calcular`, `POST /frete/cotacao`, `GET /frete/cotacao/:id` | `handlers/frete.ts`; `shippingOptions` de `src/mocks/db.ts` (os pedidos de exemplo do admin ficaram com um frete fixo, só deles); os tipos `ShippingOption` e `ShippingQuoteRequest` | 20/11/2026 |
 | 7 Pedidos e cupons | | `handlers/pedidos.ts`, `pedidos.json` | |
 | 8 Pagamento | | — (novo) | |
 | 9 Produção | | `handlers/producao.ts` | |
