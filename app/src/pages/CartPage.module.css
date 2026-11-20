@@ -310,3 +310,18 @@ a.lineTitle:hover {
     position: static;
   }
 }
+
+/* Item que o servidor marcou como indisponível (RN-071): fica na lista, fora do subtotal. */
+.problem {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin-top: var(--space-2);
+  font: 600 13px/18px var(--font-sans);
+  color: var(--danger);
+}
+
+.priceOff {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}

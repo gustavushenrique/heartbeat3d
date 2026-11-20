@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
-import { quoteShipping } from '@/api/endpoints';
+import { cotarFrete, type ItemCalculado } from '@/api/endpoints';
 import { Button, ButtonLink, CartSummary, Icon, ProductVisual, TextField } from '@/components/ds';
 import { linePlate, lineVariant } from '@/features/cart/cartView';
-import { countItems, MAX_QTY, maxProductionDays, subtotalCents, toInput, type CartItem } from '@/features/cart/rules';
+import { faltaParaFreteGratis, menorEntrega } from '@/features/cart/frete';
+import { countItems, MAX_QTY, type CartItem } from '@/features/cart/rules';
+import { linhaDoServidor, paraItemDoCarrinho, resumoDoCarrinho, useCarrinhoCalculado } from '@/features/cart/servidor';
 import { DestinoDoCep } from '@/features/cep/DestinoDoCep';
 import { avisarErroDoFrete, removerComAviso } from '@/features/cart/avisos';
 import { useCart } from '@/features/cart/store';
@@ -50,28 +52,36 @@ function EmptyCart() {
 
 function FilledCart({ items }: { items: CartItem[] }) {
   const count = countItems(items);
-  const days = maxProductionDays(items);
+  // RN-070: o subtotal e o prazo são do servidor; a estimativa do navegador só cobre a espera.
+  const calculo = useCarrinhoCalculado(items).data;
+  const { subtotal, dias: days } = resumoDoCarrinho(calculo, items);
   const [cep, setCep] = useState('');
   // O CEP do último cálculo: a linha "Entrega em…" só aparece depois do OK, e some ao editar.
   const [cepCalculado, setCepCalculado] = useState('');
-  const quote = useMutation({ mutationFn: quoteShipping, onError: avisarErroDoFrete });
+  const quote = useMutation({ mutationFn: cotarFrete, onError: avisarErroDoFrete });
+  // A cotação vale para os itens cotados (RN-160): mudou o carrinho, ela deixa de valer e some.
+  const itens = items.map(paraItemDoCarrinho);
+  const assinatura = JSON.stringify(itens);
+  const [cotadoPara, setCotadoPara] = useState('');
 
   function calc(e: FormEvent) {
     e.preventDefault();
     setCepCalculado(onlyDigits(cep));
-    quote.mutate({ cep, items: items.map(toInput) });
+    setCotadoPara(assinatura);
+    quote.mutate({ cep: onlyDigits(cep), itens });
   }
 
-  const cheapest = quote.data?.filter((o) => o.priceCents > 0).sort((a, b) => a.priceCents - b.priceCents)[0];
-  const subtotal = subtotalCents(items);
+  const cotacao = cotadoPara === assinatura ? quote.data : undefined;
+  const cheapest = menorEntrega(cotacao);
+  const falta = faltaParaFreteGratis(cotacao, subtotal);
   const cepError = quote.error instanceof ApiError ? (quote.error.fieldErrors.cep?.[0] ?? quote.error.message) : undefined;
 
   return (
     <div className={styles.layout}>
       <section aria-label="Itens" className={styles.items}>
         <ul className={styles.list}>
-          {items.map((it) => (
-            <CartLine key={it.key} item={it} />
+          {items.map((it, i) => (
+            <CartLine key={it.key} item={it} linha={linhaDoServidor(calculo, i)} />
           ))}
         </ul>
         <div className={styles.notice}>
@@ -87,13 +97,14 @@ function FilledCart({ items }: { items: CartItem[] }) {
           title="Resumo"
           subtotalLabel={`Subtotal (${plural(count, 'item', 'itens')})`}
           subtotal={formatMoney(subtotal)}
-          shipping={cheapest ? `a partir de ${formatMoney(cheapest.priceCents)}` : 'informe o CEP'}
+          shipping={cheapest ? (cheapest.gratis ? 'grátis' : `a partir de ${formatMoney(cheapest.valor_centavos)}`) : 'informe o CEP'}
           production={`${days} dias úteis`}
-          total={cheapest ? `${formatMoney(subtotal + cheapest.priceCents)}*` : formatMoney(subtotal)}
+          total={cheapest ? `${formatMoney(subtotal + cheapest.valor_centavos)}*` : formatMoney(subtotal)}
           cta={{ label: 'Ir para o checkout', to: '/checkout' }}
           footer={
             <>
               {cheapest && <p className={styles.small}>* Com o frete mais barato. Você escolhe no checkout.</p>}
+              {falta !== undefined && <p className={styles.small}>Faltam {formatMoney(falta)} para o frete grátis.</p>}
               <Link to="/catalogo" className={styles.continue}>
                 Continuar comprando
               </Link>
@@ -126,7 +137,8 @@ function FilledCart({ items }: { items: CartItem[] }) {
   );
 }
 
-function CartLine({ item }: { item: CartItem }) {
+/** Uma linha do carrinho. `linha` é o cálculo do servidor; sem ele, vale a estimativa guardada. */
+function CartLine({ item, linha }: { item: CartItem; linha?: ItemCalculado }) {
   const { map } = usePaletteMap();
   const setQty = useCart((s) => s.setQty);
   const setText = useCart((s) => s.setText);
@@ -155,6 +167,13 @@ function CartLine({ item }: { item: CartItem }) {
           {item.title}
         </Link>
         <span className={styles.lineVar}>{lineVariant(item, map)}</span>
+        {linha && !linha.disponivel && (
+          <p className={styles.problem}>
+            <Icon name="alert" size={16} />
+            {/* As mensagens da API não têm ponto final (docs/api/conventions.md); a frase de baixo tem. */}
+            <span>{`${linha.problema?.mensagem ?? 'Este item não pode ser vendido agora'}. Fora do total.`}</span>
+          </p>
+        )}
 
         {perso &&
           (editing ? (
@@ -209,8 +228,18 @@ function CartLine({ item }: { item: CartItem }) {
           </button>
         </div>
         <div className={styles.priceCol}>
-          <span className={styles.price}>{formatMoney(item.unitPriceCents * item.quantity)}</span>
-          {item.quantity > 1 && <span className={styles.unit}>{formatMoney(item.unitPriceCents)} cada</span>}
+          {linha && !linha.disponivel ? (
+            // Fora de venda não tem preço: o servidor não o cobra, e a estimativa guardada já não vale.
+            <span className={`${styles.price} ${styles.priceOff}`}>
+              <span aria-hidden="true">—</span>
+              <span className="visually-hidden">Sem preço: fora do total</span>
+            </span>
+          ) : (
+            <>
+              <span className={styles.price}>{formatMoney(linha ? linha.total_centavos : item.unitPriceCents * item.quantity)}</span>
+              {item.quantity > 1 && <span className={styles.unit}>{formatMoney(linha ? linha.preco_unitario_centavos : item.unitPriceCents)} cada</span>}
+            </>
+          )}
           <button type="button" onClick={() => removerComAviso(item)} className={styles.remove}>
             Remover<span className="visually-hidden"> {item.title}</span>
           </button>

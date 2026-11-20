@@ -18,10 +18,12 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/cep"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/config"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/credencial"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/frete"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/handler"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/middleware"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
@@ -93,6 +95,17 @@ func executar() error {
 		postgres.NewClientesRepo(pool),
 	)
 
+	servicoDeCatalogo := catalogo.New(postgres.NewCatalogoRepo(pool))
+	// Uma consulta de CEP só, com um cache só: a do formulário de endereço e a da cotação.
+	consultaDeCEP := cep.NewComCache(cep.NewViaCEP(cfg.ViaCEPURL))
+	if cfg.Frete.Token == "" {
+		slog.Warn("MELHORENVIO_TOKEN vazio: a cotação de frete vai responder serviço indisponível")
+	}
+	cotador := frete.NewMelhorEnvio(frete.ConfigMelhorEnvio{
+		Endereco: cfg.Frete.URL, Token: cfg.Frete.Token, UserAgent: cfg.Frete.UserAgent,
+		CEPOrigem: cfg.Frete.CEPOrigem, Servicos: cfg.Frete.Servicos,
+	})
+
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude: handler.NewSaudeHandler(
 			handler.Dependencia{Nome: "banco", Verificador: postgres.NewSaude(pool)},
@@ -100,8 +113,9 @@ func executar() error {
 		),
 		acesso:   handler.NewAcessoHandler(servicoDeAcesso, cookies),
 		clientes: handler.NewClientesHandler(servicoDeClientes),
-		cep:      handler.NewCEPHandler(cep.NewComCache(cep.NewViaCEP(cfg.ViaCEPURL))),
-		catalogo: handler.NewCatalogoHandler(catalogo.New(postgres.NewCatalogoRepo(pool))),
+		cep:      handler.NewCEPHandler(consultaDeCEP),
+		catalogo: handler.NewCatalogoHandler(servicoDeCatalogo),
+		carrinho: handler.NewCarrinhoHandler(carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(pool), cotador, consultaDeCEP)),
 		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
 			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {

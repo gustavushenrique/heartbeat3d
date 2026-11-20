@@ -91,6 +91,7 @@ type conteudo struct {
 			MaxCaracteresLinha int    `json:"max_caracteres_linha"`
 			AcrescimoCentavos  int64  `json:"acrescimo_centavos"`
 			Disponivel         bool   `json:"disponivel"`
+			embalagem
 		} `json:"formatos"`
 		Acabamentos []struct {
 			Slug              string `json:"slug"`
@@ -217,7 +218,28 @@ type produto struct {
 		AlturaMm      *int    `json:"altura_mm"`
 		MaxCaracteres *int    `json:"max_caracteres"`
 		Recomendada   bool    `json:"recomendada"`
+		embalagem
 	} `json:"opcoes"`
+}
+
+// embalagem é o pacote de uma opção do produto ou de um formato do montador, que vai para a
+// cotação de frete (RN-160). Os valores do seed são provisórios até a PN-025.
+type embalagem struct {
+	EmbalagemLarguraMm      *int `json:"embalagem_largura_mm"`
+	EmbalagemAlturaMm       *int `json:"embalagem_altura_mm"`
+	EmbalagemProfundidadeMm *int `json:"embalagem_profundidade_mm"`
+	PesoEmbaladoG           *int `json:"peso_embalado_g"`
+}
+
+// completarEmbalagem preenche só as colunas vazias de um registro que já existia. A embalagem
+// chegou depois do registro (módulo 6), e o que o admin já tiver preenchido não é sobrescrito.
+func (g *gravador) completarEmbalagem(tabela string, id uuid.UUID, e embalagem) error {
+	return g.exec(`UPDATE `+tabela+` SET
+			embalagem_largura_mm = COALESCE(embalagem_largura_mm, $2),
+			embalagem_altura_mm = COALESCE(embalagem_altura_mm, $3),
+			embalagem_profundidade_mm = COALESCE(embalagem_profundidade_mm, $4),
+			peso_embalado_g = COALESCE(peso_embalado_g, $5)
+		WHERE id = $1`, id, e.EmbalagemLarguraMm, e.EmbalagemAlturaMm, e.EmbalagemProfundidadeMm, e.PesoEmbaladoG)
 }
 
 func ler(dados *conteudo) error {
@@ -344,10 +366,17 @@ func (g *gravador) personalizacao(d *conteudo, r *Resumo) error {
 		r.Paletas += contar(criou)
 	}
 	for i, f := range p.Formatos {
-		_, criou, err := g.criar("formato", f.Slug, "nome, largura_mm, altura_mm, arredondado, max_linhas, max_caracteres_linha, acrescimo_centavos, disponivel, ordem",
-			f.Nome, f.LarguraMm, f.AlturaMm, f.Arredondado, f.MaxLinhas, f.MaxCaracteresLinha, f.AcrescimoCentavos, f.Disponivel, i)
+		id, criou, err := g.criar("formato", f.Slug, `nome, largura_mm, altura_mm, arredondado, max_linhas, max_caracteres_linha, acrescimo_centavos, disponivel, ordem,
+			embalagem_largura_mm, embalagem_altura_mm, embalagem_profundidade_mm, peso_embalado_g`,
+			f.Nome, f.LarguraMm, f.AlturaMm, f.Arredondado, f.MaxLinhas, f.MaxCaracteresLinha, f.AcrescimoCentavos, f.Disponivel, i,
+			f.EmbalagemLarguraMm, f.EmbalagemAlturaMm, f.EmbalagemProfundidadeMm, f.PesoEmbaladoG)
 		if err != nil {
 			return err
+		}
+		if !criou {
+			if err := g.completarEmbalagem("formato", id, f.embalagem); err != nil {
+				return fmt.Errorf("completar a embalagem do formato %q: %w", f.Slug, err)
+			}
 		}
 		r.Formatos += contar(criou)
 	}
@@ -513,10 +542,12 @@ func (g *gravador) produto(ordem int, p produto, r *Resumo) error {
 			return err
 		}
 		if err := g.exec(`INSERT INTO produto_opcao (id, produto_id, tipo, nivel, nome, descricao, medida_texto, preco_centavos,
-				largura_mm, altura_mm, max_caracteres, recomendada, ordem)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+				largura_mm, altura_mm, max_caracteres, recomendada, ordem,
+				embalagem_largura_mm, embalagem_altura_mm, embalagem_profundidade_mm, peso_embalado_g)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
 			opcaoID, id, o.Tipo, o.Nivel, o.Nome, o.Descricao, o.MedidaTexto, o.PrecoCentavos,
-			o.LarguraMm, o.AlturaMm, o.MaxCaracteres, o.Recomendada, j); err != nil {
+			o.LarguraMm, o.AlturaMm, o.MaxCaracteres, o.Recomendada, j,
+			o.EmbalagemLarguraMm, o.EmbalagemAlturaMm, o.EmbalagemProfundidadeMm, o.PesoEmbaladoG); err != nil {
 			return fmt.Errorf("opção %q: %w", o.Chave, err)
 		}
 		g.ids[tabelaDeOpcoes][p.Slug+"/"+o.Chave] = opcaoID
@@ -580,6 +611,9 @@ func (g *gravador) lembrarOpcoes(produtoID uuid.UUID, p produto) error {
 			return fmt.Errorf("achar a opção %q: %w", o.Chave, err)
 		}
 		g.ids[tabelaDeOpcoes][p.Slug+"/"+o.Chave] = id
+		if err := g.completarEmbalagem(tabelaDeOpcoes, id, o.embalagem); err != nil {
+			return fmt.Errorf("completar a embalagem da opção %q: %w", o.Chave, err)
+		}
 	}
 	return nil
 }

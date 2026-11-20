@@ -38,6 +38,8 @@ var tabelasComDelete = map[string]bool{
 	"produto_especificacao": true,
 	"kit_item":              true,
 	"kit_paleta":            true,
+	// Cotações vencidas, apagadas pelo worker (migração 000008).
+	"cotacao_frete": true,
 }
 
 // Tabelas de evento, só de inclusão: a aplicação não altera nem apaga (RN-142).

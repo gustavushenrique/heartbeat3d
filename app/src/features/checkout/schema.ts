@@ -54,7 +54,8 @@ export const emptyCheckout: CheckoutForm = {
   paymentMethod: 'pix',
 };
 
-export function toOrderRequest(f: CheckoutForm, items: CartItemInput[]): CreateOrderRequest {
+/** O pedido com a cotação do servidor: o valor do frete é o que ele cotou (RN-160). */
+export function toOrderRequest(f: CheckoutForm, items: CartItemInput[], quoteId: string): CreateOrderRequest {
   return {
     customer: { name: f.name.trim(), email: f.email.trim(), cpf: onlyDigits(f.cpf), phone: onlyDigits(f.phone) },
     ...(f.shippingOptionId !== PICKUP_ID
@@ -70,6 +71,7 @@ export function toOrderRequest(f: CheckoutForm, items: CartItemInput[]): CreateO
           },
         }
       : {}),
+    quoteId,
     shippingOptionId: f.shippingOptionId,
     paymentMethod: f.paymentMethod,
     items,
@@ -89,5 +91,6 @@ export const serverFieldMap: Record<string, keyof CheckoutForm> = {
   'address.city': 'city',
   'address.state': 'state',
   shippingOptionId: 'shippingOptionId',
+  quoteId: 'shippingOptionId',
   paymentMethod: 'paymentMethod',
 };

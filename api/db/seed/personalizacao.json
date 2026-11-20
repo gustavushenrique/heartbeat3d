@@ -109,7 +109,11 @@
       "max_linhas": 4,
       "max_caracteres_linha": 32,
       "acrescimo_centavos": 0,
-      "disponivel": true
+      "disponivel": true,
+      "embalagem_largura_mm": 260,
+      "embalagem_altura_mm": 140,
+      "embalagem_profundidade_mm": 30,
+      "peso_embalado_g": 250
     },
     {
       "slug": "quadrado",
@@ -120,7 +124,11 @@
       "max_linhas": 4,
       "max_caracteres_linha": 18,
       "acrescimo_centavos": -1000,
-      "disponivel": true
+      "disponivel": true,
+      "embalagem_largura_mm": 170,
+      "embalagem_altura_mm": 170,
+      "embalagem_profundidade_mm": 30,
+      "peso_embalado_g": 180
     },
     {
       "slug": "circulo",
@@ -131,7 +139,11 @@
       "max_linhas": 3,
       "max_caracteres_linha": 14,
       "acrescimo_centavos": -1000,
-      "disponivel": true
+      "disponivel": true,
+      "embalagem_largura_mm": 170,
+      "embalagem_altura_mm": 170,
+      "embalagem_profundidade_mm": 30,
+      "peso_embalado_g": 170
     }
   ],
   "acabamentos": [

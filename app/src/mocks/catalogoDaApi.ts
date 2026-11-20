@@ -4,7 +4,7 @@
 //
 // A chamada é um fetch comum para /api/v1. No navegador nenhum handler do MSW responde /api/v1,
 // e ela segue para a API real; nos testes, quem responde é o simulador de src/test/handlers.
-import type { Cor, Kit, Montador, Paleta, Produto, ProdutoResumo } from '@/api/endpoints';
+import type { Cor, CotacaoDeFrete, Kit, Montador, Paleta, Produto, ProdutoResumo } from '@/api/endpoints';
 import { opcoesDaPlaca, type OpcoesDaPlaca } from '@/features/builder/builder';
 
 const V1 = '/api/v1';
@@ -38,4 +38,15 @@ export async function produtoDaApiPorId(id: string, origem: string): Promise<Pro
 export async function opcoesDaPlacaDaApi(origem: string): Promise<OpcoesDaPlaca | undefined> {
   const [montador, cores] = await Promise.all([lerDaApi<Montador>('/montador', origem), lista<Cor>('/cores', origem)]);
   return montador ? opcoesDaPlaca(montador, cores) : undefined;
+}
+
+/**
+ * A cotação de frete do servidor (módulo 6), para o mock de pedidos usar o valor cotado e não o
+ * que o checkout mandar (RN-160). Devolve o código do erro da API quando ela recusa, para o mock
+ * repetir a resposta de verdade (cotação vencida ou inexistente).
+ */
+export async function cotacaoDaApi(id: string, origem: string): Promise<{ cotacao?: CotacaoDeFrete; erro?: string }> {
+  const resposta = await fetch(new URL(`${V1}/frete/cotacao/${encodeURIComponent(id)}`, origem));
+  const corpo = (await resposta.json().catch(() => null)) as { data?: CotacaoDeFrete; error?: string } | null;
+  return resposta.ok && corpo?.data ? { cotacao: corpo.data } : { erro: corpo?.error ?? 'ERR_SERVICO_INDISPONIVEL' };
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/handler"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
@@ -73,6 +74,7 @@ type loja struct {
 	servico  *acesso.Servico
 	relogio  *relogio
 	cep      *cepFalso
+	cotador  *cotadorFalso
 }
 
 func novaLoja(t *testing.T) *loja {
@@ -125,12 +127,16 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		postgres.NewClientesRepo(banco.App),
 	)
 	consultaDeCEP := &cepFalso{}
+	servicoDeCatalogo := catalogo.New(postgres.NewCatalogoRepo(banco.App))
+	cotador := &cotadorFalso{}
+	servicoDeCarrinho := carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(banco.App), cotador, consultaDeCEP).ComRelogio(relogio.Agora)
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude:    handler.NewSaudeHandler(),
 		acesso:   handler.NewAcessoHandler(servico, cookies),
 		clientes: handler.NewClientesHandler(servicoDeClientes),
 		cep:      handler.NewCEPHandler(consultaDeCEP),
-		catalogo: handler.NewCatalogoHandler(catalogo.New(postgres.NewCatalogoRepo(banco.App))),
+		catalogo: handler.NewCatalogoHandler(servicoDeCatalogo),
+		carrinho: handler.NewCarrinhoHandler(servicoDeCarrinho),
 		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
 			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
@@ -151,7 +157,7 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		cookies:      cookies,
 	})
 	require.NoError(t, err)
-	return &loja{t: t, roteador: roteador, servico: servico, relogio: relogio, cep: consultaDeCEP}
+	return &loja{t: t, roteador: roteador, servico: servico, relogio: relogio, cep: consultaDeCEP, cotador: cotador}
 }
 
 // navegador guarda os cookies e o token de acesso, como o front faz.

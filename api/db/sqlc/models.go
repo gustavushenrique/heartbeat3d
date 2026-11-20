@@ -70,6 +70,16 @@ type CorFilamentoMaterial struct {
 	MaterialID     uuid.UUID
 }
 
+type CotacaoFrete struct {
+	ID               uuid.UUID
+	Cep              string
+	ItensHash        string
+	SubtotalCentavos int64
+	Opcoes           []byte
+	ExpiraEm         time.Time
+	CriadoEm         time.Time
+}
+
 type EmailSaida struct {
 	ID                 uuid.UUID
 	Tipo               string
@@ -120,20 +130,24 @@ type EventoAuditorium struct {
 }
 
 type Formato struct {
-	ID                 uuid.UUID
-	Slug               string
-	Nome               string
-	LarguraMm          int32
-	AlturaMm           int32
-	Arredondado        bool
-	MaxLinhas          int32
-	MaxCaracteresLinha int32
-	AcrescimoCentavos  int64
-	Disponivel         bool
-	Ordem              int32
-	CriadoEm           time.Time
-	AtualizadoEm       time.Time
-	ExcluidoEm         pgtype.Timestamptz
+	ID                      uuid.UUID
+	Slug                    string
+	Nome                    string
+	LarguraMm               int32
+	AlturaMm                int32
+	Arredondado             bool
+	MaxLinhas               int32
+	MaxCaracteresLinha      int32
+	AcrescimoCentavos       int64
+	Disponivel              bool
+	Ordem                   int32
+	CriadoEm                time.Time
+	AtualizadoEm            time.Time
+	ExcluidoEm              pgtype.Timestamptz
+	EmbalagemLarguraMm      pgtype.Int4
+	EmbalagemAlturaMm       pgtype.Int4
+	EmbalagemProfundidadeMm pgtype.Int4
+	PesoEmbaladoG           pgtype.Int4
 }
 
 type FraseProntum struct {

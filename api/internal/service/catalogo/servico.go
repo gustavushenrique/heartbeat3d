@@ -209,6 +209,12 @@ func (s *Servico) Kit(ctx context.Context, slug string) (domain.Kit, error) {
 	return kits[0], nil
 }
 
+// KitsAVenda devolve todos os kits que podem ir ao carrinho, inclusive os ocultos, que vendem
+// pelo link direto como o produto. É a leitura do carrinho, que acha o kit pelo id.
+func (s *Servico) KitsAVenda(ctx context.Context) ([]domain.Kit, error) {
+	return s.kits(ctx, "")
+}
+
 // kits lê os kits ativos (todos, ou o do slug) e devolve só os vendáveis, completos.
 func (s *Servico) kits(ctx context.Context, slug string) ([]domain.Kit, error) {
 	kits, err := s.repo.ListarKits(ctx, slug)

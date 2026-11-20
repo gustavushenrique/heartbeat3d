@@ -35,6 +35,15 @@ x-ambiente-da-api: &ambiente-da-api
   RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
   RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-20}
   RATE_LIMIT_CEP_PER_MINUTE: ${RATE_LIMIT_CEP_PER_MINUTE:-30}
+  RATE_LIMIT_CARRINHO_PER_MINUTE: ${RATE_LIMIT_CARRINHO_PER_MINUTE:-60}
+  RATE_LIMIT_FRETE_PER_MINUTE: ${RATE_LIMIT_FRETE_PER_MINUTE:-20}
+  # Cotação de frete no sandbox do Melhor Envio (RN-160). O token e o contato vêm do .env, que
+  # não vai para o repositório; sem token, a API sobe e a cotação responde indisponível.
+  MELHORENVIO_URL: ${MELHORENVIO_URL:-https://sandbox.melhorenvio.com.br}
+  MELHORENVIO_TOKEN: ${MELHORENVIO_TOKEN:-}
+  MELHORENVIO_USER_AGENT: ${MELHORENVIO_USER_AGENT:-}
+  MELHORENVIO_SERVICOS: ${MELHORENVIO_SERVICOS:-1,2,3}
+  FRETE_CEP_ORIGEM: ${FRETE_CEP_ORIGEM:-38400100}
 
 x-codigo-da-api: &codigo-da-api
   build:

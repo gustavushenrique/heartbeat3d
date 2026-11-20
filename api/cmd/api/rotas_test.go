@@ -31,8 +31,10 @@ func configDeTeste() config.Config {
 		TrustedProxies:  []string{"127.0.0.1"},
 		LimitePorMinuto: 3,
 		// Alto de propósito: o teto de /auth tem um teste só dele.
-		LimiteAuthPorMinuto: 1000,
-		LimiteCEPPorMinuto:  1000,
+		LimiteAuthPorMinuto:     1000,
+		LimiteCEPPorMinuto:      1000,
+		LimiteCarrinhoPorMinuto: 1000,
+		LimiteFretePorMinuto:    1000,
 	}
 }
 

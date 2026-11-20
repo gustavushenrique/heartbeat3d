@@ -468,6 +468,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/carrinho/calcular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Carrinho calculado pelo servidor
+         * @description Preço de cada item, subtotal, embrulho e total sem o frete (RN-070). Item que o pedido recusaria volta com disponivel false e o problema, fora do subtotal (RN-071). O cupom entra no módulo 7: até lá é aceito e ignorado.
+         */
+        post: operations["calcularCarrinho"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/frete/cotacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cotação de frete
+         * @description Cota os itens disponíveis no Melhor Envio e guarda a cotação por 30 minutos (RN-072, RN-160). A entrega mais barata sai grátis a partir de R$ 300,00 (RN-159), e a retirada em Uberlândia vem sempre por último (RN-161). 422 ERR_CEP_INVALIDO quando o CEP não tem entrega; ERR_ITEM_INDISPONIVEL quando nenhum item pode ser cotado; 503 quando o Melhor Envio não responde.
+         */
+        post: operations["cotarFrete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/frete/cotacao/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uma cotação ainda válida
+         * @description A cotação como o pedido vai usá-la (RN-160). 404 ERR_COTACAO_NAO_ENCONTRADA para id desconhecido; 422 ERR_COTACAO_EXPIRADA depois dos 30 minutos (RN-072).
+         */
+        get: operations["obterCotacaoDeFrete"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cores": {
         parameters: {
             query?: never;
@@ -1665,6 +1725,135 @@ export interface components {
             /** @description Obrigatória, mesmo vazia. Substitui a lista atual. */
             enderecos: components["schemas"]["EdicaoDeEndereco"][];
         };
+        /** @description Item como o cliente manda, sem preço (RN-070). PRODUTO leva produto_opcao_id, material e paleta; KIT leva kit_id e paleta; PLACA_MONTADA leva placa. */
+        ItemDoCarrinho: {
+            /** @enum {string} */
+            tipo: "PRODUTO" | "KIT" | "PLACA_MONTADA";
+            /** Format: uuid */
+            produto_opcao_id?: string;
+            /** Format: uuid */
+            kit_id?: string;
+            material?: string;
+            paleta?: string;
+            texto_personalizado?: string;
+            placa?: components["schemas"]["PlacaEscolhida"];
+            quantidade: number;
+        };
+        /** @description Escolhas do montador, pelos slugs. frase (frase pronta) ou linhas (frase própria). */
+        PlacaEscolhida: {
+            formato: string;
+            material: string;
+            acabamento: string;
+            cor_base: string;
+            cor_texto: string;
+            cor_destaque: string;
+            frase?: string;
+            linhas?: string[];
+        };
+        CalculoDoCarrinho: {
+            itens: components["schemas"]["ItemDoCarrinho"][];
+            /** @description Embrulho de presente (RN-074). */
+            embrulho?: boolean;
+            /** @description Ignorado até o módulo 7. */
+            cupom?: string;
+        };
+        ProblemaDoItem: {
+            /** @enum {string} */
+            codigo: "ERR_ITEM_INDISPONIVEL" | "ERR_PLACA_INVALIDA" | "ERR_TEXTO_INVALIDO";
+            mensagem: string;
+            /** @description Caminho dentro do item (paleta, placa.cor_texto) para a mensagem. */
+            campos?: {
+                [key: string]: string;
+            };
+        };
+        ItemCalculado: {
+            /** @description Posição do item no corpo enviado. */
+            indice: number;
+            /** @enum {string} */
+            tipo: "PRODUTO" | "KIT" | "PLACA_MONTADA";
+            titulo: string;
+            descricao: string;
+            quantidade: number;
+            /** Format: int64 */
+            preco_unitario_centavos: number;
+            /** Format: int64 */
+            total_centavos: number;
+            dias_producao: number;
+            disponivel: boolean;
+            problema: components["schemas"]["ProblemaDoItem"] | null;
+        };
+        AvisoDoCarrinho: {
+            /** @enum {string} */
+            codigo: "CONTRASTE_BAIXO" | "BORDA_IGUAL_BASE";
+            campos: string[];
+            mensagem: string;
+        };
+        CarrinhoCalculado: {
+            itens: components["schemas"]["ItemCalculado"][];
+            /**
+             * Format: int64
+             * @description Só os itens disponíveis.
+             */
+            subtotal_centavos: number;
+            /** Format: int64 */
+            desconto_centavos: number;
+            cupom_aplicado: string | null;
+            cupom_recusado: string | null;
+            /**
+             * Format: int64
+             * @description O embrulho cobrado neste carrinho; zero sem embrulho.
+             */
+            embrulho_centavos: number;
+            /**
+             * Format: int64
+             * @description O preço do embrulho, para a tela oferecê-lo (RN-074).
+             */
+            embrulho_preco_centavos: number;
+            /**
+             * Format: int64
+             * @description Subtotal menos desconto mais embrulho, sem o frete.
+             */
+            total_estimado_centavos: number;
+            /** @description O maior prazo de produção entre os itens disponíveis. */
+            dias_producao: number;
+            avisos: components["schemas"]["AvisoDoCarrinho"][];
+        };
+        PedidoDeCotacao: {
+            /** @description 8 dígitos; o hífen é aceito. */
+            cep: string;
+            itens: components["schemas"]["ItemDoCarrinho"][];
+        };
+        OpcaoDeFrete: {
+            /** @description me-<id do serviço> na entrega; retirada na retirada. */
+            id: string;
+            /** @enum {string} */
+            servico: "ENTREGA" | "RETIRADA";
+            /** @description Vazio na retirada. */
+            transportadora: string;
+            nome: string;
+            /** @description Dias úteis de transporte, depois da produção (RN-091). Nulo na retirada. */
+            prazo_dias: number | null;
+            /** Format: int64 */
+            valor_centavos: number;
+            /**
+             * Format: int64
+             * @description O valor antes do frete grátis.
+             */
+            valor_original_centavos: number;
+            gratis: boolean;
+        };
+        CotacaoDeFrete: {
+            /** Format: uuid */
+            cotacao_id: string;
+            cep: string;
+            /** Format: date-time */
+            expira_em: string;
+            /** Format: int64 */
+            subtotal_centavos: number;
+            /** Format: int64 */
+            frete_gratis_a_partir_de_centavos: number;
+            opcoes: components["schemas"]["OpcaoDeFrete"][];
+        };
         EnderecoDoCep: {
             cep: string;
             logradouro: string;
@@ -2574,6 +2763,106 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    calcularCarrinho: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalculoDoCarrinho"];
+            };
+        };
+        responses: {
+            /** @description Carrinho calculado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["CarrinhoCalculado"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    cotarFrete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeCotacao"];
+            };
+        };
+        responses: {
+            /** @description Frete cotado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["CotacaoDeFrete"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    obterCotacaoDeFrete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description O cotacao_id devolvido na cotação. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cotação válida. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["CotacaoDeFrete"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
             429: components["responses"]["LimiteDeRequisicoes"];
         };
     };

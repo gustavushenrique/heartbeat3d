@@ -4,12 +4,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ApiError } from '@/api/client';
-import { createOrder, quoteShipping } from '@/api/endpoints';
+import { cotarFrete, createOrder, type CotacaoDeFrete } from '@/api/endpoints';
 import { queryKeys } from '@/api/queries';
-import type { PaymentMethod, ShippingOption } from '@/api/types';
+import type { PaymentMethod } from '@/api/types';
 import { Button, CartSummary, Icon, OptionGroup, TextField } from '@/components/ds';
 import { toSummaryItems } from '@/features/cart/cartView';
-import { maxProductionDays, subtotalCents, toInput } from '@/features/cart/rules';
+import { descreverOpcao, valorDoFrete } from '@/features/cart/frete';
+import { toInput } from '@/features/cart/rules';
+import { paraItemDoCarrinho, resumoDoCarrinho, useCarrinhoCalculado } from '@/features/cart/servidor';
 import { DestinoDoCep } from '@/features/cep/DestinoDoCep';
 import { avisarErroDoFrete } from '@/features/cart/avisos';
 import { useCart } from '@/features/cart/store';
@@ -19,8 +21,6 @@ import { formatMoney } from '@/lib/format';
 import { maskCep, maskCpf, maskPhone, onlyDigits } from '@/lib/masks';
 import { usePaletteMap } from '@/lib/palettes';
 import { UFS } from '@/lib/validators';
-// TODO(decisão): valor real do embrulho (o servidor recalcula; o mock usa o mesmo valor).
-const GIFT_WRAP_CENTS = 500;
 import { useMe } from '@/features/account/queries';
 import { useSession } from '@/features/account/session';
 import styles from './CheckoutPage.module.css';
@@ -41,8 +41,13 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [done, setDone] = useState(false);
-  const [options, setOptions] = useState<ShippingOption[] | null>(null);
+  // A cotação do servidor (RN-160): o pedido manda o id dela e o da opção, nunca o valor.
+  const [cotacao, setCotacao] = useState<CotacaoDeFrete | null>(null);
+  const options = cotacao?.opcoes ?? null;
   const [gift, setGift] = useState({ on: false, message: '', wrap: false });
+  const embrulho = gift.on && gift.wrap;
+  // RN-070: subtotal, embrulho e prazo vêm do servidor; a estimativa só cobre a espera.
+  const calculo = useCarrinhoCalculado(items, embrulho).data;
 
   const me = useMe();
   const token = useSession((s) => s.token);
@@ -86,13 +91,13 @@ export function CheckoutPage() {
   const needsAddress = !!selected && selected.id !== PICKUP_ID;
 
   const quote = useMutation({
-    mutationFn: quoteShipping,
-    onSuccess: (opts) => {
-      setOptions(opts);
-      if (!opts.some((o) => o.id === getValues('shippingOptionId'))) setValue('shippingOptionId', opts[0]?.id ?? '', { shouldValidate: true });
+    mutationFn: cotarFrete,
+    onSuccess: (c) => {
+      setCotacao(c);
+      if (!c.opcoes.some((o) => o.id === getValues('shippingOptionId'))) setValue('shippingOptionId', c.opcoes[0]?.id ?? '', { shouldValidate: true });
     },
     onError: (err) => {
-      setOptions(null);
+      setCotacao(null);
       setError('cep', { message: err instanceof ApiError ? (err.fieldErrors.cep?.[0] ?? err.message) : 'Não deu para calcular o frete agora.' });
       avisarErroDoFrete(err);
     },
@@ -119,7 +124,7 @@ export function CheckoutPage() {
   if (items.length === 0 && !done) return <Navigate to="/carrinho" replace />;
 
   async function calcShipping() {
-    if (await trigger('cep')) quote.mutate({ cep: getValues('cep'), items: items.map(toInput) });
+    if (await trigger('cep')) quote.mutate({ cep: onlyDigits(getValues('cep')), itens: items.map(paraItemDoCarrinho) });
   }
 
   // O aviso acompanha o pedido: 102 enquanto o servidor confere, depois 201 ou o erro dele, no
@@ -127,7 +132,7 @@ export function CheckoutPage() {
   // TODO(decisão): o texto do 102 passa a "confirmando o pagamento" quando o pagamento existir (módulo 8).
   const onSubmit = handleSubmit((f) => {
     const pedido = order.mutateAsync({
-      ...toOrderRequest(f, items.map(toInput)),
+      ...toOrderRequest(f, items.map(toInput), cotacao?.cotacao_id ?? ''),
       ...(gift.on ? { gift: { wrap: gift.wrap, ...(gift.message.trim() ? { message: gift.message.trim() } : {}) } } : {}),
     });
     notify
@@ -136,8 +141,10 @@ export function CheckoutPage() {
       .catch(() => {});
   });
 
-  const subtotal = subtotalCents(items);
-  const shippingCents = selected?.priceCents;
+  const { subtotal, dias } = resumoDoCarrinho(calculo, items);
+  const embrulhoCentavos = calculo?.embrulho_centavos ?? 0;
+  const precoDoEmbrulho = calculo?.embrulho_preco_centavos;
+  const shippingCents = selected?.valor_centavos;
   const generalError = order.error && !(order.error instanceof ApiError && Object.keys(order.error.fieldErrors).length) ? order.error.message : null;
 
   return (
@@ -202,7 +209,7 @@ export function CheckoutPage() {
                 onChange: (e) => {
                   setValue('cep', maskCep(e.target.value));
                   if (options) {
-                    setOptions(null);
+                    setCotacao(null);
                     setValue('shippingOptionId', '');
                   }
                 },
@@ -234,12 +241,7 @@ export function CheckoutPage() {
                   value={field.value}
                   onChange={field.onChange}
                   error={errors.shippingOptionId?.message}
-                  options={options.map((o) => ({
-                    value: o.id,
-                    label: o.label,
-                    detail: o.detail,
-                    aside: o.priceCents === 0 ? 'grátis' : formatMoney(o.priceCents),
-                  }))}
+                  options={options.map((o) => ({ value: o.id, ...descreverOpcao(o) }))}
                 />
               )}
             />
@@ -332,7 +334,7 @@ export function CheckoutPage() {
               </label>
               <label className={styles.check}>
                 <input type="checkbox" checked={gift.wrap} onChange={(e) => setGift({ ...gift, wrap: e.target.checked })} />
-                Embrulho de presente <span className={styles.muted}>+{formatMoney(GIFT_WRAP_CENTS)}</span>
+                Embrulho de presente {precoDoEmbrulho !== undefined && <span className={styles.muted}>+{formatMoney(precoDoEmbrulho)}</span>}
               </label>
             </>
           )}
@@ -350,12 +352,12 @@ export function CheckoutPage() {
 
       <aside className={styles.aside}>
         <CartSummary
-          items={toSummaryItems(items, map)}
+          items={toSummaryItems(items, map, calculo)}
           subtotal={formatMoney(subtotal)}
-          shipping={shippingCents === undefined ? 'calcule pelo CEP' : shippingCents === 0 ? 'grátis' : formatMoney(shippingCents)}
-          production={`${maxProductionDays(items)} dias úteis`}
-          extraLines={gift.on && gift.wrap ? [{ label: 'Embrulho de presente', value: formatMoney(GIFT_WRAP_CENTS) }] : []}
-          total={formatMoney(subtotal + (shippingCents ?? 0) + (gift.on && gift.wrap ? GIFT_WRAP_CENTS : 0))}
+          shipping={selected ? valorDoFrete(selected) : 'calcule pelo CEP'}
+          production={`${dias} dias úteis`}
+          extraLines={embrulho && precoDoEmbrulho !== undefined ? [{ label: 'Embrulho de presente', value: formatMoney(embrulhoCentavos || precoDoEmbrulho) }] : []}
+          total={formatMoney(subtotal + (shippingCents ?? 0) + (embrulho ? embrulhoCentavos || (precoDoEmbrulho ?? 0) : 0))}
           cta={{ label: 'Finalizar compra', type: 'submit', form: FORM_ID, loading: order.isPending }}
           footer={
             <>

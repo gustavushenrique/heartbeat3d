@@ -57,6 +57,16 @@ const (
 	CodigoProdutoIncompleto    = "ERR_PRODUTO_INCOMPLETO"
 )
 
+// Códigos do carrinho e do frete (módulo 6).
+const (
+	CodigoItemIndisponivel     = "ERR_ITEM_INDISPONIVEL"
+	CodigoPlacaInvalida        = "ERR_PLACA_INVALIDA"
+	CodigoTextoInvalido        = "ERR_TEXTO_INVALIDO"
+	CodigoCEPInvalido          = "ERR_CEP_INVALIDO"
+	CodigoCotacaoNaoEncontrada = "ERR_COTACAO_NAO_ENCONTRADA"
+	CodigoCotacaoExpirada      = "ERR_COTACAO_EXPIRADA"
+)
+
 // Mensagens que mais de um ponto da borda usa.
 const (
 	MensagemErroInterno         = "Algo deu errado do nosso lado. Tente de novo em instantes"
@@ -105,6 +115,12 @@ var traducoes = []traducao{
 	// RN-034: no produto, o slug é um campo do editor; no kit, sai do título.
 	{erro: domain.ErrSlugDoProdutoEmUso, status: http.StatusConflict, codigo: CodigoSlugEmUso, mensagem: "Outro produto já usa este endereço", campo: "slug"},
 	{erro: domain.ErrSlugDoKitEmUso, status: http.StatusConflict, codigo: CodigoSlugEmUso, mensagem: "Já existe um kit com esse título", campo: "titulo"},
+	// RN-160: o CEP é o único dado da cotação que vem da pessoa, e é nele que ela corrige.
+	{erro: domain.ErrCEPInvalido, status: http.StatusUnprocessableEntity, codigo: CodigoCEPInvalido, mensagem: "Não encontramos entrega para este CEP. Confira os números", campo: "cep"},
+	{erro: domain.ErrNadaParaCotar, status: http.StatusUnprocessableEntity, codigo: CodigoItemIndisponivel, mensagem: "Nenhum item do carrinho está disponível para envio agora"},
+	{erro: domain.ErrCotacaoNaoEncontrada, status: http.StatusNotFound, codigo: CodigoCotacaoNaoEncontrada, mensagem: "Cotação de frete não encontrada. Calcule o frete de novo"},
+	// RN-072: a tela cota de novo, com os itens de agora.
+	{erro: domain.ErrCotacaoExpirada, status: http.StatusUnprocessableEntity, codigo: CodigoCotacaoExpirada, mensagem: "A cotação de frete venceu. Calcule o frete de novo"},
 	{erro: domain.ErrVerificacaoHumana, status: http.StatusUnprocessableEntity, codigo: CodigoVerificacaoHumana, mensagem: "Não conseguimos confirmar que você é uma pessoa. Tente de novo"},
 }
 

@@ -18,6 +18,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/email"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 )
 
 // Teto de uma execução de rotina. O lote de e-mails tem 20 mensagens com 30 s de prazo cada.
@@ -60,6 +61,7 @@ func executar() error {
 	despachante := email.NewDespachante(postgres.NewEmailSaidaRepo(pool), remetente)
 
 	faxina := acesso.NewFaxina(postgres.NewAcessoRepo(pool))
+	faxinaDoFrete := carrinho.NewFaxina(postgres.NewCarrinhoRepo(pool))
 
 	rotinas := []rotina{
 		{"enviar e-mails pendentes", "@every 10s", despachante.EnviarPendentes},
@@ -68,6 +70,7 @@ func executar() error {
 		{"limpar códigos de verificação", "@every 1h", faxina.LimparCodigos},
 		{"limpar sessões encerradas", "@every 6h", faxina.LimparSessoes},
 		{"apagar cadastros pendentes", "@every 6h", faxina.ApagarCadastrosPendentes},
+		{"limpar cotações de frete vencidas", "@every 6h", faxinaDoFrete.LimparCotacoes},
 	}
 
 	// O agendador trabalha em UTC, como o banco (RN-152).

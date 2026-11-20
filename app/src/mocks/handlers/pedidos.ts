@@ -3,8 +3,8 @@
 import { http, HttpResponse } from 'msw';
 import { accountFromRequest, ensureAccountFromOrder } from '../accounts';
 import type { Kit, Produto } from '@/api/endpoints';
-import { kitsDaApi, opcoesDaPlacaDaApi, produtoDaApiPorId } from '../catalogoDaApi';
-import { adminRows, BUILDER_TITLE, buildTimeline, priceBuild, getOrderDetail, nextOrderNumber, saveOrder, shippingOptions } from '../db';
+import { cotacaoDaApi, kitsDaApi, opcoesDaPlacaDaApi, produtoDaApiPorId } from '../catalogoDaApi';
+import { adminRows, BUILDER_TITLE, buildTimeline, priceBuild, getOrderDetail, nextOrderNumber, saveOrder } from '../db';
 import { API, latency, problem, onlyDigits, validCep, unauthorized } from './comum';
 import type { CustomerOrderSummary, CreateOrderRequest, OrderDetail, OrderItem, OrderStatus } from '@/api/types';
 
@@ -19,9 +19,15 @@ export const pedidosHandlers = [
     if (!body?.customer?.name?.trim()) errors['customer.name'] = ['Informe o nome.'];
     if (!/^\S+@\S+\.\S+$/.test(body?.customer?.email ?? '')) errors['customer.email'] = ['E-mail inválido.'];
     if (onlyDigits(body?.customer?.cpf ?? '').length !== 11) errors['customer.cpf'] = ['CPF inválido.'];
-    const ship = shippingOptions.find((s) => s.id === body?.shippingOptionId);
+    // O frete é o que a API cotou (módulo 6, RN-160): o mock lê a cotação pelo id e acha a opção
+    // escolhida. TODO(decisão): conferir os itens pela assinatura da cotação entra no módulo 7, com
+    // o pedido de verdade.
+    const { cotacao, erro } = body?.quoteId ? await cotacaoDaApi(body.quoteId, request.url) : { erro: undefined };
+    if (erro === 'ERR_COTACAO_EXPIRADA') return problem(422, 'Cotação vencida', 'A cotação de frete venceu. Calcule o frete de novo.', { shippingOptionId: ['A cotação de frete venceu. Calcule o frete de novo.'] });
+    const opcao = cotacao?.opcoes.find((o) => o.id === body?.shippingOptionId);
+    const ship = opcao && { id: opcao.id, label: opcao.transportadora ? `${opcao.nome} · ${opcao.transportadora}` : opcao.nome, priceCents: opcao.valor_centavos };
     if (!ship) errors.shippingOptionId = ['Escolha uma opção de frete.'];
-    if (ship && ship.id !== 'retirada' && (!body.address || !validCep(body.address.cep))) errors['address.cep'] = ['CEP inválido.'];
+    if (ship && opcao?.servico !== 'RETIRADA' && (!body.address || !validCep(body.address.cep))) errors['address.cep'] = ['CEP inválido.'];
     if (!body?.items?.length) errors.items = ['O carrinho está vazio.'];
     if (Object.keys(errors).length) return problem(422, 'Dados inválidos', 'Confira os campos destacados.', errors);
 

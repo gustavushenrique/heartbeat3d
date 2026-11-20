@@ -59,8 +59,32 @@ type Config struct {
 	// externo (RN-025, RN-154).
 	LimiteCEPPorMinuto int
 
+	// LimiteCarrinhoPorMinuto é o teto de POST /carrinho/calcular, que o front chama a cada
+	// mudança do carrinho (RN-154).
+	LimiteCarrinhoPorMinuto int
+	// LimiteFretePorMinuto é o teto da cotação de frete, que sai para o Melhor Envio (RN-154).
+	LimiteFretePorMinuto int
+
 	// ViaCEPURL é a base do serviço de consulta de CEP.
 	ViaCEPURL string
+
+	Frete Frete
+}
+
+// Frete é a cotação no Melhor Envio (RN-160, PN-062).
+type Frete struct {
+	// URL é a base da API: o sandbox no desenvolvimento, a de produção perto do lançamento.
+	URL string
+	// Token é o token do painel, com permissão de cotação. Vazio no desenvolvimento, a API sobe
+	// e a cotação responde serviço indisponível; em produção é obrigatório.
+	Token string
+	// UserAgent leva o nome da aplicação e o e-mail de contato técnico, como o Melhor Envio exige.
+	UserAgent string
+	// CEPOrigem é de onde os pacotes saem. Provisório: um CEP de rua do Centro de Uberlândia,
+	// porque o CEP geral da cidade (38400-000) é recusado pelas transportadoras.
+	CEPOrigem string
+	// Servicos são os ids dos serviços oferecidos.
+	Servicos []int
 }
 
 // Turnstile é a verificação humana dos formulários públicos (RN-158).
@@ -160,11 +184,19 @@ func carregar(ler func(string) string) (Config, error) {
 		Turnstile: Turnstile{
 			Segredo: obrigatoria("TURNSTILE_SECRET"),
 		},
-		AppURL:              strings.TrimRight(obrigatoria("APP_URL"), "/"),
-		LimitePorMinuto:     inteiro("RATE_LIMIT_PER_MINUTE", 120, 1, 100000),
-		LimiteAuthPorMinuto: inteiro("RATE_LIMIT_AUTH_PER_MINUTE", 20, 1, 100000),
-		LimiteCEPPorMinuto:  inteiro("RATE_LIMIT_CEP_PER_MINUTE", 30, 1, 100000),
-		ViaCEPURL:           strings.TrimRight(opcional("VIACEP_URL", "https://viacep.com.br/ws"), "/"),
+		AppURL:                  strings.TrimRight(obrigatoria("APP_URL"), "/"),
+		LimitePorMinuto:         inteiro("RATE_LIMIT_PER_MINUTE", 120, 1, 100000),
+		LimiteAuthPorMinuto:     inteiro("RATE_LIMIT_AUTH_PER_MINUTE", 20, 1, 100000),
+		LimiteCEPPorMinuto:      inteiro("RATE_LIMIT_CEP_PER_MINUTE", 30, 1, 100000),
+		LimiteCarrinhoPorMinuto: inteiro("RATE_LIMIT_CARRINHO_PER_MINUTE", 60, 1, 100000),
+		LimiteFretePorMinuto:    inteiro("RATE_LIMIT_FRETE_PER_MINUTE", 20, 1, 100000),
+		ViaCEPURL:               strings.TrimRight(opcional("VIACEP_URL", "https://viacep.com.br/ws"), "/"),
+		Frete: Frete{
+			URL:       strings.TrimRight(opcional("MELHORENVIO_URL", "https://sandbox.melhorenvio.com.br"), "/"),
+			Token:     strings.TrimSpace(ler("MELHORENVIO_TOKEN")),
+			UserAgent: strings.TrimSpace(ler("MELHORENVIO_USER_AGENT")),
+			CEPOrigem: strings.ReplaceAll(opcional("FRETE_CEP_ORIGEM", "38400100"), "-", ""),
+		},
 		SMTP: SMTP{
 			Endereco:  obrigatoria("SMTP_ADDR"),
 			Usuario:   opcional("SMTP_USER", ""),
@@ -193,6 +225,34 @@ func carregar(ler func(string) string) (Config, error) {
 	}
 	if u, err := url.Parse(cfg.ViaCEPURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		problemas = append(problemas, "VIACEP_URL precisa ser uma URL http ou https")
+	}
+	if u, err := url.Parse(cfg.Frete.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		problemas = append(problemas, "MELHORENVIO_URL precisa ser uma URL http ou https")
+	}
+	if cfg.Frete.Token != "" && cfg.Frete.UserAgent == "" {
+		problemas = append(problemas, "MELHORENVIO_USER_AGENT é obrigatória com o token: nome da aplicação e e-mail de contato técnico")
+	}
+	if cfg.EmProducao() && cfg.Frete.Token == "" {
+		problemas = append(problemas, "MELHORENVIO_TOKEN é obrigatória em produção")
+	}
+	if !cepValido(cfg.Frete.CEPOrigem) {
+		problemas = append(problemas, "FRETE_CEP_ORIGEM precisa ter 8 dígitos")
+	}
+	// PAC (1), SEDEX (2) e Jadlog .Package (3), os serviços decididos (PN-062).
+	for _, parte := range strings.Split(opcional("MELHORENVIO_SERVICOS", "1,2,3"), ",") {
+		parte = strings.TrimSpace(parte)
+		if parte == "" {
+			continue
+		}
+		id, err := strconv.Atoi(parte)
+		if err != nil || id <= 0 {
+			problemas = append(problemas, "MELHORENVIO_SERVICOS precisa ser uma lista de ids separados por vírgula, como 1,2,3")
+			break
+		}
+		cfg.Frete.Servicos = append(cfg.Frete.Servicos, id)
+	}
+	if len(cfg.Frete.Servicos) == 0 {
+		problemas = append(problemas, "MELHORENVIO_SERVICOS precisa ter pelo menos um serviço")
 	}
 	if cfg.S3.Endpoint != "" && !urlHTTP(cfg.S3.Endpoint) {
 		problemas = append(problemas, "S3_ENDPOINT precisa ser uma URL http ou https, sem caminho")
@@ -241,4 +301,17 @@ func urlHTTP(valor string) bool {
 		return false
 	}
 	return (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && u.Path == "" && u.RawQuery == ""
+}
+
+// cepValido confere os 8 dígitos. A configuração não importa o domínio, e a regra é pequena.
+func cepValido(cep string) bool {
+	if len(cep) != 8 {
+		return false
+	}
+	for _, c := range cep {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
 }

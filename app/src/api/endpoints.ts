@@ -27,14 +27,9 @@ import type {
   OrderDetail,
   OrderStatus,
   ProductionBatch,
-  ShippingOption,
-  ShippingQuoteRequest,
 } from './types';
 
-// Loja (mock até os módulos 6 e 7)
-export const quoteShipping = (body: ShippingQuoteRequest) =>
-  request<ShippingOption[]>('/shipping/quote', { method: 'POST', body });
-
+// Pedidos (mock até o módulo 7)
 export const createOrder = (body: CreateOrderRequest) =>
   request<OrderDetail>('/orders', { method: 'POST', body });
 
@@ -100,6 +95,18 @@ export const obterPerfil = (signal?: AbortSignal) => request<Perfil>('/v1/sessao
 export const atualizarPerfil = (body: EdicaoDoPerfil) => request<Perfil>('/v1/sessao', { method: 'PUT', body });
 /** Ajuda de preenchimento (RN-025): 404 e 503 daqui não impedem salvar o endereço. */
 export const consultarCep = (cep: string, signal?: AbortSignal) => request<EnderecoDoCep>(`/v1/ceps/${encodeURIComponent(cep)}`, { signal });
+
+// Carrinho e frete (módulo 6): o preço e o frete são do servidor (RN-070, RN-159 a RN-161). O
+// carrinho do navegador manda só o que a pessoa escolheu, nunca o preço.
+export type ItemDoCarrinho = Esquemas['ItemDoCarrinho'];
+export type CarrinhoCalculado = Esquemas['CarrinhoCalculado'];
+export type ItemCalculado = Esquemas['ItemCalculado'];
+export type CotacaoDeFrete = Esquemas['CotacaoDeFrete'];
+export type OpcaoDeFrete = Esquemas['OpcaoDeFrete'];
+
+export const calcularCarrinho = (body: Esquemas['CalculoDoCarrinho'], signal?: AbortSignal) =>
+  request<CarrinhoCalculado>('/v1/carrinho/calcular', { method: 'POST', body, signal });
+export const cotarFrete = (body: Esquemas['PedidoDeCotacao']) => request<CotacaoDeFrete>('/v1/frete/cotacao', { method: 'POST', body });
 
 // Catálogo (módulo 3): vitrine pública. Toda coleção chega como { itens }, e a função já
 // entrega a lista. Paleta, cor, material, formato, acabamento e frase são identificados pelo

@@ -57,19 +57,6 @@ export interface PlateBuild {
 /** id reservado para a frase escrita pelo cliente. */
 export const CUSTOM_PHRASE_ID = 'custom';
 
-export interface ShippingQuoteRequest {
-  cep: string;
-  items: CartItemInput[];
-}
-
-export interface ShippingOption {
-  id: string;
-  label: string;
-  detail: string;
-  priceCents: number;
-  deliveryDays: number | null;
-}
-
 export interface Address {
   cep: string;
   street: string;
@@ -83,6 +70,8 @@ export interface Address {
 export interface CreateOrderRequest {
   customer: { name: string; email: string; cpf: string; phone: string };
   address?: Address;
+  /** Cotação do servidor (POST /v1/frete/cotacao): o pedido usa o valor cotado, nunca um do cliente (RN-160). */
+  quoteId: string;
   shippingOptionId: string;
   paymentMethod: PaymentMethod;
   items: CartItemInput[];

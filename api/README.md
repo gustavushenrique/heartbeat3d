@@ -64,6 +64,13 @@ tudo o que está errado. O Compose já traz valores de desenvolvimento para toda
 | `RATE_LIMIT_AUTH_PER_MINUTE` | não | `20` | Teto das rotas de `/auth` por IP (RN-154) |
 | `RATE_LIMIT_CEP_PER_MINUTE` | não | `30` | Teto da consulta de CEP por IP (RN-025) |
 | `VIACEP_URL` | não | `https://viacep.com.br/ws` | Base do serviço de consulta de CEP |
+| `RATE_LIMIT_CARRINHO_PER_MINUTE` | não | `60` | Teto de `POST /carrinho/calcular` por IP (RN-154) |
+| `RATE_LIMIT_FRETE_PER_MINUTE` | não | `20` | Teto da cotação de frete por IP, que sai para o Melhor Envio (RN-154) |
+| `MELHORENVIO_URL` | não | `https://sandbox.melhorenvio.com.br` | Base da API do Melhor Envio: o sandbox no desenvolvimento |
+| `MELHORENVIO_TOKEN` | em produção | | Token do painel, com o escopo `shipping-calculate`. Vazio, a API sobe e a cotação responde `ERR_SERVICO_INDISPONIVEL` |
+| `MELHORENVIO_USER_AGENT` | com o token | | Nome da aplicação e e-mail de contato técnico, exigidos pelo Melhor Envio |
+| `MELHORENVIO_SERVICOS` | não | `1,2,3` | Ids dos serviços oferecidos: PAC, SEDEX e Jadlog .Package (PN-062) |
+| `FRETE_CEP_ORIGEM` | não | `38400100` | CEP de onde os pacotes saem (provisório). CEP geral de cidade é recusado pelas transportadoras |
 | `APP_ENV` | não | `development` | `production` liga o log em JSON e o modo de produção do Gin |
 | `LOG_LEVEL` | não | `info` | `debug`, `info`, `warn` ou `error` |
 | `PORT` | não | `8080` | |
@@ -87,6 +94,8 @@ tudo o que está errado. O Compose já traz valores de desenvolvimento para toda
 | GET | `/api/v1/kits` · `/kits/:slug` | Kits à venda, com soma avulsa e economia (RN-050, RN-051) |
 | GET · POST · PUT · DELETE | `/api/v1/admin/cores` · `/formatos` · `/acabamentos` · `/paletas` (`/:id`) | Cadastro de personalização, com o uso de cada item (RN-040 a RN-042, RN-048, RN-049) |
 | GET · PUT | `/api/v1/admin/montador` | Configuração do "Monte sua placa", salva inteira (RN-043, RN-044, RN-046) |
+| POST | `/api/v1/carrinho/calcular` | Carrinho calculado pelo servidor, com o item indisponível marcado (RN-070, RN-071) |
+| POST · GET | `/api/v1/frete/cotacao` · `/frete/cotacao/:id` | Cotação de frete no Melhor Envio, guardada por 30 min (RN-072, RN-159 a RN-161) |
 
 Toda rota registrada precisa estar no `openapi.yaml`: um teste compara os dois.
 
@@ -100,6 +109,7 @@ Toda rota registrada precisa estar no `openapi.yaml`: um teste compara os dois.
 | Apagar códigos de verificação encerrados há mais de 1 dia | 1 h | RN-005 |
 | Apagar sessões vencidas ou revogadas há mais de 30 dias | 6 h | RN-012 |
 | Apagar cadastros não verificados há 7 dias | 6 h | [`acesso.md`](../docs/features/acesso.md) |
+| Apagar cotações de frete vencidas há mais de 1 dia | 6 h | RN-160 |
 
 ## Catálogo inicial (seed)
 
@@ -109,7 +119,9 @@ serviço `seed` do Compose roda depois das migrações, a cada `docker compose u
 depois dele. Na mão: `make seed` (local) ou `seed` (imagem de produção).
 
 O seed **só cria**: item que já existe, pelo slug, fica como está, e com ele o que pende dele.
-Rodar de novo não duplica nada nem desfaz o que o admin editou. Os JSONs entram no binário
+Rodar de novo não duplica nada nem desfaz o que o admin editou. A exceção é a embalagem
+(peso e medidas, módulo 6): nas opções e nos formatos que já existiam, o seed preenche só o
+campo vazio, com os valores provisórios da PN-025. Os JSONs entram no binário
 (`embed`), e os testes da API usam o mesmo seed para conferir a vitrine que o dono vai ver.
 
 ## Criar um admin
@@ -194,6 +206,15 @@ devolve "não encontrado": o handler não tem como esquecer a conferência (RN-0
 **Consulta de CEP atrás de interface, com cache.** `internal/cep` tem o cliente do ViaCEP e um
 cache em memória que o embrulha. A rota é ajuda de preenchimento: salvar endereço nunca passa
 por ela (RN-025).
+
+**Frete atrás de interface.** `internal/frete` tem o cliente do Melhor Envio, que só cota as
+entregas. Retirada, frete grátis e a ordem das opções são regra da loja, no domínio
+(`domain.MontarOpcoes`), e o provedor pode ser trocado sem mexer nelas. Peso e valor saem para
+a API como decimal em texto, nunca como `float`.
+
+**Carrinho calculado sobre a vitrine.** `service/carrinho` lê produto, kit e montador pelo
+serviço do catálogo, com as mesmas regras do que a loja mostra (status, disponibilidade,
+paletas oferecidas), e não por consultas próprias que poderiam divergir.
 
 **Erro de e-mail gravado sem o endereço.** O servidor SMTP costuma repetir o destinatário na
 resposta; antes de gravar em `ultimo_erro` e de logar, o endereço é trocado por

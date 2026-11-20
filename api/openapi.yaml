@@ -27,6 +27,10 @@ tags:
     description: >-
       Vitrine pública: categorias, produtos, paletas, cores, profissões, montador e kits
       (RN-030 a RN-038, RN-040, RN-050 a RN-054). Respostas com ETag, conferidas a cada leitura.
+  - name: Carrinho e frete
+    description: >-
+      O carrinho fica no navegador; o preço e o frete são do servidor (RN-070, RN-159 a RN-161).
+      Rotas públicas, com teto próprio por IP (RN-154).
   - name: Admin · Personalização
     description: >-
       Cadastro de cores, formatos, acabamentos, paletas e do montador (RN-040, RN-041, RN-048,
@@ -549,6 +553,130 @@ paths:
         "304":
           description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
         "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/carrinho/calcular:
+    post:
+      tags: [Carrinho e frete]
+      operationId: calcularCarrinho
+      summary: Carrinho calculado pelo servidor
+      description: >-
+        Preço de cada item, subtotal, embrulho e total sem o frete (RN-070). Item que o pedido
+        recusaria volta com disponivel false e o problema, fora do subtotal (RN-071). O cupom
+        entra no módulo 7: até lá é aceito e ignorado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalculoDoCarrinho"
+      responses:
+        "200":
+          description: Carrinho calculado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CarrinhoCalculado"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/frete/cotacao:
+    post:
+      tags: [Carrinho e frete]
+      operationId: cotarFrete
+      summary: Cotação de frete
+      description: >-
+        Cota os itens disponíveis no Melhor Envio e guarda a cotação por 30 minutos (RN-072,
+        RN-160). A entrega mais barata sai grátis a partir de R$ 300,00 (RN-159), e a retirada em
+        Uberlândia vem sempre por último (RN-161). 422 ERR_CEP_INVALIDO quando o CEP não tem
+        entrega; ERR_ITEM_INDISPONIVEL quando nenhum item pode ser cotado; 503 quando o Melhor
+        Envio não responde.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PedidoDeCotacao"
+      responses:
+        "200":
+          description: Frete cotado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CotacaoDeFrete"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+        "503":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/frete/cotacao/{id}:
+    get:
+      tags: [Carrinho e frete]
+      operationId: obterCotacaoDeFrete
+      summary: Uma cotação ainda válida
+      description: >-
+        A cotação como o pedido vai usá-la (RN-160). 404 ERR_COTACAO_NAO_ENCONTRADA para id
+        desconhecido; 422 ERR_COTACAO_EXPIRADA depois dos 30 minutos (RN-072).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: O cotacao_id devolvido na cotação.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Cotação válida.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CotacaoDeFrete"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
           $ref: "#/components/responses/Recusada"
         "429":
           $ref: "#/components/responses/LimiteDeRequisicoes"
@@ -4105,6 +4233,240 @@ components:
           description: Obrigatória, mesmo vazia. Substitui a lista atual.
           items:
             $ref: "#/components/schemas/EdicaoDeEndereco"
+    ItemDoCarrinho:
+      type: object
+      description: >-
+        Item como o cliente manda, sem preço (RN-070). PRODUTO leva produto_opcao_id, material e
+        paleta; KIT leva kit_id e paleta; PLACA_MONTADA leva placa.
+      required: [tipo, quantidade]
+      properties:
+        tipo:
+          type: string
+          enum: [PRODUTO, KIT, PLACA_MONTADA]
+        produto_opcao_id:
+          type: string
+          format: uuid
+        kit_id:
+          type: string
+          format: uuid
+        material:
+          type: string
+          maxLength: 40
+        paleta:
+          type: string
+          maxLength: 80
+        texto_personalizado:
+          type: string
+          maxLength: 200
+        placa:
+          $ref: "#/components/schemas/PlacaEscolhida"
+        quantidade:
+          type: integer
+          minimum: 1
+          maximum: 99
+    PlacaEscolhida:
+      type: object
+      description: Escolhas do montador, pelos slugs. frase (frase pronta) ou linhas (frase própria).
+      required: [formato, material, acabamento, cor_base, cor_texto, cor_destaque]
+      properties:
+        formato:
+          type: string
+        material:
+          type: string
+        acabamento:
+          type: string
+        cor_base:
+          type: string
+        cor_texto:
+          type: string
+        cor_destaque:
+          type: string
+        frase:
+          type: string
+        linhas:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            maxLength: 60
+    CalculoDoCarrinho:
+      type: object
+      required: [itens]
+      properties:
+        itens:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ItemDoCarrinho"
+        embrulho:
+          type: boolean
+          description: Embrulho de presente (RN-074).
+        cupom:
+          type: string
+          maxLength: 40
+          description: Ignorado até o módulo 7.
+    ProblemaDoItem:
+      type: object
+      required: [codigo, mensagem]
+      properties:
+        codigo:
+          type: string
+          enum: [ERR_ITEM_INDISPONIVEL, ERR_PLACA_INVALIDA, ERR_TEXTO_INVALIDO]
+        mensagem:
+          type: string
+        campos:
+          type: object
+          description: Caminho dentro do item (paleta, placa.cor_texto) para a mensagem.
+          additionalProperties:
+            type: string
+    ItemCalculado:
+      type: object
+      required: [indice, tipo, titulo, descricao, quantidade, preco_unitario_centavos, total_centavos, dias_producao, disponivel, problema]
+      properties:
+        indice:
+          type: integer
+          description: Posição do item no corpo enviado.
+        tipo:
+          type: string
+          enum: [PRODUTO, KIT, PLACA_MONTADA]
+        titulo:
+          type: string
+        descricao:
+          type: string
+        quantidade:
+          type: integer
+        preco_unitario_centavos:
+          type: integer
+          format: int64
+        total_centavos:
+          type: integer
+          format: int64
+        dias_producao:
+          type: integer
+        disponivel:
+          type: boolean
+        problema:
+          allOf:
+            - $ref: "#/components/schemas/ProblemaDoItem"
+          nullable: true
+    AvisoDoCarrinho:
+      type: object
+      required: [codigo, campos, mensagem]
+      properties:
+        codigo:
+          type: string
+          enum: [CONTRASTE_BAIXO, BORDA_IGUAL_BASE]
+        campos:
+          type: array
+          items:
+            type: string
+        mensagem:
+          type: string
+    CarrinhoCalculado:
+      type: object
+      required: [itens, subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, embrulho_centavos, embrulho_preco_centavos, total_estimado_centavos, dias_producao, avisos]
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemCalculado"
+        subtotal_centavos:
+          type: integer
+          format: int64
+          description: Só os itens disponíveis.
+        desconto_centavos:
+          type: integer
+          format: int64
+        cupom_aplicado:
+          type: string
+          nullable: true
+        cupom_recusado:
+          type: string
+          nullable: true
+        embrulho_centavos:
+          type: integer
+          format: int64
+          description: O embrulho cobrado neste carrinho; zero sem embrulho.
+        embrulho_preco_centavos:
+          type: integer
+          format: int64
+          description: O preço do embrulho, para a tela oferecê-lo (RN-074).
+        total_estimado_centavos:
+          type: integer
+          format: int64
+          description: Subtotal menos desconto mais embrulho, sem o frete.
+        dias_producao:
+          type: integer
+          description: O maior prazo de produção entre os itens disponíveis.
+        avisos:
+          type: array
+          items:
+            $ref: "#/components/schemas/AvisoDoCarrinho"
+    PedidoDeCotacao:
+      type: object
+      required: [cep, itens]
+      properties:
+        cep:
+          type: string
+          description: 8 dígitos; o hífen é aceito.
+          maxLength: 9
+        itens:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ItemDoCarrinho"
+    OpcaoDeFrete:
+      type: object
+      required: [id, servico, transportadora, nome, prazo_dias, valor_centavos, valor_original_centavos, gratis]
+      properties:
+        id:
+          type: string
+          description: "me-<id do serviço> na entrega; retirada na retirada."
+        servico:
+          type: string
+          enum: [ENTREGA, RETIRADA]
+        transportadora:
+          type: string
+          description: Vazio na retirada.
+        nome:
+          type: string
+        prazo_dias:
+          type: integer
+          nullable: true
+          description: Dias úteis de transporte, depois da produção (RN-091). Nulo na retirada.
+        valor_centavos:
+          type: integer
+          format: int64
+        valor_original_centavos:
+          type: integer
+          format: int64
+          description: O valor antes do frete grátis.
+        gratis:
+          type: boolean
+    CotacaoDeFrete:
+      type: object
+      required: [cotacao_id, cep, expira_em, subtotal_centavos, frete_gratis_a_partir_de_centavos, opcoes]
+      properties:
+        cotacao_id:
+          type: string
+          format: uuid
+        cep:
+          type: string
+        expira_em:
+          type: string
+          format: date-time
+        subtotal_centavos:
+          type: integer
+          format: int64
+        frete_gratis_a_partir_de_centavos:
+          type: integer
+          format: int64
+        opcoes:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpcaoDeFrete"
     EnderecoDoCep:
       type: object
       required: [cep, logradouro, bairro, cidade, uf]

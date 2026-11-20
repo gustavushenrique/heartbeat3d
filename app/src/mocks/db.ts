@@ -9,7 +9,6 @@ import type {
   OrderItem,
   OrderStatus,
   OrderTimelineStep,
-  ShippingOption,
 } from '@/api/types';
 import { statusLabel } from '@/lib/labels';
 import { cleanLines, customPhraseError, phraseFits, resolveBuild, type OpcoesDaPlaca } from '@/features/builder/builder';
@@ -41,12 +40,9 @@ export function priceBuild(o: OpcoesDaPlaca, b: PlateBuild): { unitPriceCents: n
   return { unitPriceCents: priceCents, lines: phrase.linhas };
 }
 
-// Frete fictício. TODO(decisão): valores e prazos reais (integração com transportadora).
-export const shippingOptions: ShippingOption[] = [
-  { id: 'pac', label: 'PAC', detail: 'Entrega em 8 dias úteis após a produção', priceCents: 2290, deliveryDays: 8 },
-  { id: 'sedex', label: 'SEDEX', detail: 'Entrega em 3 dias úteis após a produção', priceCents: 3890, deliveryDays: 3 },
-  { id: 'retirada', label: 'Retirar em Uberlândia/MG', detail: 'Combinamos o local pelo WhatsApp', priceCents: 0, deliveryDays: null },
-];
+// Frete dos pedidos de exemplo do admin (pedidos.json). O frete de verdade é cotado pela API
+// desde o módulo 6; estes valores só pintam os pedidos fictícios até o módulo 7.
+const FRETE_DOS_EXEMPLOS = { label: 'PAC · Correios', priceCents: 2290 };
 
 // Linha do tempo exibida ao cliente (5 etapas, como na tela de confirmação).
 // TODO(decisão): onde entram aguardando_pagamento, atrasado e cancelado na linha do tempo.
@@ -87,7 +83,7 @@ function detailFromRow(row: AdminOrderRow): OrderDetail {
     previewLines: p?.previewLines ?? [row.productTitle],
     ...(row.customText ? { customText: row.customText } : {}),
   };
-  const shipping = shippingOptions[0]!;
+  const shipping = FRETE_DOS_EXEMPLOS;
   const createdAt = '2026-11-11T14:00:00Z';
   const first = row.customerName.split(' ')[0]?.toLowerCase() ?? 'cliente';
   return {

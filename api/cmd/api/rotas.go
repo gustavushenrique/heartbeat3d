@@ -25,6 +25,7 @@ type dependencias struct {
 	catalogo     *handler.CatalogoHandler
 	personaliza  *handler.PersonalizacaoHandler
 	produtos     *handler.ProdutosHandler
+	carrinho     *handler.CarrinhoHandler
 	autenticador middleware.Autenticador
 	cookies      handler.Cookies
 }
@@ -95,6 +96,13 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	vitrine.GET("/montador", deps.catalogo.Montador)
 	vitrine.GET("/kits", deps.catalogo.Kits)
 	vitrine.GET("/kits/:slug", deps.catalogo.Kit)
+
+	// Carrinho e frete (módulo 6): públicos, porque visitante também compra. O cálculo tem teto
+	// próprio porque o front o chama a cada mudança do carrinho; a cotação, um mais baixo,
+	// porque cada uma sai para o Melhor Envio (RN-154).
+	v1.POST("/carrinho/calcular", middleware.NewLimitadorPorIP(ctx, cfg.LimiteCarrinhoPorMinuto).Middleware(), deps.carrinho.Calcular)
+	v1.POST("/frete/cotacao", middleware.NewLimitadorPorIP(ctx, cfg.LimiteFretePorMinuto).Middleware(), deps.carrinho.Cotar)
+	v1.GET("/frete/cotacao/:id", deps.carrinho.Cotacao)
 
 	// RN-014: o papel é exigido aqui, no registro do grupo.
 	admin := v1.Group("/admin", autenticado, middleware.ExigeAdmin())

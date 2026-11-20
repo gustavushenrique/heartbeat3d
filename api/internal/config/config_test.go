@@ -45,6 +45,36 @@ func TestCarregarComAmbienteValido(t *testing.T) {
 	assert.Equal(t, 30, cfg.LimiteCEPPorMinuto)
 	assert.Equal(t, "https://viacep.com.br/ws", cfg.ViaCEPURL)
 	assert.Empty(t, cfg.Turnstile.Hostnames)
+	assert.Equal(t, 60, cfg.LimiteCarrinhoPorMinuto)
+	assert.Equal(t, 20, cfg.LimiteFretePorMinuto)
+	assert.Equal(t, "https://sandbox.melhorenvio.com.br", cfg.Frete.URL, "o desenvolvimento cota no sandbox")
+	assert.Equal(t, "38400100", cfg.Frete.CEPOrigem, "CEP de rua: o geral da cidade é recusado")
+	assert.Equal(t, []int{1, 2, 3}, cfg.Frete.Servicos, "PAC, SEDEX e Jadlog .Package")
+	assert.Empty(t, cfg.Frete.Token, "sem token a API sobe, e a cotação responde indisponível")
+}
+
+// RN-160: a cotação só sai com o token, e o Melhor Envio exige o contato no User-Agent.
+func TestFreteNaConfiguracao(t *testing.T) {
+	ambiente := ambienteValido()
+	ambiente["MELHORENVIO_TOKEN"] = "token"
+	_, err := carregar(leitor(ambiente))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "MELHORENVIO_USER_AGENT é obrigatória com o token")
+
+	ambiente["MELHORENVIO_USER_AGENT"] = "Heartbeat 3D (contato@exemplo.com.br)"
+	ambiente["MELHORENVIO_SERVICOS"] = "1, 2,3,31"
+	ambiente["FRETE_CEP_ORIGEM"] = "38400-100"
+	cfg, err := carregar(leitor(ambiente))
+	require.NoError(t, err)
+	assert.Equal(t, []int{1, 2, 3, 31}, cfg.Frete.Servicos)
+	assert.Equal(t, "38400100", cfg.Frete.CEPOrigem, "o hífen sai")
+
+	ambiente["MELHORENVIO_SERVICOS"] = "pac"
+	ambiente["FRETE_CEP_ORIGEM"] = "384"
+	_, err = carregar(leitor(ambiente))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "MELHORENVIO_SERVICOS precisa ser uma lista")
+	assert.Contains(t, err.Error(), "FRETE_CEP_ORIGEM precisa ter 8 dígitos")
 }
 
 // RN-158: na produção o domínio e a ação do token do Turnstile são conferidos.
@@ -56,6 +86,8 @@ func TestProducaoExigeOsDominiosDoTurnstile(t *testing.T) {
 	assert.Contains(t, err.Error(), "TURNSTILE_HOSTNAMES é obrigatória em produção")
 
 	ambiente["TURNSTILE_HOSTNAMES"] = "hb3d.com.br, www.hb3d.com.br"
+	ambiente["MELHORENVIO_TOKEN"] = "token-de-producao"
+	ambiente["MELHORENVIO_USER_AGENT"] = "Heartbeat 3D (contato@exemplo.com.br)"
 	cfg, err := carregar(leitor(ambiente))
 	require.NoError(t, err)
 	assert.Equal(t, []string{"hb3d.com.br", "www.hb3d.com.br"}, cfg.Turnstile.Hostnames)

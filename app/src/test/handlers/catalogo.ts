@@ -298,6 +298,15 @@ function kits(): Kit[] {
 /** As opções do montador como a tela as recebe (GET /montador + GET /cores), para testes de regra. */
 export const opcoesDaPlacaDeTeste = (): OpcoesDaPlaca => opcoesDaPlaca(montador(), cores());
 
+/** Produto à venda dono da opção, como a vitrine o lê; fora de venda é undefined (RN-071). */
+export const produtoDaOpcaoDeTeste = (opcaoId: string): Produto | undefined => {
+  const p = aVenda().find((x) => x.opcoes.some((o) => idDaOpcao.get(`${x.slug}/${o.chave}`) === opcaoId));
+  return p ? detalhe(p) : undefined;
+};
+
+/** Kits à venda, como GET /kits responde. */
+export const kitsDeTeste = (): Kit[] => kits();
+
 /** Produto do simulador, como GET /produtos/:slug responde. */
 export const produtoDeTeste = (slug: string): Produto => detalhe(produtos.find((p) => p.slug === slug)!);
 

@@ -100,12 +100,6 @@ describe('client HTTP com o envelope da API real', () => {
 // O catálogo saiu do mock no módulo 3: o contrato dele é testado na API, contra o banco
 // (api/cmd/api/catalogo_test.go). Aqui ficam só os mocks que ainda existem.
 describe('mocks seguem o contrato', () => {
-  it('CEP inválido → 422', async () => {
-    await expect(api.quoteShipping({ cep: '123', items: [] })).rejects.toMatchObject({ status: 422 });
-    const ok = await api.quoteShipping({ cep: '38400-000', items: [] });
-    expect(ok.length).toBeGreaterThan(0);
-  });
-
   it('próximo lote agrupa pedidos pagos ou na fila por paleta', async () => {
     const batches = await api.getProductionBatches();
     // Deep Blue texturizada (HTTP 200) e Deep Blue fibra (Developer) são lotes separados: troca a placa de impressão.

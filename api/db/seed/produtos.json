@@ -1,5 +1,5 @@
 {
-  "_aviso": "Valores FICTÍCIOS, vindos dos mocks do front (PT-020). Preços reais: PN-003. O seed só cria o que ainda não existe, pelo slug: o que o admin editar não é sobrescrito. Peso, embalagem, filamento e tempo de impressão faltam (PN-025).",
+  "_aviso": "Valores FICTÍCIOS, vindos dos mocks do front (PT-020). Preços reais: PN-003. O seed só cria o que ainda não existe, pelo slug: o que o admin editar não é sobrescrito. Peso embalado e medidas da embalagem são PROVISÓRIOS, por tamanho e por nível (PN-025), e o seed completa só o que estiver vazio; filamento e tempo de impressão faltam.",
   "produtos": [
     {
       "slug": "http-200-ok",
@@ -71,7 +71,11 @@
           "largura_mm": 240,
           "altura_mm": 120,
           "max_caracteres": 28,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 260,
+          "embalagem_altura_mm": 140,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 250
         },
         {
           "chave": "m",
@@ -81,7 +85,11 @@
           "largura_mm": 180,
           "altura_mm": 90,
           "max_caracteres": 22,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 110,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 160
         }
       ],
       "acabamento": "texturizada"
@@ -150,7 +158,11 @@
           "largura_mm": 240,
           "altura_mm": 120,
           "max_caracteres": 28,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 260,
+          "embalagem_altura_mm": 140,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 250
         },
         {
           "chave": "m",
@@ -160,7 +172,11 @@
           "largura_mm": 180,
           "altura_mm": 90,
           "max_caracteres": 22,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 110,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 160
         }
       ],
       "acabamento": "diamante"
@@ -229,7 +245,11 @@
           "largura_mm": 240,
           "altura_mm": 120,
           "max_caracteres": 28,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 260,
+          "embalagem_altura_mm": 140,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 250
         },
         {
           "chave": "m",
@@ -239,7 +259,11 @@
           "largura_mm": 180,
           "altura_mm": 90,
           "max_caracteres": 22,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 110,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 160
         }
       ],
       "acabamento": "texturizada"
@@ -309,7 +333,11 @@
           "largura_mm": 240,
           "altura_mm": 120,
           "max_caracteres": 28,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 260,
+          "embalagem_altura_mm": 140,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 250
         },
         {
           "chave": "m",
@@ -319,7 +347,11 @@
           "largura_mm": 180,
           "altura_mm": 90,
           "max_caracteres": 22,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 110,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 160
         }
       ],
       "acabamento": "lisa",
@@ -390,7 +422,11 @@
           "largura_mm": 240,
           "altura_mm": 120,
           "max_caracteres": 28,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 260,
+          "embalagem_altura_mm": 140,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 250
         },
         {
           "chave": "m",
@@ -400,7 +436,11 @@
           "largura_mm": 180,
           "altura_mm": 90,
           "max_caracteres": 22,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 110,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 160
         }
       ],
       "acabamento": "texturizada"
@@ -472,7 +512,11 @@
           "largura_mm": 150,
           "altura_mm": 75,
           "max_caracteres": 20,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 170,
+          "embalagem_altura_mm": 100,
+          "embalagem_profundidade_mm": 60,
+          "peso_embalado_g": 150
         }
       ],
       "acabamento": "fibra-carbono"
@@ -543,7 +587,11 @@
           "largura_mm": 150,
           "altura_mm": 75,
           "max_caracteres": 20,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 170,
+          "embalagem_altura_mm": 100,
+          "embalagem_profundidade_mm": 60,
+          "peso_embalado_g": 150
         }
       ],
       "acabamento": "lisa"
@@ -612,7 +660,11 @@
           "largura_mm": 150,
           "altura_mm": 75,
           "max_caracteres": 20,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 170,
+          "embalagem_altura_mm": 100,
+          "embalagem_profundidade_mm": 60,
+          "peso_embalado_g": 150
         }
       ],
       "acabamento": "lisa"
@@ -683,7 +735,11 @@
           "largura_mm": 150,
           "altura_mm": 75,
           "max_caracteres": 20,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 170,
+          "embalagem_altura_mm": 100,
+          "embalagem_profundidade_mm": 60,
+          "peso_embalado_g": 150
         }
       ],
       "acabamento": "texturizada"
@@ -753,7 +809,11 @@
           "largura_mm": 150,
           "altura_mm": 75,
           "max_caracteres": 20,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 170,
+          "embalagem_altura_mm": 100,
+          "embalagem_profundidade_mm": 60,
+          "peso_embalado_g": 150
         }
       ],
       "acabamento": "diamante",
@@ -826,7 +886,11 @@
           "largura_mm": 150,
           "altura_mm": 75,
           "max_caracteres": 20,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 170,
+          "embalagem_altura_mm": 100,
+          "embalagem_profundidade_mm": 60,
+          "peso_embalado_g": 150
         }
       ],
       "acabamento": "texturizada",
@@ -899,7 +963,11 @@
           "largura_mm": 150,
           "altura_mm": 75,
           "max_caracteres": 20,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 170,
+          "embalagem_altura_mm": 100,
+          "embalagem_profundidade_mm": 60,
+          "peso_embalado_g": 150
         }
       ],
       "acabamento": "lisa"
@@ -975,7 +1043,11 @@
           "largura_mm": 240,
           "altura_mm": 120,
           "max_caracteres": 28,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 260,
+          "embalagem_altura_mm": 140,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 250
         },
         {
           "chave": "m",
@@ -985,7 +1057,11 @@
           "largura_mm": 180,
           "altura_mm": 90,
           "max_caracteres": 22,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 110,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 160
         }
       ],
       "acabamento": "lisa",
@@ -1060,7 +1136,11 @@
           "largura_mm": 240,
           "altura_mm": 120,
           "max_caracteres": 28,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 260,
+          "embalagem_altura_mm": 140,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 250
         },
         {
           "chave": "m",
@@ -1070,7 +1150,11 @@
           "largura_mm": 180,
           "altura_mm": 90,
           "max_caracteres": 22,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 110,
+          "embalagem_profundidade_mm": 30,
+          "peso_embalado_g": 160
         }
       ],
       "acabamento": "texturizada",
@@ -1144,7 +1228,11 @@
           "largura_mm": 150,
           "altura_mm": 75,
           "max_caracteres": 20,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 170,
+          "embalagem_altura_mm": 100,
+          "embalagem_profundidade_mm": 60,
+          "peso_embalado_g": 150
         }
       ],
       "acabamento": "fibra-carbono",
@@ -1215,7 +1303,11 @@
           "largura_mm": 60,
           "altura_mm": 30,
           "max_caracteres": 10,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 100,
+          "embalagem_altura_mm": 70,
+          "embalagem_profundidade_mm": 20,
+          "peso_embalado_g": 30
         }
       ],
       "acabamento": "texturizada"
@@ -1284,7 +1376,11 @@
           "largura_mm": 60,
           "altura_mm": 30,
           "max_caracteres": 10,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 100,
+          "embalagem_altura_mm": 70,
+          "embalagem_profundidade_mm": 20,
+          "peso_embalado_g": 30
         }
       ],
       "acabamento": "diamante"
@@ -1352,7 +1448,11 @@
           "largura_mm": 60,
           "altura_mm": 30,
           "max_caracteres": 10,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 100,
+          "embalagem_altura_mm": 70,
+          "embalagem_profundidade_mm": 20,
+          "peso_embalado_g": 30
         }
       ],
       "acabamento": "fibra-carbono"
@@ -1420,7 +1520,11 @@
           "largura_mm": 60,
           "altura_mm": 30,
           "max_caracteres": 10,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 100,
+          "embalagem_altura_mm": 70,
+          "embalagem_profundidade_mm": 20,
+          "peso_embalado_g": 30
         }
       ],
       "acabamento": "lisa"
@@ -1495,7 +1599,11 @@
           "largura_mm": 60,
           "altura_mm": 30,
           "max_caracteres": 10,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 100,
+          "embalagem_altura_mm": 70,
+          "embalagem_profundidade_mm": 20,
+          "peso_embalado_g": 30
         }
       ],
       "acabamento": "texturizada",
@@ -1567,7 +1675,11 @@
           "largura_mm": 60,
           "altura_mm": 30,
           "max_caracteres": 10,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 100,
+          "embalagem_altura_mm": 70,
+          "embalagem_profundidade_mm": 20,
+          "peso_embalado_g": 30
         }
       ],
       "acabamento": "fibra-carbono"
@@ -1637,7 +1749,11 @@
           "largura_mm": 60,
           "altura_mm": 30,
           "max_caracteres": 10,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 100,
+          "embalagem_altura_mm": 70,
+          "embalagem_profundidade_mm": 20,
+          "peso_embalado_g": 30
         }
       ],
       "acabamento": "lisa"
@@ -1701,7 +1817,11 @@
           "descricao": "Elevador compacto dobrável. Levanta a tela e cabe na mochila.",
           "medida_texto": "22 × 6 cm dobrado",
           "preco_centavos": 4990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -1711,7 +1831,11 @@
           "descricao": "Inclinação fixa de 15°, com vão para ventilação. Notebooks de até 16\".",
           "medida_texto": "26 × 24 cm",
           "preco_centavos": 7990,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -1721,7 +1845,11 @@
           "descricao": "Dock vertical duplo: notebook fechado + tablet, liberando a mesa.",
           "medida_texto": "18 × 10 cm",
           "preco_centavos": 9990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "notebook"
@@ -1781,7 +1909,11 @@
           "descricao": "Celular em ângulo fixo, para vídeo e notificação.",
           "medida_texto": "8 × 7 cm",
           "preco_centavos": 1990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -1791,7 +1923,11 @@
           "descricao": "Celular com passagem para o cabo de carga.",
           "medida_texto": "9 × 9 cm",
           "preco_centavos": 2990,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -1801,7 +1937,11 @@
           "descricao": "Celular e tablet lado a lado.",
           "medida_texto": "22 × 10 cm",
           "preco_centavos": 4490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "celular"
@@ -1861,7 +2001,11 @@
           "descricao": "Kit com 6 clipes adesivos para a borda da mesa.",
           "medida_texto": "2 × 2 cm cada",
           "preco_centavos": 1990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -1871,7 +2015,11 @@
           "descricao": "Bloco de mesa com 5 canais para carregadores.",
           "medida_texto": "12 × 4 cm",
           "preco_centavos": 3490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -1881,7 +2029,11 @@
           "descricao": "Canaleta passa-cabo de 40 cm para baixo da mesa.",
           "medida_texto": "40 × 6 cm",
           "preco_centavos": 5490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "cabos"
@@ -1944,7 +2096,11 @@
           "descricao": "Copo simples com nome. Até 8 canetas.",
           "medida_texto": "7 × 9 cm",
           "preco_centavos": 2990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -1954,7 +2110,11 @@
           "descricao": "Copo com nome em destaque e 2 compartimentos. Até 12 canetas.",
           "medida_texto": "9 × 10 cm",
           "preco_centavos": 4490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -1964,7 +2124,11 @@
           "descricao": "Organizador com nome, porta-celular e gaveta para clipes.",
           "medida_texto": "16 × 10 cm",
           "preco_centavos": 6490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "canetas",
@@ -2025,7 +2189,11 @@
           "descricao": "6 pendrives.",
           "medida_texto": "8 × 4 cm",
           "preco_centavos": 1490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2035,7 +2203,11 @@
           "descricao": "6 pendrives + 6 cartões SD.",
           "medida_texto": "12 × 5 cm",
           "preco_centavos": 2490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2045,7 +2217,11 @@
           "descricao": "12 pendrives, 12 SD e 4 microSD, com tampa.",
           "medida_texto": "16 × 7 cm",
           "preco_centavos": 3990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "pendrive",
@@ -2100,7 +2276,11 @@
           "descricao": "Kit com 3 tampas deslizantes adesivas para notebook.",
           "medida_texto": "2 × 1 cm",
           "preco_centavos": 990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2110,7 +2290,11 @@
           "descricao": "Tampa de encaixe para webcam externa.",
           "medida_texto": "sob medida [DEFINIR modelos]",
           "preco_centavos": 1990,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2120,7 +2304,11 @@
           "descricao": "Tampa de encaixe + suporte da webcam no monitor.",
           "medida_texto": "6 × 4 cm",
           "preco_centavos": 3490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "webcam",
@@ -2181,7 +2369,11 @@
           "descricao": "Para até 30 cartões.",
           "medida_texto": "10 × 4 cm",
           "preco_centavos": 1490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2191,7 +2383,11 @@
           "descricao": "Para até 60 cartões, com frente inclinada.",
           "medida_texto": "10 × 6 cm",
           "preco_centavos": 2490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2201,7 +2397,11 @@
           "descricao": "Duplo: cartões e porta-caneta.",
           "medida_texto": "14 × 6 cm",
           "preco_centavos": 3490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "cartao"
@@ -2261,7 +2461,11 @@
           "descricao": "1 divisória, 15 cm.",
           "medida_texto": "15 × 8 cm",
           "preco_centavos": 2490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2271,7 +2475,11 @@
           "descricao": "3 divisórias, 25 cm.",
           "medida_texto": "25 × 10 cm",
           "preco_centavos": 3990,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2281,7 +2489,11 @@
           "descricao": "Modular: 3 bandejas que se encaixam.",
           "medida_texto": "3 × 15 × 8 cm",
           "preco_centavos": 5990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "bandeja"
@@ -2341,7 +2553,11 @@
           "descricao": "Par simples com </> vazado.",
           "medida_texto": "12 × 15 cm (cada)",
           "preco_centavos": 2990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2351,7 +2567,11 @@
           "descricao": "Par com símbolo à escolha: </>, {} ou ;.",
           "medida_texto": "12 × 15 cm (cada)",
           "preco_centavos": 3990,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2361,7 +2581,11 @@
           "descricao": "Par em L reforçado para livros grandes.",
           "medida_texto": "14 × 18 cm (cada)",
           "preco_centavos": 5490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "bookend",
@@ -2422,7 +2646,11 @@
           "descricao": "Bloco de 76 × 76 mm.",
           "medida_texto": "8 × 8 cm",
           "preco_centavos": 1490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2432,7 +2660,11 @@
           "descricao": "Bloco + porta-caneta.",
           "medida_texto": "14 × 8 cm",
           "preco_centavos": 2490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2442,7 +2674,11 @@
           "descricao": "Bloco, porta-caneta e porta-celular.",
           "medida_texto": "20 × 9 cm",
           "preco_centavos": 3990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "postit"
@@ -2502,7 +2738,11 @@
           "descricao": "Para 1 óculos.",
           "medida_texto": "6 × 8 cm",
           "preco_centavos": 1490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2512,7 +2752,11 @@
           "descricao": "1 óculos + bandeja para chaves e anel.",
           "medida_texto": "12 × 9 cm",
           "preco_centavos": 2490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2522,7 +2766,11 @@
           "descricao": "Torre para 3 óculos.",
           "medida_texto": "10 × 22 cm",
           "preco_centavos": 3990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "oculos"
@@ -2586,7 +2834,11 @@
           "descricao": "Gancho sob a mesa: prende com parafuso ou fita e não ocupa espaço.",
           "medida_texto": "6 × 8 cm",
           "preco_centavos": 2990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2596,7 +2848,11 @@
           "descricao": "Torre de mesa com base pesada e topo curvo que não marca a espuma.",
           "medida_texto": "12 × 26 cm",
           "preco_centavos": 5990,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2606,7 +2862,11 @@
           "descricao": "Torre com gancho para controle e passagem de cabo.",
           "medida_texto": "14 × 28 cm",
           "preco_centavos": 7990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "headset"
@@ -2666,7 +2926,11 @@
           "descricao": "Gancho de parede para 1 controle.",
           "medida_texto": "6 × 5 cm",
           "preco_centavos": 1990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2676,7 +2940,11 @@
           "descricao": "Suporte de mesa para 1 controle.",
           "medida_texto": "10 × 9 cm",
           "preco_centavos": 3490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2686,7 +2954,11 @@
           "descricao": "Base de mesa para 2 controles.",
           "medida_texto": "22 × 10 cm",
           "preco_centavos": 5490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "controle"
@@ -2746,7 +3018,11 @@
           "descricao": "1 tecla (Esc ou Enter) com símbolo.",
           "medida_texto": "1 tecla",
           "preco_centavos": 1490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2756,7 +3032,11 @@
           "descricao": "Kit WASD: 4 teclas com símbolo.",
           "medida_texto": "4 teclas",
           "preco_centavos": 2990,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2766,7 +3046,11 @@
           "descricao": "Kit WASD + Esc + Enter: 6 teclas.",
           "medida_texto": "6 teclas",
           "preco_centavos": 4490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "keycap"
@@ -2826,7 +3110,11 @@
           "descricao": "Para 6 jogos.",
           "medida_texto": "12 × 16 cm",
           "preco_centavos": 3490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2836,7 +3124,11 @@
           "descricao": "Para 12 jogos.",
           "medida_texto": "20 × 16 cm",
           "preco_centavos": 5490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2846,7 +3138,11 @@
           "descricao": "Para 12 jogos + 2 controles.",
           "medida_texto": "30 × 16 cm",
           "preco_centavos": 7990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "jogos"
@@ -2906,7 +3202,11 @@
           "descricao": "Base com braço fixo.",
           "medida_texto": "8 × 10 cm",
           "preco_centavos": 1990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2916,7 +3216,11 @@
           "descricao": "Braço com mola e base pesada.",
           "medida_texto": "9 × 12 cm",
           "preco_centavos": 3490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -2926,7 +3230,11 @@
           "descricao": "Braço com mola + espaço para hub USB (hub não incluso).",
           "medida_texto": "12 × 12 cm",
           "preco_centavos": 4990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "bungee"
@@ -2984,7 +3292,11 @@
           "descricao": "Chaveiro abridor de garrafa.",
           "medida_texto": "7 × 3 cm",
           "preco_centavos": 1490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -2994,7 +3306,11 @@
           "descricao": "Abridor de mão para garrafa e lata.",
           "medida_texto": "12 × 4 cm",
           "preco_centavos": 2490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -3004,7 +3320,11 @@
           "descricao": "Abridor de parede com coletor de tampinhas.",
           "medida_texto": "12 × 20 cm",
           "preco_centavos": 4490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "abridor",
@@ -3059,7 +3379,11 @@
           "descricao": "Kit com 2 porta-copos.",
           "medida_texto": "9 cm de diâmetro",
           "preco_centavos": 1990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -3069,7 +3393,11 @@
           "descricao": "Kit com 4 + suporte.",
           "medida_texto": "9 cm de diâmetro",
           "preco_centavos": 3490,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -3079,7 +3407,11 @@
           "descricao": "Kit com 6 + suporte, cada um com um símbolo diferente.",
           "medida_texto": "9 cm de diâmetro",
           "preco_centavos": 4990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "porta-copos"
@@ -3133,7 +3465,11 @@
           "descricao": "Kit com 6 prendedores pequenos.",
           "medida_texto": "6 cm cada",
           "preco_centavos": 990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -3143,7 +3479,11 @@
           "descricao": "Kit com 10, pequenos e grandes.",
           "medida_texto": "6 e 10 cm",
           "preco_centavos": 1690,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -3153,7 +3493,11 @@
           "descricao": "Kit com 10 + suporte de parede.",
           "medida_texto": "6 e 10 cm",
           "preco_centavos": 2790,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "prendedor",
@@ -3214,7 +3558,11 @@
           "descricao": "3 ganchos.",
           "medida_texto": "15 × 6 cm",
           "preco_centavos": 2490,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 250
         },
         {
           "chave": "padrao",
@@ -3224,7 +3572,11 @@
           "descricao": "5 ganchos + prateleira para carteira.",
           "medida_texto": "22 × 10 cm",
           "preco_centavos": 3990,
-          "recomendada": true
+          "recomendada": true,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 300
         },
         {
           "chave": "premium",
@@ -3234,7 +3586,11 @@
           "descricao": "5 ganchos, prateleira e placa com frase (ex.: git push casa).",
           "medida_texto": "24 × 16 cm",
           "preco_centavos": 5990,
-          "recomendada": false
+          "recomendada": false,
+          "embalagem_largura_mm": 200,
+          "embalagem_altura_mm": 150,
+          "embalagem_profundidade_mm": 80,
+          "peso_embalado_g": 350
         }
       ],
       "ilustracao": "porta-chaves"
