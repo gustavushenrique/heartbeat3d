@@ -244,9 +244,15 @@ webhook.
 
 ## 9. Admin: pedidos e produção
 
-**Telas:** `/admin/pedidos`, faixa "Na fila agora". **Regras:** RN-077, RN-090 a RN-094.
+**Telas:** `/admin/pedidos`, faixa "Na fila agora", rastreio em `/pedido/:id`. **Regras:** RN-077,
+RN-090 a RN-094, RN-162 a RN-164.
 
-- [ ] Lista, detalhe, mudança de status com histórico e e-mail; rastreio no envio.
+- [ ] Lista, detalhe, mudança de status com histórico e e-mail; status `AGUARDANDO_POSTAGEM` e
+  `AGUARDANDO_RETIRADA` (RN-077), com o e-mail de pronto para retirada (RN-164).
+- [ ] Gerar a etiqueta pelo Melhor Envio depois da impressão, gravando o rastreio (RN-162,
+  PT-063).
+- [ ] Rastreio pelo Melhor Envio: eventos gravados no pedido, histórico na tela do cliente e
+  status que anda sozinho na postagem e na entrega (RN-163, PT-064).
 - [ ] Lotes derivados; arquivo de impressão gerado pelo worker (PT-023).
 - [ ] Fila pública sem dado pessoal, com cache.
 

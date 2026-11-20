@@ -349,4 +349,11 @@ Decisões desta etapa:
 - Sem `MELHORENVIO_TOKEN`, a API sobe e a cotação responde `ERR_SERVICO_INDISPONIVEL`; só a
   retirada não basta para fechar compra sem cotação.
 
+**20/11/2026, depois do módulo 6: envio e rastreio decididos** (para o módulo 9). A etiqueta é
+gerada pelo admin depois da impressão, no Melhor Envio (RN-162); o pedido ganha os status
+`AGUARDANDO_POSTAGEM` e `AGUARDANDO_RETIRADA` (RN-077), com e-mail de pronto para retirada
+(RN-164); o rastreio vem só do Melhor Envio, com o histórico no pedido e o status andando sozinho
+na postagem e na entrega (RN-163). Falta conferir permissões do token e o formato do rastreio
+(PT-063, PT-064).
+
 **Próximo passo: etapa A8, módulo 7 (pedidos e cupons).** Começa com o plano do módulo.

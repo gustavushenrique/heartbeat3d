@@ -1,6 +1,6 @@
 # Pedidos, carrinho e frete
 
-> **Regras:** RN-046, RN-052, RN-066, RN-067, RN-070 a RN-079, RN-159 a RN-161.
+> **Regras:** RN-046, RN-052, RN-066, RN-067, RN-070 a RN-079, RN-094, RN-159 a RN-164.
 >
 > **Telas:** `/carrinho`, `/checkout`, `/pedido/:id`, `/conta` (meus pedidos) e o
 > histórico de pedidos no admin.
@@ -78,10 +78,12 @@ Melhor Envio. Os valores do seed são provisórios até a PN-025.
 | `presente_mensagem` | text | sim | Até 200 caracteres |
 | `presente_embrulho` | boolean | não | |
 | `previsao_envio` | date | sim | Calculada no pagamento (RN-091) |
-| `rastreio_codigo` | text | sim | Obrigatório em `ENVIADO` (RN-094) |
+| `etiqueta_id` | text | sim | Id do envio no Melhor Envio, gravado ao gerar a etiqueta (RN-162) |
+| `etiqueta_centavos` | bigint | sim | O que a etiqueta custou; a diferença para `frete_centavos` é da loja (RN-162) |
+| `rastreio_codigo` | text | sim | Gravado com a etiqueta; obrigatório de `AGUARDANDO_POSTAGEM` em diante (RN-094) |
 | `token_acompanhamento_hash` | text | não | Link do e-mail (RN-078) |
 | `chave_idempotencia` | text | não | RN-079 |
-| `pago_em` / `enviado_em` / `entregue_em` / `cancelado_em` | timestamptz | sim | |
+| `pago_em` / `etiqueta_gerada_em` / `enviado_em` / `entregue_em` / `cancelado_em` | timestamptz | sim | `enviado_em` é a postagem (RN-163) |
 | `motivo_cancelamento` | text | sim | |
 | `criado_em` / `atualizado_em` | timestamptz | | Pedido não tem exclusão |
 
@@ -114,5 +116,22 @@ Melhor Envio. Os valores do seed são provisórios até a PN-025.
 
 `id`, `pedido_id`, `status_anterior`, `status_novo`, `origem` (`CLIENTE`, `ADMIN`,
 `WEBHOOK`, `SISTEMA`), `usuario_id` (nulo fora do admin), `observacao`, `criado_em`. É a
-linha do tempo da tela do pedido.
+linha do tempo da tela do pedido. A mudança feita pelo rastreio (RN-163) entra com origem
+`SISTEMA`.
 
+## `pedido_rastreio`
+
+Os eventos de entrega vindos do Melhor Envio (RN-163), mostrados ao cliente abaixo da linha do
+tempo. Só inclusão: o evento não muda depois de gravado.
+
+| Campo | Tipo | Nulo | Descrição |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `pedido_id` | uuid | não | FK → `pedido` |
+| `situacao` | text | não | A situação como o Melhor Envio devolve (postado, em trânsito, entregue…) |
+| `descricao` | text | sim | Texto do evento, quando vier |
+| `ocorrido_em` | timestamptz | não | Quando aconteceu, segundo a transportadora |
+| `criado_em` | timestamptz | não | Quando a loja soube |
+
+`unique (pedido_id, situacao, ocorrido_em)`: a consulta repetida não duplica o evento. O formato
+exato depende do que a API devolve (PT-064).

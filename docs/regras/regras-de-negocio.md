@@ -337,11 +337,14 @@ concorrência. O id interno é UUID.
 | `AGUARDANDO_PAGAMENTO` | `PAGO`, `CANCELADO` |
 | `PAGO` | `NA_FILA`, `CANCELADO` (com estorno) |
 | `NA_FILA` | `IMPRIMINDO`, `CANCELADO` (com estorno) |
-| `IMPRIMINDO` | `ENVIADO` |
+| `IMPRIMINDO` | `AGUARDANDO_POSTAGEM` (entrega), `AGUARDANDO_RETIRADA` (retirada) |
+| `AGUARDANDO_POSTAGEM` | `ENVIADO` |
+| `AGUARDANDO_RETIRADA` | `ENTREGUE` |
 | `ENVIADO` | `ENTREGUE` |
 
-`ATRASADO` não é status: é marcação derivada, quando a data prevista de envio passou e o
-pedido ainda não foi enviado. Transição fora da tabela é recusada.
+Depois de `IMPRIMINDO` não há cancelamento: a peça personalizada já existe. `ATRASADO` não é
+status: é marcação derivada, quando a data prevista de envio passou e o pedido ainda não foi
+enviado (`AGUARDANDO_POSTAGEM` conta como não enviado). Transição fora da tabela é recusada.
 
 **RN-078** — O cliente acompanha o pedido logado ou pelo link com token enviado no e-mail de
 confirmação. Sem um dos dois, o pedido responde 404.
@@ -382,8 +385,28 @@ nome, e-mail ou endereço. `[DEFINIR · PN-052]` se a cidade pode aparecer.
 **RN-093** — O arquivo de impressão é gerado de forma assíncrona e fica disponível só para o
 admin.
 
-**RN-094** — Ao mudar para `ENVIADO`, o código de rastreio é obrigatório e o cliente recebe
-e-mail.
+**RN-094** — O código de rastreio é gravado em `AGUARDANDO_POSTAGEM`, quando a etiqueta é gerada
+(RN-162), e é obrigatório dali em diante. O cliente recebe o e-mail com o rastreio quando o
+pedido muda para `ENVIADO`, isto é, quando a caixa é postada (RN-163): antes disso o código
+ainda não mostra andamento.
+
+**RN-162** — **A etiqueta de envio é gerada depois da impressão**, pelo admin, num botão do pedido
+em `IMPRIMINDO`. Gerar compra a etiqueta no Melhor Envio, com o saldo pré-pago da conta, no
+serviço que o cliente escolheu (RN-160), grava o código de rastreio e leva o pedido a
+`AGUARDANDO_POSTAGEM`. Antes da impressão o pedido ainda pode ser cancelado (RN-077), e etiqueta
+comprada para pedido cancelado é custo perdido. Pedido de retirada não tem etiqueta: o admin o
+leva de `IMPRIMINDO` a `AGUARDANDO_RETIRADA`. A diferença entre o frete cotado na compra e o
+preço da etiqueta, dias depois, fica com a loja.
+
+**RN-163** — **O andamento da entrega vem do Melhor Envio**, sem integração com cada
+transportadora. Uma rotina do worker consulta os pedidos em `AGUARDANDO_POSTAGEM` e `ENVIADO`;
+cada mudança vira um evento de rastreio do pedido, com data e hora, que o cliente vê na tela
+do pedido, junto do link para a página de rastreio. O status anda sozinho: postado leva a
+`ENVIADO` (com o e-mail de RN-094), entregue leva a `ENTREGUE`. `[DEFINIR · PT-064]` consulta
+periódica ou webhook, conforme o que o Melhor Envio oferece.
+
+**RN-164** — Ao entrar em `AGUARDANDO_RETIRADA`, o cliente recebe e-mail avisando que a peça
+está pronta para retirada em Uberlândia/MG (RN-161), com o combinado do local pelo WhatsApp.
 
 ## Suporte
 

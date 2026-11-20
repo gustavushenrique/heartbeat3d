@@ -126,6 +126,16 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
 - **Fato:** **CEP de origem provisório 38400-100** (Av. Floriano Peixoto, Centro de Uberlândia),
   configurável, até o
   endereço de postagem.
+- **Fato:** **a etiqueta é gerada depois da impressão**, pelo admin, num botão do pedido
+  (RN-162). Antes disso o pedido ainda pode ser cancelado, e etiqueta de pedido cancelado é custo
+  perdido. Gerar grava o rastreio e leva o pedido a `AGUARDANDO_POSTAGEM`; a postagem o leva a
+  `ENVIADO`.
+- **Fato:** **dois status novos** (RN-077): `AGUARDANDO_POSTAGEM` (etiqueta gerada, falta levar
+  ao ponto) e `AGUARDANDO_RETIRADA` (retirada em Uberlândia). Na retirada o cliente recebe e-mail
+  de que a peça está pronta (RN-164).
+- **Fato:** **o rastreio vem só do Melhor Envio** (RN-163), sem integração com Correios ou
+  Jadlog: a loja consulta, grava os eventos e mostra o histórico no pedido, com o link de
+  rastreio. O status anda sozinho na postagem e na entrega.
 - **Hipótese (PN-025):** peso e medidas das embalagens são **provisórios**, por tipo de produto
   e por formato do montador.
 - **Hipótese (PN-050):** **embrulho de presente a R$ 5,00**, provisório.

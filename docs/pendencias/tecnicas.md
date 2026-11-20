@@ -109,6 +109,13 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-062 · Conta de produção do Melhor Envio**, perto do lançamento: token de produção,
   `MELHORENVIO_URL` de produção, CEP de origem real (o de postagem; CEP geral de cidade é
   recusado) e saldo para as etiquetas.
+- [ ] **PT-063 · Permissões do token para a etiqueta** (módulo 9, RN-162). O token de hoje só
+  cota (`shipping-calculate`). Gerar a etiqueta pede também as de carrinho, compra, geração,
+  impressão e rastreio do Melhor Envio; conferir os nomes exatos dos escopos na documentação.
+- [ ] **PT-064 · Rastreio: o que a API devolve e se há webhook** (antes do módulo 9, RN-163).
+  Conferir na documentação do Melhor Envio o que a consulta de rastreio traz (situação resumida ou
+  evento por evento) e se ele avisa a mudança por webhook. Com webhook, a rotina de consulta
+  periódica do worker vira só a rede de segurança.
 
 ## Dívida técnica assumida
 

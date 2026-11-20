@@ -40,7 +40,7 @@ precisa ler o domínio.
 | Campo | Tipo | Nulo | Descrição |
 |---|---|---|---|
 | `id` | uuid | não | PK |
-| `tipo` | text | não | `CODIGO_CADASTRO`, `CODIGO_ACESSO`, `CONTA_EXISTENTE` (cadastro com e-mail que já tem conta, RN-006), `SESSAO_SUSPEITA`, `PEDIDO_CONFIRMADO`, `PEDIDO_ENVIADO`, `PAGAMENTO_EXPIRADO`, `CHAMADO_RESPONDIDO`, `PRODUTO_DISPONIVEL`, `ORCAMENTO_NOVO`, `ORCAMENTO_RECEBIDO` |
+| `tipo` | text | não | `CODIGO_CADASTRO`, `CODIGO_ACESSO`, `CONTA_EXISTENTE` (cadastro com e-mail que já tem conta, RN-006), `SESSAO_SUSPEITA`, `PEDIDO_CONFIRMADO`, `PEDIDO_ENVIADO` (na postagem, com o rastreio, RN-094), `PEDIDO_PRONTO_PARA_RETIRADA` (RN-164), `PAGAMENTO_EXPIRADO`, `CHAMADO_RESPONDIDO`, `PRODUTO_DISPONIVEL`, `ORCAMENTO_NOVO`, `ORCAMENTO_RECEBIDO` |
 | `destinatario` | citext | não | |
 | `assunto` | text | não | |
 | `corpo_texto` | text | não | Versão texto puro |
