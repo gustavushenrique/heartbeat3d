@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import { conferirSessaoDeAdmin } from '@/api/endpoints';
 import { brand } from '@/config/brand';
-import { Icon, type IconName } from '@/components/ds';
+import { Icon, MenuDeAcoes, type IconName } from '@/components/ds';
 import { useSession } from '@/features/account/session';
 import { useMenuDoAdmin } from '@/features/admin/menu';
 import { useSair } from '@/features/account/useSair';
@@ -142,27 +142,20 @@ export function AdminLayout() {
   const conteudo = useTransicaoDeTela<HTMLDivElement>(pathname);
   const recolhido = useMenuDoAdmin((s) => s.recolhido);
   const alternar = useMenuDoAdmin((s) => s.alternar);
-  // No celular o menu é uma gaveta: começa fechada e fecha sozinha ao trocar de tela.
-  const [celularAberto, setCelularAberto] = useState(false);
+  // No celular, o menu é uma faixa no topo que rola de lado, e a conta abre num menu pelas iniciais.
   const noCelular = useMediaQuery('(max-width: 879px)');
-  const gavetaAberta = noCelular && celularAberto;
-  const gaveta = useRef<HTMLDivElement>(null);
-  const botaoDoCelular = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   const sair = useSair();
+  // Recolhido, o nome da tela aparece numa etiqueta de posição fixa, fora do menu: o menu pode
+  // rolar quando a janela é baixa, e a etiqueta não é cortada por ele.
+  const [dica, setDica] = useState<{ texto: string; top: number; left: number } | null>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
-    setCelularAberto(false);
-  }, [pathname]);
-  // Gaveta aberta: o foco entra nela e a página por trás não rola.
-  useEffect(() => {
-    if (!gavetaAberta) return;
-    gaveta.current?.querySelector<HTMLElement>('a, button')?.focus();
-    const antes = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = antes;
-    };
-  }, [gavetaAberta]);
+    setDica(null);
+    // Na faixa do celular, a tela aberta fica à vista, mesmo que esteja no fim da faixa.
+    if (noCelular) menu.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [pathname, noCelular]);
   // Sem o efeito elástico do macOS no admin: ao rolar além do fim, o navegador mostrava o fundo
   // por baixo da página e o menu lateral parava antes, deixando uma faixa vazia. A loja mantém o
   // comportamento do sistema; o estilo sai ao deixar o admin.
@@ -181,29 +174,12 @@ export function AdminLayout() {
     if (recusado && usuario?.papel === 'ADMIN') setUsuario({ ...usuario, papel: 'CLIENTE' });
   }, [recusado, usuario, setUsuario]);
 
-  const fecharGaveta = () => {
-    setCelularAberto(false);
-    botaoDoCelular.current?.focus();
-  };
-  // Esc fecha a gaveta e o Tab circula dentro dela, como num diálogo.
-  const teclaNaGaveta = (e: KeyboardEvent) => {
-    if (!gavetaAberta) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      fecharGaveta();
-      return;
-    }
-    if (e.key !== 'Tab') return;
-    const focaveis = [...(gaveta.current?.querySelectorAll<HTMLElement>('a, button:not([disabled]), [tabindex="0"]') ?? [])];
-    const primeiro = focaveis[0];
-    const ultimo = focaveis[focaveis.length - 1];
-    if (e.shiftKey && document.activeElement === primeiro) {
-      e.preventDefault();
-      ultimo?.focus();
-    } else if (!e.shiftKey && document.activeElement === ultimo) {
-      e.preventDefault();
-      primeiro?.focus();
-    }
+  const mostrarDica = (e: SyntheticEvent) => {
+    if (!recolhido || noCelular) return;
+    const item = (e.target as HTMLElement).closest<HTMLElement>('[data-dica]');
+    if (!item) return setDica(null);
+    const r = item.getBoundingClientRect();
+    setDica({ texto: item.dataset.dica!, top: r.top + r.height / 2, left: r.right + 12 });
   };
 
   if (status === 'carregando') return <Aviso titulo="Carregando…" />;
@@ -239,7 +215,14 @@ export function AdminLayout() {
       <a href="#conteudo" className="skip-link">
         Pular para o conteúdo
       </a>
-      <nav aria-label="Admin" className={[styles.side, recolhido && styles.recolhido, !celularAberto && styles.fechadoNoCelular].filter(Boolean).join(' ')}>
+      <nav
+        aria-label="Admin"
+        className={[styles.side, recolhido && !noCelular && styles.recolhido].filter(Boolean).join(' ')}
+        onMouseOver={mostrarDica}
+        onFocus={mostrarDica}
+        onMouseLeave={() => setDica(null)}
+        onBlur={() => setDica(null)}
+      >
         <div className={styles.brand}>
           <span className={styles.mark} aria-hidden="true">
             {brand.mark}
@@ -248,78 +231,72 @@ export function AdminLayout() {
             {brand.name}
           </span>
           <span className={styles.tag}>admin</span>
-          {/* Um botão para cada tamanho de tela: no desktop recolhe em faixa de ícones; no celular
-              mostra ou esconde a lista. Cada um diz o próprio estado. */}
-          <button
-            type="button"
-            className={`${styles.toggle} ${styles.toggleDesktop}`}
-            onClick={alternar}
-            aria-expanded={!recolhido}
-            aria-controls="menu-do-admin"
-            aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'}
-            title={recolhido ? 'Expandir menu' : 'Recolher menu'}
-          >
-            <Icon name="sidebar" size={20} />
-          </button>
-          <button
-            type="button"
-            ref={botaoDoCelular}
-            className={`${styles.toggle} ${styles.toggleCelular}`}
-            onClick={() => setCelularAberto((v) => !v)}
-            aria-expanded={celularAberto}
-            aria-controls="menu-do-admin"
-            aria-label={celularAberto ? 'Esconder menu' : 'Mostrar menu'}
-          >
-            <Icon name="sidebar" size={20} />
-          </button>
-        </div>
-        <div
-          id="menu-do-admin"
-          ref={gaveta}
-          className={styles.gaveta}
-          role={gavetaAberta ? 'dialog' : undefined}
-          aria-modal={gavetaAberta || undefined}
-          aria-label={gavetaAberta ? 'Menu do admin' : undefined}
-          onKeyDown={teclaNaGaveta}
-        >
-          {noCelular && (
-            <button type="button" className={`${styles.toggle} ${styles.fecharGaveta}`} onClick={fecharGaveta} aria-label="Fechar menu">
-              <Icon name="x" size={20} />
+          {noCelular ? (
+            // No celular, a conta, "Ver loja" e "Sair" ficam num menu pelas iniciais, no canto da barra.
+            <MenuDeAcoes
+              rotulo={`Conta de ${usuario.nome}`}
+              titulo="Sua conta"
+              gatilho={iniciais(usuario.nome)}
+              classeDoGatilho={styles.contaNoTopo}
+              cabecalho={
+                <>
+                  <strong>{usuario.nome}</strong>
+                  {usuario.email}
+                </>
+              }
+              itens={[
+                { rotulo: 'Ver loja', onSelect: () => navigate('/') },
+                { rotulo: 'Sair', onSelect: () => void sair(), separadorAntes: true },
+              ]}
+            />
+          ) : (
+            <button
+              type="button"
+              className={styles.toggle}
+              onClick={alternar}
+              aria-expanded={!recolhido}
+              aria-controls="menu-do-admin"
+              aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'}
+              title={recolhido ? 'Expandir menu' : 'Recolher menu'}
+            >
+              <Icon name="sidebar" size={20} />
             </button>
           )}
-          <div className={styles.menu}>
-            {GRUPOS.map((g) => (
-              // Cada grupo é uma lista com nome: o leitor de tela anuncia "Cadastros, lista de 6 itens".
-              <div key={g.titulo} className={styles.grupo}>
-                <span id={`menu-${g.titulo}`} className={styles.grupoTitulo}>
-                  {g.titulo}
-                </span>
-                <ul className={styles.itens} aria-labelledby={`menu-${g.titulo}`}>
-                  {g.itens.map((n) => (
-                    <li key={n.to}>
-                      {n.ready ? (
-                        <NavLink to={n.to} className={styles.item}>
-                          <Icon name={n.icon} size={18} />
-                          <span className={styles.label}>{n.label}</span>
-                        </NavLink>
-                      ) : (
-                        <span className={`${styles.item} ${styles.soon}`} aria-disabled="true" tabIndex={recolhido ? 0 : undefined}>
-                          <Icon name={n.icon} size={18} />
-                          <span className={styles.label}>
-                            {n.label}
-                            <span className={styles.soonTag}>em breve</span>
-                          </span>
+        </div>
+        <div id="menu-do-admin" ref={menu} className={styles.menu} onScroll={() => setDica(null)}>
+          {GRUPOS.map((g) => (
+            // Cada grupo é uma lista com nome: o leitor de tela anuncia "Cadastros, lista de 6 itens".
+            <div key={g.titulo} className={styles.grupo}>
+              <span id={`menu-${g.titulo}`} className={styles.grupoTitulo}>
+                {g.titulo}
+              </span>
+              <ul className={styles.itens} aria-labelledby={`menu-${g.titulo}`}>
+                {g.itens.map((n) => (
+                  <li key={n.to}>
+                    {n.ready ? (
+                      <NavLink to={n.to} className={styles.item} data-dica={n.label}>
+                        <Icon name={n.icon} size={18} />
+                        <span className={styles.label}>{n.label}</span>
+                      </NavLink>
+                    ) : (
+                      <span className={`${styles.item} ${styles.soon}`} aria-disabled="true" tabIndex={recolhido ? 0 : undefined} data-dica={`${n.label} · em breve`}>
+                        <Icon name={n.icon} size={18} />
+                        <span className={styles.label}>
+                          {n.label}
+                          <span className={styles.soonTag}>em breve</span>
                         </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          {/* Rodapé: com que conta o admin está aberto, a loja e a saída. */}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        {!noCelular && (
+          // Rodapé: com que conta o admin está aberto, a loja e a saída.
           <div className={styles.rodape}>
-            <div className={styles.conta} title={`${usuario.nome} · ${usuario.email}`}>
+            <div className={styles.conta} title={`${usuario.nome} · ${usuario.email}`} data-dica={`${usuario.nome} · ${usuario.email}`}>
               <span className={styles.avatar} aria-hidden="true">
                 {iniciais(usuario.nome)}
               </span>
@@ -328,19 +305,23 @@ export function AdminLayout() {
                 <span className={styles.contaEmail}>{usuario.email}</span>
               </span>
             </div>
-            <Link to="/" className={styles.item}>
-              <Icon name="arrowRight" size={18} />
+            <Link to="/" className={styles.item} data-dica="Ver loja">
+              <Icon name="store" size={18} />
               <span className={styles.label}>Ver loja</span>
             </Link>
-            <button type="button" className={`${styles.item} ${styles.sair}`} onClick={() => void sair()}>
+            <button type="button" className={`${styles.item} ${styles.sair}`} onClick={() => void sair()} data-dica="Sair">
               <Icon name="logout" size={18} />
               <span className={styles.label}>Sair</span>
             </button>
           </div>
-        </div>
+        )}
       </nav>
-      {/* Fundo escuro atrás da gaveta: clicar fora fecha. */}
-      {gavetaAberta && <div className={styles.fundoDaGaveta} onClick={() => setCelularAberto(false)} aria-hidden="true" />}
+      {/* A etiqueta do menu recolhido: só visual, o nome já está no próprio item para o leitor de tela. */}
+      {recolhido && !noCelular && dica && (
+        <span className={styles.dica} style={{ top: dica.top, left: dica.left }} aria-hidden="true">
+          {dica.texto}
+        </span>
+      )}
       <div className={styles.main}>
         <div ref={conteudo} id="conteudo">
           <Outlet />

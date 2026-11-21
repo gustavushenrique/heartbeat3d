@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '@/mocks/server';
 import { useAvisos } from '@/components/Toast';
 import { useMenuDoAdmin } from '@/features/admin/menu';
@@ -125,6 +125,51 @@ describe('menu do admin', () => {
     expect(nomes('Vendas')).toEqual(['Pedidos', 'Orçamentos e espera', 'Suporte', 'Fila de impressãoem breve']);
     expect(nomes('Gestão')).toEqual(['Faturamento', 'Estoque e compras', 'Calculadora']);
     expect(within(menu).getByRole('link', { name: 'Produtos' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('recolhido, o nome da tela aparece numa etiqueta fora do menu, que pode rolar', async () => {
+    const user = userEvent.setup();
+    useMenuDoAdmin.setState({ recolhido: true });
+    entrarComoAdmin();
+    renderApp('/admin/produtos');
+    const menu = await screen.findByRole('navigation', { name: 'Admin' });
+    // O nome continua no item, para o leitor de tela; a etiqueta é só visual.
+    const cupons = within(menu).getByRole('link', { name: 'Cupons' });
+    expect(screen.getAllByText('Cupons')).toHaveLength(1);
+    await user.hover(cupons);
+    const etiquetas = screen.getAllByText('Cupons');
+    expect(etiquetas).toHaveLength(2);
+    expect(menu).not.toContainElement(etiquetas[1]!);
+    await user.unhover(menu);
+    expect(screen.getAllByText('Cupons')).toHaveLength(1);
+  });
+
+  it('no celular, o menu vira uma faixa e a conta abre pelas iniciais', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('max-width: 879px'),
+          media: query,
+          onchange: null,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          addListener: () => {},
+          removeListener: () => {},
+          dispatchEvent: () => false,
+        }) as MediaQueryList,
+    );
+    entrarComoAdmin();
+    renderApp('/admin/produtos');
+    const menu = await screen.findByRole('navigation', { name: 'Admin' });
+    expect(within(menu).queryByRole('button', { name: /Recolher menu/ })).not.toBeInTheDocument();
+    expect(within(menu).getByRole('list', { name: 'Cadastros' })).toBeInTheDocument();
+    await user.click(within(menu).getByRole('button', { name: /^Conta de / }));
+    const conta = screen.getByRole('menu', { name: 'Sua conta' });
+    expect(within(conta).getByRole('menuitem', { name: 'Ver loja' })).toBeInTheDocument();
+    await user.click(within(conta).getByRole('menuitem', { name: 'Sair' }));
+    expect(await screen.findByText('Você saiu da conta.')).toBeInTheDocument();
+    vi.restoreAllMocks();
   });
 
   it('o rodapé mostra a conta aberta e sai pelo mesmo caminho da loja', async () => {

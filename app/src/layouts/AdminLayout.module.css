@@ -10,6 +10,7 @@
 }
 
 .side {
+  --recuo-do-menu: var(--space-4);
   flex: 1 1 232px;
   max-width: 100%;
   background: var(--marinho-fill);
@@ -32,10 +33,12 @@
   }
 
   /* Recolhido: uma faixa só com os ícones; o nome aparece ao passar o mouse ou focar. */
+  /* 74px: 1px a mais de cada lado, para a barra de rolagem caber no recuo sem tocar nos ícones. */
   .side.recolhido {
-    flex-basis: 72px;
-    padding-left: var(--space-3);
-    padding-right: var(--space-3);
+    --recuo-do-menu: 13px;
+    flex-basis: 74px;
+    padding-left: 13px;
+    padding-right: var(--recuo-do-menu);
   }
 
   .recolhido .brand {
@@ -74,93 +77,62 @@
     white-space: nowrap;
   }
 
-  /* Recolhido, o nome da tela aparece fora da faixa: o menu não pode cortar o que passa dele. */
-  .recolhido .menu {
-    overflow: visible;
-  }
-
+  /* Recolhido, o nome fica só para o leitor de tela; quem enxerga vê a etiqueta (.dica). O
+     "display: block" é necessário: o nome tem "display: contents" no menu aberto, e sem caixa o
+     recorte abaixo não vale e o texto aparece inteiro, alargando a faixa. */
   .recolhido .label {
+    display: block;
     position: absolute;
-    left: calc(100% + var(--space-3));
-    top: 50%;
-    transform: translateY(-50%);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    background: var(--ink);
-    color: var(--bg);
-    font: 500 13px/18px var(--font-sans);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.12s ease;
-  }
-
-  .recolhido .item:hover .label,
-  .recolhido .item:focus-visible .label {
-    opacity: 1;
   }
 
   .recolhido .soonTag {
     margin-left: 0;
     border-color: currentColor;
   }
-
-  .toggleCelular {
-    display: none !important;
-  }
 }
 
-@media (max-width: 879px) {
-  .toggleDesktop {
-    display: none !important;
-  }
+/* As iniciais da conta, no canto da barra do celular. */
+.contaNoTopo {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--on-fill);
+  color: var(--marinho-fill);
+  font: 700 12px/1 var(--font-mono);
+  cursor: pointer;
+}
 
-  /* No celular, a barra do topo tem só a marca e o botão; o menu abre numa gaveta por cima da
-     tela, que fecha ao escolher a tela, com Esc ou com o clique fora. */
-  .brand {
-    padding-bottom: 0;
-  }
+.contaNoTopo:focus-visible {
+  outline-color: var(--on-fill);
+}
 
-  .gaveta {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 30;
-    width: min(320px, 86vw);
-    padding: var(--space-6) var(--space-4);
-    background: var(--marinho-fill);
-    box-shadow: var(--shadow-card-hover);
-    overflow-y: auto;
-    transform: translateX(-105%);
-    visibility: hidden;
-    transition:
-      transform 0.22s ease,
-      visibility 0.22s;
-  }
-
-  .side:not(.fechadoNoCelular) .gaveta {
-    transform: none;
-    visibility: visible;
-  }
-
-  .fundoDaGaveta {
-    position: fixed;
-    inset: 0;
-    z-index: 25;
-    background: color-mix(in srgb, var(--ink) 45%, transparent);
-  }
-
-  .fecharGaveta {
-    align-self: flex-end;
-  }
+/* O nome da tela no menu recolhido: posição fixa, fora do menu, para ele poder rolar. */
+.dica {
+  position: fixed;
+  z-index: 40;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--bg);
+  font: 500 13px/18px var(--font-sans);
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .side,
-  .gaveta,
-  .recolhido .label {
+  .side {
     transition: none;
   }
 }
@@ -226,15 +198,6 @@
   color: var(--on-fill-muted);
 }
 
-/* No desktop, a gaveta é só o miolo do menu: grupos em cima, conta no rodapé. */
-.gaveta {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .menu {
   display: flex;
   flex-direction: column;
@@ -242,6 +205,34 @@
   /* Com a janela baixa, o menu rola por dentro e o "Ver loja" continua no rodapé. */
   min-height: 0;
   overflow-y: auto;
+  /* A rolagem corta o que passa da caixa: a folga deixa a pílula e a marca verde do item aberto
+     inteiras nas bordas. */
+  margin-left: -4px;
+  padding-left: 4px;
+  /* A área de rolagem avança sobre o recuo direito do menu lateral: a barra (que o sistema desenha
+     por cima do conteúdo) fica nesse recuo, e não sobre os itens. */
+  margin-right: calc(-1 * var(--recuo-do-menu));
+  padding-right: var(--recuo-do-menu);
+  /* Barra fina, sem trilho, em branco translúcido sobre o marinho: só aparece quando há o que rolar. */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--on-fill) 28%, transparent) transparent;
+}
+
+.menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.menu::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--on-fill) 28%, transparent);
+}
+
+.menu::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--on-fill) 45%, transparent);
 }
 
 /* Grupo do menu: rótulo pequeno e apagado em caixa alta, como uma seção. */
@@ -448,3 +439,72 @@ button.item:focus-visible {
   outline-color: var(--on-fill);
 }
 
+/* No celular: a barra do topo com a marca e as iniciais da conta, e embaixo o menu numa faixa
+   que rola de lado, com os grupos lado a lado. O conteúdo usa a largura inteira. */
+@media (max-width: 879px) {
+  .side {
+    padding: var(--space-3) var(--space-4) var(--space-2);
+    gap: var(--space-2);
+  }
+
+  .brand {
+    padding-bottom: 0;
+  }
+
+  .tag {
+    margin-left: var(--space-2);
+  }
+
+  .menu {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    /* Sem barra de rolagem à vista: a faixa é arrastada com o dedo. */
+    scrollbar-width: none;
+    padding-bottom: var(--space-1);
+  }
+
+  .menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  .grupo {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 0 0 auto;
+  }
+
+  .grupo + .grupo {
+    padding-top: 0;
+    border-top: 0;
+    padding-left: var(--space-3);
+    border-left: 1px solid color-mix(in srgb, var(--on-fill) 28%, transparent);
+  }
+
+  .grupoTitulo {
+    padding: 0;
+    font-size: 10px;
+  }
+
+  .itens {
+    flex-direction: row;
+    gap: var(--space-1);
+  }
+
+  .item {
+    min-height: 36px;
+    white-space: nowrap;
+    border-radius: var(--radius-pill);
+    scroll-snap-align: center;
+    font-size: 14px;
+  }
+
+  /* Na faixa, a marca da tela aberta é a própria pílula: a barra lateral não cabe. */
+  a.item[aria-current='page']::before {
+    display: none;
+  }
+}

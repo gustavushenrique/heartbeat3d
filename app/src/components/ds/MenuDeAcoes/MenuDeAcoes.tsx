@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './MenuDeAcoes.module.css';
 
@@ -20,7 +20,24 @@ const DISTANCIA = 4;
  * com overflow corta o que é absoluto dentro dele. Fora dele, o menu aparece inteiro mesmo na última
  * linha, e abre para cima quando falta espaço embaixo.
  */
-export function MenuDeAcoes({ rotulo, titulo, itens }: { rotulo: string; titulo: string; itens: ItemDoMenu[] }) {
+export function MenuDeAcoes({
+  rotulo,
+  titulo,
+  itens,
+  gatilho,
+  classeDoGatilho,
+  cabecalho,
+}: {
+  rotulo: string;
+  titulo: string;
+  itens: ItemDoMenu[];
+  /** O que aparece no botão; sem ele, "⋯". */
+  gatilho?: ReactNode;
+  /** Classe do botão, quando o gatilho tem outra cara (as iniciais da conta, no admin). */
+  classeDoGatilho?: string;
+  /** Texto fixo no topo do menu, sem ação (o nome e o e-mail da conta). */
+  cabecalho?: ReactNode;
+}) {
   const [aberto, setAberto] = useState(false);
   const [posicao, setPosicao] = useState<{ top: number; left: number } | null>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -88,14 +105,14 @@ export function MenuDeAcoes({ rotulo, titulo, itens }: { rotulo: string; titulo:
       <button
         ref={botao}
         type="button"
-        className={styles.gatilho}
+        className={classeDoGatilho ?? styles.gatilho}
         aria-haspopup="menu"
         aria-expanded={aberto}
         aria-controls={aberto ? menuId : undefined}
         aria-label={rotulo}
         onClick={() => setAberto((v) => !v)}
       >
-        ⋯
+        {gatilho ?? '⋯'}
       </button>
       {aberto &&
         createPortal(
@@ -109,6 +126,7 @@ export function MenuDeAcoes({ rotulo, titulo, itens }: { rotulo: string; titulo:
             style={posicao ? { top: posicao.top, left: posicao.left } : { top: 0, left: 0, visibility: 'hidden' }}
             onKeyDown={onKeyDown}
           >
+            {cabecalho && <div className={styles.cabecalho}>{cabecalho}</div>}
             {itens.map((item) => (
               <div key={item.rotulo} className={styles.grupo}>
                 {item.separadorAntes && <span className={styles.separador} role="separator" />}

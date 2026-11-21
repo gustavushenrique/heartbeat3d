@@ -163,6 +163,14 @@ const paths = {
       <path d="M12 4v5M20 12h-5" />
     </>
   ),
+  // "Ver loja" no menu do admin: fachada com toldo.
+  store: (
+    <>
+      <path d="M4 9l1.5-5h13L20 9" />
+      <path d="M4 9a2.67 2.67 0 0 0 5.33 0 2.67 2.67 0 0 0 5.34 0A2.67 2.67 0 0 0 20 9" />
+      <path d="M5 11v9h14v-9M10 20v-5h4v5" />
+    </>
+  ),
   // Carrossel: pausar e voltar a passar sozinho (RN-174).
   pause: <path d="M9 5v14M15 5v14" />,
   play: <path d="M8 5l11 7-11 7z" />,
