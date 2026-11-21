@@ -166,7 +166,10 @@ function ProductView({ product }: { product: Produto }) {
             {product.cupons_destaque.map((c) => (
               <span key={c.codigo} className={styles.cupom}>
                 <Icon name="tag" size={16} />
-                {c.texto} · use o cupom <code>{c.codigo}</code>
+                {/* Um bloco de texto só: a frase quebra como texto corrido, e o código nunca se parte. */}
+                <span>
+                  {c.texto} · use o cupom <code className={styles.cupomCodigo}>{c.codigo}</code>
+                </span>
               </span>
             ))}
           </div>

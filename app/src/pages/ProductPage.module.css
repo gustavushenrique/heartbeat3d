@@ -252,15 +252,33 @@
 }
 
 /* RN-065: o destaque do cupom na página do produto. */
+/* Frase curta cabe numa linha, como pill; frase longa quebra, e o raio menor acompanha. */
 .cupom {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   width: fit-content;
+  max-width: 100%;
   margin-top: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--verde-soft);
   color: var(--verde-hover);
-  font: 600 13px/18px var(--font-sans);
+  font: 600 13px/20px var(--font-sans);
+}
+
+.cupom svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* O código é o que o cliente digita: selo próprio, em mono, inteiro numa linha. */
+.cupomCodigo {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 0 var(--space-1);
+  border: 1px dashed currentColor;
+  border-radius: var(--radius-sm);
+  font: 700 12px/18px var(--font-mono);
+  letter-spacing: 0.02em;
 }
