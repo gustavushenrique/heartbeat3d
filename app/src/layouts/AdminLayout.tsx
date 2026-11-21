@@ -21,6 +21,7 @@ const NAV: { to: string; label: string; icon: IconName; ready: boolean }[] = [
   { to: '/admin/kits', label: 'Kits', icon: 'box', ready: true },
   { to: '/admin/profissoes', label: 'Profissões', icon: 'user', ready: true },
   { to: '/admin/cupons', label: 'Cupons', icon: 'tag', ready: true },
+  { to: '/admin/banners', label: 'Banners da home', icon: 'image', ready: true },
   { to: '/admin/personalizacao', label: 'Personalização', icon: 'pencil', ready: true },
   // TODO(decisão): tela ainda não desenhada.
   { to: '/admin/fila', label: 'Fila de impressão', icon: 'clock', ready: false },

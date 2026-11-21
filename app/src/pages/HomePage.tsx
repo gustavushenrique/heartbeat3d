@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom';
 import type { Categoria, ProdutoResumo } from '@/api/endpoints';
 import { useCategorias, useProdutos } from '@/api/queries';
-import { ButtonLink, Icon, PlatePreview, ProductVisual } from '@/components/ds';
+import { ButtonLink, Carrossel, Icon, PlatePreview, ProductVisual } from '@/components/ds';
+import { useBanners } from '@/api/queries';
+import { brand } from '@/config/brand';
+import { SlideDoBanner } from '@/features/banners/SlideDoBanner';
 import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
 import { ProductGrid } from './ProductGrid';
 import { QueueStrip } from '@/features/queue/QueueStrip';
 import { useKits } from '@/api/queries';
 import { KitCard } from './KitsPages';
 import styles from './HomePage.module.css';
-
-const HERO_LINES = ['HTTP/1.1 200 OK', 'Access-Control-Allow-Origin: *', 'Connection: keep-alive', 'Set-Cookie: café=passado-na-hora'];
 
 const PERKS = [
   ['01 · design autoral', 'Referências de tecnologia que fazem sentido para quem é da área.'],
@@ -23,6 +24,36 @@ const PERKS = [
 const PER_SECTION: Record<string, number> = { decoracao: 8, personalizaveis: 3 };
 const porSecao = (slug: string) => PER_SECTION[slug] ?? 4;
 
+/**
+ * O topo da home: o carrossel de banners cadastrados no admin (RN-170), já resolvidos pelo servidor.
+ * Enquanto carrega, o espaço fica reservado; sem banner no ar, ou sem resposta da API, entra a
+ * faixa simples (RN-175), e a home nunca abre vazia.
+ */
+function BannersDaHome() {
+  const banners = useBanners();
+  if (banners.isPending) return <div className={`container ${styles.reservaDoTopo}`} aria-busy="true" />;
+  const lista = banners.data ?? [];
+  if (lista.length === 0) {
+    return (
+      <section className={`container ${styles.faixa}`}>
+        <h1 className={styles.faixaTitulo}>{brand.name}</h1>
+        <p className={styles.heroLead}>Placas, chaveiros e acessórios impressos em 3D para quem vive de tecnologia.</p>
+        <div className={styles.actions}>
+          <ButtonLink to="/catalogo">Ver catálogo</ButtonLink>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <div className={`container ${styles.topo}`}>
+      <Carrossel
+        rotulo="Destaques"
+        slides={lista.map((b, i) => ({ id: b.id, rotulo: b.titulo.replace(/\s+/g, ' '), conteudo: <SlideDoBanner banner={b} principal={i === 0} /> }))}
+      />
+    </div>
+  );
+}
+
 export function HomePage() {
   const products = useProdutos();
   const categorias = useCategorias();
@@ -33,30 +64,7 @@ export function HomePage() {
 
   return (
     <main>
-      <section className={`container ${styles.hero}`}>
-        <div className={styles.heroText}>
-          <span className="eyebrow">Impressos em 3D sob demanda</span>
-          <h1 className={styles.heroTitle}>
-            Seu quarto,
-            <br />
-            versão 2.0.
-          </h1>
-          <p className={styles.heroLead}>
-            Placas de porta e de mesa, chaveiros e peças para o seu setup, para quem vive de tecnologia. Design autoral, quatro paletas de cores e acabamento
-            feito à mão em Uberlândia/MG.
-          </p>
-          <div className={styles.actions}>
-            <ButtonLink to="/catalogo">Ver catálogo</ButtonLink>
-            <ButtonLink to="/monte-sua-placa" variant="secondary">
-              Monte a sua placa
-            </ButtonLink>
-          </div>
-        </div>
-        <figure className={styles.heroPlate}>
-          <PlatePreview palette={coresDoSlug(map, 'deep')} size="lg" texture="texturizada" lines={HERO_LINES} />
-          <figcaption className={styles.caption}>HTTP/1.1 200 OK · paleta Deep Blue · texturizada · 24 × 12 cm</figcaption>
-        </figure>
-      </section>
+      <BannersDaHome />
 
       <QueueStrip />
 

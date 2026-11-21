@@ -1,0 +1,97 @@
+.carrossel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* A janela corta a faixa; o arraste no celular é horizontal, e a rolagem vertical continua da página. */
+.janela {
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.faixa {
+  display: flex;
+  transition: transform 450ms var(--ease);
+}
+
+.semAnimacao {
+  transition: none;
+}
+
+.slide {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.unico {
+  min-width: 0;
+}
+
+.controles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.controle {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.controle:hover {
+  background: var(--surface-sunken);
+  border-color: var(--line-strong);
+}
+
+.pontos {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Alvo de toque de 24px, com o ponto desenhado dentro. */
+.ponto {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ponto::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+  transition: width var(--duration-rapida) var(--ease);
+}
+
+.ponto[aria-current='true']::before {
+  width: 22px;
+  background: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ponto::before {
+    transition: none;
+  }
+}

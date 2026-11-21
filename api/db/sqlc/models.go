@@ -25,6 +25,31 @@ type Acabamento struct {
 	ExcluidoEm        pgtype.Timestamptz
 }
 
+type Banner struct {
+	ID            uuid.UUID
+	Titulo        string
+	Chamada       pgtype.Text
+	Texto         pgtype.Text
+	Fundo         string
+	BotaoRotulo   string
+	BotaoDestino  string
+	BotaoRef      pgtype.Text
+	Botao2Rotulo  pgtype.Text
+	Botao2Destino pgtype.Text
+	Botao2Ref     pgtype.Text
+	ProdutoID     uuid.NullUUID
+	LinhasPrevia  []string
+	Legenda       pgtype.Text
+	CupomID       uuid.NullUUID
+	ValidoDe      pgtype.Date
+	ValidoAte     pgtype.Date
+	Ativo         bool
+	Ordem         int32
+	CriadoEm      time.Time
+	AtualizadoEm  time.Time
+	ExcluidoEm    pgtype.Timestamptz
+}
+
 type Categorium struct {
 	ID             uuid.UUID
 	Slug           string

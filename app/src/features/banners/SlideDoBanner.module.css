@@ -1,0 +1,143 @@
+/* O mesmo desenho do hero de sempre: texto à esquerda, prévia do produto à direita. */
+.slide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+  height: 100%;
+  box-sizing: border-box;
+  padding-block: 48px;
+  color: var(--ink);
+}
+
+/* Fundo de cor vira um painel com cantos arredondados; o claro continua solto na página. */
+.slide:not([data-fundo='CLARO']) {
+  padding: 48px clamp(var(--space-6), 5vw, var(--space-12));
+  border-radius: var(--radius-lg);
+}
+
+.slide[data-fundo='MARINHO'] {
+  background: var(--marinho-fill);
+  /* Branco sobre --marinho-fill é a exceção ao "sem hex" (docs/front/orientacoes.md). */
+  color: #fff;
+}
+
+.slide[data-fundo='VERDE'] {
+  background: var(--verde-soft);
+}
+
+.slide[data-fundo='ESCURO'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.texto {
+  flex: 1 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.chamada {
+  font: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  /* Tom mais suave do texto, em qualquer fundo. */
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+.titulo {
+  margin: 0;
+  font-size: 56px;
+  line-height: 60px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  /* O título aceita quebra de linha do cadastro ("Seu quarto,\nversão 2.0."). */
+  white-space: pre-line;
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .titulo {
+    font-size: 40px;
+    line-height: 44px;
+  }
+}
+
+.lead {
+  margin: 0;
+  font-size: 18px;
+  line-height: 28px;
+  max-width: 500px;
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+.cupom {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--verde-soft);
+  color: var(--verde-hover);
+  font: 600 14px/20px var(--font-sans);
+}
+
+.cupom svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.codigo {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 0 var(--space-1);
+  border: 1px dashed currentColor;
+  border-radius: var(--radius-sm);
+  font: 700 13px/18px var(--font-mono);
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* Na prévia do admin, os botões têm a cara dos de verdade, mas não navegam. */
+.botaoDaPrevia {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: var(--verde);
+  color: var(--on-verde);
+  font: 600 15px/20px var(--font-sans);
+}
+
+.secundario {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.visual {
+  flex: 1 1 420px;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.legenda {
+  font: 500 13px/18px var(--font-mono);
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  text-align: center;
+}

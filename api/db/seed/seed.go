@@ -28,8 +28,8 @@ var arquivos embed.FS
 
 // Resumo diz quantos itens o seed criou em cada tabela. Zero quer dizer que já existiam.
 type Resumo struct {
-	Materiais, Cores, Paletas, Formatos, Acabamentos, Frases, Categorias, Profissoes, Produtos, Kits int
-	Montador                                                                                         bool
+	Materiais, Cores, Paletas, Formatos, Acabamentos, Frases, Categorias, Profissoes, Produtos, Kits, Banners int
+	Montador                                                                                                  bool
 }
 
 // Aplicar grava o catálogo inicial numa transação só: ou entra tudo o que falta, ou nada.
@@ -42,7 +42,7 @@ func Aplicar(ctx context.Context, pool *pgxpool.Pool) (Resumo, error) {
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		g := &gravador{ctx: ctx, tx: tx, ids: map[string]map[string]uuid.UUID{}}
 		passos := []func(*conteudo, *Resumo) error{
-			g.personalizacao, g.montador, g.categorias, g.profissoes, g.produtos, g.kits,
+			g.personalizacao, g.montador, g.categorias, g.profissoes, g.produtos, g.kits, g.banners,
 		}
 		for _, passo := range passos {
 			if err := passo(&dados, &resumo); err != nil {
@@ -60,6 +60,19 @@ func Aplicar(ctx context.Context, pool *pgxpool.Pool) (Resumo, error) {
 // ---------- Formato dos arquivos ----------
 
 type conteudo struct {
+	banners struct {
+		Banners []struct {
+			Titulo       string       `json:"titulo"`
+			Chamada      string       `json:"chamada"`
+			Texto        string       `json:"texto"`
+			Fundo        string       `json:"fundo"`
+			Botao        botaoDoSeed  `json:"botao"`
+			Botao2       *botaoDoSeed `json:"botao2"`
+			Produto      string       `json:"produto"`
+			LinhasPrevia []string     `json:"linhas_previa"`
+			Legenda      string       `json:"legenda"`
+		} `json:"banners"`
+	}
 	personalizacao struct {
 		Materiais []struct {
 			Slug string `json:"slug"`
@@ -250,6 +263,7 @@ func ler(dados *conteudo) error {
 		"profissoes.json":     &dados.profissoes,
 		"produtos.json":       &dados.produtos,
 		"kits.json":           &dados.kits,
+		"banners.json":        &dados.banners,
 	}
 	for nome, destino := range destinos {
 		bruto, err := arquivos.ReadFile(nome)
@@ -654,6 +668,59 @@ func (g *gravador) kits(d *conteudo, r *Resumo) error {
 		}
 	}
 	return nil
+}
+
+type botaoDoSeed struct {
+	Rotulo  string  `json:"rotulo"`
+	Destino string  `json:"destino"`
+	Ref     *string `json:"ref"`
+}
+
+// banners cria o carrossel inicial da home (RN-170), com o hero de sempre como primeiro slide.
+// Banner não tem slug: o seed só cria quando a tabela nunca teve banner nenhum, nem excluído,
+// para o que o admin editar ou apagar não voltar na próxima rodada.
+func (g *gravador) banners(d *conteudo, r *Resumo) error {
+	var jaTeve bool
+	if err := g.tx.QueryRow(g.ctx, `SELECT EXISTS (SELECT 1 FROM banner)`).Scan(&jaTeve); err != nil {
+		return fmt.Errorf("conferir banners: %w", err)
+	}
+	if jaTeve {
+		return nil
+	}
+	hoje := time.Now().In(fusoDaLoja()).Format(time.DateOnly)
+	for i, b := range d.banners.Banners {
+		produto, err := g.id("produto", b.Produto)
+		if err != nil {
+			return fmt.Errorf("banner %q: %w", b.Titulo, err)
+		}
+		id, err := uuid.NewV7()
+		if err != nil {
+			return err
+		}
+		var rotulo2, destino2 *string
+		var ref2 *string
+		if b.Botao2 != nil {
+			rotulo2, destino2, ref2 = &b.Botao2.Rotulo, &b.Botao2.Destino, b.Botao2.Ref
+		}
+		if err := g.exec(`INSERT INTO banner (id, titulo, chamada, texto, fundo, botao_rotulo, botao_destino, botao_ref,
+			botao2_rotulo, botao2_destino, botao2_ref, produto_id, linhas_previa, legenda, valido_de, ativo, ordem)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, true, $16)`,
+			id, b.Titulo, b.Chamada, b.Texto, b.Fundo, b.Botao.Rotulo, b.Botao.Destino, b.Botao.Ref,
+			rotulo2, destino2, ref2, produto, b.LinhasPrevia, b.Legenda, hoje, i); err != nil {
+			return fmt.Errorf("banner %q: %w", b.Titulo, err)
+		}
+		r.Banners++
+	}
+	return nil
+}
+
+// fusoDaLoja é o de Uberlândia: o hero começa a valer no dia de hoje de lá.
+func fusoDaLoja() *time.Location {
+	fuso, err := time.LoadLocation("America/Sao_Paulo")
+	if err != nil {
+		return time.FixedZone("BRT", -3*60*60)
+	}
+	return fuso
 }
 
 func marcadores(primeiro, quantos int) string {

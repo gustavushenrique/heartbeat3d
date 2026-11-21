@@ -117,6 +117,9 @@ const paths = {
       <path d="M9.5 4v16" />
     </>
   ),
+  // Carrossel: pausar e voltar a passar sozinho (RN-174).
+  pause: <path d="M9 5v14M15 5v14" />,
+  play: <path d="M8 5l11 7-11 7z" />,
   // Campo de data: o botão que abre o calendário.
   calendar: (
     <>

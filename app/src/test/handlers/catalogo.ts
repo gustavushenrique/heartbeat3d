@@ -313,6 +313,12 @@ export const kitsDeTeste = (): Kit[] => kits();
 /** Produto do simulador, como GET /produtos/:slug responde. */
 export const produtoDeTeste = (slug: string): Produto => detalhe(produtos.find((p) => p.slug === slug)!);
 
+/** O card do produto, se ele está à venda: é o que o banner mostra na home (RN-172). */
+export const cardDeTeste = (slug: string): ProdutoResumo | undefined => {
+  const p = aVenda().find((x) => x.slug === slug);
+  return p ? card(p) : undefined;
+};
+
 function ok(data: unknown) {
   return HttpResponse.json({ success: true, message: 'ok', data, error: null });
 }

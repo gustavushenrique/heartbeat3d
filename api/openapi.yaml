@@ -39,6 +39,10 @@ tags:
     description: >-
       Cadastro de cupons (RN-060 a RN-069). Exige o papel ADMIN, e toda escrita entra na trilha
       de auditoria (RN-140).
+  - name: Admin · Banners
+    description: >-
+      Banners do carrossel da home (RN-170 a RN-175). Exige o papel ADMIN, e toda escrita entra na
+      trilha de auditoria (RN-140).
   - name: Admin · Personalização
     description: >-
       Cadastro de cores, formatos, acabamentos, paletas e do montador (RN-040, RN-041, RN-048,
@@ -562,6 +566,45 @@ paths:
           description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
         "404":
           $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/banners:
+    get:
+      tags: [Catálogo]
+      operationId: listarBannersNoAr
+      summary: O carrossel da home
+      description: >-
+        Só os banners no ar, na ordem: ativos, no período e com produto, destinos e cupom ainda
+        valendo (RN-170 a RN-173). O href de cada botão vem montado; o produto vem como card, com
+        o preço "a partir de" do servidor (RN-172). Lista vazia: a home mostra a faixa simples (RN-175).
+      responses:
+        "200":
+          description: Os banners no ar.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BannerNoAr"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "304":
+          description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
         "429":
           $ref: "#/components/responses/LimiteDeRequisicoes"
   /api/v1/carrinho/calcular:
@@ -2636,6 +2679,271 @@ paths:
           $ref: "#/components/responses/Recusada"
         "429":
           $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/banners:
+    get:
+      tags: [Admin · Banners]
+      operationId: listarBanners
+      summary: Banners
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: Todos os banners, na ordem do carrossel, com a situação de hoje.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BannerDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+    post:
+      tags: [Admin · Banners]
+      operationId: criarBanner
+      summary: Cria um banner no fim do carrossel
+      description: O sétimo banner ativo é recusado (409 ERR_LIMITE_DE_BANNERS, RN-170).
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeBanner"
+      responses:
+        "201":
+          description: Banner criado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/BannerDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/banners/ordem:
+    put:
+      tags: [Admin · Banners]
+      operationId: ordenarBanners
+      summary: Grava a ordem do carrossel
+      description: A lista cita todos os banners, uma vez cada; lista desatualizada é 422.
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrdemDosBanners"
+      responses:
+        "200":
+          description: A lista na nova ordem.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BannerDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/banners/{id}:
+    get:
+      tags: [Admin · Banners]
+      operationId: obterBanner
+      summary: Um banner
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: O banner.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/BannerDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+    put:
+      tags: [Admin · Banners]
+      operationId: atualizarBanner
+      summary: Edita o banner inteiro, inclusive ativar e desativar
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeBanner"
+      responses:
+        "200":
+          description: Banner salvo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/BannerDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+    delete:
+      tags: [Admin · Banners]
+      operationId: excluirBanner
+      summary: Exclui o banner (exclusão lógica)
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Banner excluído.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    nullable: true
+                    enum: [null]
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
   /api/v1/admin/profissoes:
     get:
       tags: [Admin · Produtos]
@@ -3201,6 +3509,207 @@ components:
             data: null
             error: ERR_LIMITE_DE_REQUISICOES
   schemas:
+    FundoDoBanner:
+      type: string
+      enum: [CLARO, MARINHO, VERDE, ESCURO]
+    DestinoDoBanner:
+      type: string
+      description: Página da loja (RN-171). CATEGORIA, PRODUTO e KIT pedem o slug em ref.
+      enum: [CATALOGO, CATEGORIA, PRODUTO, KITS, KIT, MONTADOR]
+    BotaoDoBanner:
+      type: object
+      required: [rotulo, destino, ref, href]
+      properties:
+        rotulo:
+          type: string
+        destino:
+          $ref: "#/components/schemas/DestinoDoBanner"
+        ref:
+          type: string
+          nullable: true
+        href:
+          type: string
+          description: Caminho já montado pela API, como /produto/http-200-ok.
+    BotaoDaEdicao:
+      type: object
+      required: [rotulo, destino]
+      properties:
+        rotulo:
+          type: string
+          maxLength: 30
+        destino:
+          $ref: "#/components/schemas/DestinoDoBanner"
+        ref:
+          type: string
+          maxLength: 120
+    CupomDoBanner:
+      type: object
+      required: [codigo, tipo, percentual, valor_centavos, desconto_maximo_centavos]
+      properties:
+        codigo:
+          type: string
+        tipo:
+          type: string
+          enum: [PERCENTUAL, VALOR_FIXO, FRETE_GRATIS]
+        percentual:
+          type: string
+          nullable: true
+          description: Decimal em texto ("15.00").
+        valor_centavos:
+          type: integer
+          format: int64
+          nullable: true
+        desconto_maximo_centavos:
+          type: integer
+          format: int64
+          nullable: true
+    BannerNoAr:
+      type: object
+      required: [id, titulo, chamada, texto, fundo, botoes, produto, linhas_previa, legenda, cupom]
+      properties:
+        id:
+          type: string
+          format: uuid
+        titulo:
+          type: string
+          description: Pode ter quebra de linha.
+        chamada:
+          type: string
+          nullable: true
+        texto:
+          type: string
+          nullable: true
+        fundo:
+          $ref: "#/components/schemas/FundoDoBanner"
+        botoes:
+          type: array
+          items:
+            $ref: "#/components/schemas/BotaoDoBanner"
+        produto:
+          allOf:
+            - $ref: "#/components/schemas/ProdutoResumo"
+          nullable: true
+        linhas_previa:
+          type: array
+          items:
+            type: string
+          description: As linhas próprias do banner, ou as do produto.
+        legenda:
+          type: string
+          nullable: true
+        cupom:
+          allOf:
+            - $ref: "#/components/schemas/CupomDoBanner"
+          nullable: true
+    BannerDoAdmin:
+      type: object
+      required: [id, titulo, chamada, texto, fundo, botao, botao2, produto_id, linhas_previa, legenda, cupom_id, cupom, valido_de, valido_ate, ativo, ordem, situacao]
+      properties:
+        id:
+          type: string
+          format: uuid
+        titulo:
+          type: string
+        chamada:
+          type: string
+          nullable: true
+        texto:
+          type: string
+          nullable: true
+        fundo:
+          $ref: "#/components/schemas/FundoDoBanner"
+        botao:
+          $ref: "#/components/schemas/BotaoDoBanner"
+        botao2:
+          allOf:
+            - $ref: "#/components/schemas/BotaoDoBanner"
+          nullable: true
+        produto_id:
+          type: string
+          format: uuid
+          nullable: true
+        linhas_previa:
+          type: array
+          items:
+            type: string
+        legenda:
+          type: string
+          nullable: true
+        cupom_id:
+          type: string
+          format: uuid
+          nullable: true
+        cupom:
+          allOf:
+            - $ref: "#/components/schemas/CupomDoBanner"
+          nullable: true
+        valido_de:
+          type: string
+          format: date
+        valido_ate:
+          type: string
+          format: date
+          nullable: true
+        ativo:
+          type: boolean
+        ordem:
+          type: integer
+        situacao:
+          type: string
+          enum: [NO_AR, AGENDADO, ENCERRADO, INATIVO, FORA_DA_VITRINE]
+    EdicaoDeBanner:
+      type: object
+      required: [titulo, fundo, botao, valido_de, ativo]
+      properties:
+        titulo:
+          type: string
+          maxLength: 80
+        chamada:
+          type: string
+          maxLength: 60
+        texto:
+          type: string
+          maxLength: 240
+        fundo:
+          $ref: "#/components/schemas/FundoDoBanner"
+        botao:
+          $ref: "#/components/schemas/BotaoDaEdicao"
+        botao2:
+          allOf:
+            - $ref: "#/components/schemas/BotaoDaEdicao"
+          nullable: true
+        produto_id:
+          type: string
+          format: uuid
+        linhas_previa:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            maxLength: 60
+        legenda:
+          type: string
+          maxLength: 120
+        cupom_id:
+          type: string
+          format: uuid
+        valido_de:
+          type: string
+          format: date
+        valido_ate:
+          type: string
+          format: date
+        ativo:
+          type: boolean
+    OrdemDosBanners:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
     StatusDoCadastro:
       type: string
       enum: [RASCUNHO, ATIVO, INATIVO]

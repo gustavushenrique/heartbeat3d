@@ -20,6 +20,7 @@ export const queryKeys = {
   produtos: (filtro: FiltroDaVitrine) => ['catalogo', 'produtos', filtro] as const,
   produto: (slug: string) => ['catalogo', 'produto', slug] as const,
   kits: ['catalogo', 'kits'] as const,
+  banners: ['catalogo', 'banners'] as const,
   kit: (slug: string) => ['catalogo', 'kit', slug] as const,
   cadastro: (k: 'cores' | 'formatos' | 'acabamentos' | 'paletas') => ['admin', 'personalizacao', k] as const,
   montadorDoAdmin: ['admin', 'personalizacao', 'montador'] as const,
@@ -54,6 +55,10 @@ export const useProduto = (slug: string) =>
   useQuery({ queryKey: queryKeys.produto(slug), queryFn: ({ signal }) => api.obterProduto(slug, signal), staleTime: FRESCO_DO_CATALOGO });
 
 export const useKits = () => useQuery({ queryKey: queryKeys.kits, queryFn: ({ signal }) => api.listarKits(signal), staleTime: FRESCO_DO_CATALOGO });
+
+/** O carrossel da home (RN-170). Fica sob 'catalogo': o que muda produto ou cupom invalida junto. */
+export const useBanners = () =>
+  useQuery({ queryKey: queryKeys.banners, queryFn: ({ signal }) => api.listarBannersNoAr(signal), staleTime: FRESCO_DO_CATALOGO });
 
 export const useKit = (slug: string) =>
   useQuery({ queryKey: queryKeys.kit(slug), queryFn: ({ signal }) => api.obterKit(slug, signal), staleTime: FRESCO_DO_CATALOGO });

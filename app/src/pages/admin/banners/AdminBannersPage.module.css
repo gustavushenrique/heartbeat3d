@@ -1,0 +1,30 @@
+/* Posição no carrossel e os botões de subir e descer. */
+.ordem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.posicao {
+  min-width: 24px;
+  font: 700 14px/20px var(--font-mono);
+}
+
+.acoes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+
+.editar {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  font: 600 14px/20px var(--font-sans);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.editar:hover {
+  background: var(--surface-sunken);
+}

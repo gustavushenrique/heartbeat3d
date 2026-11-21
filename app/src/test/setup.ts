@@ -13,6 +13,7 @@ import { acessoDeTeste, resetAcessoDeTeste, TOKEN_HUMANO_DE_TESTE } from './hand
 import { carrinhoDeTeste, resetCarrinhoDeTeste } from './handlers/carrinho';
 import { pedidosDeTeste, resetPedidosDeTeste } from './handlers/pedidos';
 import { cuponsDeTeste, resetCuponsDeTeste } from './handlers/cupons';
+import { bannersDeTeste, resetBannersDeTeste } from './handlers/banners';
 import { catalogoDeTeste, resetCatalogoDeTeste } from './handlers/catalogo';
 import { clientesDeTeste, resetClientesDeTeste } from './handlers/clientes';
 import { personalizacaoDeTeste } from './handlers/personalizacao';
@@ -64,7 +65,7 @@ beforeAll(() => {
 // Acesso, dados do cliente, catálogo, carrinho, frete, pedidos e admin de personalização já são da API real: nos testes de tela, quem responde
 // /api/v1 são os simuladores de src/test/handlers. Eles entram a cada teste porque o
 // resetHandlers os remove.
-beforeEach(() => server.use(...acessoDeTeste, ...clientesDeTeste, ...catalogoDeTeste, ...carrinhoDeTeste, ...pedidosDeTeste, ...cuponsDeTeste, ...personalizacaoDeTeste, ...produtosDeTesteDoAdmin));
+beforeEach(() => server.use(...acessoDeTeste, ...clientesDeTeste, ...catalogoDeTeste, ...carrinhoDeTeste, ...pedidosDeTeste, ...cuponsDeTeste, ...bannersDeTeste, ...personalizacaoDeTeste, ...produtosDeTesteDoAdmin));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
@@ -74,6 +75,7 @@ afterEach(() => {
   resetCarrinhoDeTeste();
   resetPedidosDeTeste();
   resetCuponsDeTeste();
+  resetBannersDeTeste();
   try {
     sessionStorage.clear();
   } catch {

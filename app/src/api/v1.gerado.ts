@@ -468,6 +468,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O carrossel da home
+         * @description Só os banners no ar, na ordem: ativos, no período e com produto, destinos e cupom ainda valendo (RN-170 a RN-173). O href de cada botão vem montado; o produto vem como card, com o preço "a partir de" do servidor (RN-172). Lista vazia: a home mostra a faixa simples (RN-175).
+         */
+        get: operations["listarBannersNoAr"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/carrinho/calcular": {
         parameters: {
             query?: never;
@@ -1085,6 +1105,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Banners */
+        get: operations["listarBanners"];
+        put?: never;
+        /**
+         * Cria um banner no fim do carrossel
+         * @description O sétimo banner ativo é recusado (409 ERR_LIMITE_DE_BANNERS, RN-170).
+         */
+        post: operations["criarBanner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners/ordem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Grava a ordem do carrossel
+         * @description A lista cita todos os banners, uma vez cada; lista desatualizada é 422.
+         */
+        put: operations["ordenarBanners"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um banner */
+        get: operations["obterBanner"];
+        /** Edita o banner inteiro, inclusive ativar e desativar */
+        put: operations["atualizarBanner"];
+        post?: never;
+        /** Exclui o banner (exclusão lógica) */
+        delete: operations["excluirBanner"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/profissoes": {
         parameters: {
             query?: never;
@@ -1137,6 +1217,98 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        FundoDoBanner: "CLARO" | "MARINHO" | "VERDE" | "ESCURO";
+        /**
+         * @description Página da loja (RN-171). CATEGORIA, PRODUTO e KIT pedem o slug em ref.
+         * @enum {string}
+         */
+        DestinoDoBanner: "CATALOGO" | "CATEGORIA" | "PRODUTO" | "KITS" | "KIT" | "MONTADOR";
+        BotaoDoBanner: {
+            rotulo: string;
+            destino: components["schemas"]["DestinoDoBanner"];
+            ref: string | null;
+            /** @description Caminho já montado pela API, como /produto/http-200-ok. */
+            href: string;
+        };
+        BotaoDaEdicao: {
+            rotulo: string;
+            destino: components["schemas"]["DestinoDoBanner"];
+            ref?: string;
+        };
+        CupomDoBanner: {
+            codigo: string;
+            /** @enum {string} */
+            tipo: "PERCENTUAL" | "VALOR_FIXO" | "FRETE_GRATIS";
+            /** @description Decimal em texto ("15.00"). */
+            percentual: string | null;
+            /** Format: int64 */
+            valor_centavos: number | null;
+            /** Format: int64 */
+            desconto_maximo_centavos: number | null;
+        };
+        BannerNoAr: {
+            /** Format: uuid */
+            id: string;
+            /** @description Pode ter quebra de linha. */
+            titulo: string;
+            chamada: string | null;
+            texto: string | null;
+            fundo: components["schemas"]["FundoDoBanner"];
+            botoes: components["schemas"]["BotaoDoBanner"][];
+            produto: components["schemas"]["ProdutoResumo"] | null;
+            /** @description As linhas próprias do banner, ou as do produto. */
+            linhas_previa: string[];
+            legenda: string | null;
+            cupom: components["schemas"]["CupomDoBanner"] | null;
+        };
+        BannerDoAdmin: {
+            /** Format: uuid */
+            id: string;
+            titulo: string;
+            chamada: string | null;
+            texto: string | null;
+            fundo: components["schemas"]["FundoDoBanner"];
+            botao: components["schemas"]["BotaoDoBanner"];
+            botao2: components["schemas"]["BotaoDoBanner"] | null;
+            /** Format: uuid */
+            produto_id: string | null;
+            linhas_previa: string[];
+            legenda: string | null;
+            /** Format: uuid */
+            cupom_id: string | null;
+            cupom: components["schemas"]["CupomDoBanner"] | null;
+            /** Format: date */
+            valido_de: string;
+            /** Format: date */
+            valido_ate: string | null;
+            ativo: boolean;
+            ordem: number;
+            /** @enum {string} */
+            situacao: "NO_AR" | "AGENDADO" | "ENCERRADO" | "INATIVO" | "FORA_DA_VITRINE";
+        };
+        EdicaoDeBanner: {
+            titulo: string;
+            chamada?: string;
+            texto?: string;
+            fundo: components["schemas"]["FundoDoBanner"];
+            botao: components["schemas"]["BotaoDaEdicao"];
+            botao2?: components["schemas"]["BotaoDaEdicao"] | null;
+            /** Format: uuid */
+            produto_id?: string;
+            linhas_previa?: string[];
+            legenda?: string;
+            /** Format: uuid */
+            cupom_id?: string;
+            /** Format: date */
+            valido_de: string;
+            /** Format: date */
+            valido_ate?: string;
+            ativo: boolean;
+        };
+        OrdemDosBanners: {
+            ids: string[];
+        };
         /**
          * @description RASCUNHO só o admin vê; INATIVO saiu de linha (RN-030).
          * @enum {string}
@@ -3202,6 +3374,43 @@ export interface operations {
             429: components["responses"]["LimiteDeRequisicoes"];
         };
     };
+    listarBannersNoAr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os banners no ar. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["BannerNoAr"][];
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            /** @description Nada mudou desde o ETag enviado em If-None-Match. Sem corpo. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
     calcularCarrinho: {
         parameters: {
             query?: never;
@@ -4763,6 +4972,217 @@ export interface operations {
                             pagina: number;
                             por_pagina: number;
                         };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    listarBanners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Todos os banners, na ordem do carrossel, com a situação de hoje. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["BannerDoAdmin"][];
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    criarBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeBanner"];
+            };
+        };
+        responses: {
+            /** @description Banner criado. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["BannerDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    ordenarBanners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrdemDosBanners"];
+            };
+        };
+        responses: {
+            /** @description A lista na nova ordem. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["BannerDoAdmin"][];
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    obterBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O banner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["BannerDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    atualizarBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeBanner"];
+            };
+        };
+        responses: {
+            /** @description Banner salvo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["BannerDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    excluirBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Banner excluído. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        /** @enum {unknown|null} */
+                        data: null;
                         /** @enum {string|null} */
                         error: null;
                     };

@@ -1,0 +1,15 @@
+{
+  "banners": [
+    {
+      "titulo": "Seu quarto,\nversão 2.0.",
+      "chamada": "Impressos em 3D sob demanda",
+      "texto": "Placas de porta e de mesa, chaveiros e peças para o seu setup, para quem vive de tecnologia. Design autoral, quatro paletas de cores e acabamento feito à mão em Uberlândia/MG.",
+      "fundo": "CLARO",
+      "botao": { "rotulo": "Ver catálogo", "destino": "CATALOGO" },
+      "botao2": { "rotulo": "Monte a sua placa", "destino": "MONTADOR" },
+      "produto": "http-200-ok",
+      "linhas_previa": ["HTTP/1.1 200 OK", "Access-Control-Allow-Origin: *", "Connection: keep-alive", "Set-Cookie: café=passado-na-hora"],
+      "legenda": "HTTP/1.1 200 OK · paleta Deep Blue · texturizada · 24 × 12 cm"
+    }
+  ]
+}

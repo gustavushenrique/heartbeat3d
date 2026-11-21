@@ -23,6 +23,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/middleware"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/banners"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
@@ -143,6 +144,15 @@ func executar() error {
 				})
 			},
 			postgres.NewCuponsRepo(pool),
+		)),
+		banners: handler.NewBannersHandler(banners.New(
+			func(ctx context.Context, operacao func(banners.Repositorio) error) error {
+				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+					return operacao(postgres.NewBannersRepo(tx))
+				})
+			},
+			postgres.NewBannersRepo(pool),
+			servicoDeCatalogo,
 		)),
 		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
 			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {

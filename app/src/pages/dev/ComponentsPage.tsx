@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { AdminOrderRow, Material, OrderStatus, PaletteId } from '@/api/types';
 import {
   CampoDeData,
+  Carrossel,
   Badge,
   Button,
   ButtonLink,
@@ -238,6 +239,13 @@ export function ComponentsPage() {
               <TextField label="TextField com erro" defaultValue="ana@" error="E-mail inválido. Confira o endereço." />
             </div>
           </div>
+        </Block>
+
+        <Block title="Carrossel" note="Passa sozinho a cada 6 s, com pausa visível; para com o ponteiro ou o foco; parado quando o sistema pede menos movimento (RN-174).">
+          <Carrossel
+            rotulo="Exemplo"
+            slides={['Black Friday', 'Kits prontos', 'Monte a sua placa'].map((t) => ({ id: t, rotulo: t, conteudo: <p className={styles.narrow}>{t}</p> }))}
+          />
         </Block>
 
         <Block title="CampoDeData" note="Digita dd/mm/aaaa ou escolhe no calendário. Setas, PageUp/PageDown (Shift: ano), Home/End e Esc. O valor é AAAA-MM-DD, o formato da API.">

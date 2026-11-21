@@ -119,6 +119,23 @@ export const excluirCupom = (id: string) => request<null>(doCupom(id), { method:
 export const listarUsosDoCupom = (id: string, signal?: AbortSignal) =>
   request<{ itens: UsoDoCupom[]; total: number }>(doCupom(id, '/usos'), { signal });
 
+// Banners da home (entrega 7.3, RN-170 a RN-175). A home recebe só os banners no ar, já resolvidos:
+// o href de cada botão, o card do produto com o preço do servidor e o cupom vigente.
+export type BannerNoAr = Esquemas['BannerNoAr'];
+export type BannerDoAdmin = Esquemas['BannerDoAdmin'];
+export type EdicaoDeBanner = Esquemas['EdicaoDeBanner'];
+export type DestinoDoBanner = Esquemas['DestinoDoBanner'];
+export type FundoDoBanner = Esquemas['FundoDoBanner'];
+export type CupomDoBanner = Esquemas['CupomDoBanner'];
+const BANNERS = '/v1/admin/banners';
+const doBanner = (id: string) => `${BANNERS}/${encodeURIComponent(id)}`;
+export const listarBannersNoAr = (signal?: AbortSignal) => request<Lista<BannerNoAr>>('/v1/banners', { signal }).then(itens);
+export const listarBanners = (signal?: AbortSignal) => request<Lista<BannerDoAdmin>>(BANNERS, { signal }).then(itens);
+export const criarBanner = (body: EdicaoDeBanner) => request<BannerDoAdmin>(BANNERS, { method: 'POST', body });
+export const atualizarBanner = (id: string, body: EdicaoDeBanner) => request<BannerDoAdmin>(doBanner(id), { method: 'PUT', body });
+export const ordenarBanners = (ids: string[]) => request<Lista<BannerDoAdmin>>(`${BANNERS}/ordem`, { method: 'PUT', body: { ids } }).then(itens);
+export const excluirBanner = (id: string) => request<null>(doBanner(id), { method: 'DELETE' });
+
 // Pedidos (módulo 7.1). O checkout manda só o que a pessoa escolheu; preço, frete e total são do
 // servidor (RN-070). A chave de idempotência vai no cabeçalho, igual em toda nova tentativa (RN-079).
 export type NovoPedido = Esquemas['NovoPedido'];

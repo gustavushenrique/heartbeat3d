@@ -50,6 +50,6 @@ func executar() error {
 		"materiais", resumo.Materiais, "cores", resumo.Cores, "paletas", resumo.Paletas,
 		"formatos", resumo.Formatos, "acabamentos", resumo.Acabamentos, "frases", resumo.Frases,
 		"montador", resumo.Montador, "categorias", resumo.Categorias, "profissoes", resumo.Profissoes,
-		"produtos", resumo.Produtos, "kits", resumo.Kits)
+		"produtos", resumo.Produtos, "kits", resumo.Kits, "banners", resumo.Banners)
 	return nil
 }

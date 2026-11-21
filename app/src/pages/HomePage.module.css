@@ -1,26 +1,31 @@
-/* ---------- Hero ---------- */
-.hero {
-  padding-block: 64px var(--space-12);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-12);
+/* ---------- Topo: carrossel de banners (RN-170) ---------- */
+.topo {
+  padding-block: var(--space-4) var(--space-8);
 }
 
-.heroText {
-  flex: 1 1 420px;
-  min-width: 0;
+/* Altura de um slide, para a página não pular quando os banners chegam. */
+.reservaDoTopo {
+  min-height: 520px;
+}
+
+/* RN-175: sem banner no ar, o nome da loja e o caminho para o catálogo. */
+.faixa {
+  padding-block: 64px var(--space-12);
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.heroTitle {
+.faixaTitulo {
   font-size: 56px;
   line-height: 60px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+
+/* ---------- Texto da faixa ---------- */
+
+
 
 .heroLead {
   font-size: 18px;
@@ -36,20 +41,7 @@
   margin-top: var(--space-2);
 }
 
-.heroPlate {
-  flex: 1 1 480px;
-  min-width: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
 
-.caption {
-  font: 500 13px/18px var(--font-mono);
-  color: var(--ink-muted);
-  text-align: center;
-}
 
 /* ---------- Diferenciais ---------- */
 .perksBand {

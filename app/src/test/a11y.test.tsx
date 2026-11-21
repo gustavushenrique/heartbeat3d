@@ -48,6 +48,8 @@ const ROUTES: [string, string | RegExp][] = [
   ['/admin/produtos', 'Produtos'],
   ['/admin/cupons', 'Cupons'],
   ['/admin/cupons/novo', 'Sem código'],
+  ['/admin/banners', 'Banners da home'],
+  ['/admin/banners/novo', 'Sem título'],
   ['/admin/produtos/019b0000-0000-7000-8000-000000001000', 'HTTP/1.1 200 OK'],
   ['/admin/kits', 'Kits'],
   ['/admin/profissoes', 'Profissões'],

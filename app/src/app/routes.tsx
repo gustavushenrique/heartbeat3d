@@ -28,6 +28,8 @@ import { AdminQuotesPage } from '@/pages/admin/AdminQuotesPage';
 import { AdminProductsPage } from '@/pages/admin/produtos/AdminProductsPage';
 import { AdminProductEditorPage } from '@/pages/admin/produtos/AdminProductEditorPage';
 import { AdminKitsPage } from '@/pages/admin/kits/AdminKitsPage';
+import { AdminBannersPage } from '@/pages/admin/banners/AdminBannersPage';
+import { AdminBannerEditorPage } from '@/pages/admin/banners/AdminBannerEditorPage';
 import { AdminCuponsPage } from '@/pages/admin/cupons/AdminCuponsPage';
 import { AdminCupomEditorPage } from '@/pages/admin/cupons/AdminCupomEditorPage';
 import { AdminProfessionsPage } from '@/pages/admin/profissoes/AdminProfessionsPage';
@@ -93,6 +95,8 @@ const telas: RouteObject[] = [
       { path: 'kits/:id', element: <AdminKitsPage /> },
       { path: 'cupons', element: <AdminCuponsPage /> },
       { path: 'cupons/:id', element: <AdminCupomEditorPage /> },
+      { path: 'banners', element: <AdminBannersPage /> },
+      { path: 'banners/:id', element: <AdminBannerEditorPage /> },
       { path: 'profissoes', element: <AdminProfessionsPage /> },
       { path: 'suporte', element: <AdminSupportPage /> },
       { path: 'orcamentos', element: <AdminQuotesPage /> },

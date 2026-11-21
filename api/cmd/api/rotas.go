@@ -28,6 +28,7 @@ type dependencias struct {
 	carrinho     *handler.CarrinhoHandler
 	pedidos      *handler.PedidosHandler
 	cupons       *handler.CuponsHandler
+	banners      *handler.BannersHandler
 	autenticador middleware.Autenticador
 	cookies      handler.Cookies
 }
@@ -99,6 +100,8 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	vitrine.GET("/montador", deps.catalogo.Montador)
 	vitrine.GET("/kits", deps.catalogo.Kits)
 	vitrine.GET("/kits/:slug", deps.catalogo.Kit)
+	// RN-170: o carrossel da home, já resolvido; o ETag faz a edição do admin aparecer na hora.
+	vitrine.GET("/banners", deps.banners.NoAr)
 
 	// Carrinho e frete (módulo 6): públicos, porque visitante também compra. O cálculo tem teto
 	// próprio porque o front o chama a cada mudança do carrinho; a cotação, um mais baixo,
@@ -165,6 +168,13 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	admin.DELETE("/cupons/:id", deps.cupons.Excluir)
 	admin.POST("/cupons/:id/desativar", deps.cupons.Desativar)
 	admin.GET("/cupons/:id/usos", deps.cupons.Usos)
+	// Banners da home (entrega 7.3). A ordem é rota própria: grava a posição de todos de uma vez.
+	admin.GET("/banners", deps.banners.Listar)
+	admin.POST("/banners", deps.banners.Criar)
+	admin.PUT("/banners/ordem", deps.banners.Ordenar)
+	admin.GET("/banners/:id", deps.banners.Obter)
+	admin.PUT("/banners/:id", deps.banners.Atualizar)
+	admin.DELETE("/banners/:id", deps.banners.Excluir)
 	admin.GET("/profissoes", deps.produtos.Profissoes)
 	admin.POST("/profissoes", deps.produtos.CriarProfissao)
 	admin.PUT("/profissoes/:id", deps.produtos.AtualizarProfissao)

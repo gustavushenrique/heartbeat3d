@@ -1,0 +1,217 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/gustavushenrique/heartbeat3d/api/db/sqlc"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/domain"
+)
+
+// BannersRepo lê e grava os banners da home (docs/features/banners.md). O serviço usa a mesma
+// struct sobre a transação, para a trava, a contagem de ativos e a escrita andarem juntas.
+type BannersRepo struct {
+	q      *sqlc.Queries
+	acesso *AcessoRepo
+}
+
+// NewBannersRepo recebe o pool ou uma transação.
+func NewBannersRepo(db sqlc.DBTX) *BannersRepo {
+	return &BannersRepo{q: sqlc.New(db), acesso: NewAcessoRepo(db)}
+}
+
+func botaoNulo(rotulo, destino, ref pgtype.Text) *domain.BotaoDoBanner {
+	if !destino.Valid {
+		return nil
+	}
+	return &domain.BotaoDoBanner{Rotulo: rotulo.String, Destino: destino.String, Ref: ref.String}
+}
+
+func ponteiroDeID(id uuid.NullUUID) *uuid.UUID {
+	if !id.Valid {
+		return nil
+	}
+	return &id.UUID
+}
+
+func ponteiroDeData(d pgtype.Date) *pgtype.Date {
+	if !d.Valid {
+		return nil
+	}
+	return &d
+}
+
+func bannerDaLinha(l sqlc.ListarBannersRow) domain.Banner {
+	b := domain.Banner{
+		ID: l.ID, Titulo: l.Titulo, Chamada: l.Chamada.String, Texto: l.Texto.String, Fundo: l.Fundo,
+		Botao:     domain.BotaoDoBanner{Rotulo: l.BotaoRotulo, Destino: l.BotaoDestino, Ref: l.BotaoRef.String},
+		Botao2:    botaoNulo(l.Botao2Rotulo, l.Botao2Destino, l.Botao2Ref),
+		ProdutoID: ponteiroDeID(l.ProdutoID), LinhasPrevia: l.LinhasPrevia, Legenda: l.Legenda.String,
+		CupomID: ponteiroDeID(l.CupomID), ValidoDe: l.ValidoDe.Time, Ativo: l.Ativo, Ordem: int(l.Ordem),
+	}
+	if d := ponteiroDeData(l.ValidoAte); d != nil {
+		b.ValidoAte = &d.Time
+	}
+	if l.CupomID.Valid {
+		c := &domain.CupomDoBanner{
+			Codigo: l.CupomCodigo, Tipo: l.CupomTipo.String, PercentualCentesimos: l.CupomPercentualCentesimos,
+			ValorCentavos: l.CupomValorCentavos.Int64, DescontoMaximoCentavos: l.CupomDescontoMaximoCentavos.Int64,
+			Aplicacao: l.CupomAplicacao.String, Ativo: l.CupomAtivo.Bool, Excluido: l.CupomExcluido, ValidoDe: l.CupomValidoDe.Time,
+		}
+		if d := ponteiroDeData(l.CupomValidoAte); d != nil {
+			c.ValidoAte = &d.Time
+		}
+		b.Cupom = c
+	}
+	return b
+}
+
+// Listar devolve todos os banners não excluídos, na ordem do carrossel, com o cupom de cada um.
+func (r *BannersRepo) Listar(ctx context.Context) ([]domain.Banner, error) {
+	linhas, err := r.q.ListarBanners(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listar banners: %w", traduzir(err))
+	}
+	banners := make([]domain.Banner, 0, len(linhas))
+	for _, l := range linhas {
+		banners = append(banners, bannerDaLinha(l))
+	}
+	return banners, nil
+}
+
+// Buscar devolve um banner; inexistente ou excluído é ErrBannerNaoEncontrado. A lista inteira é
+// pequena (poucos banners), e ler dela mantém uma consulta só para os dois casos.
+func (r *BannersRepo) Buscar(ctx context.Context, id uuid.UUID) (domain.Banner, error) {
+	banners, err := r.Listar(ctx)
+	if err != nil {
+		return domain.Banner{}, err
+	}
+	for _, b := range banners {
+		if b.ID == id {
+			return b, nil
+		}
+	}
+	return domain.Banner{}, fmt.Errorf("buscar banner: %w", domain.ErrBannerNaoEncontrado)
+}
+
+// Travar trava o cadastro de banners até o fim da transação (RN-170).
+func (r *BannersRepo) Travar(ctx context.Context) error {
+	if err := r.q.TravarCadastroDeBanners(ctx); err != nil {
+		return fmt.Errorf("travar banners: %w", traduzir(err))
+	}
+	return nil
+}
+
+// OutrosAtivos conta os banners ativos além do informado (uuid.Nil conta todos).
+func (r *BannersRepo) OutrosAtivos(ctx context.Context, id uuid.UUID) (int, error) {
+	n, err := r.q.ContarOutrosBannersAtivos(ctx, id)
+	if err != nil {
+		return 0, fmt.Errorf("contar banners ativos: %w", traduzir(err))
+	}
+	return int(n), nil
+}
+
+// ProximaOrdem é a posição logo depois do último banner.
+func (r *BannersRepo) ProximaOrdem(ctx context.Context) (int, error) {
+	n, err := r.q.ProximaOrdemDeBanner(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("próxima ordem de banner: %w", traduzir(err))
+	}
+	return int(n), nil
+}
+
+type colunasDoBanner struct {
+	chamada, texto, botaoRef, botao2Rotulo, botao2Destino, botao2Ref, legenda pgtype.Text
+	produto, cupom                                                            uuid.NullUUID
+	linhas                                                                    []string
+	ate                                                                       pgtype.Date
+}
+
+func colunas(b domain.Banner) colunasDoBanner {
+	c := colunasDoBanner{
+		chamada: texto(b.Chamada), texto: texto(b.Texto), botaoRef: texto(b.Botao.Ref), legenda: texto(b.Legenda),
+		produto: idNulo(b.ProdutoID), cupom: idNulo(b.CupomID), ate: dataNula(b.ValidoAte),
+	}
+	if len(b.LinhasPrevia) > 0 {
+		c.linhas = b.LinhasPrevia
+	}
+	if b.Botao2 != nil {
+		c.botao2Rotulo, c.botao2Destino, c.botao2Ref = texto(b.Botao2.Rotulo), texto(b.Botao2.Destino), texto(b.Botao2.Ref)
+	}
+	return c
+}
+
+// Criar grava o banner na posição informada.
+func (r *BannersRepo) Criar(ctx context.Context, b domain.Banner) error {
+	c := colunas(b)
+	err := r.q.CriarBanner(ctx, sqlc.CriarBannerParams{
+		ID: b.ID, Titulo: b.Titulo, Chamada: c.chamada, Texto: c.texto, Fundo: b.Fundo,
+		BotaoRotulo: b.Botao.Rotulo, BotaoDestino: b.Botao.Destino, BotaoRef: c.botaoRef,
+		Botao2Rotulo: c.botao2Rotulo, Botao2Destino: c.botao2Destino, Botao2Ref: c.botao2Ref,
+		ProdutoID: c.produto, LinhasPrevia: c.linhas, Legenda: c.legenda, CupomID: c.cupom,
+		ValidoDe: pgtype.Date{Time: b.ValidoDe, Valid: true}, ValidoAte: c.ate, Ativo: b.Ativo, Ordem: int32(b.Ordem),
+	})
+	if err != nil {
+		return fmt.Errorf("criar banner: %w", traduzir(err))
+	}
+	return nil
+}
+
+// Atualizar grava a edição inteira; a ordem muda só pela rota de ordem.
+func (r *BannersRepo) Atualizar(ctx context.Context, b domain.Banner) error {
+	c := colunas(b)
+	err := r.q.AtualizarBanner(ctx, sqlc.AtualizarBannerParams{
+		ID: b.ID, Titulo: b.Titulo, Chamada: c.chamada, Texto: c.texto, Fundo: b.Fundo,
+		BotaoRotulo: b.Botao.Rotulo, BotaoDestino: b.Botao.Destino, BotaoRef: c.botaoRef,
+		Botao2Rotulo: c.botao2Rotulo, Botao2Destino: c.botao2Destino, Botao2Ref: c.botao2Ref,
+		ProdutoID: c.produto, LinhasPrevia: c.linhas, Legenda: c.legenda, CupomID: c.cupom,
+		ValidoDe: pgtype.Date{Time: b.ValidoDe, Valid: true}, ValidoAte: c.ate, Ativo: b.Ativo,
+	})
+	if err != nil {
+		return fmt.Errorf("atualizar banner: %w", traduzir(err))
+	}
+	return nil
+}
+
+// Excluir faz a exclusão lógica (RN-153).
+func (r *BannersRepo) Excluir(ctx context.Context, id uuid.UUID) error {
+	n, err := r.q.ExcluirBanner(ctx, id)
+	if err != nil {
+		return fmt.Errorf("excluir banner: %w", traduzir(err))
+	}
+	if n == 0 {
+		return fmt.Errorf("excluir banner: %w", domain.ErrBannerNaoEncontrado)
+	}
+	return nil
+}
+
+// DefinirOrdem grava a posição de um banner.
+func (r *BannersRepo) DefinirOrdem(ctx context.Context, id uuid.UUID, ordem int) error {
+	if err := r.q.DefinirOrdemDoBanner(ctx, sqlc.DefinirOrdemDoBannerParams{ID: id, Ordem: int32(ordem)}); err != nil {
+		return fmt.Errorf("ordenar banner: %w", traduzir(err))
+	}
+	return nil
+}
+
+// AplicacaoDoCupom devolve se o cupom é por código ou automático; inexistente ou excluído é
+// ErrRegistroNaoEncontrado.
+func (r *BannersRepo) AplicacaoDoCupom(ctx context.Context, id uuid.UUID) (string, error) {
+	aplicacao, err := r.q.BuscarAplicacaoDoCupom(ctx, id)
+	if err != nil {
+		err = traduzir(err)
+		if errors.Is(err, domain.ErrRegistroNaoEncontrado) {
+			return "", err
+		}
+		return "", fmt.Errorf("buscar cupom do banner: %w", err)
+	}
+	return aplicacao, nil
+}
+
+// RegistrarAuditoria grava a escrita do admin na mesma transação (RN-140).
+func (r *BannersRepo) RegistrarAuditoria(ctx context.Context, e domain.EventoAuditoria) error {
+	return r.acesso.RegistrarAuditoria(ctx, e)
+}
