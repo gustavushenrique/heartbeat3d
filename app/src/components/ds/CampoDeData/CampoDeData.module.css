@@ -4,6 +4,9 @@
   display: flex;
   align-items: center;
   min-width: 0;
+  /* "dd/mm/aaaa" e o ícone cabem aqui: o campo não ocupa a coluna inteira do formulário. */
+  width: 100%;
+  max-width: 184px;
 }
 
 /* Mais específico que a classe do campo (do DS ou do formulário): o texto não passa por baixo do botão. */

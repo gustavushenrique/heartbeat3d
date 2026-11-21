@@ -196,7 +196,8 @@ function Calendario({
     const cabeEmCima = a.top - DISTANCIA - altura >= 0;
     setPosicao({
       top: !cabeEmbaixo && cabeEmCima ? a.top - DISTANCIA - altura : a.bottom + DISTANCIA,
-      left: Math.max(DISTANCIA, Math.min(a.left, window.innerWidth - LARGURA - DISTANCIA)),
+      // Alinhado pela direita do campo, logo abaixo do ícone do calendário, sem sair da tela.
+      left: Math.max(DISTANCIA, Math.min(a.right - LARGURA, window.innerWidth - LARGURA - DISTANCIA)),
     });
   }, [ancora]);
 

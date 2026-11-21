@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CampoDeData } from './CampoDeData';
 import { lerTexto, mascararData, semanasDoMes, somarMeses } from './datas';
 
@@ -39,6 +39,8 @@ describe('datas do calendário', () => {
 });
 
 describe('CampoDeData', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('digitar a data completa muda o valor; incompleta volta ao valor anterior ao sair', async () => {
     const user = userEvent.setup();
     render(<Controlado inicial="2026-11-21" />);
@@ -89,6 +91,18 @@ describe('CampoDeData', () => {
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('o calendário abre alinhado pela direita do campo, embaixo do ícone', async () => {
+    const user = userEvent.setup();
+    render(<Controlado inicial="2026-11-21" />);
+    const campo = screen.getByLabelText('Começa em').parentElement!;
+    vi.spyOn(campo, 'getBoundingClientRect').mockReturnValue({ top: 100, bottom: 144, left: 400, right: 584 } as DOMRect);
+    await user.click(screen.getByRole('button', { name: /Escolher no calendário/ }));
+    const painel = screen.getByRole('dialog', { name: 'Escolher data' });
+    // 584 (direita do campo) − 304 (largura do calendário).
+    expect(painel.style.left).toBe('280px');
+    expect(painel.style.top).toBe('148px');
   });
 
   it('"Limpar" deixa o campo vazio', async () => {
