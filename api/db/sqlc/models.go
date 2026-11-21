@@ -80,6 +80,54 @@ type CotacaoFrete struct {
 	CriadoEm         time.Time
 }
 
+type Cupom struct {
+	ID                     uuid.UUID
+	Codigo                 string
+	Descricao              string
+	TextoDestaque          pgtype.Text
+	Tipo                   string
+	Percentual             pgtype.Numeric
+	ValorCentavos          pgtype.Int8
+	DescontoMaximoCentavos pgtype.Int8
+	Aplicacao              string
+	Escopo                 string
+	ValorMinimoCentavos    pgtype.Int8
+	LimiteUsosTotal        pgtype.Int4
+	LimiteUsosCliente      pgtype.Int4
+	SoPrimeiraCompra       bool
+	AceitaKit              bool
+	DestacarNoProduto      bool
+	ValidoDe               pgtype.Date
+	ValidoAte              pgtype.Date
+	Ativo                  bool
+	CriadoEm               time.Time
+	AtualizadoEm           time.Time
+	ExcluidoEm             pgtype.Timestamptz
+}
+
+type CupomCategorium struct {
+	CupomID     uuid.UUID
+	CategoriaID uuid.UUID
+}
+
+type CupomProduto struct {
+	CupomID   uuid.UUID
+	ProdutoID uuid.UUID
+}
+
+type CupomUso struct {
+	ID               uuid.UUID
+	CupomID          uuid.UUID
+	PedidoID         uuid.UUID
+	UsuarioID        uuid.UUID
+	Cpf              string
+	DescontoCentavos int64
+	Situacao         string
+	ReservadoAte     pgtype.Timestamptz
+	CriadoEm         time.Time
+	AtualizadoEm     time.Time
+}
+
 type EmailSaida struct {
 	ID                 uuid.UUID
 	Tipo               string
@@ -283,6 +331,7 @@ type Pedido struct {
 	RequisicaoHash            string
 	CriadoEm                  time.Time
 	AtualizadoEm              time.Time
+	CupomCodigo               pgtype.Text
 }
 
 type PedidoContador struct {

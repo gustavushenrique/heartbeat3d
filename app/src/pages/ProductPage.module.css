@@ -250,3 +250,17 @@
   font-family: var(--font-mono);
   font-size: 12px;
 }
+
+/* RN-065: o destaque do cupom na página do produto. */
+.cupom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--verde-soft);
+  color: var(--verde-hover);
+  font: 600 13px/18px var(--font-sans);
+}

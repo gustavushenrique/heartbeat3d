@@ -13,6 +13,8 @@ import profissoesSeed from '../../../../api/db/seed/profissoes.json';
 import produtosSeed from '../../../../api/db/seed/produtos.json';
 import kitsSeed from '../../../../api/db/seed/kits.json';
 
+import { destaquesDeTeste } from './cupons';
+
 const V1 = '/api/v1';
 
 /** Id estável por posição, para o teste poder repetir o mesmo carrinho. */
@@ -196,6 +198,7 @@ function detalhe(p: (typeof produtos)[number]): Produto {
     })),
     paletas_oferecidas: oferecidas(p),
     especificacoes: p.especificacoes,
+    cupons_destaque: destaquesDeTeste(),
     personalizacao: {
       ativa: pz.ativa,
       obrigatoria: pz.obrigatoria,

@@ -42,7 +42,7 @@ INSERT INTO pedido (
     entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome,
     frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos,
     embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem,
-    presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash
+    presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, cupom_codigo
 ) VALUES (
     @id, @numero, @usuario_id, @status, @cliente_nome, @cliente_email, @cliente_cpf, @cliente_telefone, @cpf_em_outra_conta,
     sqlc.narg('entrega_destinatario'), sqlc.narg('entrega_cep'), sqlc.narg('entrega_logradouro'), sqlc.narg('entrega_numero'),
@@ -50,7 +50,7 @@ INSERT INTO pedido (
     @cotacao_id, @frete_opcao_id, @frete_servico, @frete_transportadora, @frete_nome, sqlc.narg('frete_prazo_dias'),
     @subtotal_centavos, @desconto_centavos, @desconto_pagamento_centavos, @frete_centavos, @embrulho_centavos,
     @total_centavos, @forma_pagamento, @dias_producao, @presente, sqlc.narg('presente_mensagem'), @presente_embrulho,
-    sqlc.narg('texto_conferido_em'), @chave_idempotencia, @requisicao_hash
+    sqlc.narg('texto_conferido_em'), @chave_idempotencia, @requisicao_hash, sqlc.narg('cupom_codigo')
 );
 
 -- name: CriarItemDoPedido :exec

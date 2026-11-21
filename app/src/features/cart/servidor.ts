@@ -42,11 +42,28 @@ export function paraItemDoCarrinho(i: CartItem): ItemDoCarrinho {
  * ou o embrulho, o cálculo é refeito. Enquanto a resposta não chega, a tela mostra a estimativa do
  * navegador e troca pela do servidor assim que ela chega (docs/api/conventions.md §7).
  */
-export function useCarrinhoCalculado(items: CartItem[], embrulho = false) {
+export interface OpcoesDoCalculo {
+  embrulho?: boolean;
+  /** Código digitado (RN-065). */
+  cupom?: string;
+  /** CPF do checkout, só dígitos, quando já é válido: confere a primeira compra (RN-064). */
+  cpf?: string;
+  /** Cotação do checkout: dá valor ao cupom de frete grátis (RN-060). */
+  cotacaoId?: string;
+}
+
+export function useCarrinhoCalculado(items: CartItem[], opcoes: OpcoesDoCalculo = {}) {
   const itens = items.map(paraItemDoCarrinho);
+  const corpo = {
+    itens,
+    embrulho: !!opcoes.embrulho,
+    ...(opcoes.cupom ? { cupom: opcoes.cupom } : {}),
+    ...(opcoes.cpf ? { cpf: opcoes.cpf } : {}),
+    ...(opcoes.cotacaoId ? { cotacao_id: opcoes.cotacaoId } : {}),
+  };
   return useQuery({
-    queryKey: ['carrinho', 'calculo', itens, embrulho] as const,
-    queryFn: ({ signal }) => calcularCarrinho({ itens, embrulho }, signal),
+    queryKey: ['carrinho', 'calculo', corpo] as const,
+    queryFn: ({ signal }) => calcularCarrinho(corpo, signal),
     enabled: itens.length > 0,
     // O preço muda quando o admin muda o catálogo: sem tempo de "fresco", toda volta à tela confere.
     staleTime: 0,

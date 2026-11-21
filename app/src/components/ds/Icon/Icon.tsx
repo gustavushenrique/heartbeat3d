@@ -50,6 +50,13 @@ const paths = {
       <path d="M4 7l8 4 8-4M12 11v10" />
     </>
   ),
+  // Etiqueta de preço: o cupom de desconto (RN-065).
+  tag: (
+    <>
+      <path d="M3 12V4h8l9 9-8 8z" />
+      <circle cx="7.5" cy="8.5" r="1.5" />
+    </>
+  ),
   truck: (
     <>
       <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" />

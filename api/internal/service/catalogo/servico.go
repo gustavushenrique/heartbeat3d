@@ -6,6 +6,7 @@ package catalogo
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -33,14 +34,22 @@ type Repositorio interface {
 	ListarPaletasDosKits(ctx context.Context, kitIDs []uuid.UUID) (map[uuid.UUID][]string, error)
 }
 
-// Servico é o módulo de catálogo. Só lê: não precisa de transação.
-type Servico struct {
-	repo Repositorio
+// CuponsEmDestaque são os cupons marcados para a página do produto (RN-065). Quem implementa é
+// repository/postgres.CuponsRepo.
+type CuponsEmDestaque interface {
+	CuponsEmDestaque(ctx context.Context) ([]domain.Cupom, error)
 }
 
-// New recebe o repositório sobre o pool.
-func New(repo Repositorio) *Servico {
-	return &Servico{repo: repo}
+// Servico é o módulo de catálogo. Só lê: não precisa de transação.
+type Servico struct {
+	repo   Repositorio
+	cupons CuponsEmDestaque
+	agora  func() time.Time
+}
+
+// New recebe o repositório e os cupons, sobre o pool.
+func New(repo Repositorio, cupons CuponsEmDestaque) *Servico {
+	return &Servico{repo: repo, cupons: cupons, agora: time.Now}
 }
 
 // Categorias devolve a árvore: raízes na ordem do menu, cada uma com as subcategorias. A
@@ -146,6 +155,23 @@ func (s *Servico) Produto(ctx context.Context, slug string) (domain.Produto, err
 	produto.Opcoes = vazioSeNulo(rel.opcoes[produto.ID])
 	produto.Materiais = vazioSeNulo(materiais)
 	produto.Especificacoes = especificacoes
+
+	// RN-065: o destaque dos cupons por código que alcançam o produto e estão na validade.
+	cupons, err := s.cupons.CuponsEmDestaque(ctx)
+	if err != nil {
+		return domain.Produto{}, err
+	}
+	categorias := []string{produto.Categoria}
+	if produto.Subcategoria != "" {
+		categorias = append(categorias, produto.Categoria+"/"+produto.Subcategoria)
+	}
+	hoje := domain.HojeNaLoja(s.agora())
+	produto.CuponsDestaque = []domain.CupomEmDestaque{}
+	for _, c := range cupons {
+		if c.Vigente(hoje) && c.AlcancaProduto(produto.ID, categorias) {
+			produto.CuponsDestaque = append(produto.CuponsDestaque, domain.CupomEmDestaque{Codigo: c.Codigo, Texto: c.TextoDestaque})
+		}
+	}
 	return produto, nil
 }
 

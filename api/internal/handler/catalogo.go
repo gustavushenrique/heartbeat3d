@@ -166,6 +166,13 @@ type produtoResposta struct {
 	PaletasOferecidas []paletaOferecidaResposta `json:"paletas_oferecidas"`
 	Especificacoes    []especificacaoResposta   `json:"especificacoes"`
 	Personalizacao    personalizacaoResposta    `json:"personalizacao"`
+	CuponsDestaque    []cupomEmDestaqueResposta `json:"cupons_destaque"`
+}
+
+// cupomEmDestaqueResposta é o "Use o cupom X" da página do produto (RN-065).
+type cupomEmDestaqueResposta struct {
+	Codigo string `json:"codigo"`
+	Texto  string `json:"texto"`
 }
 
 type formatoResposta struct {
@@ -403,8 +410,13 @@ func (h *CatalogoHandler) Produto(c *gin.Context) {
 	for _, e := range p.Especificacoes {
 		especificacoes = append(especificacoes, especificacaoResposta{Rotulo: e.Rotulo, Valor: e.Valor})
 	}
+	destaques := make([]cupomEmDestaqueResposta, 0, len(p.CuponsDestaque))
+	for _, d := range p.CuponsDestaque {
+		destaques = append(destaques, cupomEmDestaqueResposta(d))
+	}
 	pz := p.Personalizacao
 	Sucesso(c, http.StatusOK, "Produto encontrado", produtoResposta{
+		CuponsDestaque:        destaques,
 		produtoResumoResposta: resumoResposta(p.ProdutoResumo),
 		Descricao:             p.Descricao,
 		DiasProducao:          p.DiasProducao,

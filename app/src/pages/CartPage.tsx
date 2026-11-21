@@ -5,6 +5,7 @@ import { ApiError } from '@/api/client';
 import { cotarFrete, type ItemCalculado } from '@/api/endpoints';
 import { Button, ButtonLink, CartSummary, Icon, ProductVisual, TextField } from '@/components/ds';
 import { linePlate, lineVariant } from '@/features/cart/cartView';
+import { CampoDeCupom } from '@/features/cart/CampoDeCupom';
 import { faltaParaFreteGratis, menorEntrega } from '@/features/cart/frete';
 import { countItems, MAX_QTY, type CartItem } from '@/features/cart/rules';
 import { linhaDoServidor, paraItemDoCarrinho, resumoDoCarrinho, useCarrinhoCalculado } from '@/features/cart/servidor';
@@ -53,8 +54,11 @@ function EmptyCart() {
 function FilledCart({ items }: { items: CartItem[] }) {
   const count = countItems(items);
   // RN-070: o subtotal e o prazo são do servidor; a estimativa do navegador só cobre a espera.
-  const calculo = useCarrinhoCalculado(items).data;
+  const cupom = useCart((s) => s.cupom);
+  const calculo = useCarrinhoCalculado(items, { cupom }).data;
   const { subtotal, dias: days } = resumoDoCarrinho(calculo, items);
+  // RN-066: o desconto é o do servidor, com o cupom que ele escolheu.
+  const desconto = calculo?.desconto_centavos ?? 0;
   const [cep, setCep] = useState('');
   // O CEP do último cálculo: a linha "Entrega em…" só aparece depois do OK, e some ao editar.
   const [cepCalculado, setCepCalculado] = useState('');
@@ -73,7 +77,7 @@ function FilledCart({ items }: { items: CartItem[] }) {
 
   const cotacao = cotadoPara === assinatura ? quote.data : undefined;
   const cheapest = menorEntrega(cotacao);
-  const falta = faltaParaFreteGratis(cotacao, subtotal);
+  const falta = faltaParaFreteGratis(cotacao, subtotal - desconto);
   const cepError = quote.error instanceof ApiError ? (quote.error.fieldErrors.cep?.[0] ?? quote.error.message) : undefined;
 
   return (
@@ -99,7 +103,8 @@ function FilledCart({ items }: { items: CartItem[] }) {
           subtotal={formatMoney(subtotal)}
           shipping={cheapest ? (cheapest.gratis ? 'grátis' : `a partir de ${formatMoney(cheapest.valor_centavos)}`) : 'informe o CEP'}
           production={`${days} dias úteis`}
-          total={cheapest ? `${formatMoney(subtotal + cheapest.valor_centavos)}*` : formatMoney(subtotal)}
+          extraLines={desconto > 0 ? [{ label: `Desconto (${calculo?.cupom_aplicado?.codigo ?? 'cupom'})`, value: `− ${formatMoney(desconto)}` }] : []}
+          total={cheapest ? `${formatMoney(subtotal - desconto + cheapest.valor_centavos)}*` : formatMoney(subtotal - desconto)}
           cta={{ label: 'Ir para o checkout', to: '/checkout' }}
           footer={
             <>
@@ -111,6 +116,7 @@ function FilledCart({ items }: { items: CartItem[] }) {
             </>
           }
         >
+          <CampoDeCupom calculo={calculo} />
           <form onSubmit={calc} className={styles.cepForm} noValidate>
             <TextField
               label="Calcular frete"

@@ -11,12 +11,13 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/gustavushenrique/heartbeat3d/api/internal/domain"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 )
 
 // ServicoDeCarrinho é o que os handlers de carrinho e frete chamam. Quem implementa é
 // service/carrinho.Servico.
 type ServicoDeCarrinho interface {
-	Calcular(ctx context.Context, itens []domain.ItemPedido, embrulho bool) (domain.Carrinho, error)
+	Calcular(ctx context.Context, itens []domain.ItemPedido, opcoes carrinho.OpcoesDoCalculo) (domain.Carrinho, error)
 	Cotar(ctx context.Context, cep string, itens []domain.ItemPedido) (domain.Cotacao, error)
 	Cotacao(ctx context.Context, id uuid.UUID) (domain.Cotacao, error)
 }
@@ -62,8 +63,12 @@ type placaDTO struct {
 type calcularDTO struct {
 	Itens    []itemDTO `json:"itens" binding:"required,min=1,max=50,dive"`
 	Embrulho bool      `json:"embrulho"`
-	// Cupom entra no módulo 7. Até lá é aceito e ignorado, para o front já mandar o campo.
+	// Cupom é o código digitado (RN-065).
 	Cupom string `json:"cupom" binding:"omitempty,max=40"`
+	// CPF vem do checkout, só dígitos: sem conta, é por ele que a primeira compra é conferida (RN-064).
+	CPF string `json:"cpf" binding:"omitempty,len=11,numeric"`
+	// CotacaoID vem do checkout, depois de cotar: dá valor ao cupom de frete grátis (RN-060).
+	CotacaoID string `json:"cotacao_id" binding:"omitempty,uuid"`
 }
 
 type cotarDTO struct {
@@ -108,6 +113,7 @@ type problemaResposta struct {
 
 type itemCalculadoResposta struct {
 	Indice                int               `json:"indice"`
+	DescontoCentavos      int64             `json:"desconto_centavos"`
 	Tipo                  string            `json:"tipo"`
 	Titulo                string            `json:"titulo"`
 	Descricao             string            `json:"descricao"`
@@ -126,16 +132,32 @@ type avisoResposta struct {
 }
 
 type carrinhoResposta struct {
-	Itens                 []itemCalculadoResposta `json:"itens"`
-	SubtotalCentavos      int64                   `json:"subtotal_centavos"`
-	DescontoCentavos      int64                   `json:"desconto_centavos"`
-	CupomAplicado         *string                 `json:"cupom_aplicado"`
-	CupomRecusado         *string                 `json:"cupom_recusado"`
-	EmbrulhoCentavos      int64                   `json:"embrulho_centavos"`
-	EmbrulhoPrecoCentavos int64                   `json:"embrulho_preco_centavos"`
-	TotalEstimadoCentavos int64                   `json:"total_estimado_centavos"`
-	DiasProducao          int32                   `json:"dias_producao"`
-	Avisos                []avisoResposta         `json:"avisos"`
+	Itens            []itemCalculadoResposta `json:"itens"`
+	SubtotalCentavos int64                   `json:"subtotal_centavos"`
+	DescontoCentavos int64                   `json:"desconto_centavos"`
+	CupomAplicado    *cupomAplicadoResposta  `json:"cupom_aplicado"`
+	CupomRecusado    *cupomRecusadoResposta  `json:"cupom_recusado"`
+	// PrimeiraCompraNoCheckout pede o aviso "o desconto aparece no checkout, com o CPF" (RN-064).
+	PrimeiraCompraNoCheckout bool            `json:"primeira_compra_no_checkout"`
+	EmbrulhoCentavos         int64           `json:"embrulho_centavos"`
+	EmbrulhoPrecoCentavos    int64           `json:"embrulho_preco_centavos"`
+	TotalEstimadoCentavos    int64           `json:"total_estimado_centavos"`
+	DiasProducao             int32           `json:"dias_producao"`
+	Avisos                   []avisoResposta `json:"avisos"`
+}
+
+type cupomAplicadoResposta struct {
+	Codigo           string `json:"codigo"`
+	Tipo             string `json:"tipo"`
+	Automatico       bool   `json:"automatico"`
+	DescontoCentavos int64  `json:"desconto_centavos"`
+	FreteGratis      bool   `json:"frete_gratis"`
+}
+
+type cupomRecusadoResposta struct {
+	Codigo   string `json:"codigo"`
+	Erro     string `json:"erro"`
+	Mensagem string `json:"mensagem"`
 }
 
 // codigosDoProblema liga o motivo do item ao código com que o pedido o recusaria.
@@ -173,10 +195,21 @@ func paraCarrinhoResposta(c domain.Carrinho) carrinhoResposta {
 		// O preço do embrulho vem sempre, para a tela oferecê-lo antes de a pessoa marcar.
 		EmbrulhoPrecoCentavos: domain.EmbrulhoCentavos,
 		DiasProducao:          c.DiasProducao, Avisos: make([]avisoResposta, 0, len(c.Avisos)),
+		PrimeiraCompraNoCheckout: c.PrimeiraCompraNoCheckout,
+	}
+	if a := c.CupomAplicado; a != nil {
+		r.CupomAplicado = &cupomAplicadoResposta{
+			Codigo: a.Cupom.Codigo, Tipo: a.Cupom.Tipo, Automatico: a.Cupom.Aplicacao == domain.CupomAutomatico,
+			DescontoCentavos: a.Desconto.TotalCentavos(), FreteGratis: a.Desconto.FreteGratis,
+		}
+	}
+	if rec := c.CupomRecusado; rec != nil {
+		codigo, mensagem := traducaoDoCupom(rec.Erro)
+		r.CupomRecusado = &cupomRecusadoResposta{Codigo: rec.Codigo, Erro: codigo, Mensagem: mensagem}
 	}
 	for _, i := range c.Itens {
 		r.Itens = append(r.Itens, itemCalculadoResposta{
-			Indice: i.Indice, Tipo: i.Tipo, Titulo: i.Titulo, Descricao: i.Descricao, Quantidade: i.Quantidade,
+			Indice: i.Indice, DescontoCentavos: i.DescontoCentavos, Tipo: i.Tipo, Titulo: i.Titulo, Descricao: i.Descricao, Quantidade: i.Quantidade,
 			PrecoUnitarioCentavos: i.PrecoUnitarioCentavos, TotalCentavos: i.TotalCentavos(),
 			DiasProducao: i.DiasProducao, Disponivel: i.Disponivel(), Problema: paraProblema(i.Problema),
 		})
@@ -228,13 +261,18 @@ func (h *CarrinhoHandler) Calcular(c *gin.Context) {
 	if !LerJSON(c, &dto) {
 		return
 	}
-	carrinho, err := h.servico.Calcular(c.Request.Context(), paraItens(dto.Itens), dto.Embrulho)
+	opcoes := carrinho.OpcoesDoCalculo{Embrulho: dto.Embrulho, Cupom: strings.ToUpper(strings.TrimSpace(dto.Cupom)), Cliente: carrinho.ClienteDaCompra{CPF: dto.CPF}}
+	if atual := sessaoOpcional(c); atual != nil {
+		opcoes.Cliente.UsuarioID = &atual.UsuarioID
+	}
+	opcoes.CotacaoID, _ = uuid.Parse(dto.CotacaoID)
+	calculado, err := h.servico.Calcular(c.Request.Context(), paraItens(dto.Itens), opcoes)
 	if err != nil {
 		Erro(c, err)
 		return
 	}
 	c.Header("Cache-Control", "no-store")
-	Sucesso(c, http.StatusOK, "Carrinho calculado", paraCarrinhoResposta(carrinho))
+	Sucesso(c, http.StatusOK, "Carrinho calculado", paraCarrinhoResposta(calculado))
 }
 
 // Cotar atende POST /frete/cotacao (RN-159 a RN-161). O CEP chega com ou sem hífen; vale o que

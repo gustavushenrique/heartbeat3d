@@ -37,6 +37,8 @@ type Repositorio interface {
 	EmbalagensDosFormatos(ctx context.Context, slugs []string) (map[string]domain.Embalagem, error)
 	SalvarCotacao(ctx context.Context, c domain.Cotacao) error
 	BuscarCotacao(ctx context.Context, id uuid.UUID) (domain.Cotacao, error)
+	// CPFDoUsuario é o CPF da conta da sessão, para o cupom de primeira compra (RN-064).
+	CPFDoUsuario(ctx context.Context, id uuid.UUID) (string, error)
 }
 
 // Servico é o módulo de carrinho e frete. A cotação é a única escrita, de uma linha só: não
@@ -46,13 +48,25 @@ type Servico struct {
 	repo     Repositorio
 	cotador  frete.Cotador
 	ceps     cep.Consulta
+	cupons   RepositorioDeCupons
 	agora    func() time.Time
 }
 
 // New monta o serviço com o relógio do sistema. A consulta de CEP é a mesma de GET /ceps, com o
 // cache dela.
-func New(catalogo Catalogo, repo Repositorio, cotador frete.Cotador, ceps cep.Consulta) *Servico {
-	return &Servico{catalogo: catalogo, repo: repo, cotador: cotador, ceps: ceps, agora: time.Now}
+func New(catalogo Catalogo, repo Repositorio, cotador frete.Cotador, ceps cep.Consulta, cupons RepositorioDeCupons) *Servico {
+	return &Servico{catalogo: catalogo, repo: repo, cotador: cotador, ceps: ceps, cupons: cupons, agora: time.Now}
+}
+
+// OpcoesDoCalculo é o que, além dos itens, muda o cálculo do carrinho.
+type OpcoesDoCalculo struct {
+	Embrulho bool
+	// Cupom é o código digitado, vazio quando não há (RN-065).
+	Cupom string
+	// Cliente é quem compra, até onde se sabe (RN-064).
+	Cliente ClienteDaCompra
+	// CotacaoID, no checkout, dá valor ao cupom de frete grátis (RN-060). Nil fora dele.
+	CotacaoID uuid.UUID
 }
 
 // ComRelogio troca o relógio, para o teste conferir a validade da cotação sem esperar.
@@ -63,12 +77,56 @@ func (s *Servico) ComRelogio(agora func() time.Time) *Servico {
 
 // Calcular devolve o carrinho calculado pelo servidor (RN-070). Item que o pedido recusaria
 // volta marcado e fora do subtotal, em vez de derrubar o cálculo inteiro.
-func (s *Servico) Calcular(ctx context.Context, itens []domain.ItemPedido, embrulho bool) (domain.Carrinho, error) {
+func (s *Servico) Calcular(ctx context.Context, itens []domain.ItemPedido, opcoes OpcoesDoCalculo) (domain.Carrinho, error) {
 	calculados, avisos, err := s.calcularItens(ctx, itens)
 	if err != nil {
 		return domain.Carrinho{}, err
 	}
-	return domain.FecharCarrinho(calculados, embrulho, avisos), nil
+	carrinho := domain.FecharCarrinho(calculados, opcoes.Embrulho, avisos)
+
+	// O CPF da conta vale quando o checkout ainda não digitou um (RN-064).
+	cliente := opcoes.Cliente
+	if cliente.CPF == "" && cliente.UsuarioID != nil {
+		if cliente.CPF, err = s.repo.CPFDoUsuario(ctx, *cliente.UsuarioID); err != nil {
+			return domain.Carrinho{}, err
+		}
+	}
+	resultado, err := AplicarCupom(ctx, s.cupons, opcoes.Cupom, carrinho.Itens, s.freteMaisBarato(ctx, opcoes.CotacaoID, carrinho.SubtotalCentavos), cliente, domain.HojeNaLoja(s.agora()), false)
+	if err != nil {
+		return domain.Carrinho{}, err
+	}
+	carrinho.AplicarCupomNoCarrinho(resultado.Aplicado, resultado.Recusa)
+	carrinho.PrimeiraCompraNoCheckout = resultado.PrimeiraCompraNoCheckout
+	return carrinho, nil
+}
+
+// freteMaisBarato é o que o cupom de frete grátis tiraria no carrinho (RN-060): a entrega mais
+// barata da cotação ainda válida, ou zero quando o frete já é grátis pelo valor (RN-159). Sem
+// cotação, não se sabe, e o cupom de frete vale zero na comparação.
+func (s *Servico) freteMaisBarato(ctx context.Context, cotacaoID uuid.UUID, subtotal int64) *int64 {
+	if cotacaoID == uuid.Nil {
+		return nil
+	}
+	cotacao, err := s.Cotacao(ctx, cotacaoID)
+	if err != nil {
+		return nil
+	}
+	return FreteQueOCupomZera(cotacao, subtotal)
+}
+
+// FreteQueOCupomZera é o valor da entrega mais barata, que o cupom de frete grátis zera (RN-060);
+// zero quando o subtotal já dá frete grátis (RN-159). Nil sem entrega na cotação.
+func FreteQueOCupomZera(cotacao domain.Cotacao, subtotal int64) *int64 {
+	for _, o := range cotacao.Opcoes {
+		if o.Servico == domain.ServicoEntrega {
+			valor := o.ValorOriginalCentavos
+			if subtotal >= domain.FreteGratisAPartirDeCentavos {
+				valor = 0
+			}
+			return &valor
+		}
+	}
+	return nil
 }
 
 // Cotar cota o frete dos itens disponíveis para o CEP e guarda a cotação por 30 minutos
@@ -98,6 +156,9 @@ func (s *Servico) Cotar(ctx context.Context, cep string, itens []domain.ItemPedi
 		return domain.Cotacao{}, err
 	}
 	carrinho := domain.FecharCarrinho(calculados, false, nil)
+	// TODO(decisão): a cotação decide o frete grátis pelo subtotal sem o cupom; o pedido recalcula
+	// com o desconto (RN-159), e a diferença só aparece no pedido, para o cupom raro que derruba
+	// o subtotal abaixo de R$ 300,00.
 
 	var pacotes []domain.Pacote
 	var cotados []domain.ItemPedido

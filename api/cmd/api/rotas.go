@@ -27,6 +27,7 @@ type dependencias struct {
 	produtos     *handler.ProdutosHandler
 	carrinho     *handler.CarrinhoHandler
 	pedidos      *handler.PedidosHandler
+	cupons       *handler.CuponsHandler
 	autenticador middleware.Autenticador
 	cookies      handler.Cookies
 }
@@ -102,7 +103,9 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	// Carrinho e frete (módulo 6): públicos, porque visitante também compra. O cálculo tem teto
 	// próprio porque o front o chama a cada mudança do carrinho; a cotação, um mais baixo,
 	// porque cada uma sai para o Melhor Envio (RN-154).
-	v1.POST("/carrinho/calcular", middleware.NewLimitadorPorIP(ctx, cfg.LimiteCarrinhoPorMinuto).Middleware(), deps.carrinho.Calcular)
+	// Sessão opcional: logado, o cupom de primeira compra é conferido pela conta (RN-064).
+	v1.POST("/carrinho/calcular", middleware.NewLimitadorPorIP(ctx, cfg.LimiteCarrinhoPorMinuto).Middleware(),
+		middleware.AutenticacaoOpcional(deps.autenticador, deps.cookies), deps.carrinho.Calcular)
 	v1.POST("/frete/cotacao", middleware.NewLimitadorPorIP(ctx, cfg.LimiteFretePorMinuto).Middleware(), deps.carrinho.Cotar)
 	v1.GET("/frete/cotacao/:id", deps.carrinho.Cotacao)
 
@@ -153,6 +156,15 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	admin.GET("/kits/:id", deps.produtos.Kit)
 	admin.PUT("/kits/:id", deps.produtos.AtualizarKit)
 	admin.DELETE("/kits/:id", deps.produtos.ExcluirKit)
+	// Cadastro de cupons (módulo 7.2). Desativar é rota própria: é o caminho do cupom já usado
+	// (RN-069), que não se exclui.
+	admin.GET("/cupons", deps.cupons.Listar)
+	admin.POST("/cupons", deps.cupons.Criar)
+	admin.GET("/cupons/:id", deps.cupons.Obter)
+	admin.PUT("/cupons/:id", deps.cupons.Atualizar)
+	admin.DELETE("/cupons/:id", deps.cupons.Excluir)
+	admin.POST("/cupons/:id/desativar", deps.cupons.Desativar)
+	admin.GET("/cupons/:id/usos", deps.cupons.Usos)
 	admin.GET("/profissoes", deps.produtos.Profissoes)
 	admin.POST("/profissoes", deps.produtos.CriarProfissao)
 	admin.PUT("/profissoes/:id", deps.produtos.AtualizarProfissao)

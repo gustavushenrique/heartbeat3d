@@ -76,7 +76,7 @@ type novoPedidoDTO struct {
 	Itens          []itemDTO    `json:"itens" binding:"required,min=1,max=50,dive"`
 	Presente       *presenteDTO `json:"presente"`
 	TextoConferido bool         `json:"texto_conferido"`
-	// Cupom entra no módulo 7.2. Até lá é aceito e ignorado.
+	// Cupom é o código digitado; o servidor confere e reserva (RN-065, RN-069).
 	Cupom string `json:"cupom" binding:"max=40"`
 }
 
@@ -86,7 +86,7 @@ func (d *novoPedidoDTO) normalizar() {
 	t := strings.TrimSpace
 	d.Cliente.Nome, d.Cliente.Email = domain.NormalizarNome(d.Cliente.Nome), domain.NormalizarEmail(d.Cliente.Email)
 	d.Cliente.CPF, d.Cliente.Telefone = t(d.Cliente.CPF), t(d.Cliente.Telefone)
-	d.FreteOpcaoID, d.FormaPagamento, d.Cupom = t(d.FreteOpcaoID), strings.ToUpper(t(d.FormaPagamento)), t(d.Cupom)
+	d.FreteOpcaoID, d.FormaPagamento, d.Cupom = t(d.FreteOpcaoID), strings.ToUpper(t(d.FormaPagamento)), strings.ToUpper(t(d.Cupom))
 	if e := d.Entrega; e != nil {
 		e.Destinatario, e.CEP, e.Logradouro, e.Numero = t(e.Destinatario), t(e.CEP), t(e.Logradouro), t(e.Numero)
 		e.Complemento, e.Bairro, e.Cidade, e.UF = t(e.Complemento), t(e.Bairro), t(e.Cidade), strings.ToUpper(t(e.UF))
@@ -109,7 +109,7 @@ func (d novoPedidoDTO) paraDominio(chave uuid.UUID) domain.NovoPedido {
 	n := domain.NovoPedido{
 		Cliente:      domain.DadosDoCliente{Nome: d.Cliente.Nome, Email: d.Cliente.Email, CPF: d.Cliente.CPF, Telefone: d.Cliente.Telefone},
 		FreteOpcaoID: d.FreteOpcaoID, FormaPagamento: d.FormaPagamento, Itens: paraItens(d.Itens),
-		TextoConferido: d.TextoConferido, Chave: chave, RequisicaoHash: d.hash(),
+		TextoConferido: d.TextoConferido, Cupom: d.Cupom, Chave: chave, RequisicaoHash: d.hash(),
 	}
 	n.CotacaoID, _ = uuid.Parse(d.CotacaoID)
 	if e := d.Entrega; e != nil {
@@ -216,6 +216,7 @@ type pedidoResposta struct {
 	EmbrulhoCentavos          int64                  `json:"embrulho_centavos"`
 	TotalCentavos             int64                  `json:"total_centavos"`
 	FormaPagamento            string                 `json:"forma_pagamento"`
+	CupomCodigo               *string                `json:"cupom_codigo"`
 	DiasProducao              int32                  `json:"dias_producao"`
 	Presente                  *presenteResposta      `json:"presente"`
 	TextoCorrigivel           bool                   `json:"texto_corrigivel"`
@@ -250,6 +251,7 @@ func paraPedidoResposta(p domain.Pedido) pedidoResposta {
 		SubtotalCentavos: p.SubtotalCentavos, DescontoCentavos: p.DescontoCentavos,
 		DescontoPagamentoCentavos: p.DescontoPagamentoCentavos, FreteCentavos: p.FreteCentavos,
 		EmbrulhoCentavos: p.EmbrulhoCentavos, TotalCentavos: p.TotalCentavos(), FormaPagamento: p.FormaPagamento,
+		CupomCodigo:  opcional(p.CupomCodigo),
 		DiasProducao: p.DiasProducao, TextoCorrigivel: domain.TextoCorrigivel(p.Status),
 		Itens: make([]itemDoPedidoResposta, 0, len(p.Itens)), Historico: make([]eventoResposta, 0, len(p.Historico)),
 	}

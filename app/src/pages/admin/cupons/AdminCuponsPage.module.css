@@ -1,0 +1,87 @@
+/* Filtros e tabela no mesmo desenho da lista de produtos. */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.filtros > * {
+  flex: 1 1 160px;
+}
+
+.busca {
+  flex: 2 1 260px !important;
+}
+
+.count {
+  font: 500 12px/16px var(--font-mono);
+  color: var(--ink-muted);
+}
+
+.codigo {
+  font-family: var(--font-mono);
+}
+
+.desconto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: 600 14px/20px var(--font-sans);
+}
+
+.acoes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+
+.editar {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  font: 600 14px/20px var(--font-sans);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.editar:hover {
+  background: var(--surface-sunken);
+}
+
+/* ---------- Diálogo "Novo cupom" ---------- */
+
+.modelos {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.modelo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.modelo:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-sunken);
+}
+
+.modeloNome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 600 15px/20px var(--font-sans);
+}

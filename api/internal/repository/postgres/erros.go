@@ -33,6 +33,8 @@ var unicidades = map[string]error{
 	// serviço escolhe um livre, e o índice só pega a corrida entre duas gravações.
 	"produto_slug_uq": domain.ErrSlugDoProdutoEmUso,
 	"kit_slug_uq":     domain.ErrSlugDoKitEmUso,
+	// RN-060: o código do cupom é único, sem diferenciar maiúscula.
+	"cupom_codigo_uq": domain.ErrCodigoDeCupomEmUso,
 }
 
 // traduzir é o único lugar onde erro do pgx vira erro de domínio. Sem a tradução, uma

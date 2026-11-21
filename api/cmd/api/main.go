@@ -26,6 +26,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/cupons"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/produtos"
@@ -96,7 +97,7 @@ func executar() error {
 		postgres.NewClientesRepo(pool),
 	)
 
-	servicoDeCatalogo := catalogo.New(postgres.NewCatalogoRepo(pool))
+	servicoDeCatalogo := catalogo.New(postgres.NewCatalogoRepo(pool), postgres.NewCuponsRepo(pool))
 	// Uma consulta de CEP só, com um cache só: a do formulário de endereço e a da cotação.
 	consultaDeCEP := cep.NewComCache(cep.NewViaCEP(cfg.ViaCEPURL))
 	if cfg.Frete.Token == "" {
@@ -107,7 +108,7 @@ func executar() error {
 		CEPOrigem: cfg.Frete.CEPOrigem, Servicos: cfg.Frete.Servicos,
 	})
 
-	servicoDeCarrinho := carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(pool), cotador, consultaDeCEP)
+	servicoDeCarrinho := carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(pool), cotador, consultaDeCEP, postgres.NewCuponsRepo(pool))
 	servicoDePedidos, err := pedidos.New(pedidos.Dependencias{
 		// O pedido, a conta automática, o histórico e o e-mail de confirmação são gravados juntos.
 		Transacao: func(ctx context.Context, operacao func(pedidos.Repositorio) error) error {
@@ -135,6 +136,14 @@ func executar() error {
 		catalogo: handler.NewCatalogoHandler(servicoDeCatalogo),
 		carrinho: handler.NewCarrinhoHandler(servicoDeCarrinho),
 		pedidos:  handler.NewPedidosHandler(servicoDePedidos),
+		cupons: handler.NewCuponsHandler(cupons.New(
+			func(ctx context.Context, operacao func(cupons.Repositorio) error) error {
+				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+					return operacao(postgres.NewCuponsRepo(tx))
+				})
+			},
+			postgres.NewCuponsRepo(pool),
+		)),
 		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
 			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {

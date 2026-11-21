@@ -17,6 +17,7 @@ import (
 // o endereço da compra, o e-mail de confirmação e o histórico entram pela mesma transação do
 // pedido: ou existem todos, ou nenhum (RN-073, RN-156).
 type PedidosRepo struct {
+	*CuponsRepo
 	q        *sqlc.Queries
 	acesso   *AcessoRepo
 	carrinho *CarrinhoRepo
@@ -24,7 +25,9 @@ type PedidosRepo struct {
 
 // NewPedidosRepo recebe o pool ou uma transação.
 func NewPedidosRepo(db sqlc.DBTX) *PedidosRepo {
-	return &PedidosRepo{q: sqlc.New(db), acesso: NewAcessoRepo(db), carrinho: NewCarrinhoRepo(db)}
+	// O cupom entra pelo mesmo repositório: a trava, a contagem e a reserva ficam na transação do
+	// pedido (RN-069).
+	return &PedidosRepo{CuponsRepo: NewCuponsRepo(db), q: sqlc.New(db), acesso: NewAcessoRepo(db), carrinho: NewCarrinhoRepo(db)}
 }
 
 // TravarChave serializa, até o fim da transação, os envios com a mesma chave (RN-079).
@@ -149,7 +152,7 @@ func (r *PedidosRepo) CriarPedido(ctx context.Context, p domain.Pedido) error {
 		DescontoPagamentoCentavos: p.DescontoPagamentoCentavos, FreteCentavos: p.FreteCentavos,
 		EmbrulhoCentavos: p.EmbrulhoCentavos, TotalCentavos: p.TotalCentavos(), FormaPagamento: p.FormaPagamento,
 		DiasProducao: p.DiasProducao, TextoConferidoEm: momento(p.TextoConferidoEm),
-		ChaveIdempotencia: p.Chave, RequisicaoHash: p.RequisicaoHash,
+		ChaveIdempotencia: p.Chave, RequisicaoHash: p.RequisicaoHash, CupomCodigo: texto(p.CupomCodigo),
 	}
 	if p.Frete.PrazoDias != nil {
 		params.FretePrazoDias = pgtype.Int4{Int32: *p.Frete.PrazoDias, Valid: true}
@@ -321,7 +324,7 @@ func pedidoDoBanco(l sqlc.Pedido) domain.Pedido {
 		DescontoPagamentoCentavos: l.DescontoPagamentoCentavos, FreteCentavos: l.FreteCentavos,
 		EmbrulhoCentavos: l.EmbrulhoCentavos, FormaPagamento: l.FormaPagamento, DiasProducao: l.DiasProducao,
 		TextoConferidoEm: ponteiroDeMomento(l.TextoConferidoEm), Chave: l.ChaveIdempotencia,
-		RequisicaoHash: l.RequisicaoHash, CriadoEm: l.CriadoEm,
+		RequisicaoHash: l.RequisicaoHash, CriadoEm: l.CriadoEm, CupomCodigo: l.CupomCodigo.String,
 	}
 	if l.FretePrazoDias.Valid {
 		prazo := l.FretePrazoDias.Int32

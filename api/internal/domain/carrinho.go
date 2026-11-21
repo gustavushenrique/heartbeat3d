@@ -105,6 +105,13 @@ type ItemCalculado struct {
 	Pacotes []Pacote
 	// Detalhe é o que o pedido copia do item no momento da compra (RN-075).
 	Detalhe DetalheDoItem
+	// ProdutoID e Categorias decidem o escopo do cupom (RN-061). Categorias são caminhos: a raiz
+	// ("decoracao") e, quando há, a subcategoria dentro dela ("decoracao/porta"), porque o slug da
+	// subcategoria se repete entre raízes. Vazios no kit e na placa montada.
+	ProdutoID  uuid.UUID
+	Categorias []string
+	// DescontoCentavos é a parte do cupom neste item (RN-067).
+	DescontoCentavos int64
 }
 
 // DetalheDoItem é a cópia do que foi vendido, além do título e do preço: o que a peça é, para
@@ -157,6 +164,11 @@ type Carrinho struct {
 	EmbrulhoCentavos int64
 	DiasProducao     int32
 	Avisos           []Aviso
+	// O cupom de RN-066: o aplicado, e o motivo de o digitado não ter sido.
+	CupomAplicado *CupomAplicado
+	CupomRecusado *RecusaDoCupom
+	// PrimeiraCompraNoCheckout: há cupom de primeira compra, mas falta saber quem compra (RN-064).
+	PrimeiraCompraNoCheckout bool
 }
 
 // TotalEstimadoCentavos é o total sem o frete, que depende do CEP e tem rota própria.
@@ -187,7 +199,11 @@ func FecharCarrinho(itens []ItemCalculado, embrulho bool, avisos []Aviso) Carrin
 // opção ativa mais o acréscimo do material. O produto chega como a vitrine o lê, e por isso o
 // rascunho e o inativo nem chegam aqui: viram ErrProdutoNaoEncontrado antes.
 func PrecoDoProduto(p Produto, item ItemPedido) ItemCalculado {
-	calc := ItemCalculado{Tipo: ItemProduto, Titulo: p.Titulo, Quantidade: item.Quantidade, DiasProducao: p.DiasProducao}
+	calc := ItemCalculado{Tipo: ItemProduto, Titulo: p.Titulo, Quantidade: item.Quantidade, DiasProducao: p.DiasProducao, ProdutoID: p.ID}
+	calc.Categorias = []string{p.Categoria}
+	if p.Subcategoria != "" {
+		calc.Categorias = append(calc.Categorias, p.Categoria+"/"+p.Subcategoria)
+	}
 
 	if p.Disponibilidade != DisponibilidadeDisponivel {
 		calc.Problema = problema(ErrItemIndisponivel, "", p.Titulo+" ainda não está à venda")

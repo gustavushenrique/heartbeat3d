@@ -9,6 +9,7 @@ import { queryKeys } from '@/api/queries';
 import type { PaymentMethod } from '@/api/types';
 import { Button, CartSummary, Icon, OptionGroup, TextField } from '@/components/ds';
 import { toSummaryItems } from '@/features/cart/cartView';
+import { CampoDeCupom } from '@/features/cart/CampoDeCupom';
 import { descreverOpcao, valorDoFrete } from '@/features/cart/frete';
 import type { CartItem } from '@/features/cart/rules';
 import { paraItemDoCarrinho, resumoDoCarrinho, useCarrinhoCalculado } from '@/features/cart/servidor';
@@ -20,6 +21,7 @@ import { checkoutSchema, emptyCheckout, PICKUP_ID, paraNovoPedido, serverFieldMa
 import { chaveDoCheckout, esquecerChaveDoCheckout } from '@/features/checkout/idempotencia';
 import { formatMoney } from '@/lib/format';
 import { maskCep, maskCpf, maskPhone, onlyDigits } from '@/lib/masks';
+import { isValidCpf } from '@/lib/validators';
 import { usePaletteMap } from '@/lib/palettes';
 import { UFS } from '@/lib/validators';
 import { useMe } from '@/features/account/queries';
@@ -58,8 +60,13 @@ export function CheckoutPage() {
   const [conferido, setConferido] = useState(false);
   const [erroDaConferencia, setErroDaConferencia] = useState(false);
   const [pedidoJaFeito, setPedidoJaFeito] = useState<string | null>(null);
+  const [erroDoCupom, setErroDoCupom] = useState<string | null>(null);
   // RN-070: subtotal, embrulho e prazo vêm do servidor; a estimativa só cobre a espera.
-  const calculo = useCarrinhoCalculado(items, embrulho).data;
+  const cupom = useCart((s) => s.cupom);
+  // O CPF entra no cálculo assim que fica válido: confere a primeira compra do visitante (RN-064).
+  const [cpfValido, setCpfValido] = useState('');
+  const calculo = useCarrinhoCalculado(items, { embrulho, cupom, cpf: cpfValido, cotacaoId: cotacao?.cotacao_id }).data;
+  const desconto = calculo?.desconto_centavos ?? 0;
 
   const me = useMe();
   const token = useSession((s) => s.token);
@@ -141,6 +148,8 @@ export function CheckoutPage() {
         setError('shippingOptionId', { message: err.message });
       }
       if (err.fieldErrors.texto_conferido) setErroDaConferencia(true);
+      // RN-060 a RN-066: o cupom deixou de valer entre a tela e o pedido (esgotou, por exemplo).
+      if (err.code?.startsWith('ERR_CUPOM_')) setErroDoCupom(err.message);
       for (const [k, msgs] of Object.entries(err.fieldErrors)) {
         const f = serverFieldMap[k];
         if (f && msgs[0]) setError(f, { message: msgs[0] });
@@ -160,6 +169,7 @@ export function CheckoutPage() {
   const onSubmit = handleSubmit((f) => {
     // O botão fica desabilitado durante o envio; isto barra o Enter repetido no meio do caminho.
     if (order.isPending) return;
+    setErroDoCupom(null);
     if (comTexto.length > 0 && !conferido) {
       setErroDaConferencia(true);
       return;
@@ -168,6 +178,7 @@ export function CheckoutPage() {
       chave: chaveDoCheckout(),
       pedido: paraNovoPedido(f, items.map(paraItemDoCarrinho), {
         cotacaoId: cotacao?.cotacao_id ?? '',
+        cupom,
         ...(gift.on ? { presente: { mensagem: gift.message.trim(), embrulho: gift.wrap } } : {}),
         textoConferido: comTexto.length > 0 && conferido,
       }),
@@ -204,7 +215,14 @@ export function CheckoutPage() {
           </div>
         )}
 
-        {!pedidoJaFeito && (generalError || Object.keys(errors).length > 0) && order.isError && (
+        {erroDoCupom && order.isError && (
+          <div className={styles.alert} role="alert">
+            <Icon name="alert" />
+            <span>{erroDoCupom}. Remova o cupom ou troque por outro para finalizar.</span>
+          </div>
+        )}
+
+        {!pedidoJaFeito && !erroDoCupom && (generalError || Object.keys(errors).length > 0) && order.isError && (
           <div className={styles.alert} role="alert">
             <Icon name="alert" />
             <span>{generalError ?? 'Confira os campos destacados.'}</span>
@@ -224,7 +242,13 @@ export function CheckoutPage() {
               placeholder="000.000.000-00"
               mono
               error={errors.cpf?.message}
-              {...register('cpf', { onChange: (e) => setValue('cpf', maskCpf(e.target.value)) })}
+              {...register('cpf', {
+                onChange: (e) => {
+                  const mascara = maskCpf(e.target.value);
+                  setValue('cpf', mascara);
+                  setCpfValido(isValidCpf(mascara) ? onlyDigits(mascara) : '');
+                },
+              })}
             />
             <TextField
               label="WhatsApp"
@@ -438,9 +462,13 @@ export function CheckoutPage() {
           subtotal={formatMoney(subtotal)}
           shipping={selected ? valorDoFrete(selected) : 'calcule pelo CEP'}
           production={`${dias} dias úteis`}
-          extraLines={embrulho && precoDoEmbrulho !== undefined ? [{ label: 'Embrulho de presente', value: formatMoney(embrulhoCentavos || precoDoEmbrulho) }] : []}
-          total={formatMoney(subtotal + (shippingCents ?? 0) + (embrulho ? embrulhoCentavos || (precoDoEmbrulho ?? 0) : 0))}
+          extraLines={[
+            ...(desconto > 0 ? [{ label: `Desconto (${calculo?.cupom_aplicado?.codigo ?? 'cupom'})`, value: `− ${formatMoney(desconto)}` }] : []),
+            ...(embrulho && precoDoEmbrulho !== undefined ? [{ label: 'Embrulho de presente', value: formatMoney(embrulhoCentavos || precoDoEmbrulho) }] : []),
+          ]}
+          total={formatMoney(subtotal - desconto + (shippingCents ?? 0) + (embrulho ? embrulhoCentavos || (precoDoEmbrulho ?? 0) : 0))}
           cta={{ label: 'Finalizar compra', type: 'submit', form: FORM_ID, loading: order.isPending }}
+          children={<CampoDeCupom calculo={calculo} />}
           footer={
             <>
               <p className={styles.small}>Valores estimados. O total final é confirmado pelo servidor no pedido.</p>

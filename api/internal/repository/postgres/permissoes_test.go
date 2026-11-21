@@ -38,6 +38,9 @@ var tabelasComDelete = map[string]bool{
 	"produto_especificacao": true,
 	"kit_item":              true,
 	"kit_paleta":            true,
+	// Escopo do cupom, trocado inteiro pelo admin (migração 000010).
+	"cupom_produto":   true,
+	"cupom_categoria": true,
 	// Cotações vencidas, apagadas pelo worker (migração 000008).
 	"cotacao_frete": true,
 }

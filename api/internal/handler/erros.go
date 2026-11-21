@@ -76,6 +76,53 @@ const (
 	CodigoCPFTravado           = "ERR_CPF_TRAVADO"
 )
 
+// Códigos do cupom (módulo 7.2).
+const (
+	CodigoCupomInvalido       = "ERR_CUPOM_INVALIDO"
+	CodigoCupomExpirado       = "ERR_CUPOM_EXPIRADO"
+	CodigoCupomValorMinimo    = "ERR_CUPOM_VALOR_MINIMO"
+	CodigoCupomEsgotado       = "ERR_CUPOM_ESGOTADO"
+	CodigoCupomLimiteCliente  = "ERR_CUPOM_LIMITE_CLIENTE"
+	CodigoCupomPrimeiraCompra = "ERR_CUPOM_PRIMEIRA_COMPRA"
+	CodigoCupomPedeCPF        = "ERR_CUPOM_PEDE_CPF"
+	CodigoCupomSemItens       = "ERR_CUPOM_SEM_ITENS_ELEGIVEIS"
+	CodigoCupomSuperado       = "ERR_CUPOM_SUPERADO"
+	CodigoCupomNaoEncontrado  = "ERR_CUPOM_NAO_ENCONTRADO"
+	CodigoCodigoDeCupomEmUso  = "ERR_CODIGO_CUPOM_EM_USO"
+	CodigoCupomComUso         = "ERR_CUPOM_COM_USO"
+)
+
+// motivosDoCupom ligam o motivo de o cupom não valer ao código e à frase da tela (RN-060 a
+// RN-066). Inexistente e desativado são a mesma frase (RN-060).
+var motivosDoCupom = []struct {
+	erro     error
+	codigo   string
+	mensagem string
+}{
+	{domain.ErrCupomInvalido, CodigoCupomInvalido, "Cupom não encontrado. Confira o código"},
+	{domain.ErrCupomExpirado, CodigoCupomExpirado, "Este cupom está fora da validade"},
+	{domain.ErrCupomEsgotado, CodigoCupomEsgotado, "Este cupom já foi usado o máximo de vezes"},
+	{domain.ErrCupomLimiteDoCliente, CodigoCupomLimiteCliente, "Você já usou este cupom o máximo de vezes"},
+	{domain.ErrCupomPrimeiraCompra, CodigoCupomPrimeiraCompra, "Este cupom é só para a primeira compra"},
+	{domain.ErrCupomPedeCPF, CodigoCupomPedeCPF, "Informe o CPF no checkout para usar este cupom"},
+	{domain.ErrCupomSemItensElegiveis, CodigoCupomSemItens, "Nenhum item do carrinho vale para este cupom"},
+	{domain.ErrCupomSuperado, CodigoCupomSuperado, "Outro desconto é maior e foi aplicado no lugar"},
+}
+
+// traducaoDoCupom devolve o código e a frase do motivo; o valor mínimo diz quanto falta (RN-062).
+func traducaoDoCupom(err error) (codigo, mensagem string) {
+	var minimo *domain.ErroCupomValorMinimo
+	if errors.As(err, &minimo) {
+		return CodigoCupomValorMinimo, "Faltam " + domain.Reais(minimo.FaltaCentavos) + " para usar este cupom"
+	}
+	for _, m := range motivosDoCupom {
+		if errors.Is(err, m.erro) {
+			return m.codigo, m.mensagem
+		}
+	}
+	return "", ""
+}
+
 // Mensagens que mais de um ponto da borda usa.
 const (
 	MensagemErroInterno         = "Algo deu errado do nosso lado. Tente de novo em instantes"
@@ -138,6 +185,11 @@ var traducoes = []traducao{
 	{erro: domain.ErrTextoTravado, status: http.StatusConflict, codigo: CodigoTextoTravado, mensagem: "A impressão já começou: o texto não pode mais ser corrigido. Fale com o suporte", campo: "texto"},
 	// RN-020: a troca do CPF depois do primeiro pedido pago é do suporte, que confere o documento.
 	{erro: domain.ErrCPFTravado, status: http.StatusConflict, codigo: CodigoCPFTravado, mensagem: "O CPF não muda depois do primeiro pedido pago. Fale com o suporte", campo: "cpf"},
+	{erro: domain.ErrCupomNaoEncontrado, status: http.StatusNotFound, codigo: CodigoCupomNaoEncontrado, mensagem: "Cupom não encontrado"},
+	// RN-060: o código é único, sem diferenciar maiúscula.
+	{erro: domain.ErrCodigoDeCupomEmUso, status: http.StatusConflict, codigo: CodigoCodigoDeCupomEmUso, mensagem: "Outro cupom já usa este código", campo: "codigo"},
+	// RN-069: o histórico do cupom usado não muda.
+	{erro: domain.ErrCupomComUso, status: http.StatusConflict, codigo: CodigoCupomComUso, mensagem: "Este cupom já foi usado: código, tipo e valor não mudam, e ele não pode ser excluído. Desative ou encerre a validade"},
 	{erro: domain.ErrVerificacaoHumana, status: http.StatusUnprocessableEntity, codigo: CodigoVerificacaoHumana, mensagem: "Não conseguimos confirmar que você é uma pessoa. Tente de novo"},
 }
 
@@ -166,6 +218,11 @@ func ErroDeSenha(c *gin.Context, err error, campoDaSenha string) {
 		// RN-033: o que falta vem por campo, no mesmo formato da validação, para o editor marcar
 		// cada um e montar a lista do topo.
 		falhaComDados(c, http.StatusUnprocessableEntity, CodigoProdutoIncompleto, "Faltam dados para o produto estar na loja", gin.H{"campos": incompleto.Campos})
+		return
+	}
+	// O cupom que recusa o pedido (RN-060 a RN-066): o campo do cupom mostra o motivo.
+	if codigo, mensagem := traducaoDoCupom(err); codigo != "" {
+		falhaComDados(c, http.StatusUnprocessableEntity, codigo, mensagem, gin.H{"campos": map[string]string{"cupom": mensagem}})
 		return
 	}
 	var duplicado *domain.ErroPedidoDuplicado

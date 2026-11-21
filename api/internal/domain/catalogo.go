@@ -410,6 +410,14 @@ type Produto struct {
 	PaletasOferecidas []PaletaOferecida
 	Especificacoes    []Especificacao
 	Personalizacao    Personalizacao
+	// CuponsDestaque são os cupons anunciados na página do produto (RN-065).
+	CuponsDestaque []CupomEmDestaque
+}
+
+// CupomEmDestaque é o código e a frase do destaque ("10% off com PLACA10").
+type CupomEmDestaque struct {
+	Codigo string
+	Texto  string
 }
 
 // PaletaDaVitrine é a paleta com os materiais em que ela pode ser oferecida agora.

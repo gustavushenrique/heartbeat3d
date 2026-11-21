@@ -5,6 +5,8 @@
 import { http, HttpResponse } from 'msw';
 import type { CarrinhoCalculado, CotacaoDeFrete, ItemCalculado, ItemDoCarrinho } from '@/api/endpoints';
 import { kitsDeTeste, opcoesDaPlacaDeTeste, produtoDaOpcaoDeTeste } from './catalogo';
+import { aplicarCupomDeTeste } from './cupons';
+import { contaDoToken } from './acesso';
 
 const V1 = '/api/v1';
 /** RN-074 (PN-050): o mesmo valor provisório da API. */
@@ -39,6 +41,7 @@ export const adiantarCotacoes = (ms: number) => {
 function indisponivel(i: number, item: ItemDoCarrinho, codigo: string, mensagem: string, campo?: string): ItemCalculado {
   return {
     indice: i,
+    desconto_centavos: 0,
     tipo: item.tipo,
     titulo: '',
     descricao: '',
@@ -54,6 +57,7 @@ function indisponivel(i: number, item: ItemDoCarrinho, codigo: string, mensagem:
 function linha(i: number, item: ItemDoCarrinho, titulo: string, preco: number, dias: number, descricao = ''): ItemCalculado {
   return {
     indice: i,
+    desconto_centavos: 0,
     tipo: item.tipo,
     titulo,
     descricao,
@@ -107,6 +111,7 @@ export function calcularDeTeste(itens: ItemDoCarrinho[], embrulho: boolean): Car
     desconto_centavos: 0,
     cupom_aplicado: null,
     cupom_recusado: null,
+    primeira_compra_no_checkout: false,
     embrulho_centavos: embrulhoCentavos,
     embrulho_preco_centavos: EMBRULHO,
     total_estimado_centavos: subtotal + embrulhoCentavos,
@@ -121,9 +126,13 @@ const falha = (status: number, error: string, message: string, campos?: Record<s
 
 export const carrinhoDeTeste = [
   http.post(`${V1}/carrinho/calcular`, async ({ request }) => {
-    const corpo = (await request.json()) as { itens?: ItemDoCarrinho[]; embrulho?: boolean };
+    const corpo = (await request.json()) as { itens?: ItemDoCarrinho[]; embrulho?: boolean; cupom?: string; cpf?: string; cotacao_id?: string };
     if (!corpo.itens?.length) return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { itens: 'Campo obrigatório' });
-    return ok(calcularDeTeste(corpo.itens, !!corpo.embrulho));
+    // RN-064: a primeira compra aparece para quem está logado ou já informou o CPF.
+    const conhecido = !!corpo.cpf || !!contaDoToken(request);
+    const cotacao = corpo.cotacao_id ? cotacoes.get(corpo.cotacao_id)?.cotacao : undefined;
+    const frete = cotacao?.opcoes.find((o) => o.servico === 'ENTREGA')?.valor_original_centavos;
+    return ok(aplicarCupomDeTeste(calcularDeTeste(corpo.itens, !!corpo.embrulho), corpo.cupom, conhecido, frete));
   }),
 
   http.post(`${V1}/frete/cotacao`, async ({ request }) => {

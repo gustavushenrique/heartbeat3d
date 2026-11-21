@@ -1008,6 +1008,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cupons */
+        get: operations["listarCupons"];
+        put?: never;
+        /** Cria um cupom */
+        post: operations["criarCupom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cupons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um cupom */
+        get: operations["obterCupom"];
+        /**
+         * Edita o cupom inteiro
+         * @description Com uso confirmado, código, tipo e valor não mudam (409 ERR_CUPOM_COM_USO, RN-069).
+         */
+        put: operations["atualizarCupom"];
+        post?: never;
+        /**
+         * Exclui o cupom sem uso
+         * @description Cupom com uso responde 409 ERR_CUPOM_COM_USO; ele se desativa (RN-069).
+         */
+        delete: operations["excluirCupom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cupons/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Desativa o cupom */
+        post: operations["desativarCupom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cupons/{id}/usos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usos do cupom */
+        get: operations["listarUsosDoCupom"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/profissoes": {
         parameters: {
             query?: never;
@@ -1597,6 +1674,11 @@ export interface components {
             paletas_oferecidas: components["schemas"]["PaletaOferecida"][];
             especificacoes: components["schemas"]["Especificacao"][];
             personalizacao: components["schemas"]["Personalizacao"];
+            /** @description Cupons por código anunciados neste produto (RN-065). */
+            cupons_destaque: {
+                codigo: string;
+                texto: string;
+            }[];
         };
         Paleta: {
             slug: string;
@@ -1834,8 +1916,33 @@ export interface components {
             itens: components["schemas"]["ItemDoCarrinho"][];
             /** @description Embrulho de presente (RN-074). */
             embrulho?: boolean;
-            /** @description Ignorado até o módulo 7. */
+            /** @description Código digitado (RN-065). */
             cupom?: string;
+            /** @description Do checkout, para conferir a primeira compra de quem não está logado (RN-064). */
+            cpf?: string;
+            /**
+             * Format: uuid
+             * @description Do checkout, para dar valor ao cupom de frete grátis (RN-060).
+             */
+            cotacao_id?: string;
+        };
+        CupomAplicado: {
+            codigo: string;
+            /** @enum {string} */
+            tipo: "PERCENTUAL" | "VALOR_FIXO" | "FRETE_GRATIS";
+            automatico: boolean;
+            /**
+             * Format: int64
+             * @description Nos itens, mais o frete que o cupom zera, quando já se sabe.
+             */
+            desconto_centavos: number;
+            frete_gratis: boolean;
+        };
+        CupomRecusado: {
+            codigo: string;
+            /** @description O código ERR_CUPOM_* do motivo (ERR_CUPOM_SUPERADO quando um automático maior venceu). */
+            erro: string;
+            mensagem: string;
         };
         ProblemaDoItem: {
             /** @enum {string} */
@@ -1849,6 +1956,11 @@ export interface components {
         ItemCalculado: {
             /** @description Posição do item no corpo enviado. */
             indice: number;
+            /**
+             * Format: int64
+             * @description A parte do cupom neste item (RN-067).
+             */
+            desconto_centavos: number;
             /** @enum {string} */
             tipo: "PRODUTO" | "KIT" | "PLACA_MONTADA";
             titulo: string;
@@ -1877,8 +1989,10 @@ export interface components {
             subtotal_centavos: number;
             /** Format: int64 */
             desconto_centavos: number;
-            cupom_aplicado: string | null;
-            cupom_recusado: string | null;
+            cupom_aplicado: components["schemas"]["CupomAplicado"] | null;
+            cupom_recusado: components["schemas"]["CupomRecusado"] | null;
+            /** @description Há cupom de primeira compra, e falta saber quem compra (RN-064). */
+            primeira_compra_no_checkout: boolean;
             /**
              * Format: int64
              * @description O embrulho cobrado neste carrinho; zero sem embrulho.
@@ -1958,7 +2072,7 @@ export interface components {
             } | null;
             /** @description RN-165. Obrigatório (true) quando algum item tem texto personalizado. */
             texto_conferido?: boolean;
-            /** @description Ignorado até o módulo 7.2. */
+            /** @description Código digitado. O servidor confere e reserva o uso (RN-069); o que não vale recusa o pedido com ERR_CUPOM_*. */
             cupom?: string;
         };
         EntregaDoPedido: {
@@ -2050,6 +2164,8 @@ export interface components {
             total_centavos: number;
             /** @enum {string} */
             forma_pagamento: "PIX" | "CARTAO" | "BOLETO";
+            /** @description O cupom aplicado, como cópia (RN-075). */
+            cupom_codigo: string | null;
             dias_producao: number;
             presente: {
                 mensagem: string | null;
@@ -2090,6 +2206,89 @@ export interface components {
             total: number;
             pagina: number;
             por_pagina: number;
+        };
+        EdicaoDeCupom: {
+            /** @description Letras, números e hífen (RN-060). Gravado em maiúsculas. */
+            codigo: string;
+            descricao: string;
+            texto_destaque?: string;
+            /** @enum {string} */
+            tipo: "PERCENTUAL" | "VALOR_FIXO" | "FRETE_GRATIS";
+            /** @description Decimal em texto, até duas casas ("15.00"). Só no PERCENTUAL. */
+            percentual?: string;
+            /** Format: int64 */
+            valor_centavos?: number;
+            /** Format: int64 */
+            desconto_maximo_centavos?: number;
+            /**
+             * @description AUTOMATICA só com so_primeira_compra (RN-065).
+             * @enum {string}
+             */
+            aplicacao: "CODIGO" | "AUTOMATICA";
+            /** @enum {string} */
+            escopo: "PEDIDO" | "PRODUTOS" | "CATEGORIAS";
+            produto_ids?: string[];
+            /** @description Caminhos ("decoracao" com as subcategorias; "decoracao/porta" só ela). */
+            categorias?: string[];
+            /** Format: int64 */
+            valor_minimo_centavos?: number;
+            limite_usos_total?: number;
+            limite_usos_cliente?: number;
+            so_primeira_compra?: boolean;
+            aceita_kit?: boolean;
+            destacar_no_produto?: boolean;
+            /** Format: date */
+            valido_de: string;
+            /** Format: date */
+            valido_ate?: string;
+            ativo?: boolean;
+        };
+        CupomDoAdmin: {
+            /** Format: uuid */
+            id: string;
+            codigo: string;
+            descricao: string;
+            texto_destaque: string | null;
+            /** @enum {string} */
+            tipo: "PERCENTUAL" | "VALOR_FIXO" | "FRETE_GRATIS";
+            percentual: string | null;
+            /** Format: int64 */
+            valor_centavos: number | null;
+            /** Format: int64 */
+            desconto_maximo_centavos: number | null;
+            /** @enum {string} */
+            aplicacao: "CODIGO" | "AUTOMATICA";
+            /** @enum {string} */
+            escopo: "PEDIDO" | "PRODUTOS" | "CATEGORIAS";
+            produto_ids: string[];
+            categorias: string[];
+            /** Format: int64 */
+            valor_minimo_centavos: number | null;
+            limite_usos_total: number | null;
+            limite_usos_cliente: number | null;
+            so_primeira_compra: boolean;
+            aceita_kit: boolean;
+            destacar_no_produto: boolean;
+            /** Format: date */
+            valido_de: string;
+            /** Format: date */
+            valido_ate: string | null;
+            ativo: boolean;
+            usos_reservados: number;
+            usos_confirmados: number;
+        };
+        UsoDoCupom: {
+            /** @enum {string} */
+            situacao: "RESERVADO" | "CONFIRMADO" | "LIBERADO";
+            /** Format: int64 */
+            desconto_centavos: number;
+            /** Format: date-time */
+            criado_em: string;
+            /** Format: uuid */
+            pedido_id: string;
+            pedido_numero: string;
+            cliente: string;
+            pedido_status: string;
         };
         EnderecoDoCep: {
             cep: string;
@@ -4327,6 +4526,252 @@ export interface operations {
             403: components["responses"]["Recusada"];
             404: components["responses"]["Recusada"];
             429: components["responses"]["Recusada"];
+        };
+    };
+    listarCupons: {
+        parameters: {
+            query?: {
+                ativo?: "true" | "false";
+                aplicacao?: "CODIGO" | "AUTOMATICA";
+                busca?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os cupons, do mais novo para o mais antigo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["CupomDoAdmin"][];
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    criarCupom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeCupom"];
+            };
+        };
+        responses: {
+            /** @description Cupom criado. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["CupomDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    obterCupom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O cupom. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["CupomDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    atualizarCupom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoDeCupom"];
+            };
+        };
+        responses: {
+            /** @description Cupom salvo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["CupomDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    excluirCupom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cupom excluído. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSemDados"];
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    desativarCupom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cupom desativado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["CupomDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    listarUsosDoCupom: {
+        parameters: {
+            query?: {
+                pagina?: number;
+                por_pagina?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Uma página dos usos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            itens: components["schemas"]["UsoDoCupom"][];
+                            total: number;
+                            pagina: number;
+                            por_pagina: number;
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
         };
     };
     listarProfissoesDoAdmin: {

@@ -133,3 +133,12 @@ func (r *CarrinhoRepo) ApagarCotacoesVencidas(ctx context.Context, antesDe time.
 	}
 	return quantas, nil
 }
+
+// CPFDoUsuario devolve o CPF da conta, vazio quando ela não tem (RN-064).
+func (r *CarrinhoRepo) CPFDoUsuario(ctx context.Context, id uuid.UUID) (string, error) {
+	u, err := r.q.BuscarUsuarioPorID(ctx, id)
+	if err != nil {
+		return "", fmt.Errorf("buscar cpf da conta: %w", traduzir(err))
+	}
+	return u.Cpf.String, nil
+}

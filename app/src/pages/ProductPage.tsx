@@ -162,6 +162,13 @@ function ProductView({ product }: { product: Produto }) {
             </span>
             {/* TODO(decisão): parcelamento e desconto do Pix. */}
             <span className={styles.terms}>ou em até [N]x no cartão · Pix com [X]% de desconto</span>
+            {/* RN-065: os cupons anunciados neste produto. O desconto é conferido no carrinho. */}
+            {product.cupons_destaque.map((c) => (
+              <span key={c.codigo} className={styles.cupom}>
+                <Icon name="tag" size={16} />
+                {c.texto} · use o cupom <code>{c.codigo}</code>
+              </span>
+            ))}
           </div>
 
           <div className={styles.group}>

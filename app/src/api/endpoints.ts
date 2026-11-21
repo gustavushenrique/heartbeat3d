@@ -99,6 +99,26 @@ export const calcularCarrinho = (body: Esquemas['CalculoDoCarrinho'], signal?: A
   request<CarrinhoCalculado>('/v1/carrinho/calcular', { method: 'POST', body, signal });
 export const cotarFrete = (body: Esquemas['PedidoDeCotacao']) => request<CotacaoDeFrete>('/v1/frete/cotacao', { method: 'POST', body });
 
+// Cupons do admin (módulo 7.2). O percentual trafega como decimal em texto ("15.00").
+export type CupomDoAdmin = Esquemas['CupomDoAdmin'];
+export type EdicaoDeCupom = Esquemas['EdicaoDeCupom'];
+export type UsoDoCupom = Esquemas['UsoDoCupom'];
+export interface FiltroDeCupons {
+  ativo?: 'true' | 'false';
+  aplicacao?: 'CODIGO' | 'AUTOMATICA';
+  busca?: string;
+}
+const CUPONS = '/v1/admin/cupons';
+const doCupom = (id: string, resto = '') => `${CUPONS}/${encodeURIComponent(id)}${resto}`;
+export const listarCupons = (filtro: FiltroDeCupons = {}, signal?: AbortSignal) =>
+  request<Lista<CupomDoAdmin>>(CUPONS, { query: { ...filtro }, signal }).then(itens);
+export const criarCupom = (body: EdicaoDeCupom) => request<CupomDoAdmin>(CUPONS, { method: 'POST', body });
+export const atualizarCupom = (id: string, body: EdicaoDeCupom) => request<CupomDoAdmin>(doCupom(id), { method: 'PUT', body });
+export const desativarCupom = (id: string) => request<CupomDoAdmin>(doCupom(id, '/desativar'), { method: 'POST' });
+export const excluirCupom = (id: string) => request<null>(doCupom(id), { method: 'DELETE' });
+export const listarUsosDoCupom = (id: string, signal?: AbortSignal) =>
+  request<{ itens: UsoDoCupom[]; total: number }>(doCupom(id, '/usos'), { signal });
+
 // Pedidos (módulo 7.1). O checkout manda só o que a pessoa escolheu; preço, frete e total são do
 // servidor (RN-070). A chave de idempotência vai no cabeçalho, igual em toda nova tentativa (RN-079).
 export type NovoPedido = Esquemas['NovoPedido'];

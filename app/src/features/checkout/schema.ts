@@ -59,7 +59,7 @@ export const emptyCheckout: CheckoutForm = {
 export function paraNovoPedido(
   f: CheckoutForm,
   itens: ItemDoCarrinho[],
-  extras: { cotacaoId: string; presente?: { mensagem: string; embrulho: boolean }; textoConferido: boolean },
+  extras: { cotacaoId: string; cupom?: string; presente?: { mensagem: string; embrulho: boolean }; textoConferido: boolean },
 ): NovoPedido {
   return {
     cliente: { nome: f.name.trim(), email: f.email.trim(), cpf: onlyDigits(f.cpf), telefone: onlyDigits(f.phone) },
@@ -82,6 +82,7 @@ export function paraNovoPedido(
     itens,
     ...(extras.presente ? { presente: { embrulho: extras.presente.embrulho, ...(extras.presente.mensagem ? { mensagem: extras.presente.mensagem } : {}) } } : {}),
     texto_conferido: extras.textoConferido,
+    ...(extras.cupom ? { cupom: extras.cupom } : {}),
   };
 }
 

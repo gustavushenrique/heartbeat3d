@@ -26,6 +26,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/cupons"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/produtos"
@@ -93,7 +94,7 @@ func novaLojaComLimite(t *testing.T, limiteAuth int) *loja {
 func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	banco.Limpar(t, "usuario", "email_saida", "evento_auditoria")
+	banco.Limpar(t, "usuario", "email_saida", "evento_auditoria", "cupom")
 	ctx, cancelar := context.WithCancel(context.Background())
 	t.Cleanup(cancelar)
 
@@ -128,9 +129,9 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		postgres.NewClientesRepo(banco.App),
 	)
 	consultaDeCEP := &cepFalso{}
-	servicoDeCatalogo := catalogo.New(postgres.NewCatalogoRepo(banco.App))
+	servicoDeCatalogo := catalogo.New(postgres.NewCatalogoRepo(banco.App), postgres.NewCuponsRepo(banco.App))
 	cotador := &cotadorFalso{}
-	servicoDeCarrinho := carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(banco.App), cotador, consultaDeCEP).ComRelogio(relogio.Agora)
+	servicoDeCarrinho := carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(banco.App), cotador, consultaDeCEP, postgres.NewCuponsRepo(banco.App)).ComRelogio(relogio.Agora)
 	servicoDePedidos, err := pedidos.New(pedidos.Dependencias{
 		Transacao: func(ctx context.Context, operacao func(pedidos.Repositorio) error) error {
 			return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
@@ -152,6 +153,14 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		catalogo: handler.NewCatalogoHandler(servicoDeCatalogo),
 		carrinho: handler.NewCarrinhoHandler(servicoDeCarrinho),
 		pedidos:  handler.NewPedidosHandler(servicoDePedidos),
+		cupons: handler.NewCuponsHandler(cupons.New(
+			func(ctx context.Context, operacao func(cupons.Repositorio) error) error {
+				return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
+					return operacao(postgres.NewCuponsRepo(tx))
+				})
+			},
+			postgres.NewCuponsRepo(banco.App),
+		)),
 		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
 			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {

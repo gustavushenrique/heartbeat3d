@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import type { ItemDoCarrinho, ItemDoPedido, NovoPedido, Pedido, PedidoCriado, StatusDoPedido } from '@/api/endpoints';
 import { contaDoToken } from './acesso';
 import { calcularDeTeste, cotacaoDeTeste } from './carrinho';
+import { aplicarCupomDeTeste } from './cupons';
 
 const V1 = '/api/v1';
 const CORRIGIVEIS: StatusDoPedido[] = ['AGUARDANDO_PAGAMENTO', 'PAGO', 'NA_FILA'];
@@ -39,6 +40,7 @@ function exemplo(id: string, numero: number, nome: string, email: string, token:
     embrulho_centavos: 0,
     total_centavos: 12280,
     forma_pagamento: 'PIX',
+    cupom_codigo: null,
     dias_producao: 5,
     presente: null,
     texto_corrigivel: true,
@@ -157,7 +159,11 @@ export const pedidosDeTeste = [
     const opcao = guardada.cotacao.opcoes.find((o) => o.id === corpo.frete_opcao_id);
     if (!opcao) return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos: { frete_opcao_id: 'Escolha uma das opções de frete' } });
 
-    const carrinho = calcularDeTeste(corpo.itens, !!corpo.presente?.embrulho);
+    const freteDoCupom = guardada.cotacao.opcoes.find((o) => o.servico === 'ENTREGA')?.valor_original_centavos;
+    const carrinho = aplicarCupomDeTeste(calcularDeTeste(corpo.itens, !!corpo.presente?.embrulho), corpo.cupom, true, freteDoCupom);
+    // O código digitado que não vale recusa o pedido (o superado, não).
+    const recusa = carrinho.cupom_recusado;
+    if (recusa && recusa.erro !== 'ERR_CUPOM_SUPERADO') return falha(422, recusa.erro, recusa.mensagem, { campos: { cupom: recusa.mensagem } });
     const recusado = carrinho.itens.find((i) => !i.disponivel);
     if (recusado) return falha(422, recusado.problema!.codigo, 'Há itens do carrinho que não podem ser vendidos', { campos: { [`itens[${recusado.indice}]`]: recusado.problema!.mensagem } });
 
@@ -174,12 +180,13 @@ export const pedidosDeTeste = [
       entrega: opcao.servico === 'RETIRADA' ? null : { destinatario: corpo.cliente.nome, complemento: '', ...corpo.entrega! },
       frete: opcao,
       subtotal_centavos: carrinho.subtotal_centavos,
-      desconto_centavos: 0,
+      desconto_centavos: carrinho.desconto_centavos,
       desconto_pagamento_centavos: 0,
       frete_centavos: opcao.valor_centavos,
       embrulho_centavos: carrinho.embrulho_centavos,
-      total_centavos: carrinho.subtotal_centavos + opcao.valor_centavos + carrinho.embrulho_centavos,
+      total_centavos: carrinho.subtotal_centavos - carrinho.desconto_centavos + opcao.valor_centavos + carrinho.embrulho_centavos,
       forma_pagamento: corpo.forma_pagamento,
+      cupom_codigo: carrinho.cupom_aplicado?.codigo ?? null,
       dias_producao: carrinho.dias_producao,
       presente: corpo.presente ? { mensagem: corpo.presente.mensagem ?? null, embrulho: !!corpo.presente.embrulho } : null,
       texto_corrigivel: true,

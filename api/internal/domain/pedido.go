@@ -125,6 +125,8 @@ type NovoPedido struct {
 	Presente       *Presente
 	// TextoConferido é a confirmação de RN-165.
 	TextoConferido bool
+	// Cupom é o código digitado (RN-065), vazio quando não há.
+	Cupom string
 	// Chave e RequisicaoHash são a idempotência de RN-079.
 	Chave          uuid.UUID
 	RequisicaoHash string
@@ -230,6 +232,13 @@ func FreteDoPedido(cotacao Cotacao, opcaoID string, subtotalCentavos int64) (Opc
 	return opcao, nil
 }
 
+// EntregaMaisBarata diz se a opção é a entrega mais barata da cotação, a que o frete grátis zera
+// (RN-060, RN-159).
+func EntregaMaisBarata(cotacao Cotacao, opcaoID string) bool {
+	i := slices.IndexFunc(cotacao.Opcoes, func(o OpcaoDeFrete) bool { return o.Servico == ServicoEntrega })
+	return i >= 0 && cotacao.Opcoes[i].ID == opcaoID
+}
+
 // ---------- O pedido ----------
 
 // ItemDoPedido é a cópia de um item vendido (RN-075).
@@ -289,11 +298,13 @@ type Pedido struct {
 	DiasProducao              int32
 	Presente                  *Presente
 	TextoConferidoEm          *time.Time
-	Chave                     uuid.UUID
-	RequisicaoHash            string
-	Itens                     []ItemDoPedido
-	Historico                 []EventoDoPedido
-	CriadoEm                  time.Time
+	// CupomCodigo é a cópia do código do cupom aplicado (RN-075).
+	CupomCodigo    string
+	Chave          uuid.UUID
+	RequisicaoHash string
+	Itens          []ItemDoPedido
+	Historico      []EventoDoPedido
+	CriadoEm       time.Time
 }
 
 // TotalCentavos segue o CHECK da tabela: subtotal menos os descontos, mais frete e embrulho.

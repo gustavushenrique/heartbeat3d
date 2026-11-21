@@ -35,6 +35,10 @@ tags:
     description: >-
       Criação, acompanhamento e correção de texto do pedido (RN-070 a RN-079, RN-165). Visitante
       compra e acompanha pelo link do e-mail; com sessão, ela é conferida.
+  - name: Admin · Cupons
+    description: >-
+      Cadastro de cupons (RN-060 a RN-069). Exige o papel ADMIN, e toda escrita entra na trilha
+      de auditoria (RN-140).
   - name: Admin · Personalização
     description: >-
       Cadastro de cores, formatos, acabamentos, paletas e do montador (RN-040, RN-041, RN-048,
@@ -2301,6 +2305,337 @@ paths:
           $ref: "#/components/responses/Recusada"
         "429":
           $ref: "#/components/responses/Recusada"
+  /api/v1/admin/cupons:
+    get:
+      tags: [Admin · Cupons]
+      operationId: listarCupons
+      summary: Cupons
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: ativo
+          in: query
+          schema:
+            type: string
+            enum: ["true", "false"]
+        - name: aplicacao
+          in: query
+          schema:
+            type: string
+            enum: [CODIGO, AUTOMATICA]
+        - name: busca
+          in: query
+          schema:
+            type: string
+            maxLength: 60
+      responses:
+        "200":
+          description: Os cupons, do mais novo para o mais antigo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/CupomDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+    post:
+      tags: [Admin · Cupons]
+      operationId: criarCupom
+      summary: Cria um cupom
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeCupom"
+      responses:
+        "201":
+          description: Cupom criado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CupomDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/cupons/{id}:
+    get:
+      tags: [Admin · Cupons]
+      operationId: obterCupom
+      summary: Um cupom
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: O cupom.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CupomDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+    put:
+      tags: [Admin · Cupons]
+      operationId: atualizarCupom
+      summary: Edita o cupom inteiro
+      description: Com uso confirmado, código, tipo e valor não mudam (409 ERR_CUPOM_COM_USO, RN-069).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdicaoDeCupom"
+      responses:
+        "200":
+          description: Cupom salvo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CupomDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+    delete:
+      tags: [Admin · Cupons]
+      operationId: excluirCupom
+      summary: Exclui o cupom sem uso
+      description: Cupom com uso responde 409 ERR_CUPOM_COM_USO; ele se desativa (RN-069).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Cupom excluído.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSemDados"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/cupons/{id}/desativar:
+    post:
+      tags: [Admin · Cupons]
+      operationId: desativarCupom
+      summary: Desativa o cupom
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Cupom desativado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CupomDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/cupons/{id}/usos:
+    get:
+      tags: [Admin · Cupons]
+      operationId: listarUsosDoCupom
+      summary: Usos do cupom
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: pagina
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        - name: por_pagina
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Uma página dos usos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [itens, total, pagina, por_pagina]
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/UsoDoCupom"
+                      total:
+                        type: integer
+                      pagina:
+                        type: integer
+                      por_pagina:
+                        type: integer
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
   /api/v1/admin/profissoes:
     get:
       tags: [Admin · Produtos]
@@ -4020,7 +4355,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/ProdutoResumo"
         - type: object
-          required: [descricao, dias_producao, opcoes, materiais, paletas_oferecidas, especificacoes, personalizacao]
+          required: [descricao, dias_producao, opcoes, materiais, paletas_oferecidas, especificacoes, personalizacao, cupons_destaque]
           properties:
             descricao:
               type: string
@@ -4044,6 +4379,17 @@ components:
                 $ref: "#/components/schemas/Especificacao"
             personalizacao:
               $ref: "#/components/schemas/Personalizacao"
+            cupons_destaque:
+              type: array
+              description: Cupons por código anunciados neste produto (RN-065).
+              items:
+                type: object
+                required: [codigo, texto]
+                properties:
+                  codigo:
+                    type: string
+                  texto:
+                    type: string
     Paleta:
       type: object
       required: [slug, nome, cor_base, cor_texto, cor_destaque, cor_realce, permitida_em_porta, disponivel_em]
@@ -4531,7 +4877,43 @@ components:
         cupom:
           type: string
           maxLength: 40
-          description: Ignorado até o módulo 7.
+          description: Código digitado (RN-065).
+        cpf:
+          type: string
+          pattern: "^[0-9]{11}$"
+          description: Do checkout, para conferir a primeira compra de quem não está logado (RN-064).
+        cotacao_id:
+          type: string
+          format: uuid
+          description: Do checkout, para dar valor ao cupom de frete grátis (RN-060).
+    CupomAplicado:
+      type: object
+      required: [codigo, tipo, automatico, desconto_centavos, frete_gratis]
+      properties:
+        codigo:
+          type: string
+        tipo:
+          type: string
+          enum: [PERCENTUAL, VALOR_FIXO, FRETE_GRATIS]
+        automatico:
+          type: boolean
+        desconto_centavos:
+          type: integer
+          format: int64
+          description: Nos itens, mais o frete que o cupom zera, quando já se sabe.
+        frete_gratis:
+          type: boolean
+    CupomRecusado:
+      type: object
+      required: [codigo, erro, mensagem]
+      properties:
+        codigo:
+          type: string
+        erro:
+          type: string
+          description: O código ERR_CUPOM_* do motivo (ERR_CUPOM_SUPERADO quando um automático maior venceu).
+        mensagem:
+          type: string
     ProblemaDoItem:
       type: object
       required: [codigo, mensagem]
@@ -4548,11 +4930,15 @@ components:
             type: string
     ItemCalculado:
       type: object
-      required: [indice, tipo, titulo, descricao, quantidade, preco_unitario_centavos, total_centavos, dias_producao, disponivel, problema]
+      required: [indice, tipo, titulo, descricao, quantidade, preco_unitario_centavos, total_centavos, desconto_centavos, dias_producao, disponivel, problema]
       properties:
         indice:
           type: integer
           description: Posição do item no corpo enviado.
+        desconto_centavos:
+          type: integer
+          format: int64
+          description: A parte do cupom neste item (RN-067).
         tipo:
           type: string
           enum: [PRODUTO, KIT, PLACA_MONTADA]
@@ -4591,7 +4977,7 @@ components:
           type: string
     CarrinhoCalculado:
       type: object
-      required: [itens, subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, embrulho_centavos, embrulho_preco_centavos, total_estimado_centavos, dias_producao, avisos]
+      required: [itens, subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, primeira_compra_no_checkout, embrulho_centavos, embrulho_preco_centavos, total_estimado_centavos, dias_producao, avisos]
       properties:
         itens:
           type: array
@@ -4605,11 +4991,16 @@ components:
           type: integer
           format: int64
         cupom_aplicado:
-          type: string
+          allOf:
+            - $ref: "#/components/schemas/CupomAplicado"
           nullable: true
         cupom_recusado:
-          type: string
+          allOf:
+            - $ref: "#/components/schemas/CupomRecusado"
           nullable: true
+        primeira_compra_no_checkout:
+          type: boolean
+          description: Há cupom de primeira compra, e falta saber quem compra (RN-064).
         embrulho_centavos:
           type: integer
           format: int64
@@ -4749,7 +5140,7 @@ components:
         cupom:
           type: string
           maxLength: 40
-          description: Ignorado até o módulo 7.2.
+          description: Código digitado. O servidor confere e reserva o uso (RN-069); o que não vale recusa o pedido com ERR_CUPOM_*.
     EntregaDoPedido:
       type: object
       required: [cep, logradouro, numero, bairro, cidade, uf]
@@ -4873,7 +5264,7 @@ components:
       enum: [AGUARDANDO_PAGAMENTO, PAGO, NA_FILA, IMPRIMINDO, AGUARDANDO_POSTAGEM, AGUARDANDO_RETIRADA, ENVIADO, ENTREGUE, CANCELADO]
     Pedido:
       type: object
-      required: [id, numero, numero_exibido, status, criado_em, cliente, entrega, frete, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, texto_corrigivel, itens, historico]
+      required: [id, numero, numero_exibido, status, criado_em, cliente, entrega, frete, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, cupom_codigo, dias_producao, presente, texto_corrigivel, itens, historico]
       properties:
         id:
           type: string
@@ -4924,6 +5315,10 @@ components:
         forma_pagamento:
           type: string
           enum: [PIX, CARTAO, BOLETO]
+        cupom_codigo:
+          type: string
+          nullable: true
+          description: O cupom aplicado, como cópia (RN-075).
         dias_producao:
           type: integer
         presente:
@@ -5010,6 +5405,163 @@ components:
           type: integer
         por_pagina:
           type: integer
+    EdicaoDeCupom:
+      type: object
+      required: [codigo, descricao, tipo, aplicacao, escopo, valido_de]
+      properties:
+        codigo:
+          type: string
+          description: Letras, números e hífen (RN-060). Gravado em maiúsculas.
+        descricao:
+          type: string
+          maxLength: 200
+        texto_destaque:
+          type: string
+          maxLength: 80
+        tipo:
+          type: string
+          enum: [PERCENTUAL, VALOR_FIXO, FRETE_GRATIS]
+        percentual:
+          type: string
+          description: Decimal em texto, até duas casas ("15.00"). Só no PERCENTUAL.
+        valor_centavos:
+          type: integer
+          format: int64
+        desconto_maximo_centavos:
+          type: integer
+          format: int64
+        aplicacao:
+          type: string
+          enum: [CODIGO, AUTOMATICA]
+          description: AUTOMATICA só com so_primeira_compra (RN-065).
+        escopo:
+          type: string
+          enum: [PEDIDO, PRODUTOS, CATEGORIAS]
+        produto_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        categorias:
+          type: array
+          description: Caminhos ("decoracao" com as subcategorias; "decoracao/porta" só ela).
+          items:
+            type: string
+        valor_minimo_centavos:
+          type: integer
+          format: int64
+        limite_usos_total:
+          type: integer
+        limite_usos_cliente:
+          type: integer
+        so_primeira_compra:
+          type: boolean
+        aceita_kit:
+          type: boolean
+        destacar_no_produto:
+          type: boolean
+        valido_de:
+          type: string
+          format: date
+        valido_ate:
+          type: string
+          format: date
+        ativo:
+          type: boolean
+    CupomDoAdmin:
+      type: object
+      required: [id, codigo, descricao, texto_destaque, tipo, percentual, valor_centavos, desconto_maximo_centavos, aplicacao, escopo, produto_ids, categorias, valor_minimo_centavos, limite_usos_total, limite_usos_cliente, so_primeira_compra, aceita_kit, destacar_no_produto, valido_de, valido_ate, ativo, usos_reservados, usos_confirmados]
+      properties:
+        id:
+          type: string
+          format: uuid
+        codigo:
+          type: string
+        descricao:
+          type: string
+        texto_destaque:
+          type: string
+          nullable: true
+        tipo:
+          type: string
+          enum: [PERCENTUAL, VALOR_FIXO, FRETE_GRATIS]
+        percentual:
+          type: string
+          nullable: true
+        valor_centavos:
+          type: integer
+          format: int64
+          nullable: true
+        desconto_maximo_centavos:
+          type: integer
+          format: int64
+          nullable: true
+        aplicacao:
+          type: string
+          enum: [CODIGO, AUTOMATICA]
+        escopo:
+          type: string
+          enum: [PEDIDO, PRODUTOS, CATEGORIAS]
+        produto_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        categorias:
+          type: array
+          items:
+            type: string
+        valor_minimo_centavos:
+          type: integer
+          format: int64
+          nullable: true
+        limite_usos_total:
+          type: integer
+          nullable: true
+        limite_usos_cliente:
+          type: integer
+          nullable: true
+        so_primeira_compra:
+          type: boolean
+        aceita_kit:
+          type: boolean
+        destacar_no_produto:
+          type: boolean
+        valido_de:
+          type: string
+          format: date
+        valido_ate:
+          type: string
+          format: date
+          nullable: true
+        ativo:
+          type: boolean
+        usos_reservados:
+          type: integer
+        usos_confirmados:
+          type: integer
+    UsoDoCupom:
+      type: object
+      required: [situacao, desconto_centavos, criado_em, pedido_id, pedido_numero, cliente, pedido_status]
+      properties:
+        situacao:
+          type: string
+          enum: [RESERVADO, CONFIRMADO, LIBERADO]
+        desconto_centavos:
+          type: integer
+          format: int64
+        criado_em:
+          type: string
+          format: date-time
+        pedido_id:
+          type: string
+          format: uuid
+        pedido_numero:
+          type: string
+        cliente:
+          type: string
+        pedido_status:
+          type: string
     EnderecoDoCep:
       type: object
       required: [cep, logradouro, bairro, cidade, uf]

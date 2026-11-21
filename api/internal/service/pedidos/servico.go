@@ -17,6 +17,7 @@ import (
 
 	"github.com/gustavushenrique/heartbeat3d/api/internal/domain"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/email"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/sessao"
 )
 
@@ -43,12 +44,16 @@ type Repositorio interface {
 	BuscarPedidoParaAlterar(ctx context.Context, id uuid.UUID) (domain.Pedido, error)
 	ListarPedidosDoUsuario(ctx context.Context, usuarioID uuid.UUID, pagina, porPagina int) ([]domain.Pedido, int, error)
 	CorrigirTexto(ctx context.Context, pedidoID uuid.UUID, item domain.ItemDoPedido) error
+	// O cupom, na mesma transação (RN-069).
+	carrinho.RepositorioDeCupons
+	ReservarUso(ctx context.Context, u domain.ReservaDoCupom) error
 }
 
 // Carrinho é o cálculo do módulo 6, o mesmo que a tela mostrou: preço, disponibilidade e
-// detalhe de cada item (RN-070, RN-071). Quem implementa é service/carrinho.Servico.
+// detalhe de cada item (RN-070, RN-071). Quem implementa é service/carrinho.Servico. O cupom não
+// entra aqui: ele é aplicado de novo dentro da transação do pedido, com a linha travada.
 type Carrinho interface {
-	Calcular(ctx context.Context, itens []domain.ItemPedido, embrulho bool) (domain.Carrinho, error)
+	Calcular(ctx context.Context, itens []domain.ItemPedido, opcoes carrinho.OpcoesDoCalculo) (domain.Carrinho, error)
 }
 
 // Dependencias do serviço.
@@ -111,11 +116,11 @@ func (s *Servico) Criar(ctx context.Context, n domain.NovoPedido, atual *sessao.
 		embrulho = n.Presente.Embrulho
 	}
 	// O cálculo lê o catálogo fora da transação: são leituras, e a transação fica curta.
-	carrinho, err := s.carrinho.Calcular(ctx, n.Itens, embrulho)
+	calculado, err := s.carrinho.Calcular(ctx, n.Itens, carrinho.OpcoesDoCalculo{Embrulho: embrulho})
 	if err != nil {
 		return Criado{}, err
 	}
-	itens, err := domain.ItensDoPedido(n.Itens, carrinho.Itens)
+	itens, err := domain.ItensDoPedido(n.Itens, calculado.Itens)
 	if err != nil {
 		return Criado{}, err
 	}
@@ -148,12 +153,18 @@ func (s *Servico) Criar(ctx context.Context, n domain.NovoPedido, atual *sessao.
 			return err
 		}
 
-		pedido, err := s.montar(ctx, r, n, carrinho, itens, atual)
+		pedido, reserva, err := s.montar(ctx, r, n, calculado, itens, atual)
 		if err != nil {
 			return err
 		}
 		if err := r.CriarPedido(ctx, pedido); err != nil {
 			return err
+		}
+		// RN-069: a vaga do cupom fica reservada junto com o pedido; se algo falhar, as duas saem.
+		if reserva != nil {
+			if err := r.ReservarUso(ctx, *reserva); err != nil {
+				return err
+			}
 		}
 		inicio := domain.EventoDoPedido{StatusNovo: pedido.Status, Origem: domain.OrigemHistoricoCliente, Observacao: "Pedido criado"}
 		if err := r.RegistrarHistorico(ctx, pedido.ID, inicio, nil); err != nil {
@@ -180,71 +191,104 @@ func (s *Servico) Criar(ctx context.Context, n domain.NovoPedido, atual *sessao.
 }
 
 // montar confere a cotação, decide o frete, acha (ou cria) a conta e monta o pedido.
-func (s *Servico) montar(ctx context.Context, r Repositorio, n domain.NovoPedido, carrinho domain.Carrinho, itens []domain.ItemDoPedido, atual *sessao.Atual) (domain.Pedido, error) {
+func (s *Servico) montar(ctx context.Context, r Repositorio, n domain.NovoPedido, calculado domain.Carrinho, itens []domain.ItemDoPedido, atual *sessao.Atual) (domain.Pedido, *domain.ReservaDoCupom, error) {
 	agora := s.agora().UTC()
 	cotacao, err := r.BuscarCotacao(ctx, n.CotacaoID)
 	if err != nil {
-		return domain.Pedido{}, err
+		return domain.Pedido{}, nil, err
 	}
 	// RN-160: cotação vencida, ou de outros itens, pede outra cotação.
 	if cotacao.Vencida(agora) || domain.HashDosItens(n.Itens) != cotacao.ItensHash {
-		return domain.Pedido{}, domain.ErrCotacaoExpirada
+		return domain.Pedido{}, nil, domain.ErrCotacaoExpirada
 	}
-	// O desconto do cupom entra no módulo 7.2, antes do frete grátis (RN-159).
-	subtotalComDesconto := carrinho.SubtotalCentavos - carrinho.DescontoCentavos
-	frete, err := domain.FreteDoPedido(cotacao, n.FreteOpcaoID, subtotalComDesconto)
+	usuario, err := s.conta(ctx, r, n.Cliente, atual)
 	if err != nil {
-		return domain.Pedido{}, err
+		return domain.Pedido{}, nil, err
+	}
+
+	// RN-066 a RN-069: o cupom é escolhido de novo, com as linhas travadas, pelo CPF e pela conta
+	// do pedido. O código digitado que não vale recusa o pedido; o que perdeu para um automático
+	// maior, não.
+	cliente := carrinho.ClienteDaCompra{UsuarioID: &usuario.ID, CPF: n.Cliente.CPF}
+	cupom, err := carrinho.AplicarCupom(ctx, r, n.Cupom, calculado.Itens,
+		carrinho.FreteQueOCupomZera(cotacao, calculado.SubtotalCentavos), cliente, domain.HojeNaLoja(agora), true)
+	if err != nil {
+		return domain.Pedido{}, nil, err
+	}
+	if cupom.Recusa != nil && !errors.Is(cupom.Recusa.Erro, domain.ErrCupomSuperado) {
+		return domain.Pedido{}, nil, cupom.Recusa.Erro
+	}
+	var desconto int64
+	if cupom.Aplicado != nil {
+		for i := range itens {
+			itens[i].DescontoCentavos = cupom.Aplicado.Desconto.PorItem[i]
+			desconto += itens[i].DescontoCentavos
+		}
+	}
+
+	// RN-159: o frete grátis por valor conta o subtotal já com o desconto do cupom.
+	frete, err := domain.FreteDoPedido(cotacao, n.FreteOpcaoID, calculado.SubtotalCentavos-desconto)
+	if err != nil {
+		return domain.Pedido{}, nil, err
+	}
+	if cupom.Aplicado != nil && cupom.Aplicado.Desconto.FreteGratis && domain.EntregaMaisBarata(cotacao, frete.ID) {
+		// RN-060: o cupom de frete grátis zera a entrega mais barata.
+		frete.ValorCentavos, frete.Gratis = 0, true
 	}
 	var entrega *domain.Entrega
 	if frete.Servico == domain.ServicoEntrega {
 		if err := domain.ConferirEntrega(n.Entrega, cotacao); err != nil {
-			return domain.Pedido{}, err
+			return domain.Pedido{}, nil, err
 		}
 		entrega = n.Entrega
 	}
-
-	usuario, err := s.conta(ctx, r, n.Cliente, atual)
-	if err != nil {
-		return domain.Pedido{}, err
-	}
 	emOutraConta, err := s.vincularCPF(ctx, r, usuario, n.Cliente.CPF)
 	if err != nil {
-		return domain.Pedido{}, err
+		return domain.Pedido{}, nil, err
 	}
 	// O checkout era mock até aqui e não gravava contato nenhum. Conta sem telefone ou sem
 	// endereço recebe os da compra como principais; quem já tem não ganha duplicata.
 	telefones, enderecos, err := r.ContarContatos(ctx, usuario.ID)
 	if err != nil {
-		return domain.Pedido{}, err
+		return domain.Pedido{}, nil, err
 	}
 	if telefones == 0 {
 		if err := r.CriarTelefone(ctx, usuario.ID, n.Cliente.Telefone); err != nil {
-			return domain.Pedido{}, err
+			return domain.Pedido{}, nil, err
 		}
 	}
 	if enderecos == 0 && entrega != nil {
 		if err := r.CriarEndereco(ctx, usuario.ID, *entrega); err != nil {
-			return domain.Pedido{}, err
+			return domain.Pedido{}, nil, err
 		}
 	}
 
 	numero, err := r.ProximoNumero(ctx)
 	if err != nil {
-		return domain.Pedido{}, err
+		return domain.Pedido{}, nil, err
 	}
 	pedido := domain.Pedido{
 		ID: domain.NovoID(), Numero: numero, UsuarioID: usuario.ID, Status: domain.PedidoAguardandoPagamento,
 		Cliente: n.Cliente, CPFEmOutraConta: emOutraConta, Entrega: entrega, CotacaoID: n.CotacaoID, Frete: frete,
-		SubtotalCentavos: carrinho.SubtotalCentavos, DescontoCentavos: carrinho.DescontoCentavos,
-		FreteCentavos: frete.ValorCentavos, EmbrulhoCentavos: carrinho.EmbrulhoCentavos,
-		FormaPagamento: n.FormaPagamento, DiasProducao: carrinho.DiasProducao, Presente: n.Presente,
+		SubtotalCentavos: calculado.SubtotalCentavos, DescontoCentavos: desconto,
+		FreteCentavos: frete.ValorCentavos, EmbrulhoCentavos: calculado.EmbrulhoCentavos,
+		FormaPagamento: n.FormaPagamento, DiasProducao: calculado.DiasProducao, Presente: n.Presente,
 		Chave: n.Chave, RequisicaoHash: n.RequisicaoHash, Itens: itens, CriadoEm: agora,
 	}
 	if domain.TemTextoPersonalizado(n.Itens) {
 		pedido.TextoConferidoEm = &agora
 	}
-	return pedido, nil
+	var reserva *domain.ReservaDoCupom
+	if a := cupom.Aplicado; a != nil {
+		pedido.CupomCodigo = a.Cupom.Codigo
+		// O desconto do uso conta o frete que o cupom zerou, para o admin ver quanto ele custou.
+		valor := desconto
+		if a.Desconto.FreteGratis && frete.Gratis {
+			valor += frete.ValorOriginalCentavos
+		}
+		reserva = &domain.ReservaDoCupom{CupomID: a.Cupom.ID, PedidoID: pedido.ID, UsuarioID: usuario.ID, CPF: n.Cliente.CPF, DescontoCentavos: valor}
+	}
+	return pedido, reserva, nil
 }
 
 // conta é a conta do pedido (RN-073): a da sessão; sem sessão, a do e-mail; sem conta, uma

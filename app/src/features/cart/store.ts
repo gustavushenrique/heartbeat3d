@@ -31,6 +31,9 @@ export const CART_KEY = 'pn-cart';
 
 interface CartState {
   items: CartItem[];
+  /** O código de cupom digitado (RN-065). Fica com o carrinho até o checkout; o servidor decide se vale. */
+  cupom: string;
+  setCupom: (codigo: string) => void;
   add: (item: NewCartItem) => void;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
@@ -42,11 +45,14 @@ export const useCart = create<CartState>()(
   persist(
     (set) => ({
       items: [],
+      cupom: '',
+      setCupom: (codigo) => set({ cupom: codigo.trim().toUpperCase() }),
       add: (item) => set((s) => ({ items: addItem(s.items, item) })),
       setQty: (key, qty) => set((s) => ({ items: setQuantity(s.items, key, qty) })),
       remove: (key) => set((s) => ({ items: removeItem(s.items, key) })),
       setText: (key, text) => set((s) => ({ items: updateCustomText(s.items, key, text) })),
-      clear: () => set({ items: [] }),
+      // O cupom sai junto: o pedido feito já o usou.
+      clear: () => set({ items: [], cupom: '' }),
     }),
     {
       name: CART_KEY,

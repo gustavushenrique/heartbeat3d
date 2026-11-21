@@ -174,14 +174,4 @@ func PedidoConfirmado(nome, destinatario string, d DadosDoPedidoConfirmado) (dom
 }
 
 // Reais escreve centavos como o brasileiro lê: "R$ 1.234,56".
-func Reais(centavos int64) string {
-	sinal := ""
-	if centavos < 0 {
-		sinal, centavos = "-", -centavos
-	}
-	inteiro := fmt.Sprintf("%d", centavos/100)
-	for i := len(inteiro) - 3; i > 0; i -= 3 {
-		inteiro = inteiro[:i] + "." + inteiro[i:]
-	}
-	return fmt.Sprintf("%sR$ %s,%02d", sinal, inteiro, centavos%100)
-}
+func Reais(centavos int64) string { return domain.Reais(centavos) }
