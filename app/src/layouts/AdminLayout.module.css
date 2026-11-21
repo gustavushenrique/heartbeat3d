@@ -54,6 +54,31 @@
     padding: 0;
   }
 
+  .recolhido .conta {
+    justify-content: center;
+    padding: var(--space-1) 0;
+    background: transparent;
+  }
+
+  .recolhido .contaTexto {
+    display: none;
+  }
+
+  /* Recolhido, o rótulo do grupo vira uma linha fina entre os grupos. */
+  .recolhido .grupoTitulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Recolhido, o nome da tela aparece fora da faixa: o menu não pode cortar o que passa dele. */
+  .recolhido .menu {
+    overflow: visible;
+  }
+
   .recolhido .label {
     position: absolute;
     left: calc(100% + var(--space-3));
@@ -93,19 +118,48 @@
     display: none !important;
   }
 
-  /* No celular o menu ocupa o topo; fechado, fica só a marca e o botão. */
-  .fechadoNoCelular .menu,
-  .fechadoNoCelular .store {
-    display: none;
+  /* No celular, a barra do topo tem só a marca e o botão; o menu abre numa gaveta por cima da
+     tela, que fecha ao escolher a tela, com Esc ou com o clique fora. */
+  .brand {
+    padding-bottom: 0;
   }
 
-  .fechadoNoCelular .brand {
-    padding-bottom: 0;
+  .gaveta {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(320px, 86vw);
+    padding: var(--space-6) var(--space-4);
+    background: var(--marinho-fill);
+    box-shadow: var(--shadow-card-hover);
+    overflow-y: auto;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition:
+      transform 0.22s ease,
+      visibility 0.22s;
+  }
+
+  .side:not(.fechadoNoCelular) .gaveta {
+    transform: none;
+    visibility: visible;
+  }
+
+  .fundoDaGaveta {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    background: color-mix(in srgb, var(--ink) 45%, transparent);
+  }
+
+  .fecharGaveta {
+    align-self: flex-end;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .side,
+  .gaveta,
   .recolhido .label {
     transition: none;
   }
@@ -172,13 +226,52 @@
   color: var(--on-fill-muted);
 }
 
+/* No desktop, a gaveta é só o miolo do menu: grupos em cima, conta no rodapé. */
+.gaveta {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* Com a janela baixa, o menu rola por dentro e o "Ver loja" continua no rodapé. */
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Grupo do menu: rótulo pequeno e apagado em caixa alta, como uma seção. */
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Linha branca fina entre os grupos, aberto ou recolhido. */
+.grupo + .grupo {
+  padding-top: var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--on-fill) 28%, transparent);
+}
+
+.grupoTitulo {
+  padding: 0 var(--space-3);
+  font: 700 11px/16px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-fill-muted);
+}
+
+.itens {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .item {
@@ -188,6 +281,7 @@
   gap: 10px;
   min-height: 40px;
   padding: 0 var(--space-3);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   color: var(--on-fill-muted);
   text-decoration: none;
@@ -203,8 +297,23 @@ a.item:focus-visible {
   outline-color: var(--on-fill);
 }
 
+/* Marca verde à esquerda do item aberto: acha a tela atual também no menu recolhido, sem texto. */
+a.item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--verde);
+}
+
+/* A tela aberta vira uma pílula com borda fina e sombra leve, destacada do fundo marinho. */
 a.item[aria-current='page'] {
   background: color-mix(in srgb, var(--on-fill) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--on-fill) 28%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 25%, transparent);
   color: var(--on-fill);
   font-weight: 600;
 }
@@ -229,10 +338,6 @@ a.item[aria-current='page'] {
   border: 1px solid color-mix(in srgb, var(--on-fill) 40%, transparent);
 }
 
-.store {
-  margin-top: auto;
-  justify-content: space-between;
-}
 
 .main {
   flex: 999 1 640px;
@@ -266,3 +371,80 @@ a.item[aria-current='page'] {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* ---------- Rodapé: a conta aberta, a loja e a saída ---------- */
+
+.rodape {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--on-fill) 28%, transparent);
+}
+
+.conta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--on-fill) 8%, transparent);
+  min-width: 0;
+}
+
+.avatar {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--on-fill);
+  color: var(--marinho-fill);
+  font: 700 12px/1 var(--font-mono);
+}
+
+.contaTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.contaNome,
+.contaEmail {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contaNome {
+  font: 600 14px/18px var(--font-sans);
+}
+
+.contaEmail {
+  font: 400 12px/16px var(--font-sans);
+  color: var(--on-fill-muted);
+}
+
+/* "Sair" é botão, com a cara dos links do menu. */
+button.item {
+  width: 100%;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  text-align: left;
+}
+
+button.item:hover {
+  color: var(--on-fill);
+  background: color-mix(in srgb, var(--on-fill) 8%, transparent);
+}
+
+button.item:focus-visible {
+  outline-color: var(--on-fill);
+}
+

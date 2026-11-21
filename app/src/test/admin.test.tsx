@@ -108,3 +108,32 @@ describe('admin de pedidos (MSW)', () => {
     expect(screen.queryByRole('button', { name: 'Gerar SVG do pedido #0007' })).not.toBeInTheDocument();
   });
 });
+
+describe('menu do admin', () => {
+  it('agrupa as telas na ordem da dependência: cadastros, vendas e gestão', async () => {
+    entrarComoAdmin();
+    renderApp('/admin/produtos');
+    const menu = await screen.findByRole('navigation', { name: 'Admin' });
+    const grupos = within(menu)
+      .getAllByRole('list')
+      .map((l) => l.getAttribute('aria-labelledby') && document.getElementById(l.getAttribute('aria-labelledby')!)?.textContent);
+    expect(grupos).toEqual(['Cadastros', 'Vendas', 'Gestão']);
+
+    const nomes = (grupo: string) => within(within(menu).getByRole('list', { name: grupo })).getAllByRole('listitem').map((i) => i.textContent);
+    // Dentro dos cadastros, o que vem antes: o produto aponta para cor e profissão; o banner, para produto, kit e cupom.
+    expect(nomes('Cadastros')).toEqual(['Cores e materiais', 'Profissões', 'Produtos', 'Kits', 'Cupons', 'Banners da home']);
+    expect(nomes('Vendas')).toEqual(['Pedidos', 'Orçamentos e espera', 'Suporte', 'Fila de impressãoem breve']);
+    expect(nomes('Gestão')).toEqual(['Faturamento', 'Estoque e compras', 'Calculadora']);
+    expect(within(menu).getByRole('link', { name: 'Produtos' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('o rodapé mostra a conta aberta e sai pelo mesmo caminho da loja', async () => {
+    const user = userEvent.setup();
+    entrarComoAdmin();
+    renderApp('/admin/produtos');
+    const menu = await screen.findByRole('navigation', { name: 'Admin' });
+    expect(within(menu).getByRole('link', { name: 'Ver loja' })).toHaveAttribute('href', '/');
+    await user.click(within(menu).getByRole('button', { name: 'Sair' }));
+    expect(await screen.findByText('Você saiu da conta.')).toBeInTheDocument();
+  });
+});

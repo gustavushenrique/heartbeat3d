@@ -25,7 +25,7 @@ describe('admin · personalização', () => {
   it('desativar uma cor avisa que ela some da loja, salva e tira a cor do montador', async () => {
     const user = userEvent.setup();
     const { unmount } = renderApp('/admin/personalizacao');
-    await screen.findByRole('heading', { level: 1, name: 'Personalização' });
+    await screen.findByRole('heading', { level: 1, name: 'Cores e materiais' });
     const preto = await screen.findByRole('article', { name: 'Preto' });
     expect(within(preto).getByText(/Em uso nas paletas Dark Mode, Light Mode, Build Passing/)).toBeInTheDocument();
 

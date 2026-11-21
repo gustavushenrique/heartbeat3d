@@ -43,7 +43,7 @@ const ROUTES: [string, string | RegExp][] = [
   ['/admin/faturamento', 'Faturamento'],
   ['/admin/estoque', 'Estoque e compras'],
   ['/admin/calculadora', 'Calculadora de preço'],
-  ['/admin/personalizacao', 'Personalização'],
+  ['/admin/personalizacao', 'Cores e materiais'],
   ['/admin/orcamentos', 'Orçamentos e lista de espera'],
   ['/admin/produtos', 'Produtos'],
   ['/admin/cupons', 'Cupons'],

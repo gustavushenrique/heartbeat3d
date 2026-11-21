@@ -95,6 +95,10 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
   admin para o armazenamento S3, conferência de tipo, tamanho e dimensão no servidor, e a forma
   de servir a imagem em público (hoje o bucket é privado). Até lá, o visual do banner é a prévia
   renderizada de um produto.
+- [ ] **PT-038 · Contadores no menu do admin** (módulos 9 e 10): número ao lado de Pedidos
+  (aguardando produção), Suporte (chamados sem resposta) e Orçamentos (novos), vindo de uma rota
+  própria (`GET /admin/resumo`) com as contagens calculadas no servidor. Espera os pedidos do admin e o
+  suporte saírem do mock.
 
 ## PT-04x · Layout e experiência
 

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
 import { consultaDeCep } from '@/api/queries';
-import { atualizarPerfil, sair, type EdicaoDoPerfil, type Endereco, type Perfil, type Telefone } from '@/api/endpoints';
+import { atualizarPerfil, type EdicaoDoPerfil, type Endereco, type Perfil, type Telefone } from '@/api/endpoints';
 import { Button, ButtonLink, Icon, TextField, type IconName } from '@/components/ds';
 import { accountKeys, useMe, useMyOrders } from '@/features/account/queries';
 import { StatusDoPedidoBadge } from '@/features/pedidos/status';
 import { useSession } from '@/features/account/session';
+import { useSair } from '@/features/account/useSair';
 import { notify, notifyFromProblem } from '@/components/Toast';
 import { formatDate, formatMoney } from '@/lib/format';
 import { maskCep, maskCpf, maskPhone, onlyDigits } from '@/lib/masks';
@@ -26,27 +27,16 @@ const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
 export function AccountLayout() {
   const status = useSession((s) => s.status);
   const token = useSession((s) => s.token);
-  const signOut = useSession((s) => s.signOut);
   const admin = useSession((s) => s.usuario?.papel === 'ADMIN');
   const me = useMe();
   const location = useLocation();
   const conteudo = useTransicaoDeTela<HTMLDivElement>(location.pathname);
-  const navigate = useNavigate();
-  const qc = useQueryClient();
+  const exit = useSair();
 
   // No F5 a sessão volta pelo refresh: enquanto ele não responde, a tela não decide nada.
   if (status === 'carregando') return <main className={`container ${styles.page}`} aria-busy="true" />;
   if (!token) return <Navigate to={`/conta/entrar?voltar=${encodeURIComponent(location.pathname + location.search)}`} replace />;
 
-  async function exit() {
-    // O servidor encerra só esta sessão (RN-013). Se a chamada falhar, a sessão local sai do
-    // mesmo jeito: a pessoa pediu para sair.
-    await sair().catch(() => undefined);
-    signOut();
-    qc.removeQueries({ queryKey: ['me'] });
-    notify.ok('Você saiu da conta.');
-    navigate('/');
-  }
 
   return (
     <main className={`container ${styles.page}`}>

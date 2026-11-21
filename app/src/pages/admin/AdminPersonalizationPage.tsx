@@ -115,7 +115,7 @@ export function AdminPersonalizationPage() {
   const tab = TABS.find((t) => t.id === params.get('aba')) ?? TABS[0]!;
   return (
     <main className={styles.page}>
-      <AdminHeader eyebrow="cadastro" title="Personalização" lead="O que você consegue imprimir hoje. A loja só oferece o que estiver marcado como disponível aqui." />
+      <AdminHeader eyebrow="cadastro" title="Cores e materiais" lead="O que você consegue imprimir hoje. A loja só oferece o que estiver marcado como disponível aqui." />
 
       <nav aria-label="Seções do cadastro" className={styles.tabs}>
         {TABS.map((t) => (
