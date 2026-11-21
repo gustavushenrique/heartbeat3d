@@ -171,6 +171,13 @@ const paths = {
       <path d="M5 11v9h14v-9M10 20v-5h4v5" />
     </>
   ),
+  // "Alterar senha" na conta.
+  key: (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="M10.8 12.2 20 3M17 6l3 3M15 8l2 2" />
+    </>
+  ),
   // Campo de senha: mostrar e esconder o que foi digitado.
   eye: (
     <>

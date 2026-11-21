@@ -99,6 +99,11 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 ## PN-03x · Clientes
 
 - [ ] **PN-030 · Troca de e-mail da conta** (RN-024): entra no lançamento ou depois?
+- [ ] **PN-033 · Fluxo de troca e de reset de senha** (RN-004 a RN-006): rever os dois. Ideia
+  do dono (21/11/2026): confirmar a troca com um código enviado ao e-mail cadastrado na conta, em
+  vez de (ou além de) pedir a senha atual. Mexe na API de acesso e nas telas de senha; decidir antes
+  de mudar. Até lá, "Alterar senha" na conta usa a tela de hoje, que pede a senha atual quando o
+  servidor exige.
 
 ## PN-04x · Cupons
 

@@ -27,6 +27,8 @@ describe('minha conta', () => {
     expect(await screen.findByText('#0013')).toBeInTheDocument(); // pedidos da Ana
     expect(screen.queryByText('#0012')).not.toBeInTheDocument(); // da Marina
     expect(screen.getByRole('link', { name: /Oi, Ana/ })).toBeInTheDocument(); // header
+    // A troca de senha fica no menu da conta, logo antes de sair.
+    expect(screen.getByRole('link', { name: 'Alterar senha' })).toHaveAttribute('href', '/conta/nova-senha');
 
     await user.click(screen.getByRole('button', { name: 'Sair' }));
     expect(useSession.getState().token).toBeNull();

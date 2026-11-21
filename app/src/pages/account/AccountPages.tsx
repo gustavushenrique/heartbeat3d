@@ -70,6 +70,14 @@ export function AccountLayout() {
                 </Link>
               </li>
             )}
+            {/* A troca de senha usa a tela de hoje, que pede a senha atual quando o servidor exige
+                (o fluxo com código por e-mail está em discussão na PN-033). */}
+            <li className={admin ? undefined : styles.sideSep}>
+              <Link to="/conta/nova-senha" className={styles.sideLink}>
+                <Icon name="key" size={18} />
+                Alterar senha
+              </Link>
+            </li>
             <li>
               <button type="button" className={styles.sideLink} onClick={exit}>
                 <Icon name="logout" size={18} />
