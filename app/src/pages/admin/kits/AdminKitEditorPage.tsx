@@ -359,12 +359,19 @@ function EditorDeKit({ kit }: { kit?: KitDoAdmin }) {
           </ul>
         </fieldset>
 
+        {/* Excluir fica longe do salvar, no fim do formulário, como no cupom. */}
         {kit && (
-          <div>
-            <button type="button" className={styles.dangerBtn} onClick={() => setExcluindo(true)}>
-              Excluir kit…
-            </button>
-          </div>
+          <section className={own.perigo} aria-labelledby={`${uid}-perigo`}>
+            <div>
+              <h2 id={`${uid}-perigo`} className={styles.h3}>
+                Excluir kit
+              </h2>
+              <p className={styles.help}>O kit sai do cadastro e da loja. Os produtos dele não mudam, e pedidos já feitos guardam a composição do kit (RN-052).</p>
+            </div>
+            <Button variant="secondary" onClick={() => setExcluindo(true)}>
+              Excluir
+            </Button>
+          </section>
         )}
       </form>
 

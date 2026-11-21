@@ -163,3 +163,19 @@
     grid-template-columns: 1fr auto;
   }
 }
+
+/* Excluir fica longe do salvar, no fim do formulário (o mesmo desenho do cupom). */
+.perigo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+
+.perigo h2 {
+  margin: 0;
+}
