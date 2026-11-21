@@ -31,3 +31,4 @@ Padrão trazido do adois.
 | 5 Admin: produtos, kits e profissões | [`modulo-05-produtos.md`](./modulo-05-produtos.md) |
 | 6 Carrinho e frete | [`modulo-06-carrinho-frete.md`](./modulo-06-carrinho-frete.md) |
 | 7.1 Pedido | [`modulo-07a-pedidos.md`](./modulo-07a-pedidos.md) |
+| 7.2 Cupons | [`modulo-07b-cupons.md`](./modulo-07b-cupons.md) |

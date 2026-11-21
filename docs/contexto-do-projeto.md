@@ -12,9 +12,9 @@ demanda (Bambu Lab A1 com AMS Lite, PLA e PETG, sem pintura manual), em Uberlân
 abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 - **Front** (`app/`): React 18 + Vite + TypeScript, ~30 telas da loja, da conta e do admin.
-  Módulos 1 a 6 e o pedido (7.1) já falam com a API; o resto ainda roda sobre mock (MSW). 201 testes, axe-core
+  Módulos 1 a 7 já falam com a API; o resto ainda roda sobre mock (MSW). 207 testes, axe-core
   em todas as rotas.
-- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 6 e o 7.1 prontos.
+- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 7 prontos.
 - **Documentação** (`docs/`): padrão AGIIT (base, features, regras numeradas, api) com o que o
   adois tem de melhor (este contexto, checklists de validação, outbox, OpenAPI).
 
@@ -390,5 +390,36 @@ Decisões desta etapa:
 - O admin de pedidos, a produção e o financeiro ainda são mock (`pedidos.json`): pedido novo não
   aparece lá até o módulo 9.
 
-**Próximo passo: entrega 7.2 (cupons).** Começa com o plano da entrega, incluindo o desenho de
-`/admin/cupons`.
+**Entrega 7.2 (cupons) concluída em 21/11/2026; o módulo 7 está fechado.** O cupom vale no carrinho,
+no checkout e no pedido, com o cadastro em `/admin/cupons` e o destaque na página do produto.
+
+- API: migração `000010_cupons` (cupom, escopo, usos e `cupom_codigo` no pedido); o cálculo como
+  regra pura no domínio; a aplicação compartilhada entre o carrinho e o pedido, que trava as linhas
+  do cupom antes de contar os usos e reserva o uso na transação; `/admin/cupons` com auditoria.
+- Front: campo do cupom no carrinho e no checkout (o código fica guardado no carrinho), linha do
+  desconto, aviso de primeira compra, CPF do checkout no cálculo, etiqueta do cupom no produto e a
+  tela nova do admin, com o ícone `tag` no design system.
+- Testes: 207 no front; na API, "as 3 primeiras" com seis pedidos simultâneos.
+
+**Falta conferir no navegador** os checklists dos módulos 0 a 7, incluindo o
+[7.2](./validacao/modulo-07b-cupons.md).
+
+Decisões desta etapa:
+
+- **Cupom de frete grátis zera a entrega mais barata** (RN-060), como o frete grátis por valor.
+- **Primeira compra:** logado, aparece no carrinho; visitante, no checkout, com o CPF (RN-064).
+- **Categoria inclui as subcategorias**, identificada pelo caminho (`decoracao/porta`); a placa
+  montada só entra em cupom do pedido todo (RN-061).
+- **Os limites contam os usos reservados e confirmados**, com as linhas travadas; não há contador.
+- **Percentual em centésimos de ponto no Go** (15% = 1500), `numeric(5,2)` no banco e decimal em
+  texto no JSON: nunca `float`.
+
+**Armadilhas até os próximos módulos:**
+
+- A reserva do cupom só é liberada quando houver cancelamento e expiração de pagamento (módulos 8
+  e 9): até lá, pedido abandonado segura a vaga (`TODO(decisão)` na migração).
+- A cotação decide o frete grátis pelo subtotal sem o cupom; o pedido recalcula com o desconto.
+  Um cupom que derrube o subtotal abaixo de R$ 300,00 só mostra o frete cobrado no pedido.
+
+**Próximo passo: etapa A9, módulo 8 (pagamento).** Depende da PN-060 (gateway, parcelamento e
+desconto do Pix) e da PN-061 (prazos do Pix e do boleto). Começa com o plano do módulo.

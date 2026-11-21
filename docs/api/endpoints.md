@@ -144,8 +144,10 @@ Card de produto (item de `GET /produtos`):
   o admin salva aparece na hora (módulo 4). Erro não é guardado.
 - **Erros:** `ERR_VALIDACAO` (filtro fora do formato de slug, `busca` curta ou longa demais, em
   `data.campos`), `ERR_PRODUTO_NAO_ENCONTRADO` e `ERR_KIT_NAO_ENCONTRADO` (404).
-- **Ainda não entram:** `cupons_destaque[]` (módulo 7, RN-065) e as imagens do produto
-  (módulo 5, PT-026). Campo novo não quebra o contrato.
+- **Destaque de cupom (7.2, RN-065):** `GET /produtos/:slug` traz `cupons_destaque[{ codigo,
+  texto }]`, com os cupons por código, ativos, dentro da validade e marcados para destaque, cujo
+  escopo alcança o produto. Lista vazia quando não há.
+- **Ainda não entram:** as imagens do produto (módulo 5, PT-026). Campo novo não quebra o contrato.
 
 ---
 
@@ -174,10 +176,10 @@ marcar o item em vez de esconder o carrinho inteiro. Os códigos são os da recu
 
 | Método | Rota | Mock | Corpo → Resposta | Erros |
 |---|---|---|---|---|
-| POST | `/carrinho/calcular` | — | `{ itens[], embrulho?, cupom? }` → **200** `{ itens[{ indice, tipo, titulo, descricao, quantidade, preco_unitario_centavos, total_centavos, dias_producao, disponivel, problema }], subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, embrulho_centavos, embrulho_preco_centavos, total_estimado_centavos, dias_producao, avisos[] }`. `embrulho_preco_centavos` vem sempre, para a tela oferecer o embrulho. `cupom` entra no módulo 7: até lá é aceito e ignorado, e `cupom_aplicado` e `cupom_recusado` saem `null` | `ERR_VALIDACAO` |
+| POST | `/carrinho/calcular` | — | Sessão opcional. `{ itens[], embrulho?, cupom?, cpf? }` → **200** `{ itens[{ indice, tipo, titulo, descricao, quantidade, preco_unitario_centavos, total_centavos, dias_producao, disponivel, problema }], subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, embrulho_centavos, embrulho_preco_centavos, total_estimado_centavos, dias_producao, avisos[] }`. `embrulho_preco_centavos` vem sempre, para a tela oferecer o embrulho. Desde a 7.2: `cupom_aplicado { codigo, tipo, automatico, desconto_centavos, frete_gratis }` ou `null`; `cupom_recusado { codigo, erro, mensagem }` quando o código digitado não vale (ou perdeu para um automático maior, RN-066); `itens[].desconto_centavos`; `primeira_compra_no_checkout: true` quando há cupom de primeira compra e falta saber quem compra (visitante sem CPF, RN-064). O `cpf` vem do checkout, só dígitos | `ERR_VALIDACAO` |
 | POST | `/frete/cotacao` | — | `{ cep, itens[] }` → **200** `{ cotacao_id, cep, expira_em, subtotal_centavos, frete_gratis_a_partir_de_centavos, opcoes[{ id, servico, transportadora, nome, prazo_dias, valor_centavos, valor_original_centavos, gratis }] }`. Cota só os itens disponíveis; a retirada (`servico: "RETIRADA"`, `prazo_dias: null`) vem sempre por último (RN-159 a RN-161) | `ERR_VALIDACAO`, `ERR_CEP_INVALIDO`, `ERR_ITEM_INDISPONIVEL` (nenhum item cotável), `ERR_SERVICO_INDISPONIVEL` |
 | GET | `/frete/cotacao/:id` | — | → **200** a mesma resposta da cotação. Lida pelo pedido (módulo 7) e, até lá, pelo mock de pedidos | `ERR_COTACAO_NAO_ENCONTRADA`, `ERR_COTACAO_EXPIRADA` |
-| POST | `/pedidos` | — | Header `Idempotency-Key` (uuid, obrigatório). Sessão opcional. `{ cliente{nome,email,cpf,telefone}, entrega?{destinatario?,cep,logradouro,numero,complemento?,bairro,cidade,uf}, cotacao_id, frete_opcao_id, forma_pagamento, itens[], presente?{mensagem?,embrulho}, texto_conferido, cupom? }` → **201** pedido + `token_acompanhamento`. A mesma chave devolve o mesmo pedido (RN-079); `entrega` é ignorada na retirada; `texto_conferido` é obrigatório com texto personalizado (RN-165) | `ERR_VALIDACAO`, `ERR_ITEM_INDISPONIVEL` / `ERR_PLACA_INVALIDA` / `ERR_TEXTO_INVALIDO` (com `data.campos` por item), `ERR_COTACAO_EXPIRADA`, `ERR_COTACAO_NAO_ENCONTRADA`, `ERR_PEDIDO_DUPLICADO` (409, `data.pedido_id`), `ERR_IDEMPOTENCIA_CONFLITO`, `ERR_CUPOM_*` (7.2) |
+| POST | `/pedidos` | — | Header `Idempotency-Key` (uuid, obrigatório). Sessão opcional. `{ cliente{nome,email,cpf,telefone}, entrega?{destinatario?,cep,logradouro,numero,complemento?,bairro,cidade,uf}, cotacao_id, frete_opcao_id, forma_pagamento, itens[], presente?{mensagem?,embrulho}, texto_conferido, cupom? }`. O cupom é recalculado e reservado na mesma transação (RN-069); código que não vale recusa o pedido com o erro do cupom → **201** pedido + `token_acompanhamento`. A mesma chave devolve o mesmo pedido (RN-079); `entrega` é ignorada na retirada; `texto_conferido` é obrigatório com texto personalizado (RN-165) | `ERR_VALIDACAO`, `ERR_ITEM_INDISPONIVEL` / `ERR_PLACA_INVALIDA` / `ERR_TEXTO_INVALIDO` (com `data.campos` por item), `ERR_COTACAO_EXPIRADA`, `ERR_COTACAO_NAO_ENCONTRADA`, `ERR_PEDIDO_DUPLICADO` (409, `data.pedido_id`), `ERR_IDEMPOTENCIA_CONFLITO`, `ERR_CUPOM_*` |
 | GET | `/pedidos/:id` | — | Sessão do dono ou `?token=` → pedido com itens (cópia), `texto_corrigivel` e histórico. Sem CPF nem telefone | `ERR_PEDIDO_NAO_ENCONTRADO` |
 | PUT | `/pedidos/:id/itens/:item_id/texto` | — (novo) | Sessão do dono ou `?token=`. `{ texto }` (frase própria: linhas separadas por `\n`) → **200** pedido. Até a impressão começar (RN-075) | `ERR_VALIDACAO`, `ERR_TEXTO_TRAVADO` (409), `ERR_PEDIDO_NAO_ENCONTRADO` |
 | GET | `/sessao/pedidos` | — | Paginada: `{ itens[{ id, numero, numero_exibido, status, criado_em, total_centavos, itens[{titulo, quantidade}] }], total, pagina, por_pagina }` | |
@@ -280,7 +282,7 @@ Módulo 7 · feature [`cupons.md`](../features/cupons.md) · RN-060 a RN-069. **
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/admin/cupons` | Filtros `ativo`, `aplicacao`, `busca`. Com `usos_confirmados` e `usos_reservados` |
-| POST | `/admin/cupons` | Cria. Escopo com `produto_ids[]` ou `categoria_ids[]` |
+| POST | `/admin/cupons` | Cria. Escopo com `produto_ids[]` (id) ou `categorias[]` (caminho: `decoracao` inclui as subcategorias; `decoracao/porta` é só ela, porque o slug da subcategoria se repete entre raízes) |
 | GET | `/admin/cupons/:id` | |
 | PUT | `/admin/cupons/:id` | Com uso confirmado, código, tipo e valor não mudam (`ERR_CUPOM_COM_USO`) |
 | POST | `/admin/cupons/:id/desativar` | |

@@ -3,11 +3,10 @@
 > **Regras:** RN-060 a RN-069, RN-123 (cupom da newsletter).
 >
 > **Telas da loja:** campo "Cupom de desconto" no carrinho e no checkout, linha do desconto
-> no resumo e o destaque do cupom na página do produto ("Use o cupom PRIMEIRA10"). **O campo
-> ainda não existe** no front: entra no módulo 7.
+> no resumo e o destaque do cupom na página do produto ("Use o cupom PRIMEIRA10"). Desde a
+> entrega 7.2 (21/11/2026).
 >
-> **Telas do admin:** `/admin/cupons` (lista, criar, editar, desativar, ver usos). **Ainda
-> não existe:** desenhada no módulo 7.
+> **Telas do admin:** `/admin/cupons` (lista, criar, editar, desativar, excluir sem uso, ver usos).
 >
 > **Rotas:** `POST /carrinho/calcular` e o grupo
 > [`/admin/cupons`](../api/endpoints.md#admin-cupons). Módulo 7 do
@@ -55,7 +54,7 @@ adivinhar códigos.
 | `descricao` | text | não | Uso interno: para que serve |
 | `texto_destaque` | text | sim | Frase do destaque no produto ("10% off com PLACA10") |
 | `tipo` | text | não | `PERCENTUAL`, `VALOR_FIXO`, `FRETE_GRATIS` (RN-060) |
-| `percentual` | numeric(7,4) | sim | Obrigatório em `PERCENTUAL`, entre 0 e 100 |
+| `percentual` | numeric(5,2) | sim | Obrigatório em `PERCENTUAL`, de 0,01 a 100. No Go, em centésimos de ponto (15,00% = 1500); no JSON, decimal em texto |
 | `valor_centavos` | bigint | sim | Obrigatório em `VALOR_FIXO`, `> 0` |
 | `aplicacao` | text | não | `CODIGO` ou `AUTOMATICA` (RN-065) |
 | `escopo` | text | não | `PEDIDO`, `PRODUTOS`, `CATEGORIAS` (RN-061) |
@@ -68,7 +67,6 @@ adivinhar códigos.
 | `destacar_no_produto` | boolean | não | Mostra `texto_destaque` nos produtos do escopo (RN-065) |
 | `valido_de` / `valido_ate` | date | não / sim | Em `America/Sao_Paulo`, dias inteiros |
 | `ativo` | boolean | não | |
-| `usos_confirmados` | integer | não | Contador, atualizado com a linha travada |
 | `criado_em` / `atualizado_em` / `excluido_em` | timestamptz | | |
 
 **Índices**
@@ -84,7 +82,12 @@ adivinhar códigos.
 ## `cupom_produto`, `cupom_categoria`
 
 Escopo do cupom: `(cupom_id, produto_id)` e `(cupom_id, categoria_id)`. Vazias quando o
-escopo é `PEDIDO`.
+escopo é `PEDIDO`. Na API, a categoria é o caminho (`decoracao` ou `decoracao/porta`), porque o
+slug da subcategoria se repete entre raízes.
+
+**Contagem de usos derivada:** os limites contam as linhas de `cupom_uso` reservadas e
+confirmadas, com as linhas do cupom travadas (`FOR UPDATE`). Não há contador na tabela `cupom`
+para ficar fora de sincronia.
 
 ## `cupom_uso`
 

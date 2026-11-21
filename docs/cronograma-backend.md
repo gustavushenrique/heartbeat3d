@@ -212,14 +212,15 @@ RN-071, RN-072.
 
 **Telas:** `/checkout`, `/pedido/:id`, `/conta`; **novas:** campo de cupom, destaque do cupom
 no produto, `/admin/cupons`. **Regras:** RN-060 a RN-079, RN-165. Em duas entregas: **7.1
-pedido** (concluída em 21/11/2026) e **7.2 cupons**.
+pedido** e **7.2 cupons**, as duas concluídas em 21/11/2026.
 
 - [x] Criação do pedido com recálculo total, idempotência (chave e cotação), cópia dos itens e do
   endereço; conferência do texto no checkout (RN-165) e correção até a impressão (RN-075).
 - [x] Presente (mensagem e embrulho), conta automática na compra sem cadastro.
-- [ ] Cadastro de cupons: código ou automático, percentual, valor fixo ou frete grátis,
+- [x] Cadastro de cupons: código ou automático, percentual, valor fixo ou frete grátis,
   escopo por produto ou categoria, mínimo, limites, primeira compra, destaque no produto.
-- [ ] Cálculo do desconto como função pura; reserva e liberação de uso.
+- [x] Cálculo do desconto como função pura; reserva de uso com a linha travada. A liberação
+  fica pronta para o cancelamento e a expiração do pagamento (módulos 8 e 9).
 - [x] E-mail de confirmação com link de acompanhamento; "meus pedidos".
 - [x] RN-020: CPF travado depois do primeiro pedido pago (troca só pelo suporte). CPF do
   checkout que já está em outra conta: o pedido guarda o CPF, fica com a conta do e-mail (nova

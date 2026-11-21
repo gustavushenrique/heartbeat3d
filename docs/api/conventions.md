@@ -115,7 +115,7 @@ descobre que aquele e-mail comprou na loja).
 | 409 | `ERR_SLUG_EM_USO` | Nome que gera um slug já usado. `data.campos.nome` traz a mensagem; no produto, `data.campos.slug`; no kit, `data.campos.titulo` | RN-034, RN-048 |
 | 409 | `ERR_SLUG_IMUTAVEL` | Troca de slug depois de publicado | RN-034 |
 | 409 | `ERR_EM_USO` | Excluir cor, formato, acabamento, paleta, profissão ou produto já usado, ou tirar do produto uma opção que está em kit. A mensagem diz onde e o que fazer | RN-039, RN-041, RN-049, RN-053 |
-| 409 | `ERR_CODIGO_CUPOM_EM_USO` | | RN-060 |
+| 409 | `ERR_CODIGO_CUPOM_EM_USO` | Outro cupom já usa o código. `data.campos.codigo` | RN-060 |
 | 409 | `ERR_CUPOM_COM_USO` | Alterar código, tipo ou valor de cupom já usado | RN-069 |
 | 422 | `ERR_PRODUTO_INCOMPLETO` | Publicar sem os campos de RN-033, ou salvar produto publicado que perderia algum; `data.campos` diz quais, pelo caminho (`opcoes[0].peso_embalado_g`) | RN-033 |
 | 422 | `ERR_OPCOES_INVALIDAS` | Mais de 3 níveis, nível repetido, mais de uma recomendada | RN-035 |
@@ -136,6 +136,8 @@ descobre que aquele e-mail comprou na loja).
 | 422 | `ERR_CUPOM_LIMITE_CLIENTE` | Limite por cliente atingido | RN-063 |
 | 422 | `ERR_CUPOM_PRIMEIRA_COMPRA` | Cliente já tem pedido pago | RN-064 |
 | 422 | `ERR_CUPOM_SEM_ITENS_ELEGIVEIS` | Nenhum item do escopo no carrinho | RN-061, RN-068 |
+| 422 | `ERR_CUPOM_PEDE_CPF` | Cupom de primeira compra ou com limite por pessoa, e falta saber quem compra (só no carrinho, como motivo) | RN-064 |
+| — | `ERR_CUPOM_SUPERADO` | Não é erro de resposta: em `cupom_recusado.erro`, o código digitado vale, mas um automático maior venceu | RN-066 |
 | 422 | `ERR_PRODUTO_NAO_EM_BREVE` | "Me avise" de produto que já está à venda | RN-120 |
 | 422 | `ERR_CONSENTIMENTO_OBRIGATORIO` | Newsletter sem consentimento | RN-122 |
 | 422 | `ERR_ARQUIVO_INVALIDO` | Tipo, tamanho ou quantidade de anexos | RN-100 |

@@ -245,11 +245,14 @@ categoria e pode ter várias profissões.
 
 **RN-060** — Cupom tem: código (único, sem diferenciar maiúscula, só letras, números e
 hífen), tipo (`PERCENTUAL`, `VALOR_FIXO` ou `FRETE_GRATIS`), valor, início e fim de
-validade, ativo ou não, e as restrições opcionais de RN-061 a RN-065.
+validade, ativo ou não, e as restrições opcionais de RN-061 a RN-065. O cupom `FRETE_GRATIS` zera
+a **entrega mais barata** da cotação, como o frete grátis por valor (RN-159); as outras entregas
+continuam cobradas.
 
 **RN-061** — **Escopo:** o cupom vale para o pedido todo, para **produtos escolhidos** ou
 para **categorias escolhidas**. Com escopo restrito, o desconto incide só sobre os itens
-elegíveis.
+elegíveis. Categoria escolhida **inclui as subcategorias dela**. A placa do "Monte sua placa" não é
+produto do catálogo: só entra em cupom do pedido todo.
 
 **RN-062** — **Valor mínimo do pedido** (subtotal dos itens elegíveis, antes do frete).
 
@@ -261,7 +264,8 @@ pelo CPF do pedido, para que trocar de e-mail não renove o limite. A conferênc
 linha do cupom travada (RN-069).
 
 **RN-064** — **Primeira compra:** cupom marcado assim só vale para quem não tem nenhum
-pedido pago, conferido por usuário e por CPF.
+pedido pago, conferido por usuário e por CPF. No carrinho, o desconto aparece para quem está logado;
+para o visitante, aparece no checkout, quando ele informa o CPF. O pedido confere de novo.
 
 **RN-065** — **Aplicação:** `CODIGO` (o cliente digita) ou `AUTOMATICA` (o servidor aplica
 sozinho quando o pedido é elegível). **Automático só existe para primeira compra** (RN-064): todo
