@@ -102,7 +102,12 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 
 ## PT-04x · Layout e experiência
 
-- [ ] **PT-040 · Mobile de verdade**: hoje não quebra, mas o desenho é desktop.
+- [ ] **PT-040 · Mobile de verdade**: hoje não quebra, mas o desenho é desktop. Visto no celular
+  em 21/11/2026, no cabeçalho da loja: os botões de tema, sino, carrinho e conta encolhem disputando
+  a linha com a busca, e a faixa de categorias corta o texto ("Persona") sem sinal de que rola de
+  lado, com o "+ Monte a sua placa" fixo tirando espaço. Proposta registrada: logo e botões (40px,
+  sem encolher) na 1ª linha, busca na largura inteira na 2ª, categorias numa faixa com esmaecido na
+  borda e o "Monte a sua placa" como último item dela. Adiado a pedido do dono.
 
 ## PT-05x · Atualizações
 
