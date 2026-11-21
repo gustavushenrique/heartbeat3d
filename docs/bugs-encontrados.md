@@ -26,17 +26,6 @@ que foi consertado. Não há seção de resolvidos: o histórico do git já é e
 
 ---
 
-## 2026-11-21 — O menu "⋯" da última linha de produtos é cortado pela tabela
-
-**Onde:** app/src/features/admin/produtos/admin.module.css:351 (`.tableWrap { overflow-x: auto }`)
-e o menu de `AdminProductsPage.tsx` (`AcoesDaLinha`)
-**Observado:** o menu é absoluto dentro da tabela, e `overflow-x: auto` faz a tabela cortar também
-na vertical. Nas linhas do meio o menu aparece inteiro porque há linhas abaixo; na última (ou com
-um filtro que deixe uma linha só), a parte de baixo some. Achado ao montar a lista de cupons, que já
-usa o `MenuDeAcoes` do design system (portal com posição fixa) e não tem o problema.
-**Impacto:** só no admin, com poucas linhas na tela: "Inativar…" e "Excluir…" ficam fora de alcance
-sem rolar a tabela. Correção provável: trocar o menu de produtos pelo `MenuDeAcoes`.
-
 ## 2026-11-18 — "Este ano" no faturamento compara com um período que não é o ano anterior
 
 **Onde:** app/src/mocks/finance.ts:320 (o relatório do financeiro ainda é mock, módulo 11)

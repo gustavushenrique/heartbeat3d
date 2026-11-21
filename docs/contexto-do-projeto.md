@@ -454,8 +454,6 @@ Decisões desta etapa:
 
 - O banner confere a vitrine a cada leitura da home (produtos, categorias e kits). Com o catálogo
   grande, vale um cache curto no serviço.
-- O menu "⋯" da lista de produtos ainda é o antigo e é cortado na última linha
-  ([`bugs-encontrados.md`](./bugs-encontrados.md)).
 
 **Próximo passo: etapa A9, módulo 8 (pagamento).** Continua dependendo da PN-060 e da PN-061.
 

@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { criarProduto, listarProdutosDoAdmin, obterProdutoDoAdmin, type FiltroDoAdmin, type NovoProduto, type ProdutoNaLista, type StatusDoCadastro } from '@/api/endpoints';
 import { queryKeys, useCategorias } from '@/api/queries';
-import { Button, ChipButton, ChipGroup, Icon, Modal, ProductVisual } from '@/components/ds';
+import { Button, ChipButton, ChipGroup, Icon, MenuDeAcoes, Modal, ProductVisual, type ItemDoMenu } from '@/components/ds';
 import { notify, notifyFromProblem } from '@/components/Toast';
 import { DialogoDeRemocao, DialogoEmBreve } from '@/features/admin/produtos/dialogos';
 import { linkNaLoja, useDuplicar, useRecarregarCatalogo, useVitrine } from '@/features/admin/produtos/mutacoes';
@@ -348,113 +348,31 @@ function RemocaoDaLista({ acao, onClose }: { acao: Acao & { tipo: 'inativar' | '
   return <DialogoDeRemocao produto={q.data} modo={acao.tipo} onClose={onClose} />;
 }
 
-/** Na linha, só Duplicar e o menu "⋯" (decisão 4). Publicar fica no editor, que tem a conferência. */
+/**
+ * Na linha, só Duplicar e o menu "⋯" (decisão 4). Publicar fica no editor, que tem a conferência.
+ * O menu é o do design system: desenhado fora da tabela, abre para cima quando falta espaço
+ * embaixo, e a última linha não fica com o menu cortado.
+ */
 function AcoesDaLinha({ produto, onAcao }: { produto: ProdutoNaLista; onAcao: (tipo: Acao['tipo']) => void }) {
-  const [aberto, setAberto] = useState(false);
-  const botao = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
   const duplicar = useDuplicar();
   const vitrine = useVitrine();
-  const menuId = useId();
-
-  useEffect(() => {
-    if (!aberto) return;
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    const fora = (e: MouseEvent) => {
-      if (!menu.current?.contains(e.target as Node) && !botao.current?.contains(e.target as Node)) setAberto(false);
-    };
-    document.addEventListener('mousedown', fora);
-    return () => document.removeEventListener('mousedown', fora);
-  }, [aberto]);
-
-  const fechar = () => {
-    setAberto(false);
-    botao.current?.focus();
-  };
-  const escolher = (fn: () => void) => () => {
-    setAberto(false);
-    fn();
-  };
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const itens = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
-    const atual = itens.indexOf(document.activeElement as HTMLElement);
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      fechar();
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      const passo = e.key === 'ArrowDown' ? 1 : -1;
-      itens[(atual + passo + itens.length) % itens.length]?.focus();
-    }
-  };
+  const ativo = produto.status === 'ATIVO';
+  const itens: ItemDoMenu[] = [
+    { rotulo: produto.visivel ? 'Ocultar das listas' : 'Mostrar nas listas', onSelect: () => vitrine.mutate({ id: produto.id, alteracao: { visivel: !produto.visivel } }) },
+    produto.disponibilidade === 'EM_BREVE'
+      ? { rotulo: 'Marcar como disponível', onSelect: () => vitrine.mutate({ id: produto.id, alteracao: { disponibilidade: 'DISPONIVEL' } }) }
+      : { rotulo: 'Marcar como em breve…', onSelect: () => onAcao('emBreve') },
+    ...(ativo ? [{ rotulo: 'Abrir na loja', onSelect: () => window.open(linkNaLoja(produto.slug), '_blank', 'noopener') }] : []),
+    ...(ativo ? [{ rotulo: 'Inativar…', onSelect: () => onAcao('inativar'), separadorAntes: true }] : []),
+    { rotulo: 'Excluir…', onSelect: () => onAcao('excluir'), perigo: true, separadorAntes: !ativo },
+  ];
 
   return (
     <span className={own.acoes}>
       <Button variant="ghost" size="sm" onClick={() => duplicar.mutate(produto.id)} loading={duplicar.isPending}>
         Duplicar<span className="visually-hidden"> {produto.titulo}</span>
       </Button>
-      <span className={styles.menuWrap}>
-        <button
-          ref={botao}
-          type="button"
-          className={styles.iconBtn}
-          aria-haspopup="menu"
-          aria-expanded={aberto}
-          aria-controls={aberto ? menuId : undefined}
-          onClick={() => setAberto((v) => !v)}
-          aria-label={`Mais ações para ${produto.titulo}`}
-        >
-          ⋯
-        </button>
-        {aberto && (
-          <div ref={menu} id={menuId} role="menu" aria-label={`Ações de ${produto.titulo}`} className={styles.menu} onKeyDown={onKeyDown}>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={escolher(() =>
-                vitrine.mutate({
-                  id: produto.id,
-                  alteracao: { visivel: !produto.visivel },
-                }),
-              )}
-            >
-              {produto.visivel ? 'Ocultar das listas' : 'Mostrar nas listas'}
-            </button>
-            {produto.disponibilidade === 'EM_BREVE' ? (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={escolher(() =>
-                  vitrine.mutate({
-                    id: produto.id,
-                    alteracao: { disponibilidade: 'DISPONIVEL' },
-                  }),
-                )}
-              >
-                Marcar como disponível
-              </button>
-            ) : (
-              <button type="button" role="menuitem" onClick={escolher(() => onAcao('emBreve'))}>
-                Marcar como em breve…
-              </button>
-            )}
-            {produto.status === 'ATIVO' && (
-              <Link role="menuitem" to={linkNaLoja(produto.slug)} target="_blank" rel="noopener">
-                Abrir na loja
-              </Link>
-            )}
-            <span className={styles.menuSep} role="separator" />
-            {produto.status === 'ATIVO' && (
-              <button type="button" role="menuitem" onClick={escolher(() => onAcao('inativar'))}>
-                Inativar…
-              </button>
-            )}
-            <button type="button" role="menuitem" className={styles.menuDanger} onClick={escolher(() => onAcao('excluir'))}>
-              Excluir…
-            </button>
-          </div>
-        )}
-      </span>
+      <MenuDeAcoes rotulo={`Mais ações para ${produto.titulo}`} titulo={`Ações de ${produto.titulo}`} itens={itens} />
     </span>
   );
 }
