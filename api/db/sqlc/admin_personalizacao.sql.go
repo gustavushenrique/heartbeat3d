@@ -617,6 +617,38 @@ func (q *Queries) InserirMaterialDoMontador(ctx context.Context, arg InserirMate
 	return err
 }
 
+const kitsComAPaleta = `-- name: KitsComAPaleta :many
+SELECT DISTINCT k.id, k.titulo FROM kit k
+LEFT JOIN kit_paleta kp ON kp.kit_id = k.id AND kp.paleta_id = $1::uuid
+WHERE k.excluido_em IS NULL AND (kp.paleta_id IS NOT NULL OR k.paleta_padrao_id = $1::uuid)
+ORDER BY k.titulo
+`
+
+type KitsComAPaletaRow struct {
+	ID     uuid.UUID
+	Titulo string
+}
+
+func (q *Queries) KitsComAPaleta(ctx context.Context, paletaID uuid.UUID) ([]KitsComAPaletaRow, error) {
+	rows, err := q.db.Query(ctx, kitsComAPaleta, paletaID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []KitsComAPaletaRow{}
+	for rows.Next() {
+		var i KitsComAPaletaRow
+		if err := rows.Scan(&i.ID, &i.Titulo); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ligarMaterialDaCor = `-- name: LigarMaterialDaCor :exec
 INSERT INTO cor_filamento_material (cor_filamento_id, material_id) VALUES ($1, $2)
 `
@@ -996,6 +1028,71 @@ func (q *Queries) PaletasQueUsamACor(ctx context.Context, corID uuid.UUID) ([]st
 			return nil, err
 		}
 		items = append(items, nome)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const produtosComAPaleta = `-- name: ProdutosComAPaleta :many
+SELECT DISTINCT p.id, p.titulo FROM produto p
+LEFT JOIN produto_paleta pp ON pp.produto_id = p.id AND pp.paleta_id = $1::uuid
+WHERE p.excluido_em IS NULL AND (pp.paleta_id IS NOT NULL OR p.paleta_padrao_id = $1::uuid)
+ORDER BY p.titulo
+`
+
+type ProdutosComAPaletaRow struct {
+	ID     uuid.UUID
+	Titulo string
+}
+
+// Os produtos pelo nome, com a mesma regra de UsoDaPaleta: oferecem a paleta ou a têm como padrão.
+func (q *Queries) ProdutosComAPaleta(ctx context.Context, paletaID uuid.UUID) ([]ProdutosComAPaletaRow, error) {
+	rows, err := q.db.Query(ctx, produtosComAPaleta, paletaID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProdutosComAPaletaRow{}
+	for rows.Next() {
+		var i ProdutosComAPaletaRow
+		if err := rows.Scan(&i.ID, &i.Titulo); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const produtosComOAcabamento = `-- name: ProdutosComOAcabamento :many
+SELECT id, titulo FROM produto
+WHERE acabamento_id = $1::uuid AND excluido_em IS NULL
+ORDER BY titulo
+`
+
+type ProdutosComOAcabamentoRow struct {
+	ID     uuid.UUID
+	Titulo string
+}
+
+// Os produtos pelo nome, para o diálogo de exclusão dizer de onde tirar o acabamento.
+func (q *Queries) ProdutosComOAcabamento(ctx context.Context, acabamentoID uuid.UUID) ([]ProdutosComOAcabamentoRow, error) {
+	rows, err := q.db.Query(ctx, produtosComOAcabamento, acabamentoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProdutosComOAcabamentoRow{}
+	for rows.Next() {
+		var i ProdutosComOAcabamentoRow
+		if err := rows.Scan(&i.ID, &i.Titulo); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

@@ -27,6 +27,10 @@ WHERE p.excluido_em IS NULL
   AND (sqlc.narg('categoria')::text IS NULL OR COALESCE(pai.slug, c.slug) = sqlc.narg('categoria'))
   AND (sqlc.narg('disponibilidade')::text IS NULL OR p.disponibilidade = sqlc.narg('disponibilidade'))
   AND (sqlc.narg('visivel')::boolean IS NULL OR p.visivel = sqlc.narg('visivel'))
+  -- O link "N produtos" do cadastro de profissões abre a lista já filtrada pela profissão.
+  AND (sqlc.narg('profissao')::text IS NULL OR EXISTS (
+       SELECT 1 FROM produto_profissao ppf JOIN profissao prf ON prf.id = ppf.profissao_id
+       WHERE ppf.produto_id = p.id AND prf.slug = sqlc.narg('profissao')))
   AND (sqlc.narg('busca')::text IS NULL
        OR sem_acento(p.titulo || ' ' || p.slug) LIKE '%' || sem_acento(sqlc.narg('busca')) || '%')
 ORDER BY p.atualizado_em DESC, p.titulo;
@@ -308,6 +312,14 @@ FROM profissao pr
 WHERE pr.excluido_em IS NULL
   AND (sqlc.narg('id')::uuid IS NULL OR pr.id = sqlc.narg('id'))
 ORDER BY pr.ordem, pr.nome;
+
+-- name: ProdutosDasProfissoes :many
+-- Os produtos de cada profissão pelo nome, para o diálogo de exclusão dizer de onde tirar.
+SELECT pp.profissao_id, p.id, p.titulo
+FROM produto_profissao pp
+JOIN produto p ON p.id = pp.produto_id AND p.excluido_em IS NULL
+WHERE pp.profissao_id = ANY(@profissao_ids::uuid[])
+ORDER BY p.titulo;
 
 -- name: TravarProfissao :one
 SELECT id FROM profissao WHERE id = @id AND excluido_em IS NULL FOR UPDATE;

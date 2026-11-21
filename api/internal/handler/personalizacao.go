@@ -73,15 +73,34 @@ func idDoCaminho(c *gin.Context) (uuid.UUID, bool) {
 
 // ---------- DTOs ----------
 
+// itemEmUsoResposta é um produto ou kit pelo nome, com o id para o link do editor.
+type itemEmUsoResposta struct {
+	ID     string `json:"id"`
+	Titulo string `json:"titulo"`
+}
+
+func itensEmUso(itens []domain.ItemEmUso) []itemEmUsoResposta {
+	saida := make([]itemEmUsoResposta, 0, len(itens))
+	for _, i := range itens {
+		saida = append(saida, itemEmUsoResposta{ID: i.ID.String(), Titulo: i.Titulo})
+	}
+	return saida
+}
+
 type usoResposta struct {
-	Paletas  []string `json:"paletas"`
-	Produtos int      `json:"produtos"`
-	Kits     int      `json:"kits"`
-	Montador bool     `json:"montador"`
+	Paletas       []string            `json:"paletas"`
+	Produtos      int                 `json:"produtos"`
+	Kits          int                 `json:"kits"`
+	Montador      bool                `json:"montador"`
+	ProdutosEmUso []itemEmUsoResposta `json:"produtos_em_uso"`
+	KitsEmUso     []itemEmUsoResposta `json:"kits_em_uso"`
 }
 
 func usoResp(u domain.UsoNoCatalogo) usoResposta {
-	return usoResposta{Paletas: listaOuVazia(u.Paletas), Produtos: u.Produtos, Kits: u.Kits, Montador: u.Montador}
+	return usoResposta{
+		Paletas: listaOuVazia(u.Paletas), Produtos: u.Produtos, Kits: u.Kits, Montador: u.Montador,
+		ProdutosEmUso: itensEmUso(u.ProdutosEmUso), KitsEmUso: itensEmUso(u.KitsEmUso),
+	}
 }
 
 // Os DTOs do cadastro não marcam campo como "required": quem confere vazio e faixa é o domínio,

@@ -1751,6 +1751,12 @@ paths:
           description: De 2 a 60 caracteres, sem acento, no título e no slug.
           schema:
             type: string
+        - name: profissao
+          in: query
+          description: Slug da profissão; só os produtos ligados a ela.
+          schema:
+            type: string
+            pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
       responses:
         "200":
           description: Sucesso.
@@ -4342,7 +4348,7 @@ components:
                 maximum: 20
     ProfissaoDoAdmin:
       type: object
-      required: [id, slug, nome, descricao, ordem, ativa, quantidade_produtos]
+      required: [id, slug, nome, descricao, ordem, ativa, quantidade_produtos, produtos_em_uso]
       properties:
         id:
           type: string
@@ -4360,6 +4366,11 @@ components:
           type: boolean
         quantidade_produtos:
           type: integer
+        produtos_em_uso:
+          type: array
+          description: Os produtos ligados à profissão, pelo nome, para o diálogo de exclusão.
+          items:
+            $ref: "#/components/schemas/ItemEmUso"
     EdicaoDeProfissao:
       type: object
       required: [nome, ordem, ativa]
@@ -4378,7 +4389,7 @@ components:
     UsoNoCatalogo:
       type: object
       description: Onde o item é usado. Em uso, ele não é excluído (RN-041, RN-049).
-      required: [paletas, produtos, kits, montador]
+      required: [paletas, produtos, kits, montador, produtos_em_uso, kits_em_uso]
       properties:
         paletas:
           type: array
@@ -4390,6 +4401,24 @@ components:
           type: integer
         montador:
           type: boolean
+        produtos_em_uso:
+          type: array
+          description: Os produtos que usam o item, pelo nome, para o diálogo de exclusão.
+          items:
+            $ref: "#/components/schemas/ItemEmUso"
+        kits_em_uso:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemEmUso"
+    ItemEmUso:
+      type: object
+      required: [id, titulo]
+      properties:
+        id:
+          type: string
+          format: uuid
+        titulo:
+          type: string
     EdicaoDeCor:
       type: object
       required: [nome, hex, materiais]

@@ -75,7 +75,7 @@ function emUso(oQue: string, uso: UsoNoCatalogo, oQueFazer: string) {
 }
 const marqueIndisponivel = 'Marque como indisponível em vez de excluir.';
 const emUsoDe = (uso: UsoNoCatalogo) => uso.paletas.length > 0 || uso.produtos > 0 || uso.kits > 0 || uso.montador;
-const semUso = (): UsoNoCatalogo => ({ paletas: [], produtos: 0, kits: 0, montador: false });
+const semUso = (): UsoNoCatalogo => ({ paletas: [], produtos: 0, kits: 0, montador: false, produtos_em_uso: [], kits_em_uso: [] });
 
 // ---------- Uso ----------
 
@@ -90,17 +90,25 @@ function usoDaCor(c: CadastroDeTeste, slug: string): UsoNoCatalogo {
 
 const usoDoFormato = (c: CadastroDeTeste, slug: string): UsoNoCatalogo => ({ ...semUso(), montador: c.montador.padroes.formato === slug });
 
-const usoDoAcabamento = (c: CadastroDeTeste, slug: string): UsoNoCatalogo => ({
-  ...semUso(),
-  produtos: produtosDeTeste.filter((p) => p.acabamento === slug).length,
-  montador: c.montador.padroes.acabamento === slug,
-});
+/** Os produtos e kits pelo nome, como a API devolve para o diálogo de exclusão. */
+const pelosNomes = <T extends { titulo: string }>(lista: T[], id: (x: T) => string) => lista.map((x) => ({ id: id(x), titulo: x.titulo })).sort((a, b) => a.titulo.localeCompare(b.titulo));
 
-const usoDaPaleta = (slug: string): UsoNoCatalogo => ({
-  ...semUso(),
-  produtos: produtosDeTeste.filter((p) => p.paletas.includes(slug) || p.paleta_padrao === slug).length,
-  kits: kitsSeed.kits.filter((k) => k.paletas.includes(slug) || k.paleta_padrao === slug).length,
-});
+function usoDoAcabamento(c: CadastroDeTeste, slug: string): UsoNoCatalogo {
+  const produtos = produtosDeTeste.filter((p) => p.acabamento === slug);
+  return { ...semUso(), produtos: produtos.length, produtos_em_uso: pelosNomes(produtos, (p) => p.id), montador: c.montador.padroes.acabamento === slug };
+}
+
+function usoDaPaleta(slug: string): UsoNoCatalogo {
+  const produtos = produtosDeTeste.filter((p) => p.paletas.includes(slug) || p.paleta_padrao === slug);
+  const kits = kitsSeed.kits.filter((k) => k.paletas.includes(slug) || k.paleta_padrao === slug);
+  return {
+    ...semUso(),
+    produtos: produtos.length,
+    kits: kits.length,
+    produtos_em_uso: pelosNomes(produtos, (p) => p.id),
+    kits_em_uso: pelosNomes(kits, (k) => k.slug),
+  };
+}
 
 // ---------- Leitura ----------
 

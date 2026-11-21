@@ -159,6 +159,8 @@ type FiltroDoAdmin struct {
 	Visivel *bool
 	// Já normalizada por NormalizarBusca. Procura no título e no slug.
 	Busca string
+	// Slug da profissão: só os produtos ligados a ela.
+	Profissao string
 }
 
 // ---------- Limites ----------

@@ -52,7 +52,7 @@ func instante(valor pgtype.Timestamptz) *time.Time {
 func (r *ProdutosRepo) ListarProdutos(ctx context.Context, f domain.FiltroDoAdmin) ([]domain.ProdutoDoAdmin, error) {
 	params := sqlc.ListarProdutosDoAdminParams{
 		Status: texto(f.Status), Tipo: texto(f.Tipo), Categoria: texto(f.Categoria),
-		Disponibilidade: texto(f.Disponibilidade), Busca: texto(f.Busca),
+		Disponibilidade: texto(f.Disponibilidade), Busca: texto(f.Busca), Profissao: texto(f.Profissao),
 	}
 	if f.Visivel != nil {
 		params.Visivel = pgtype.Bool{Bool: *f.Visivel, Valid: true}
@@ -612,11 +612,24 @@ func (r *ProdutosRepo) ListarProfissoes(ctx context.Context, id uuid.NullUUID) (
 		return nil, fmt.Errorf("listar profissões do admin: %w", traduzir(err))
 	}
 	profissoes := make([]domain.ProfissaoDoAdmin, 0, len(linhas))
-	for _, l := range linhas {
+	ids := make([]uuid.UUID, 0, len(linhas))
+	posicao := map[uuid.UUID]int{}
+	for i, l := range linhas {
 		profissoes = append(profissoes, domain.ProfissaoDoAdmin{
 			ID: l.ID, Slug: l.Slug, QuantidadeProdutos: int(l.QuantidadeProdutos),
 			DadosDaProfissao: domain.DadosDaProfissao{Nome: l.Nome, Descricao: l.Descricao.String, Ordem: l.Ordem, Ativa: l.Ativa},
 		})
+		ids = append(ids, l.ID)
+		posicao[l.ID] = i
+	}
+	// Os produtos de todas as profissões numa consulta só, e não uma por profissão.
+	produtos, err := r.q.ProdutosDasProfissoes(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("produtos das profissões: %w", traduzir(err))
+	}
+	for _, p := range produtos {
+		pr := &profissoes[posicao[p.ProfissaoID]]
+		pr.ProdutosEmUso = append(pr.ProdutosEmUso, domain.ItemEmUso{ID: p.ID, Titulo: p.Titulo})
 	}
 	return profissoes, nil
 }

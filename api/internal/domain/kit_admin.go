@@ -158,6 +158,8 @@ type ProfissaoDoAdmin struct {
 	DadosDaProfissao
 	Slug               string
 	QuantidadeProdutos int
+	// Os produtos ligados à profissão, pelo nome, para o diálogo de exclusão.
+	ProdutosEmUso []ItemEmUso
 }
 
 // ValidarProfissao confere nome, descrição e ordem.

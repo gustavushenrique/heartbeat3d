@@ -17,6 +17,8 @@ const comUso = (p: ProfissaoDoAdmin): ProfissaoDoCadastro => ({
     produtos: p.quantidade_produtos,
     kits: 0,
     montador: false,
+    produtos_em_uso: p.produtos_em_uso,
+    kits_em_uso: [],
   },
 });
 
@@ -91,11 +93,12 @@ export function AdminProfessionsPage() {
                 <code className={styles.mono}>/profissao/{item?.slug ?? '…'}</code>
                 {item &&
                   (item.quantidade_produtos > 0 ? (
-                    // TODO(decisão): a referência leva à lista de produtos filtrada pela profissão; a lista do admin ainda não tem esse filtro.
-                    <Link to={`/profissao/${item.slug}`} className={styles.help}>
-                      {plural(item.quantidade_produtos, 'produto', 'produtos')}
-                      {d.ativa ? ' · ver na loja' : ' · inativa, fora da loja'}
-                    </Link>
+                    <span className={styles.help}>
+                      {/* A contagem abre a lista de produtos do admin já filtrada pela profissão. */}
+                      <Link to={`/admin/produtos?profissao=${item.slug}`}>{plural(item.quantidade_produtos, 'produto', 'produtos')}</Link>
+                      {' · '}
+                      {d.ativa ? <Link to={`/profissao/${item.slug}`}>ver na loja</Link> : 'inativa, fora da loja'}
+                    </span>
                   ) : (
                     <span className={styles.pend}>Nenhum produto ligado: a página não aparece na loja.</span>
                   ))}

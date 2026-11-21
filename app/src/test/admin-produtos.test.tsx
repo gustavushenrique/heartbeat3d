@@ -229,6 +229,20 @@ describe('admin · profissões', () => {
     entrarComoAdmin();
   });
 
+  it('o "N produtos" da profissão abre a lista de produtos filtrada por ela', async () => {
+    const user = userEvent.setup();
+    renderApp('/admin/profissoes');
+    const dev = await screen.findByRole('article', { name: 'Desenvolvedor(a)' });
+    const link = within(dev).getByRole('link', { name: /^\d+ produtos?$/ });
+    const quantos = Number(link.textContent!.split(' ')[0]);
+    expect(link).toHaveAttribute('href', '/admin/produtos?profissao=developer');
+
+    await user.click(link);
+    expect(await screen.findByText('Profissão: Desenvolvedor(a)')).toBeInTheDocument();
+    const tabela = await screen.findByRole('table', { name: 'Produtos do cadastro' });
+    expect(within(tabela).getAllByRole('row')).toHaveLength(quantos + 1);
+  });
+
   it('profissão com produto não oferece excluir; a nova ganha o slug do nome', async () => {
     const user = userEvent.setup();
     renderApp('/admin/profissoes');
@@ -240,6 +254,10 @@ describe('admin · profissões', () => {
       name: 'Não dá para excluir Desenvolvedor(a)',
     });
     expect(within(dialogo).queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
+    // Os produtos aparecem pelo nome, cada um com link para o editor dele.
+    const produtos = within(within(dialogo).getByRole('region', { name: 'Produtos' })).getAllByRole('link');
+    expect(produtos.length).toBeGreaterThan(0);
+    expect(produtos[0]).toHaveAttribute('href', expect.stringMatching(/^\/admin\/produtos\/[0-9a-f-]+$/));
     await user.click(within(dialogo).getByRole('button', { name: 'Entendi' }));
 
     await user.click(screen.getByRole('button', { name: 'Adicionar profissão' }));

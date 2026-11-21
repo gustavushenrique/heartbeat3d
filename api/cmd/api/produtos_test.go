@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"slices"
 	"testing"
@@ -329,18 +330,40 @@ func TestCadastroDeKits(t *testing.T) {
 func TestCadastroDeProfissoes(t *testing.T) {
 	_, admin := novoAdmin(t)
 	type profissao struct {
-		ID                 string `json:"id"`
-		Slug               string `json:"slug"`
-		Nome               string `json:"nome"`
-		Ativa              bool   `json:"ativa"`
-		QuantidadeProdutos int    `json:"quantidade_produtos"`
+		ID                 string          `json:"id"`
+		Slug               string          `json:"slug"`
+		Nome               string          `json:"nome"`
+		Ativa              bool            `json:"ativa"`
+		QuantidadeProdutos int             `json:"quantidade_produtos"`
+		ProdutosEmUso      []emUsoRecebido `json:"produtos_em_uso"`
 	}
 	lista := itens[profissao](t, admin.pedir(http.MethodGet, "/api/v1/admin/profissoes", nil))
 	dev, achou := porSlug(lista, func(p profissao) string { return p.Slug }, "developer")
 	require.True(t, achou)
 	assert.Positive(t, dev.QuantidadeProdutos)
+	assert.Len(t, dev.ProdutosEmUso, dev.QuantidadeProdutos, "os produtos pelo nome, para o diálogo de exclusão")
 
-	r := admin.pedir(http.MethodDelete, "/api/v1/admin/profissoes/"+dev.ID, nil)
+	// A lista de produtos do admin filtra pela profissão: é para onde o "N produtos" do cadastro leva.
+	var filtrada struct {
+		Itens []struct {
+			ID string `json:"id"`
+		} `json:"itens"`
+	}
+	r := admin.pedir(http.MethodGet, "/api/v1/admin/produtos?profissao=developer", nil)
+	require.Equal(t, http.StatusOK, r.status)
+	require.NoError(t, json.Unmarshal(r.Data, &filtrada))
+	ids := make([]string, 0, len(filtrada.Itens))
+	for _, p := range filtrada.Itens {
+		ids = append(ids, p.ID)
+	}
+	esperados := make([]string, 0, len(dev.ProdutosEmUso))
+	for _, p := range dev.ProdutosEmUso {
+		esperados = append(esperados, p.ID)
+	}
+	assert.ElementsMatch(t, esperados, ids)
+	assert.Equal(t, http.StatusUnprocessableEntity, admin.pedir(http.MethodGet, "/api/v1/admin/produtos?profissao=Não%20Vale", nil).status)
+
+	r = admin.pedir(http.MethodDelete, "/api/v1/admin/profissoes/"+dev.ID, nil)
 	assert.Equal(t, http.StatusConflict, r.status)
 	assert.Equal(t, "ERR_EM_USO", r.codigo())
 

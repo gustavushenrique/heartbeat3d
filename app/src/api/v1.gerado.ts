@@ -1594,6 +1594,8 @@ export interface components {
             ordem: number;
             ativa: boolean;
             quantidade_produtos: number;
+            /** @description Os produtos ligados à profissão, pelo nome, para o diálogo de exclusão. */
+            produtos_em_uso: components["schemas"]["ItemEmUso"][];
         };
         EdicaoDeProfissao: {
             nome: string;
@@ -1607,6 +1609,14 @@ export interface components {
             produtos: number;
             kits: number;
             montador: boolean;
+            /** @description Os produtos que usam o item, pelo nome, para o diálogo de exclusão. */
+            produtos_em_uso: components["schemas"]["ItemEmUso"][];
+            kits_em_uso: components["schemas"]["ItemEmUso"][];
+        };
+        ItemEmUso: {
+            /** Format: uuid */
+            id: string;
+            titulo: string;
         };
         EdicaoDeCor: {
             nome: string;
@@ -4270,6 +4280,8 @@ export interface operations {
                 visivel?: "true" | "false";
                 /** @description De 2 a 60 caracteres, sem acento, no título e no slug. */
                 busca?: string;
+                /** @description Slug da profissão; só os produtos ligados a ela. */
+                profissao?: string;
             };
             header?: never;
             path?: never;

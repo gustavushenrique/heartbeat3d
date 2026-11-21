@@ -19,11 +19,26 @@ func novoAdmin(t *testing.T) (*loja, *navegador) {
 	return l, admin
 }
 
+type emUsoRecebido struct {
+	ID     string `json:"id"`
+	Titulo string `json:"titulo"`
+}
+
 type usoRecebido struct {
-	Paletas  []string `json:"paletas"`
-	Produtos int      `json:"produtos"`
-	Kits     int      `json:"kits"`
-	Montador bool     `json:"montador"`
+	Paletas       []string        `json:"paletas"`
+	Produtos      int             `json:"produtos"`
+	Kits          int             `json:"kits"`
+	Montador      bool            `json:"montador"`
+	ProdutosEmUso []emUsoRecebido `json:"produtos_em_uso"`
+	KitsEmUso     []emUsoRecebido `json:"kits_em_uso"`
+}
+
+func titulosEmUso(itens []emUsoRecebido) []string {
+	saida := make([]string, 0, len(itens))
+	for _, i := range itens {
+		saida = append(saida, i.Titulo)
+	}
+	return saida
 }
 
 type corRecebida struct {
@@ -173,6 +188,9 @@ func TestCadastroDeFormatosEAcabamentos(t *testing.T) {
 	acabamentos := itens[item](t, admin.pedir(http.MethodGet, "/api/v1/admin/acabamentos", nil))
 	texturizada, _ := porSlug(acabamentos, func(a item) string { return a.Slug }, "texturizada")
 	assert.Positive(t, texturizada.Uso.Produtos)
+	// O diálogo de exclusão mostra de onde tirar: os produtos pelo nome, um por produto contado.
+	assert.Len(t, texturizada.Uso.ProdutosEmUso, texturizada.Uso.Produtos)
+	assert.Contains(t, titulosEmUso(texturizada.Uso.ProdutosEmUso), "HTTP/1.1 200 OK")
 	r = admin.pedir(http.MethodDelete, "/api/v1/admin/acabamentos/"+texturizada.ID, nil)
 	assert.Equal(t, "ERR_EM_USO", r.codigo())
 
@@ -222,6 +240,8 @@ func TestCadastroDePaletas(t *testing.T) {
 	deep, _ := porSlug(paletas, func(p paletaAdmin) string { return p.Slug }, "deep")
 	assert.Positive(t, deep.Uso.Produtos)
 	assert.Positive(t, deep.Uso.Kits)
+	assert.Len(t, deep.Uso.ProdutosEmUso, deep.Uso.Produtos)
+	assert.Len(t, deep.Uso.KitsEmUso, deep.Uso.Kits)
 	r = admin.pedir(http.MethodDelete, "/api/v1/admin/paletas/"+deep.ID, nil)
 	assert.Equal(t, "ERR_EM_USO", r.codigo())
 	r = admin.pedir(http.MethodDelete, "/api/v1/admin/paletas/"+rubi.ID, nil)

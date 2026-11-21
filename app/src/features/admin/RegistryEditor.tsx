@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import type { Cadastro, UsoNoCatalogo } from '@/api/endpoints';
 import { Badge, Button, Icon, Modal } from '@/components/ds';
@@ -56,6 +57,37 @@ interface Props<Item extends ItemDoCadastro, Edicao extends EdicaoBase> {
 }
 
 /** Onde o item é usado, em uma frase, para o card e o aviso antes de desativar (RN-041). */
+/**
+ * Os produtos e kits que usam o item, pelo nome, cada um com link para o editor dele: a pessoa
+ * abre, tira o item de lá e volta para excluir. A lista vem do servidor, que é quem recusa a
+ * exclusão (RN-041, RN-049).
+ */
+function EmUso({ uso, onAbrir }: { uso: UsoNoCatalogo; onAbrir: () => void }) {
+  const grupos = [
+    { titulo: 'Produtos', itens: uso.produtos_em_uso, rota: '/admin/produtos' },
+    { titulo: 'Kits', itens: uso.kits_em_uso, rota: '/admin/kits' },
+  ].filter((g) => g.itens.length > 0);
+  if (!grupos.length) return null;
+  return (
+    <div className={styles.emUso}>
+      {grupos.map((g) => (
+        <section key={g.titulo} aria-label={g.titulo}>
+          <h3 className={styles.emUsoTitulo}>{g.titulo}</h3>
+          <ul className={styles.emUsoLista}>
+            {g.itens.map((i) => (
+              <li key={i.id}>
+                <Link to={`${g.rota}/${i.id}`} onClick={onAbrir}>
+                  {i.titulo}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function textoDoUso(uso: UsoNoCatalogo): string | undefined {
   const partes: string[] = [];
   if (uso.paletas.length) partes.push(`nas paletas ${uso.paletas.join(', ')}`);
@@ -371,9 +403,10 @@ function ItemCard<Item extends ItemDoCadastro, Edicao extends EdicaoBase>({
                 </Button>
               )}
               <span className={styles.spacer} />
-              <Button variant="ghost" size="sm" onClick={() => setExcluindo(true)} className={styles.deleteBtn}>
+              {/* O botão de perigo do sistema: vermelho, como todo excluir do admin. */}
+              <button type="button" onClick={() => setExcluindo(true)} className={styles.excluir}>
                 Excluir<span className="visually-hidden"> {item!.nome}</span>
-              </Button>
+              </button>
             </>
           )}
         </div>
@@ -392,6 +425,7 @@ function ItemCard<Item extends ItemDoCadastro, Edicao extends EdicaoBase>({
                 Para excluir, tire primeiro desses lugares.
                 {temDisponivel && base.disponivel && ` Se a ideia é só tirar da loja, marque como indisponível: some da vitrine e continua nos pedidos já feitos.`}
               </p>
+              <EmUso uso={item.uso} onAbrir={() => setExcluindo(false)} />
               <div className={styles.dialogActions}>
                 <Button variant="ghost" onClick={() => setExcluindo(false)}>
                   Entendi

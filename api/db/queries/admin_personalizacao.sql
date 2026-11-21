@@ -138,6 +138,12 @@ WHERE id = @id AND excluido_em IS NULL;
 SELECT (SELECT count(*) FROM produto WHERE acabamento_id = @acabamento_id::uuid AND excluido_em IS NULL)::int AS produtos,
        EXISTS (SELECT 1 FROM montador_configuracao WHERE acabamento_padrao_id = @acabamento_id::uuid)::bool AS montador;
 
+-- name: ProdutosComOAcabamento :many
+-- Os produtos pelo nome, para o diálogo de exclusão dizer de onde tirar o acabamento.
+SELECT id, titulo FROM produto
+WHERE acabamento_id = @acabamento_id::uuid AND excluido_em IS NULL
+ORDER BY titulo;
+
 -- name: AcabamentoPorSlug :one
 SELECT id, disponivel FROM acabamento WHERE slug = @slug AND excluido_em IS NULL;
 
@@ -188,6 +194,19 @@ SELECT (SELECT count(DISTINCT p.id) FROM produto p
        (SELECT count(DISTINCT k.id) FROM kit k
         LEFT JOIN kit_paleta kp ON kp.kit_id = k.id AND kp.paleta_id = @paleta_id::uuid
         WHERE k.excluido_em IS NULL AND (kp.paleta_id IS NOT NULL OR k.paleta_padrao_id = @paleta_id::uuid))::int AS kits;
+
+-- name: ProdutosComAPaleta :many
+-- Os produtos pelo nome, com a mesma regra de UsoDaPaleta: oferecem a paleta ou a têm como padrão.
+SELECT DISTINCT p.id, p.titulo FROM produto p
+LEFT JOIN produto_paleta pp ON pp.produto_id = p.id AND pp.paleta_id = @paleta_id::uuid
+WHERE p.excluido_em IS NULL AND (pp.paleta_id IS NOT NULL OR p.paleta_padrao_id = @paleta_id::uuid)
+ORDER BY p.titulo;
+
+-- name: KitsComAPaleta :many
+SELECT DISTINCT k.id, k.titulo FROM kit k
+LEFT JOIN kit_paleta kp ON kp.kit_id = k.id AND kp.paleta_id = @paleta_id::uuid
+WHERE k.excluido_em IS NULL AND (kp.paleta_id IS NOT NULL OR k.paleta_padrao_id = @paleta_id::uuid)
+ORDER BY k.titulo;
 
 -- ---------- Montador ----------
 

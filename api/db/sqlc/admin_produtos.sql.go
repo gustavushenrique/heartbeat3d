@@ -1088,8 +1088,12 @@ WHERE p.excluido_em IS NULL
   AND ($3::text IS NULL OR COALESCE(pai.slug, c.slug) = $3)
   AND ($4::text IS NULL OR p.disponibilidade = $4)
   AND ($5::boolean IS NULL OR p.visivel = $5)
-  AND ($6::text IS NULL
-       OR sem_acento(p.titulo || ' ' || p.slug) LIKE '%' || sem_acento($6) || '%')
+  -- O link "N produtos" do cadastro de profissões abre a lista já filtrada pela profissão.
+  AND ($6::text IS NULL OR EXISTS (
+       SELECT 1 FROM produto_profissao ppf JOIN profissao prf ON prf.id = ppf.profissao_id
+       WHERE ppf.produto_id = p.id AND prf.slug = $6))
+  AND ($7::text IS NULL
+       OR sem_acento(p.titulo || ' ' || p.slug) LIKE '%' || sem_acento($7) || '%')
 ORDER BY p.atualizado_em DESC, p.titulo
 `
 
@@ -1099,6 +1103,7 @@ type ListarProdutosDoAdminParams struct {
 	Categoria       pgtype.Text
 	Disponibilidade pgtype.Text
 	Visivel         pgtype.Bool
+	Profissao       pgtype.Text
 	Busca           pgtype.Text
 }
 
@@ -1138,6 +1143,7 @@ func (q *Queries) ListarProdutosDoAdmin(ctx context.Context, arg ListarProdutosD
 		arg.Categoria,
 		arg.Disponibilidade,
 		arg.Visivel,
+		arg.Profissao,
 		arg.Busca,
 	)
 	if err != nil {
@@ -1370,6 +1376,41 @@ func (q *Queries) PaletasPorSlug(ctx context.Context, slugs []string) ([]Paletas
 	for rows.Next() {
 		var i PaletasPorSlugRow
 		if err := rows.Scan(&i.ID, &i.Slug); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const produtosDasProfissoes = `-- name: ProdutosDasProfissoes :many
+SELECT pp.profissao_id, p.id, p.titulo
+FROM produto_profissao pp
+JOIN produto p ON p.id = pp.produto_id AND p.excluido_em IS NULL
+WHERE pp.profissao_id = ANY($1::uuid[])
+ORDER BY p.titulo
+`
+
+type ProdutosDasProfissoesRow struct {
+	ProfissaoID uuid.UUID
+	ID          uuid.UUID
+	Titulo      string
+}
+
+// Os produtos de cada profissão pelo nome, para o diálogo de exclusão dizer de onde tirar.
+func (q *Queries) ProdutosDasProfissoes(ctx context.Context, profissaoIds []uuid.UUID) ([]ProdutosDasProfissoesRow, error) {
+	rows, err := q.db.Query(ctx, produtosDasProfissoes, profissaoIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProdutosDasProfissoesRow{}
+	for rows.Next() {
+		var i ProdutosDasProfissoesRow
+		if err := rows.Scan(&i.ProfissaoID, &i.ID, &i.Titulo); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { criarProduto, listarProdutosDoAdmin, obterProdutoDoAdmin, type FiltroDoAdmin, type NovoProduto, type ProdutoNaLista, type StatusDoCadastro } from '@/api/endpoints';
+import { cadastroDeProfissoes, criarProduto, listarProdutosDoAdmin, obterProdutoDoAdmin, type FiltroDoAdmin, type NovoProduto, type ProdutoNaLista, type StatusDoCadastro } from '@/api/endpoints';
 import { queryKeys, useCategorias } from '@/api/queries';
 import { Button, ChipButton, ChipGroup, Icon, MenuDeAcoes, Modal, ProductVisual, type ItemDoMenu } from '@/components/ds';
 import { notify, notifyFromProblem } from '@/components/Toast';
@@ -26,7 +26,7 @@ const TIPOS = [
   { valor: 'CHAVEIRO', rotulo: 'Chaveiro' },
   { valor: 'ACESSORIO', rotulo: 'Acessório' },
 ] as const;
-const CHAVES = ['status', 'tipo', 'categoria', 'visivel', 'disponibilidade', 'busca'] as const;
+const CHAVES = ['status', 'tipo', 'categoria', 'profissao', 'visivel', 'disponibilidade', 'busca'] as const;
 
 /** Os filtros vivem na query string: o link pode ser compartilhado e o voltar do navegador funciona. */
 function useFiltro(): [FiltroDoAdmin, (mudanca: Partial<Record<(typeof CHAVES)[number], string | undefined>>) => void] {
@@ -125,6 +125,8 @@ function Filtros({
   total: number;
 }) {
   const categorias = useCategorias();
+  // Todas as profissões do cadastro, inclusive as inativas: o filtro serve para achar o que está ligado.
+  const profissoes = useQuery({ queryKey: queryKeys.profissoesDoAdmin, queryFn: ({ signal }) => cadastroDeProfissoes.listar(signal) });
   const id = useId();
   const ativos: { chave: (typeof CHAVES)[number]; rotulo: string }[] = [];
   if (filtro.busca) ativos.push({ chave: 'busca', rotulo: `Busca: “${filtro.busca}”` });
@@ -137,6 +139,11 @@ function Filtros({
     ativos.push({
       chave: 'categoria',
       rotulo: `Categoria: ${categorias.data?.find((c) => c.slug === filtro.categoria)?.nome_curto ?? filtro.categoria}`,
+    });
+  if (filtro.profissao)
+    ativos.push({
+      chave: 'profissao',
+      rotulo: `Profissão: ${profissoes.data?.find((p) => p.slug === filtro.profissao)?.nome ?? filtro.profissao}`,
     });
   if (filtro.visivel)
     ativos.push({
@@ -177,6 +184,12 @@ function Filtros({
               rotulo: c.nome_curto,
             })),
           ]}
+        />
+        <Selecao
+          rotulo="Profissão"
+          valor={filtro.profissao}
+          onChange={(v) => mudar({ profissao: v })}
+          opcoes={[{ valor: '', rotulo: 'Todas' }, ...(profissoes.data ?? []).map((p) => ({ valor: p.slug, rotulo: p.nome }))]}
         />
         <Selecao
           rotulo="Nas listas"

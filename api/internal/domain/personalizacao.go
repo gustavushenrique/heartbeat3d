@@ -24,6 +24,16 @@ type UsoNoCatalogo struct {
 	Produtos int
 	Kits     int
 	Montador bool
+	// Os produtos e kits pelo nome: o diálogo de exclusão diz de onde tirar o item, com link para
+	// o editor de cada um, em vez de só a contagem.
+	ProdutosEmUso []ItemEmUso
+	KitsEmUso     []ItemEmUso
+}
+
+// ItemEmUso é um produto ou kit que usa um item do cadastro.
+type ItemEmUso struct {
+	ID     uuid.UUID
+	Titulo string
 }
 
 // EmUso diz se o item aparece em algum lugar.

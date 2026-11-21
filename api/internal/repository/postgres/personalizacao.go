@@ -283,7 +283,15 @@ func (r *PersonalizacaoRepo) UsoDoAcabamento(ctx context.Context, id uuid.UUID) 
 	if err != nil {
 		return domain.UsoNoCatalogo{}, fmt.Errorf("uso do acabamento: %w", traduzir(err))
 	}
-	return domain.UsoNoCatalogo{Produtos: int(l.Produtos), Montador: l.Montador}, nil
+	produtos, err := r.q.ProdutosComOAcabamento(ctx, id)
+	if err != nil {
+		return domain.UsoNoCatalogo{}, fmt.Errorf("produtos do acabamento: %w", traduzir(err))
+	}
+	uso := domain.UsoNoCatalogo{Produtos: int(l.Produtos), Montador: l.Montador}
+	for _, p := range produtos {
+		uso.ProdutosEmUso = append(uso.ProdutosEmUso, domain.ItemEmUso{ID: p.ID, Titulo: p.Titulo})
+	}
+	return uso, nil
 }
 
 // AcabamentoPorSlug devolve id e disponibilidade do acabamento.
@@ -361,7 +369,22 @@ func (r *PersonalizacaoRepo) UsoDaPaleta(ctx context.Context, id uuid.UUID) (dom
 	if err != nil {
 		return domain.UsoNoCatalogo{}, fmt.Errorf("uso da paleta: %w", traduzir(err))
 	}
-	return domain.UsoNoCatalogo{Produtos: int(l.Produtos), Kits: int(l.Kits)}, nil
+	produtos, err := r.q.ProdutosComAPaleta(ctx, id)
+	if err != nil {
+		return domain.UsoNoCatalogo{}, fmt.Errorf("produtos da paleta: %w", traduzir(err))
+	}
+	kits, err := r.q.KitsComAPaleta(ctx, id)
+	if err != nil {
+		return domain.UsoNoCatalogo{}, fmt.Errorf("kits da paleta: %w", traduzir(err))
+	}
+	uso := domain.UsoNoCatalogo{Produtos: int(l.Produtos), Kits: int(l.Kits)}
+	for _, p := range produtos {
+		uso.ProdutosEmUso = append(uso.ProdutosEmUso, domain.ItemEmUso{ID: p.ID, Titulo: p.Titulo})
+	}
+	for _, k := range kits {
+		uso.KitsEmUso = append(uso.KitsEmUso, domain.ItemEmUso{ID: k.ID, Titulo: k.Titulo})
+	}
+	return uso, nil
 }
 
 // ---------- Montador ----------

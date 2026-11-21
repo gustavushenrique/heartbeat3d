@@ -266,6 +266,8 @@ export interface FiltroDoAdmin {
   disponibilidade?: 'DISPONIVEL' | 'EM_BREVE';
   visivel?: 'true' | 'false';
   busca?: string;
+  /** Slug da profissão: o "N produtos" do cadastro de profissões abre a lista filtrada assim. */
+  profissao?: string;
 }
 
 const PRODUTOS = '/v1/admin/produtos';

@@ -155,6 +155,7 @@ function inicial(): Estado {
     ordem: i,
     ativa: true,
     quantidade_produtos: 0,
+    produtos_em_uso: [],
   }));
   return { produtos, opcaoDoSeed, kits, profissoes, vendidos: new Set() };
 }
@@ -312,6 +313,7 @@ export const produtosDeTesteDoAdmin = [
           (!q.get('categoria') || p.categoria === q.get('categoria')) &&
           (!q.get('disponibilidade') || p.disponibilidade === q.get('disponibilidade')) &&
           (!q.get('visivel') || String(p.visivel) === q.get('visivel')) &&
+          (!q.get('profissao') || p.profissoes.includes(q.get('profissao')!)) &&
           (!busca || semAcento(`${p.titulo} ${p.slug}`).includes(semAcento(busca))),
       );
     const conta = (s: string) => estado.produtos.filter((p) => p.status === s).length;
@@ -491,10 +493,14 @@ export const produtosDeTesteDoAdmin = [
     if (negado) return negado;
     const lista = estado.profissoes
       .filter((p) => !p.excluida)
-      .map((p) => ({
-        ...p,
-        quantidade_produtos: estado.produtos.filter((x) => x.profissoes.includes(p.slug)).length,
-      }));
+      .map((p) => {
+        const ligados = estado.produtos.filter((x) => x.profissoes.includes(p.slug));
+        return {
+          ...p,
+          quantidade_produtos: ligados.length,
+          produtos_em_uso: ligados.map((x) => ({ id: x.id, titulo: x.titulo })).sort((a, b) => a.titulo.localeCompare(b.titulo)),
+        };
+      });
     return ok({ itens: lista });
   }),
   http.post(`${ADMIN}/profissoes`, async ({ request }) => {
@@ -518,6 +524,7 @@ export const produtosDeTesteDoAdmin = [
       ordem: d.ordem,
       ativa: d.ativa,
       quantidade_produtos: 0,
+      produtos_em_uso: [],
     };
     estado.profissoes.push(p);
     return ok(p, 201);

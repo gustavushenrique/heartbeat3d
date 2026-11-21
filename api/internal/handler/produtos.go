@@ -345,6 +345,7 @@ type filtroDoAdminDTO struct {
 	Disponibilidade string `form:"disponibilidade" binding:"omitempty,oneof=DISPONIVEL EM_BREVE"`
 	Visivel         string `form:"visivel" binding:"omitempty,oneof=true false"`
 	Busca           string `form:"busca" binding:"omitempty,max=200"`
+	Profissao       string `form:"profissao" binding:"omitempty,max=80"`
 }
 
 // ---------- Produtos ----------
@@ -356,7 +357,13 @@ func (h *ProdutosHandler) Produtos(c *gin.Context) {
 		Erro(c, &domain.ErroDeValidacao{Campos: map[string]string{"filtro": "Filtro inválido"}})
 		return
 	}
-	filtro := domain.FiltroDoAdmin{Status: dto.Status, Tipo: dto.Tipo, Categoria: dto.Categoria, Disponibilidade: dto.Disponibilidade, Busca: dto.Busca}
+	if dto.Profissao != "" && !formatoDeSlug.MatchString(dto.Profissao) {
+		Erro(c, &domain.ErroDeValidacao{Campos: map[string]string{"profissao": "Valor inválido"}})
+		return
+	}
+	filtro := domain.FiltroDoAdmin{
+		Status: dto.Status, Tipo: dto.Tipo, Categoria: dto.Categoria, Disponibilidade: dto.Disponibilidade, Busca: dto.Busca, Profissao: dto.Profissao,
+	}
 	if dto.Visivel != "" {
 		visivel := dto.Visivel == "true"
 		filtro.Visivel = &visivel
@@ -705,12 +712,14 @@ type profissaoDoAdminResposta struct {
 	Ordem              int32   `json:"ordem"`
 	Ativa              bool    `json:"ativa"`
 	QuantidadeProdutos int     `json:"quantidade_produtos"`
+	// Os produtos ligados, pelo nome: o diálogo de exclusão diz de onde tirar a profissão.
+	ProdutosEmUso []itemEmUsoResposta `json:"produtos_em_uso"`
 }
 
 func profissaoDoAdminResp(p domain.ProfissaoDoAdmin) profissaoDoAdminResposta {
 	return profissaoDoAdminResposta{
 		ID: p.ID.String(), Slug: p.Slug, Nome: p.Nome, Descricao: ponteiroOuNulo(p.Descricao),
-		Ordem: p.Ordem, Ativa: p.Ativa, QuantidadeProdutos: p.QuantidadeProdutos,
+		Ordem: p.Ordem, Ativa: p.Ativa, QuantidadeProdutos: p.QuantidadeProdutos, ProdutosEmUso: itensEmUso(p.ProdutosEmUso),
 	}
 }
 
