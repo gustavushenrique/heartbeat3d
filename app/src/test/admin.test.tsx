@@ -135,5 +135,8 @@ describe('menu do admin', () => {
     expect(within(menu).getByRole('link', { name: 'Ver loja' })).toHaveAttribute('href', '/');
     await user.click(within(menu).getByRole('button', { name: 'Sair' }));
     expect(await screen.findByText('Você saiu da conta.')).toBeInTheDocument();
+    // Sai para a home, e não para o login: a tela do admin não pode ver a sessão vazia antes da navegação.
+    expect(await screen.findByRole('heading', { level: 1, name: /Seu quarto/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Entrar' })).not.toBeInTheDocument();
   });
 });

@@ -16,8 +16,15 @@ interface SessionState {
   usuario: Usuario | null;
   /** Primeiro nome, para o header ("Oi, Ana"). */
   firstName: string | null;
+  /**
+   * A pessoa clicou em "Sair". As telas protegidas mandam para a home, e não para o login: a
+   * navegação do roteador é uma transição e chega depois da sessão vazia, e sem esta marca a tela
+   * protegida veria a sessão vazia primeiro e abriria o login.
+   */
+  saiuPorVontade: boolean;
   signIn: (sessao: Sessao) => void;
-  signOut: () => void;
+  /** `porVontade`: saída pedida pela pessoa ("Sair"); sem ela, é sessão expirada ou derrubada. */
+  signOut: (porVontade?: boolean) => void;
   /** Troca os dados do usuário sem mexer no token (ex.: depois de definir a senha). */
   setUsuario: (usuario: Usuario) => void;
   /** O nome é editado em "Meus dados", que ainda é mock (módulo 2). */
@@ -58,17 +65,17 @@ const armazenamento = {
 };
 
 const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? nome;
-const ANONIMO = { status: 'anonimo' as const, token: null, usuario: null, firstName: null };
+const ANONIMO = { status: 'anonimo' as const, token: null, usuario: null, firstName: null, saiuPorVontade: false };
 
 export const useSession = create<SessionState>()((set) => ({
   ...ANONIMO,
   signIn: (sessao) => {
     armazenamento.marcar();
-    set({ status: 'autenticado', token: sessao.access_token, usuario: sessao.usuario, firstName: primeiroNome(sessao.usuario.nome) });
+    set({ status: 'autenticado', token: sessao.access_token, usuario: sessao.usuario, firstName: primeiroNome(sessao.usuario.nome), saiuPorVontade: false });
   },
-  signOut: () => {
+  signOut: (porVontade = false) => {
     armazenamento.limpar();
-    set(ANONIMO);
+    set({ ...ANONIMO, saiuPorVontade: porVontade });
   },
   setUsuario: (usuario) => set({ usuario, firstName: primeiroNome(usuario.nome) }),
   rename: (nome) => set((s) => (s.usuario ? { usuario: { ...s.usuario, nome }, firstName: primeiroNome(nome) } : s)),

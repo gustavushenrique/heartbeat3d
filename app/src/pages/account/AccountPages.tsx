@@ -27,6 +27,7 @@ const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
 export function AccountLayout() {
   const status = useSession((s) => s.status);
   const token = useSession((s) => s.token);
+  const saiuPorVontade = useSession((s) => s.saiuPorVontade);
   const admin = useSession((s) => s.usuario?.papel === 'ADMIN');
   const me = useMe();
   const location = useLocation();
@@ -35,7 +36,11 @@ export function AccountLayout() {
 
   // No F5 a sessão volta pelo refresh: enquanto ele não responde, a tela não decide nada.
   if (status === 'carregando') return <main className={`container ${styles.page}`} aria-busy="true" />;
-  if (!token) return <Navigate to={`/conta/entrar?voltar=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  if (!token) {
+    // Quem clicou em "Sair" vai para a home; quem perdeu a sessão, para o login, voltando depois.
+    if (saiuPorVontade) return <Navigate to="/" replace />;
+    return <Navigate to={`/conta/entrar?voltar=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  }
 
 
   return (

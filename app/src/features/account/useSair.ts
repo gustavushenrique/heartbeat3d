@@ -13,9 +13,11 @@ export function useSair() {
     // O servidor encerra só esta sessão (RN-013). Se a chamada falhar, a sessão local sai do
     // mesmo jeito: a pessoa pediu para sair.
     await sair().catch(() => undefined);
-    signOut();
+    // A marca de saída por vontade faz a tela protegida mandar para a home, e não para o login,
+    // mesmo que ela perceba a sessão vazia antes de a navegação chegar.
+    signOut(true);
+    navigate('/');
     qc.removeQueries({ queryKey: ['me'] });
     notify.ok('Você saiu da conta.');
-    navigate('/');
   };
 }

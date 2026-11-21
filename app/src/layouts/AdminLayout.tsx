@@ -123,6 +123,7 @@ export function AdminLayout() {
   const { pathname, search } = useLocation();
   const status = useSession((s) => s.status);
   const usuario = useSession((s) => s.usuario);
+  const saiuPorVontade = useSession((s) => s.saiuPorVontade);
   const setUsuario = useSession((s) => s.setUsuario);
   const pareceAdmin = usuario?.papel === 'ADMIN';
 
@@ -206,7 +207,11 @@ export function AdminLayout() {
   };
 
   if (status === 'carregando') return <Aviso titulo="Carregando…" />;
-  if (!usuario) return <Navigate to={`/conta/entrar?voltar=${encodeURIComponent(pathname + search)}`} replace />;
+  if (!usuario) {
+    // Quem clicou em "Sair" vai para a home; quem perdeu a sessão, para o login, voltando depois.
+    if (saiuPorVontade) return <Navigate to="/" replace />;
+    return <Navigate to={`/conta/entrar?voltar=${encodeURIComponent(pathname + search)}`} replace />;
+  }
   if (!pareceAdmin || recusado) {
     return (
       <Aviso titulo="Você não tem permissão para acessar esta área">
