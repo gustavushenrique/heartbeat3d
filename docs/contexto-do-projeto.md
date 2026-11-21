@@ -52,6 +52,14 @@ abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 - Contraste: verde sobre verde-claro dava 4,49:1; o badge verde usa `--verde-hover`.
   `npm run a11y:contraste` confere.
 - Data `AAAA-MM-DD` com `new Date()` mostra o dia anterior no Brasil. Quebrar à mão.
+- Os testes de tela não aplicam o CSS: erro de layout (o menu recolhido mostrando os nomes, por um
+  `display: contents` que anulava o recorte) passa verde. Mudança de CSS se confere no navegador.
+- Menu, calendário ou etiqueta dentro de tabela ou de área com rolagem é cortado (`overflow` corta
+  o que passa da caixa). Use o `MenuDeAcoes` e o `CampoDeData`, que abrem num portal com posição
+  fixa e sobem quando falta espaço embaixo.
+- A navegação do roteador (`v7_startTransition`) chega depois de uma atualização do Zustand: limpar
+  a sessão e navegar no mesmo clique faz a tela protegida ver a sessão vazia primeiro. O "Sair"
+  marca `saiuPorVontade` na sessão, e as telas protegidas mandam para a home.
 
 **Back-end (do módulo 0)**
 - O `go mod tidy` apaga do `go.mod` a dependência que nenhum arquivo importa ainda: baixe a
@@ -456,4 +464,46 @@ Decisões desta etapa:
   grande, vale um cache curto no serviço.
 
 **Próximo passo: etapa A9, módulo 8 (pagamento).** Continua dependendo da PN-060 e da PN-061.
+
+**Rodada de validação e ajustes do admin, 21/11/2026.** Depois da entrega 7.3, conferimos no
+navegador o menu do admin, as listas e os campos novos, e ajustamos o que apareceu. Tudo comitado;
+fora dos commits, só o `.claude/settings.json`, com mudanças do dono.
+
+- Menu do admin em grupos, na ordem da dependência (Cadastros, Vendas, Gestão), com ícone próprio por
+  tela, rodapé com a conta ("Ver loja", "Sair") e marca verde no item aberto. Recolhido: só ícones,
+  o nome numa etiqueta fora do menu, que rola com barra fina no recuo. No celular, faixa no topo que
+  rola de lado e a conta pelas iniciais.
+- Listas do admin no mesmo formato (filtros na URL, chips com contagem, tabela, "⋯" do
+  `MenuDeAcoes`): Produtos, Cupons, Banners e agora Kits, com o editor em página própria.
+- `CampoDeData` no lugar do calendário do navegador; olho para mostrar a senha em todo campo de senha;
+  "Alterar senha" no menu da conta; excluir em vermelho em todo o admin.
+- Diálogo "Não dá para excluir" com os produtos e kits pelo nome e link para o editor (a API devolve
+  `produtos_em_uso` e `kits_em_uso`); filtro por profissão na lista de produtos do admin.
+- Corrigidos: o "Sair" que caía no login, o "⋯" cortado na última linha de Produtos e o espaço entre
+  os kits e a faixa de presente na home.
+- Testes: 240 no front; `make verificar` passando na API.
+
+**Falta conferir no navegador:**
+
+- O checklist da entrega [7.3](./validacao/modulo-07c-banners.md) (banners e carrossel), que a
+  validação desta rodada ainda não cobriu.
+- Os checklists dos módulos 0 a 7.2, todos sem conferência.
+- O menu, a lista de kits, o calendário e a senha ainda não estão em nenhum checklist; foram
+  conferidos nesta rodada, item a item, na conversa.
+
+**Pendências novas desta rodada:**
+
+- **PT-040:** cabeçalho da loja no celular (botões encolhendo, categorias cortadas), com a proposta
+  registrada. Adiado a pedido do dono.
+- **PN-033:** rever a troca e o reset de senha (código por e-mail em vez da senha atual).
+- **PT-038:** contadores no menu do admin, quando pedidos e suporte saírem do mock.
+- Sugerido e sem resposta: um teste visual com navegador (Playwright), que pegaria erro de CSS.
+
+**Para o módulo 9**, já combinado: o detalhe do pedido no admin (hoje não existe; o número na lista
+vira link), e decidir se o CSV da lista de pedidos continua. O "Gerar SVG" é o arquivo de impressão
+(RN-093, PT-023) e ainda roda sobre mock.
+
+**Próximo passo:** terminar a validação no navegador (7.3 e depois 0 a 7.2) e decidir a PN-060
+(gateway, parcelamento e desconto do Pix) e a PN-061 (prazos do Pix e do boleto). Com as duas
+decididas, começa a etapa A9, módulo 8 (pagamento), pelo plano do módulo.
 
