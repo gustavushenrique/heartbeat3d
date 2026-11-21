@@ -1,8 +1,12 @@
 # Convenções de commit
 
-> **Para quem a mensagem é escrita:** quem vai ler o histórico depois. O revisor do pull
-> request, alguém investigando um bug meses adiante, alguém que nunca viu esta parte do
-> código. Não é o autor da mudança, que já sabe tudo.
+> **Para quem a mensagem é escrita:** quem vai ler o histórico depois, a começar por mim
+> mesmo daqui a alguns meses. O revisor do pull request, alguém investigando um bug, alguém
+> que nunca viu esta parte do código.
+>
+> **Em primeira pessoa, como eu falaria.** A mensagem conta o que eu fiz e por quê, com as
+> minhas palavras: "adicionei", "mudei", "eu não tinha como…". Nada de terceira pessoa
+> impessoal ("foi adicionado", "passa a"). Assim, quando eu reler, reconheço o que fiz.
 
 ---
 
@@ -12,12 +16,12 @@
 :gitmoji: escopo — assunto em português
 ```
 
-Até ~70 caracteres, verbo no infinitivo ou presente, linha em branco depois.
+Até ~70 caracteres, verbo no pretérito, em primeira pessoa, linha em branco depois.
 
 ```
-:sparkles: cupons — Aplica cupom de primeira compra no checkout
-:bug: app — Corrige total do carrinho com kit e embrulho de presente
-:memo: docs — Reorganiza documentação em base, features, regras e api
+:sparkles: cupons — Apliquei o cupom de primeira compra no checkout
+:bug: app — Corrigi o total do carrinho com kit e embrulho de presente
+:memo: docs — Reorganizei a documentação em base, features, regras e api
 ```
 
 ### Escopos
@@ -72,16 +76,16 @@ acontecia antes, como isso aparecia para quem usa, e por que o assunto surgiu ag
 nome de classe, método ou coluna.
 
 **Três seções**, com estes títulos exatos, cada uma em texto corrido seguido de bullets:
-`O que foi adicionado`, `O que foi alterado`, `Comportamento esperado`. **Omita a seção
-que não tiver conteúdo real** — não invente item para preencher.
+`O que eu adicionei`, `O que eu mudei`, `Como deve funcionar`. **Omita a seção que não
+tiver conteúdo real** — não invente item para preencher.
 
-- Em *O que foi alterado*, diga também **o que o comportamento anterior causava**. A
-  mudança sozinha não explica por que ela era necessária.
-- Em *Comportamento esperado*, inclua explicitamente **o que não muda**, quando houver
-  risco de alguém supor que mudou.
+- Em *O que eu mudei*, diga também **o que o comportamento anterior causava**. A mudança
+  sozinha não explica por que ela era necessária.
+- Em *Como deve funcionar*, inclua explicitamente **o que não muda**, quando houver risco
+  de alguém supor que mudou.
 
-**Fecho operacional.** Se exige migração, script de banco, deploy acoplado ou ordem de
-subida, diga em uma linha. **Se não exige, diga que não exige** — o silêncio aqui faz
+**Fecho operacional.** Se precisa de migração, script de banco, deploy acoplado ou ordem de
+subida, diga em uma linha. **Se não precisa, diga que não precisa** — o silêncio aqui faz
 quem sobe a versão ir procurar. Aponte o documento com o detalhe técnico, se existir.
 
 Consequência conhecida e não resolvida vai em uma linha, em vez de ser omitida.
@@ -89,26 +93,26 @@ Consequência conhecida e não resolvida vai em uma linha, em vez de ser omitida
 ### Exemplo
 
 ```
-:sparkles: cupons — Aplica cupom de primeira compra no checkout
+:sparkles: cupons — Apliquei o cupom de primeira compra no checkout
 
-Quem comprava pela primeira vez não recebia desconto nenhum, e a única forma de dar um incentivo era criar um código e divulgar por fora. O cliente precisava saber que o código existia, e quem não sabia pagava o preço cheio na mesma compra.
+Quem comprava pela primeira vez não recebia desconto nenhum, e o único jeito de eu dar um incentivo era criar um código e divulgar por fora. O cliente precisava saber que o código existia, e quem não sabia pagava o preço cheio.
 
-O que foi adicionado
+O que eu adicionei
 
-- Cadastro de cupom com aplicação automática para primeira compra, conferida pela conta e pelo CPF do pedido.
-- Linha do desconto no resumo do checkout, com o nome do cupom aplicado.
+- O cadastro de cupom com aplicação automática na primeira compra, conferida pela conta e pelo CPF do pedido.
+- A linha do desconto no resumo do checkout, com o nome do cupom aplicado.
 
-O que foi alterado
+O que eu mudei
 
-- O checkout passa a pedir ao servidor o cálculo do desconto ao trocar de item ou de CEP. Antes o resumo só mostrava o desconto do Pix, e o total da tela podia divergir do total cobrado.
+- O checkout agora pede ao servidor o cálculo do desconto quando troco de item ou de CEP. Antes o resumo só mostrava o desconto do Pix, e o total da tela podia ser diferente do total cobrado.
 
-Comportamento esperado
+Como deve funcionar
 
-- Com um código digitado e um cupom automático elegível, vale o de maior desconto, e a tela diz qual foi.
-- O desconto não incide sobre o frete nem sobre o embrulho de presente.
+- Com um código digitado e um cupom automático válido, vale o de maior desconto, e a tela diz qual foi.
+- O desconto não vale para o frete nem para o embrulho de presente.
 - Nada muda para quem já tem pedido pago.
 
-Exige uma migração, que cria as tabelas de cupom e de uso de cupom. Regras completas em docs/regras/regras-de-negocio.md, bloco RN-06x.
+Precisa de uma migração, que cria as tabelas de cupom e de uso de cupom. As regras completas estão em docs/regras/regras-de-negocio.md, no bloco RN-06x.
 ```
 
 ---
