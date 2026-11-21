@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { AdminOrderRow, Material, OrderStatus, PaletteId } from '@/api/types';
 import {
+  CampoDeData,
   Badge,
   Button,
   ButtonLink,
@@ -239,6 +240,10 @@ export function ComponentsPage() {
           </div>
         </Block>
 
+        <Block title="CampoDeData" note="Digita dd/mm/aaaa ou escolhe no calendário. Setas, PageUp/PageDown (Shift: ano), Home/End e Esc. O valor é AAAA-MM-DD, o formato da API.">
+          <ExemploDeData />
+        </Block>
+
         <Block title="ProductCard" note="Hover/foco: sobe 6px + sombra; placa cresce 4% e inclina -1°. Reduzir movimento: só a sombra.">
           <div className={styles.cards}>
             <ProductCard
@@ -389,6 +394,21 @@ export function ComponentsPage() {
           </div>
         </Block>
       </main>
+    </div>
+  );
+}
+
+function ExemploDeData() {
+  const [inicio, setInicio] = useState('2026-11-21');
+  const [fim, setFim] = useState('');
+  return (
+    <div className={styles.split}>
+      <div className={styles.narrow}>
+        <CampoDeData label="Começa em" obrigatorio value={inicio} onChange={setInicio} hint="Obrigatório: sem o “Limpar”." />
+      </div>
+      <div className={styles.narrow}>
+        <CampoDeData label="Termina em" value={fim} min={inicio} onChange={setFim} hint="Opcional, a partir do início." />
+      </div>
     </div>
   );
 }

@@ -1,0 +1,199 @@
+/* O campo: texto com a data e o botão do calendário dentro dele, à direita. */
+.controle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Mais específico que a classe do campo (do DS ou do formulário): o texto não passa por baixo do botão. */
+.controle input.entrada {
+  width: 100%;
+  padding-right: 48px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.abrir {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.abrir:hover,
+.abrir[aria-expanded='true'] {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+.abrir:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Barra de filtros (faturamento): 36px de altura, como os botões pequenos ao lado. */
+.compacto input.entrada {
+  min-height: 36px;
+  padding-block: var(--space-1);
+  padding-right: 40px;
+}
+
+.compacto .abrir {
+  width: 30px;
+  height: 30px;
+  right: 3px;
+}
+
+/* ---------- Calendário ---------- */
+
+.painel {
+  position: fixed;
+  /* Acima do conteúdo e dos menus; abaixo do modal, que cobre tudo. */
+  z-index: 55;
+  width: 304px;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card-hover);
+  /* Entra descendo 4px, como o menu de ações. */
+  animation: cair var(--duration-rapida) var(--ease);
+}
+
+@keyframes cair {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.titulo {
+  margin: 0;
+  font: 700 15px/20px var(--font-sans);
+}
+
+/* Primeira letra maiúscula sem mudar o texto lido: "Novembro de 2026". */
+.titulo::first-letter {
+  text-transform: uppercase;
+}
+
+.navegar {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.navegar:hover {
+  background: var(--surface-sunken);
+  border-color: var(--line-strong);
+}
+
+.grade {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+}
+
+.grade th {
+  padding: var(--space-1) 0;
+  font: 600 11px/16px var(--font-mono);
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.grade td {
+  padding: 0;
+  text-align: center;
+}
+
+.dia {
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font: 500 14px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dia:hover {
+  background: var(--surface-sunken);
+}
+
+.foraDoMes {
+  color: var(--ink-muted);
+  opacity: 0.55;
+}
+
+/* Hoje: contorno, para não competir com o dia escolhido. */
+.dia[aria-current='date'] {
+  border-color: var(--line-strong);
+  font-weight: 700;
+}
+
+.escolhido,
+.escolhido:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.dia[aria-disabled='true'] {
+  color: var(--ink-muted);
+  opacity: 0.35;
+  text-decoration: line-through;
+  cursor: not-allowed;
+  background: transparent;
+}
+
+.rodape {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.hoje {
+  margin-left: auto;
+}

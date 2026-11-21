@@ -16,3 +16,4 @@ export { TextField } from './TextField/TextField';
 export { ChipButton, ChipGroup, ChipLink } from './Chip/Chip';
 export { Modal } from './Modal/Modal';
 export { MenuDeAcoes, type ItemDoMenu } from './MenuDeAcoes/MenuDeAcoes';
+export { CampoDeData, EntradaDeData } from './CampoDeData/CampoDeData';

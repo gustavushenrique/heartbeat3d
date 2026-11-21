@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getSalesReport } from '@/api/endpoints';
 import type { SalesReport, SalesTotals } from '@/api/types';
 import { BarChart, type BarDatum } from '@/components/charts/BarChart';
-import { Button, ChipGroup, ChipLink, Icon, type IconName } from '@/components/ds';
+import { Button, ChipGroup, ChipLink, EntradaDeData, Icon, type IconName } from '@/components/ds';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useCategorias } from '@/api/queries';
 import styles from './AdminFinance.module.css';
@@ -89,15 +89,9 @@ export function AdminRevenuePage() {
           ))}
         </ChipGroup>
         <form className={styles.range} onSubmit={applyCustom} aria-label="Período personalizado">
-          <label>
-            <span className="visually-hidden">De</span>
-            <input type="date" value={draft.de} max={draft.ate} onChange={(e) => setDraft({ ...draft, de: e.target.value })} className={styles.dateInput} />
-          </label>
+          <EntradaDeData aria-label="De" compacto obrigatorio value={draft.de} max={draft.ate} onChange={(v) => setDraft({ ...draft, de: v })} inputClassName={styles.dateInput} />
           <span aria-hidden="true">→</span>
-          <label>
-            <span className="visually-hidden">Até</span>
-            <input type="date" value={draft.ate} min={draft.de} onChange={(e) => setDraft({ ...draft, ate: e.target.value })} className={styles.dateInput} />
-          </label>
+          <EntradaDeData aria-label="Até" compacto obrigatorio value={draft.ate} min={draft.de} onChange={(v) => setDraft({ ...draft, ate: v })} inputClassName={styles.dateInput} />
           <Button type="submit" variant="secondary" size="sm">
             Aplicar
           </Button>

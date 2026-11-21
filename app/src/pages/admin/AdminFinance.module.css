@@ -51,6 +51,11 @@
   color: var(--ink-muted);
 }
 
+/* Os campos de data do período: largura de "dd/mm/aaaa" mais o botão do calendário. */
+.range > div {
+  width: 148px;
+}
+
 .dateInput {
   min-height: 36px;
   padding: var(--space-1) var(--space-2);

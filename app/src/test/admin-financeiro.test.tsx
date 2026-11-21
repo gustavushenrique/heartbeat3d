@@ -29,8 +29,8 @@ describe('admin · financeiro', () => {
     const inicio = new Date(hoje);
     inicio.setDate(hoje.getDate() - 89);
     const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    expect(screen.getByLabelText('De')).toHaveValue(ymd(inicio));
-    expect(screen.getByLabelText('Até')).toHaveValue(ymd(hoje));
+    expect(screen.getByLabelText('De')).toHaveValue(ymd(inicio).split('-').reverse().join('/'));
+    expect(screen.getByLabelText('Até')).toHaveValue(ymd(hoje).split('-').reverse().join('/'));
   });
 
   it('estoque: mostra o que comprar, registra compra e pesagem', async () => {

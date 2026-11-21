@@ -12,7 +12,7 @@ import {
   type EdicaoDeCupom,
 } from '@/api/endpoints';
 import { useCategorias } from '@/api/queries';
-import { Badge, Button, Icon, Modal, OptionGroup } from '@/components/ds';
+import { Badge, Button, EntradaDeData, Icon, Modal, OptionGroup } from '@/components/ds';
 import { notify, notifyFromProblem } from '@/components/Toast';
 import { Switch } from '@/features/admin/produtos/pecas';
 import { errosDoServidor } from '@/features/admin/produtos/regras';
@@ -361,11 +361,11 @@ function EditorDeCupom({ cupom, modelo }: { cupom?: CupomDoAdmin; modelo?: Model
         <fieldset className={styles.panel} disabled={salvar.isPending}>
           <legend className={styles.h3}>Validade e divulgação</legend>
           <div className={styles.grid3}>
-            {campo('valido_de', 'Começa em', <input type="date" className={styles.input} value={r.valido_de} onChange={(e) => set('valido_de', e.target.value)} {...aria('valido_de')} />)}
+            {campo('valido_de', 'Começa em', <EntradaDeData {...aria('valido_de')} value={r.valido_de} onChange={(v) => set('valido_de', v)} obrigatorio inputClassName={styles.input} />)}
             {campo(
               'valido_ate',
               'Termina em',
-              <input type="date" className={styles.input} value={r.valido_ate} onChange={(e) => set('valido_ate', e.target.value)} {...aria('valido_ate')} />,
+              <EntradaDeData {...aria('valido_ate')} value={r.valido_ate} min={r.valido_de} onChange={(v) => set('valido_ate', v)} inputClassName={styles.input} />,
               'Opcional. Dias inteiros, no horário de Brasília.',
             )}
           </div>

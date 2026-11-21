@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
 import { getChangelog, sendQuote, subscribeNewsletter } from '@/api/endpoints';
 import type { QuoteKind } from '@/api/types';
-import { Button, ButtonLink, Icon, PlatePreview, TextField, type IconName } from '@/components/ds';
+import { Button, ButtonLink, CampoDeData, Icon, PlatePreview, TextField, type IconName } from '@/components/ds';
 import { brand } from '@/config/brand';
 import { usePublicQueue } from '@/api/queries';
 import { formatDate } from '@/lib/format';
@@ -292,7 +292,7 @@ export function BusinessPage() {
           <TextField label="E-mail" type="email" value={f.email} onChange={(ev) => setF({ ...f, email: ev.target.value })} error={e.email} autoComplete="email" />
           <TextField label="WhatsApp" type="tel" mono value={f.phone} onChange={(ev) => setF({ ...f, phone: maskPhone(ev.target.value) })} error={e.phone} />
           <TextField label="Quantidade de peças" type="number" min={1} value={f.quantity} onChange={(ev) => setF({ ...f, quantity: ev.target.value })} error={e.quantity} />
-          <TextField label="Para quando? (opcional)" type="date" value={f.neededBy} onChange={(ev) => setF({ ...f, neededBy: ev.target.value })} error={e.neededBy} />
+          <CampoDeData label="Para quando? (opcional)" value={f.neededBy} onChange={(v) => setF({ ...f, neededBy: v })} error={e.neededBy} />
         </div>
         <label className={styles.field}>
           <span className={styles.label}>Conte o que imagina</span>

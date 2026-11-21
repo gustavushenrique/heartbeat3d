@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
@@ -6,7 +6,7 @@ import { addPurchase, addStockAdjustment, deletePurchase, getPurchases, getStock
 import type { Cor } from '@/api/endpoints';
 import { useCores } from '@/api/queries';
 import type { Material, StockLine } from '@/api/types';
-import { Badge, Button, Icon } from '@/components/ds';
+import { Badge, Button, EntradaDeData, Icon } from '@/components/ds';
 import { notify, notifyFromProblem } from '@/components/Toast';
 import { formatDate, formatMoney } from '@/lib/format';
 import { materialShort } from '@/lib/labels';
@@ -209,6 +209,7 @@ function Purchases({ colors }: { colors: Cor[] }) {
   const list = useQuery({ queryKey: ['admin', 'purchases'], queryFn: ({ signal }) => getPurchases(signal) });
   const empty = { date: today(), colorId: colors[0]?.slug ?? '', material: 'pla' as Material, spools: '1', kgPerSpool: '1', total: '', supplier: '' };
   const [f, setF] = useState(empty);
+  const dataId = useId();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const names = new Map(colors.map((c) => [c.slug, c.nome]));
   const refresh = () => {
@@ -273,11 +274,12 @@ function Purchases({ colors }: { colors: Cor[] }) {
       </div>
 
       <form className={styles.purchaseForm} onSubmit={submit} noValidate aria-label="Registrar compra">
-        <label className={styles.field}>
-          <span>Data</span>
-          <input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} className={styles.input} />
+        {/* Div e não label: o campo de data tem dois controles (texto e calendário), e o rótulo aponta para o texto. */}
+        <div className={styles.field}>
+          <label htmlFor={dataId}>Data</label>
+          <EntradaDeData id={dataId} value={f.date} onChange={(v) => setF({ ...f, date: v })} obrigatorio inputClassName={styles.input} />
           {err('date')}
-        </label>
+        </div>
         <label className={styles.field}>
           <span>Cor</span>
           <select value={f.colorId || colors[0]?.slug} onChange={(e) => setF({ ...f, colorId: e.target.value })} className={styles.input}>
