@@ -141,7 +141,10 @@ a.tile:hover {
   scroll-margin-top: 80px;
 }
 
-.section:last-of-type {
+/* A seção de conteúdo logo antes de uma faixa cheia (presente, rodapé) precisa de respiro embaixo.
+   ":last-of-type" não servia: a última <section> da página é a própria faixa de presente. */
+.section:has(+ .gift),
+.section:last-child {
   padding-bottom: 64px;
 }
 
