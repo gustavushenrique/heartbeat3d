@@ -11,6 +11,7 @@ import { useMenuDoAdmin } from '@/features/admin/menu';
 import { resetAvisos } from '@/components/Toast';
 import { acessoDeTeste, resetAcessoDeTeste, TOKEN_HUMANO_DE_TESTE } from './handlers/acesso';
 import { carrinhoDeTeste, resetCarrinhoDeTeste } from './handlers/carrinho';
+import { pedidosDeTeste, resetPedidosDeTeste } from './handlers/pedidos';
 import { catalogoDeTeste, resetCatalogoDeTeste } from './handlers/catalogo';
 import { clientesDeTeste, resetClientesDeTeste } from './handlers/clientes';
 import { personalizacaoDeTeste } from './handlers/personalizacao';
@@ -59,10 +60,10 @@ beforeAll(() => {
     return mswFetch(input, rest);
   };
 });
-// Acesso, dados do cliente, catálogo, carrinho, frete e admin de personalização já são da API real: nos testes de tela, quem responde
+// Acesso, dados do cliente, catálogo, carrinho, frete, pedidos e admin de personalização já são da API real: nos testes de tela, quem responde
 // /api/v1 são os simuladores de src/test/handlers. Eles entram a cada teste porque o
 // resetHandlers os remove.
-beforeEach(() => server.use(...acessoDeTeste, ...clientesDeTeste, ...catalogoDeTeste, ...carrinhoDeTeste, ...personalizacaoDeTeste, ...produtosDeTesteDoAdmin));
+beforeEach(() => server.use(...acessoDeTeste, ...clientesDeTeste, ...catalogoDeTeste, ...carrinhoDeTeste, ...pedidosDeTeste, ...personalizacaoDeTeste, ...produtosDeTesteDoAdmin));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
@@ -70,6 +71,12 @@ afterEach(() => {
   resetClientesDeTeste();
   resetCatalogoDeTeste();
   resetCarrinhoDeTeste();
+  resetPedidosDeTeste();
+  try {
+    sessionStorage.clear();
+  } catch {
+    /* ignore */
+  }
   resetProdutosDeTeste();
   useSession.getState().signOut();
   resetDb();

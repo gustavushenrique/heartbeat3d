@@ -3,7 +3,7 @@
 import { http, HttpResponse } from 'msw';
 import { accountFromRequest, newId, nextTicketNumber, persistAccounts, store, TICKET_CATEGORIES } from '../accounts';
 import { isValidPhone } from '@/lib/validators';
-import { getOrderDetail } from '../db';
+import { pedidoDaApi } from '../catalogoDaApi';
 import { API, latency, problem, req, unauthorized } from './comum';
 import type { NewTicketRequest, Ticket, TicketCategory, TicketReplyRequest, TicketStatus } from '@/api/types';
 import type { Errors } from './comum';
@@ -36,8 +36,9 @@ export const suporteHandlers = [
     req(e, 'message', (b.message ?? '').trim().length >= 10, 'Conte o que aconteceu (pelo menos 10 caracteres).');
     req(e, 'attachments', (b.attachments ?? []).length <= MAX_ATTACHMENTS, `No máximo ${MAX_ATTACHMENTS} fotos.`);
     if (b.prefersWhatsapp) req(e, 'whatsappNumber', isValidPhone(b.whatsappNumber ?? ''), 'Informe um WhatsApp válido.');
-    const order = b.orderId ? getOrderDetail(b.orderId) : undefined;
-    if (b.orderId) req(e, 'orderId', !!order && order.customer.email.toLowerCase() === a.email, 'Pedido não encontrado na sua conta.');
+    // O pedido é da API desde o módulo 7: ela só o devolve ao dono da sessão.
+    const order = b.orderId ? await pedidoDaApi(b.orderId, request) : undefined;
+    if (b.orderId) req(e, 'orderId', !!order, 'Pedido não encontrado na sua conta.');
     if (Object.keys(e).length) return problem(422, 'Dados inválidos', 'Confira os campos.', e);
     const now = new Date().toISOString();
     const t: Ticket = {
@@ -47,7 +48,7 @@ export const suporteHandlers = [
       updatedAt: now,
       category: b.category!,
       status: 'aberto',
-      ...(order ? { orderId: order.id, orderNumber: order.number } : {}),
+      ...(order ? { orderId: order.id, orderNumber: String(order.numero).padStart(4, '0') } : {}),
       message: b.message!.trim(),
       attachments: (b.attachments ?? []).map((x) => ({ id: newId('arq'), name: x.name, url: x.dataUrl })),
       prefersWhatsapp: !!b.prefersWhatsapp,

@@ -1,7 +1,7 @@
 // Contas e chamados de suporte do mock (em memória). Acesso e dados do cliente já são da API real
 // (módulos 1 e 2): a conta do mock é só o elo entre quem está logado e os pedidos e chamados
 // que ainda são mock.
-import type { CreateOrderRequest, Ticket, TicketCategory } from '@/api/types';
+import type { Ticket, TicketCategory } from '@/api/types';
 import { useSession } from '@/features/account/session';
 import { adminRows } from './db';
 
@@ -109,21 +109,6 @@ export function accountFromRequest(request: Request): Account | undefined {
   let a = findByEmail(usuario.email);
   if (!a) {
     a = { id: nid('cli'), name: usuario.nome, email: usuario.email.trim().toLowerCase() };
-    store.accounts.push(a);
-    persistAccounts();
-  }
-  return a;
-}
-
-/**
- * Compra sem cadastro: o pedido do mock cria a conta mock pelo e-mail, para o pedido aparecer em
- * "Meus pedidos". Telefone e endereço da compra só passam a entrar no perfil de verdade quando
- * o pedido migrar para a API (módulo 7).
- */
-export function ensureAccountFromOrder(body: CreateOrderRequest): Account {
-  let a = findByEmail(body.customer.email);
-  if (!a) {
-    a = { id: nid('cli'), name: body.customer.name, email: body.customer.email.trim().toLowerCase() };
     store.accounts.push(a);
     persistAccounts();
   }

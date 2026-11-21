@@ -207,7 +207,7 @@ export function NewTicketPage() {
             <option value="">Não é sobre um pedido específico</option>
             {(orders.data ?? []).map((o) => (
               <option key={o.id} value={o.id}>
-                #{o.number} · {formatDate(o.createdAt)} · {o.items.map((i) => i.title).join(', ')}
+                {o.numero_exibido} · {formatDate(o.criado_em)} · {o.itens.map((i) => i.titulo).join(', ')}
               </option>
             ))}
           </select>

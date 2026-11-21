@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { priceBuild } from '@/mocks/db';
 import { opcoesDaPlacaDeTeste } from '@/test/handlers/catalogo';
 import { buildIssues, cleanLines, customPhraseError, padraoDaPlaca, phraseFits, resolveBuild } from './builder';
 
@@ -17,11 +16,10 @@ describe('monte sua placa', () => {
     expect(phraseFits(phrase('ping'), shape('retangular'))).toBe(true);
   });
 
-  it('preço = base + formato + textura (front e mock concordam)', () => {
+  // O preço cobrado é o do servidor, testado na API (api/cmd/api/carrinho_test.go); a tela estima igual.
+  it('preço estimado = base + formato + textura', () => {
     const b = { ...defaults, shapeId: 'circulo', textureId: 'fibra-carbono' };
-    const front = resolveBuild(o, b).priceCents;
-    expect(front).toBe(7990 - 1000 + 1000);
-    expect(priceBuild(o, b)).toEqual({ unitPriceCents: front, lines: phrase('localhost').linhas });
+    expect(resolveBuild(o, b).priceCents).toBe(7990 - 1000 + 1000);
   });
 
   it('fonte igual à base bloqueia; borda igual à base só avisa', () => {
@@ -31,10 +29,9 @@ describe('monte sua placa', () => {
     expect(accent).toEqual([expect.objectContaining({ level: 'warn', field: 'accent' })]);
   });
 
-  it('frase que não cabe bloqueia (no front e no servidor)', () => {
+  it('frase que não cabe bloqueia', () => {
     const b = { ...defaults, shapeId: 'circulo', phraseId: 'maquina' };
     expect(buildIssues(o, b).some((i) => i.field === 'phrase' && i.level === 'error')).toBe(true);
-    expect(priceBuild(o, b)).toHaveProperty('errors');
   });
 });
 
@@ -55,9 +52,7 @@ describe('frase própria (curta)', () => {
     expect(cleanLines(['  ana   souza ', '', ''])).toEqual(['ana souza']);
   });
 
-  it('preço e linhas no servidor; servidor recusa o que o front recusa', () => {
-    expect(priceBuild(o, custom(['Marina', 'home office']))).toMatchObject({ lines: ['Marina', 'home office'] });
-    expect(priceBuild(o, custom(['a'.repeat(30)]))).toHaveProperty('errors');
+  it('frase própria vazia bloqueia', () => {
     expect(buildIssues(o, custom([]))).toEqual(expect.arrayContaining([expect.objectContaining({ field: 'phrase', level: 'error' })]));
   });
 });

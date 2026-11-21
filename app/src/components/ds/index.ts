@@ -1,6 +1,6 @@
 export { Icon, type IconName } from './Icon/Icon';
 export { Button, ButtonLink, type ButtonProps } from './Button/Button';
-export { Badge, StatusBadge, type BadgeTone } from './Badge/Badge';
+export { Badge, StatusBadge, type BadgeIcon, type BadgeTone } from './Badge/Badge';
 export { PlatePreview, type PlateColors, type PlateShapeView } from './PlatePreview/PlatePreview';
 export { ProductVisual, type ProductVisualProps } from './ProductVisual/ProductVisual';
 export { FilamentPicker } from './FilamentPicker/FilamentPicker';

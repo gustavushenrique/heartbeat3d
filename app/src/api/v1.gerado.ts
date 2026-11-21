@@ -528,6 +528,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cria o pedido
+         * @description Recalcula tudo no servidor (RN-070): itens pelo catálogo, frete pela cotação, embrulho. O cabeçalho Idempotency-Key é obrigatório e a mesma chave devolve o mesmo pedido (RN-079); a mesma cotação vira no máximo um pedido (409 ERR_PEDIDO_DUPLICADO, com data.pedido_id). Com texto personalizado, texto_conferido precisa ser true (RN-165). Sem sessão, o pedido vai para a conta do e-mail, criada na hora se preciso (RN-073).
+         */
+        post: operations["criarPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Um pedido
+         * @description Pelo dono logado ou com o token do e-mail (RN-078). Sem um dos dois, 404.
+         */
+        get: operations["obterPedido"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/itens/{item_id}/texto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Corrige o texto personalizado de um item
+         * @description Até a impressão começar (RN-075). Em IMPRIMINDO ou depois, 409 ERR_TEXTO_TRAVADO. O texto segue a regra gravada no item na compra (RN-044); na frase própria da placa, as linhas vão separadas por quebra de linha.
+         */
+        put: operations["corrigirTextoDoItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sessao/pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meus pedidos
+         * @description Os pedidos da conta da sessão, do mais novo para o mais antigo (RN-016).
+         */
+        get: operations["listarMeusPedidos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cores": {
         parameters: {
             query?: never;
@@ -1854,6 +1934,163 @@ export interface components {
             frete_gratis_a_partir_de_centavos: number;
             opcoes: components["schemas"]["OpcaoDeFrete"][];
         };
+        NovoPedido: {
+            cliente: {
+                nome: string;
+                /** Format: email */
+                email: string;
+                /** @description Só dígitos. */
+                cpf: string;
+                /** @description WhatsApp, só dígitos, com DDD. */
+                telefone: string;
+            };
+            /** @description Obrigatória na entrega; ignorada na retirada (RN-072, RN-161). O CEP precisa ser o da cotação. */
+            entrega?: components["schemas"]["EntregaDoPedido"] | null;
+            /** Format: uuid */
+            cotacao_id: string;
+            frete_opcao_id: string;
+            /** @enum {string} */
+            forma_pagamento: "PIX" | "CARTAO" | "BOLETO";
+            itens: components["schemas"]["ItemDoCarrinho"][];
+            presente?: {
+                mensagem?: string;
+                embrulho?: boolean;
+            } | null;
+            /** @description RN-165. Obrigatório (true) quando algum item tem texto personalizado. */
+            texto_conferido?: boolean;
+            /** @description Ignorado até o módulo 7.2. */
+            cupom?: string;
+        };
+        EntregaDoPedido: {
+            /** @description Vazio, vale o nome do cliente. */
+            destinatario?: string;
+            cep: string;
+            logradouro: string;
+            numero: string;
+            complemento?: string;
+            bairro: string;
+            cidade: string;
+            uf: string;
+        };
+        ItemDoPedido: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            tipo: "PRODUTO" | "KIT" | "PLACA_MONTADA";
+            titulo: string;
+            descricao: string;
+            opcao_nome: string;
+            material: string;
+            acabamento: string;
+            paleta: string | null;
+            linhas_previa: string[];
+            /** @description Na frase própria da placa, as linhas separadas por quebra de linha. */
+            texto_personalizado: string | null;
+            /** @description Nulo quando o item não tem texto para corrigir. */
+            regra_do_texto: {
+                obrigatorio: boolean;
+                max_caracteres: number;
+                /** @description Zero no produto do catálogo, em que o limite é do texto inteiro. */
+                max_linhas: number;
+            } | null;
+            /** Format: date-time */
+            texto_corrigido_em: string | null;
+            placa: {
+                formato: string;
+                material: string;
+                acabamento: string;
+                cor_base: string;
+                cor_texto: string;
+                cor_destaque: string;
+                frase: string | null;
+                linhas: string[];
+            } | null;
+            pecas: {
+                titulo: string;
+                opcao_nome: string;
+                quantidade: number;
+            }[];
+            quantidade: number;
+            /** Format: int64 */
+            preco_unitario_centavos: number;
+            /** Format: int64 */
+            desconto_centavos: number;
+            /** Format: int64 */
+            total_centavos: number;
+        };
+        /** @enum {string} */
+        StatusDoPedido: "AGUARDANDO_PAGAMENTO" | "PAGO" | "NA_FILA" | "IMPRIMINDO" | "AGUARDANDO_POSTAGEM" | "AGUARDANDO_RETIRADA" | "ENVIADO" | "ENTREGUE" | "CANCELADO";
+        Pedido: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            numero: number;
+            /** @description "#0014" (RN-076). */
+            numero_exibido: string;
+            status: components["schemas"]["StatusDoPedido"];
+            /** Format: date-time */
+            criado_em: string;
+            cliente: {
+                nome: string;
+                email: string;
+            };
+            entrega: components["schemas"]["EntregaDoPedido"] | null;
+            frete: components["schemas"]["OpcaoDeFrete"];
+            /** Format: int64 */
+            subtotal_centavos: number;
+            /** Format: int64 */
+            desconto_centavos: number;
+            /** Format: int64 */
+            desconto_pagamento_centavos: number;
+            /** Format: int64 */
+            frete_centavos: number;
+            /** Format: int64 */
+            embrulho_centavos: number;
+            /** Format: int64 */
+            total_centavos: number;
+            /** @enum {string} */
+            forma_pagamento: "PIX" | "CARTAO" | "BOLETO";
+            dias_producao: number;
+            presente: {
+                mensagem: string | null;
+                embrulho: boolean;
+            } | null;
+            /** @description A impressão ainda não começou (RN-075). */
+            texto_corrigivel: boolean;
+            itens: components["schemas"]["ItemDoPedido"][];
+            historico: {
+                status_anterior: string | null;
+                status_novo: string;
+                observacao: string;
+                /** Format: date-time */
+                criado_em: string;
+            }[];
+        };
+        PedidoCriado: components["schemas"]["Pedido"] & {
+            /** @description Vai no ?token= do link de acompanhamento (RN-078). */
+            token_acompanhamento: string;
+        };
+        PaginaDePedidos: {
+            itens: {
+                /** Format: uuid */
+                id: string;
+                /** Format: int64 */
+                numero: number;
+                numero_exibido: string;
+                status: components["schemas"]["StatusDoPedido"];
+                /** Format: date-time */
+                criado_em: string;
+                /** Format: int64 */
+                total_centavos: number;
+                itens: {
+                    titulo: string;
+                    quantidade: number;
+                }[];
+            }[];
+            total: number;
+            pagina: number;
+            por_pagina: number;
+        };
         EnderecoDoCep: {
             cep: string;
             logradouro: string;
@@ -2863,6 +3100,156 @@ export interface operations {
             };
             404: components["responses"]["Recusada"];
             422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    criarPedido: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Uma chave por intenção de compra, repetida em toda nova tentativa (RN-079). */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovoPedido"];
+            };
+        };
+        responses: {
+            /** @description Pedido criado (ou o mesmo pedido, na repetição da chave). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PedidoCriado"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    obterPedido: {
+        parameters: {
+            query?: {
+                /** @description Token do link do e-mail de confirmação (RN-078). Dispensa a sessão. */
+                token?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O pedido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["Pedido"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    corrigirTextoDoItem: {
+        parameters: {
+            query?: {
+                /** @description Token do link do e-mail de confirmação (RN-078). Dispensa a sessão. */
+                token?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    texto: string;
+                };
+            };
+        };
+        responses: {
+            /** @description O pedido com o texto corrigido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["Pedido"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    listarMeusPedidos: {
+        parameters: {
+            query?: {
+                pagina?: number;
+                por_pagina?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Uma página de pedidos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PaginaDePedidos"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
             429: components["responses"]["LimiteDeRequisicoes"];
         };
     };

@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { PEDIDO_DA_ANA } from './handlers/pedidos';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import * as api from '@/api/endpoints';
@@ -230,13 +231,13 @@ describe('minha conta', () => {
 
   it('suporte: abre chamado com foto e WhatsApp; admin registra contato e cliente vê', async () => {
     const user = userEvent.setup();
-    await loginAna(user, '/conta/suporte/novo?pedido=ord_0006');
+    await loginAna(user, `/conta/suporte/novo?pedido=${PEDIDO_DA_ANA.id}`);
     await screen.findByRole('heading', { name: 'Pedir ajuda' });
     await user.click(screen.getByRole('button', { name: 'Enviar pedido de ajuda' }));
     expect(await screen.findByText('Escolha o tipo do problema.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: 'Veio o produto errado' }));
-    expect(screen.getByLabelText('2. É sobre qual pedido?')).toHaveValue('ord_0006');
+    expect(screen.getByLabelText('2. É sobre qual pedido?')).toHaveValue(PEDIDO_DA_ANA.id);
     await user.type(screen.getByLabelText('3. Conte o que aconteceu'), 'Pedi Dark Mode e veio Light Mode.');
     const file = new File(['png'], 'placa.png', { type: 'image/png' });
     await user.upload(document.querySelector('input[type=file]') as HTMLInputElement, file);

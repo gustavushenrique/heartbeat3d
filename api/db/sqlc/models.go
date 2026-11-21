@@ -243,6 +243,87 @@ type Paletum struct {
 	ExcluidoEm       pgtype.Timestamptz
 }
 
+type Pedido struct {
+	ID                        uuid.UUID
+	Numero                    int64
+	UsuarioID                 uuid.UUID
+	Status                    string
+	ClienteNome               string
+	ClienteEmail              string
+	ClienteCpf                string
+	ClienteTelefone           string
+	CpfEmOutraConta           bool
+	EntregaDestinatario       pgtype.Text
+	EntregaCep                pgtype.Text
+	EntregaLogradouro         pgtype.Text
+	EntregaNumero             pgtype.Text
+	EntregaComplemento        pgtype.Text
+	EntregaBairro             pgtype.Text
+	EntregaCidade             pgtype.Text
+	EntregaUf                 pgtype.Text
+	CotacaoID                 uuid.UUID
+	FreteOpcaoID              string
+	FreteServico              string
+	FreteTransportadora       string
+	FreteNome                 string
+	FretePrazoDias            pgtype.Int4
+	SubtotalCentavos          int64
+	DescontoCentavos          int64
+	DescontoPagamentoCentavos int64
+	FreteCentavos             int64
+	EmbrulhoCentavos          int64
+	TotalCentavos             int64
+	FormaPagamento            string
+	DiasProducao              int32
+	Presente                  bool
+	PresenteMensagem          pgtype.Text
+	PresenteEmbrulho          bool
+	TextoConferidoEm          pgtype.Timestamptz
+	ChaveIdempotencia         uuid.UUID
+	RequisicaoHash            string
+	CriadoEm                  time.Time
+	AtualizadoEm              time.Time
+}
+
+type PedidoContador struct {
+	ID     int16
+	Ultimo int64
+}
+
+type PedidoHistorico struct {
+	ID             uuid.UUID
+	PedidoID       uuid.UUID
+	StatusAnterior pgtype.Text
+	StatusNovo     string
+	Origem         string
+	UsuarioID      uuid.NullUUID
+	Observacao     pgtype.Text
+	CriadoEm       time.Time
+}
+
+type PedidoItem struct {
+	ID                    uuid.UUID
+	PedidoID              uuid.UUID
+	Ordem                 int32
+	Tipo                  string
+	ProdutoOpcaoID        uuid.NullUUID
+	KitID                 uuid.NullUUID
+	Titulo                string
+	Descricao             string
+	Material              pgtype.Text
+	Paleta                pgtype.Text
+	TextoPersonalizado    pgtype.Text
+	Detalhe               []byte
+	Quantidade            int32
+	PrecoUnitarioCentavos int64
+	DescontoCentavos      int64
+	TotalCentavos         int64
+	DiasProducao          int32
+	TextoCorrigidoEm      pgtype.Timestamptz
+	CriadoEm              time.Time
+	AtualizadoEm          time.Time
+}
+
 type Produto struct {
 	ID                          uuid.UUID
 	Slug                        string

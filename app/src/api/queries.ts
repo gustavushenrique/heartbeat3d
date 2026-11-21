@@ -58,8 +58,9 @@ export const useKits = () => useQuery({ queryKey: queryKeys.kits, queryFn: ({ si
 export const useKit = (slug: string) =>
   useQuery({ queryKey: queryKeys.kit(slug), queryFn: ({ signal }) => api.obterKit(slug, signal), staleTime: FRESCO_DO_CATALOGO });
 
-export const useOrder = (id: string) =>
-  useQuery({ queryKey: queryKeys.order(id), queryFn: ({ signal }) => api.getOrder(id, signal) });
+/** O pedido pelo dono logado ou pelo token do link do e-mail (RN-078). */
+export const usePedido = (id: string, token?: string) =>
+  useQuery({ queryKey: queryKeys.order(id), queryFn: ({ signal }) => api.obterPedido(id, token, signal), retry: false });
 
 export const useAdminOrders = (status?: OrderStatus) =>
   useQuery({ queryKey: queryKeys.adminOrders(status), queryFn: ({ signal }) => api.getAdminOrders(status, signal) });

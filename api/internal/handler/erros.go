@@ -67,6 +67,15 @@ const (
 	CodigoCotacaoExpirada      = "ERR_COTACAO_EXPIRADA"
 )
 
+// Códigos do pedido (módulo 7.1).
+const (
+	CodigoPedidoNaoEncontrado  = "ERR_PEDIDO_NAO_ENCONTRADO"
+	CodigoPedidoDuplicado      = "ERR_PEDIDO_DUPLICADO"
+	CodigoIdempotenciaConflito = "ERR_IDEMPOTENCIA_CONFLITO"
+	CodigoTextoTravado         = "ERR_TEXTO_TRAVADO"
+	CodigoCPFTravado           = "ERR_CPF_TRAVADO"
+)
+
 // Mensagens que mais de um ponto da borda usa.
 const (
 	MensagemErroInterno         = "Algo deu errado do nosso lado. Tente de novo em instantes"
@@ -121,6 +130,14 @@ var traducoes = []traducao{
 	{erro: domain.ErrCotacaoNaoEncontrada, status: http.StatusNotFound, codigo: CodigoCotacaoNaoEncontrada, mensagem: "Cotação de frete não encontrada. Calcule o frete de novo"},
 	// RN-072: a tela cota de novo, com os itens de agora.
 	{erro: domain.ErrCotacaoExpirada, status: http.StatusUnprocessableEntity, codigo: CodigoCotacaoExpirada, mensagem: "A cotação de frete venceu. Calcule o frete de novo"},
+	// RN-016 e RN-078: inexistente e alheio respondem igual.
+	{erro: domain.ErrPedidoNaoEncontrado, status: http.StatusNotFound, codigo: CodigoPedidoNaoEncontrado, mensagem: "Pedido não encontrado"},
+	// RN-079: a mesma chave com outro carrinho; a tela recomeça o checkout com chave nova.
+	{erro: domain.ErrIdempotenciaConflito, status: http.StatusUnprocessableEntity, codigo: CodigoIdempotenciaConflito, mensagem: "O carrinho mudou desde o último envio. Confira e finalize de novo"},
+	// RN-075: a peça já está sendo impressa.
+	{erro: domain.ErrTextoTravado, status: http.StatusConflict, codigo: CodigoTextoTravado, mensagem: "A impressão já começou: o texto não pode mais ser corrigido. Fale com o suporte", campo: "texto"},
+	// RN-020: a troca do CPF depois do primeiro pedido pago é do suporte, que confere o documento.
+	{erro: domain.ErrCPFTravado, status: http.StatusConflict, codigo: CodigoCPFTravado, mensagem: "O CPF não muda depois do primeiro pedido pago. Fale com o suporte", campo: "cpf"},
 	{erro: domain.ErrVerificacaoHumana, status: http.StatusUnprocessableEntity, codigo: CodigoVerificacaoHumana, mensagem: "Não conseguimos confirmar que você é uma pessoa. Tente de novo"},
 }
 
@@ -149,6 +166,25 @@ func ErroDeSenha(c *gin.Context, err error, campoDaSenha string) {
 		// RN-033: o que falta vem por campo, no mesmo formato da validação, para o editor marcar
 		// cada um e montar a lista do topo.
 		falhaComDados(c, http.StatusUnprocessableEntity, CodigoProdutoIncompleto, "Faltam dados para o produto estar na loja", gin.H{"campos": incompleto.Campos})
+		return
+	}
+	var duplicado *domain.ErroPedidoDuplicado
+	if errors.As(err, &duplicado) {
+		// RN-079: o pedido já existe; a resposta leva o id para a tela abrir o pedido feito.
+		falhaComDados(c, http.StatusConflict, CodigoPedidoDuplicado, "Este pedido já foi feito", gin.H{"pedido_id": duplicado.PedidoID.String()})
+		return
+	}
+	var recusados *domain.ErroItensRecusados
+	if errors.As(err, &recusados) {
+		// RN-071: o código é o do primeiro item recusado; os campos apontam cada um.
+		codigo := CodigoItemIndisponivel
+		for _, motivo := range codigosDoProblema {
+			if errors.Is(recusados.Erro, motivo.erro) {
+				codigo = motivo.codigo
+				break
+			}
+		}
+		falhaComDados(c, http.StatusUnprocessableEntity, codigo, "Há itens do carrinho que não podem ser vendidos", gin.H{"campos": recusados.Campos})
 		return
 	}
 	var emUso *domain.ErroEmUso

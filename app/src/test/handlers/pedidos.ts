@@ -1,0 +1,239 @@
+// Handlers de teste do módulo 7.1 (pedido), no formato da API v1. As regras são as da API, de
+// forma simples, só para as telas reagirem: as de verdade são testadas na API, contra o banco
+// (api/cmd/api/pedidos_test.go), inclusive os cliques simultâneos.
+import { http, HttpResponse } from 'msw';
+import type { ItemDoCarrinho, ItemDoPedido, NovoPedido, Pedido, PedidoCriado, StatusDoPedido } from '@/api/endpoints';
+import { contaDoToken } from './acesso';
+import { calcularDeTeste, cotacaoDeTeste } from './carrinho';
+
+const V1 = '/api/v1';
+const CORRIGIVEIS: StatusDoPedido[] = ['AGUARDANDO_PAGAMENTO', 'PAGO', 'NA_FILA'];
+
+interface Guardado {
+  pedido: Pedido;
+  token: string;
+  dono: string;
+  chave: string;
+  corpo: string;
+  cotacaoId: string;
+}
+
+/** Pedido de exemplo da Ana (#0013), aberto pelo link com o token, como no e-mail. */
+export const PEDIDO_DA_ANA = { id: '019e0000-0000-7000-8000-000000009013', token: 'token-da-ana' };
+
+function exemplo(id: string, numero: number, nome: string, email: string, token: string): Guardado {
+  const agora = '2026-11-11T14:00:00Z';
+  const pedido: Pedido = {
+    id,
+    numero,
+    numero_exibido: `#${String(numero).padStart(4, '0')}`,
+    status: 'NA_FILA',
+    criado_em: agora,
+    cliente: { nome, email },
+    entrega: { destinatario: nome, cep: '38400000', logradouro: 'Rua dos Testes', numero: '42', complemento: '', bairro: 'Centro', cidade: 'Uberlândia', uf: 'MG' },
+    frete: { id: 'me-1', servico: 'ENTREGA', transportadora: 'Correios', nome: 'PAC', prazo_dias: 8, valor_centavos: 2290, valor_original_centavos: 2290, gratis: false },
+    subtotal_centavos: 9990,
+    desconto_centavos: 0,
+    desconto_pagamento_centavos: 0,
+    frete_centavos: 2290,
+    embrulho_centavos: 0,
+    total_centavos: 12280,
+    forma_pagamento: 'PIX',
+    dias_producao: 5,
+    presente: null,
+    texto_corrigivel: true,
+    itens: [
+      {
+        id: `${id.slice(0, -4)}0001`,
+        tipo: 'PRODUTO',
+        titulo: 'HTTP/1.1 200 OK',
+        descricao: '24 × 12 cm · porta · PLA',
+        opcao_nome: '24 × 12 cm · porta',
+        material: 'pla',
+        acabamento: 'Texturizada',
+        paleta: 'deep',
+        linhas_previa: ['HTTP/1.1 200 OK', 'Location: /sala-de-estar'],
+        texto_personalizado: 'Location: /quarto',
+        regra_do_texto: { obrigatorio: false, max_caracteres: 28, max_linhas: 0 },
+        texto_corrigido_em: null,
+        placa: null,
+        pecas: [],
+        quantidade: 1,
+        preco_unitario_centavos: 9990,
+        desconto_centavos: 0,
+        total_centavos: 9990,
+      },
+    ],
+    historico: [{ status_anterior: null, status_novo: 'AGUARDANDO_PAGAMENTO', observacao: 'Pedido criado', criado_em: agora }],
+  };
+  return { pedido, token, dono: email, chave: `exemplo-${numero}`, corpo: '', cotacaoId: `exemplo-${numero}` };
+}
+
+let pedidos: Guardado[] = [];
+let numero = 0;
+
+/** Volta ao estado inicial: os dois pedidos de exemplo (da Marina e da Ana) e o contador zerado. */
+export function resetPedidosDeTeste() {
+  pedidos = [
+    exemplo('019e0000-0000-7000-8000-000000009012', 12, 'Marina Costa', 'marina@exemplo.com', 'token-da-marina'),
+    exemplo(PEDIDO_DA_ANA.id, 13, 'Ana Souza', 'ana@exemplo.com', PEDIDO_DA_ANA.token),
+  ];
+  numero = 0;
+}
+resetPedidosDeTeste();
+
+/** Quantos pedidos o checkout criou no teste (sem contar os de exemplo). */
+export const pedidosCriados = () => numero;
+
+/** Muda o status, como o admin (módulo 9) ou o pagamento (módulo 8) fariam. */
+export function mudarStatusDeTeste(id: string, status: StatusDoPedido) {
+  const g = pedidos.find((p) => p.pedido.id === id);
+  if (g) g.pedido = { ...g.pedido, status, texto_corrigivel: CORRIGIVEIS.includes(status) };
+}
+
+const ok = (data: unknown, status = 200) => HttpResponse.json({ success: true, message: 'ok', data, error: null }, { status });
+const falha = (status: number, error: string, message: string, data: unknown = null) => HttpResponse.json({ success: false, message, data, error }, { status });
+
+function temTexto(i: ItemDoCarrinho) {
+  return (i.texto_personalizado ?? '').trim() !== '' || (i.placa !== undefined && !i.placa.frase);
+}
+
+function itemDoPedido(item: ItemDoCarrinho, calculado: ReturnType<typeof calcularDeTeste>['itens'][number], n: number): ItemDoPedido {
+  const placa = item.placa;
+  const texto = placa && !placa.frase ? (placa.linhas ?? []).join('\n') : (item.texto_personalizado ?? '').trim();
+  return {
+    id: `019d0000-0000-7000-8000-${String(n).padStart(12, '0')}`,
+    tipo: item.tipo,
+    titulo: calculado.titulo,
+    descricao: calculado.descricao,
+    opcao_nome: '',
+    material: item.material ?? placa?.material ?? '',
+    acabamento: placa?.acabamento ?? '',
+    paleta: item.paleta ?? null,
+    linhas_previa: ['HTTP/1.1 200 OK'],
+    texto_personalizado: texto || null,
+    regra_do_texto: texto ? { obrigatorio: false, max_caracteres: placa ? 20 : 28, max_linhas: placa ? 2 : 0 } : null,
+    texto_corrigido_em: null,
+    placa: placa
+      ? { formato: placa.formato, material: placa.material, acabamento: placa.acabamento, cor_base: placa.cor_base, cor_texto: placa.cor_texto, cor_destaque: placa.cor_destaque, frase: placa.frase ?? null, linhas: placa.linhas ?? [] }
+      : null,
+    pecas: [],
+    quantidade: item.quantidade,
+    preco_unitario_centavos: calculado.preco_unitario_centavos,
+    desconto_centavos: 0,
+    total_centavos: calculado.total_centavos,
+  };
+}
+
+function acessivel(g: Guardado, request: Request): boolean {
+  const conta = contaDoToken(request);
+  if (conta && conta.email === g.dono) return true;
+  return new URL(request.url).searchParams.get('token') === g.token;
+}
+
+export const pedidosDeTeste = [
+  http.post(`${V1}/pedidos`, async ({ request }) => {
+    const chave = request.headers.get('Idempotency-Key') ?? '';
+    if (!chave) return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos: { idempotency_key: 'Falta a chave' } });
+    const texto = await request.text();
+    const corpo = JSON.parse(texto) as NovoPedido;
+
+    // RN-079: a mesma chave devolve o mesmo pedido; com outro conteúdo, é recusada.
+    const repetido = pedidos.find((p) => p.chave === chave);
+    if (repetido) {
+      return repetido.corpo === texto
+        ? ok({ ...repetido.pedido, token_acompanhamento: repetido.token } satisfies PedidoCriado, 201)
+        : falha(422, 'ERR_IDEMPOTENCIA_CONFLITO', 'O carrinho mudou desde o último envio. Confira e finalize de novo');
+    }
+    const daCotacao = pedidos.find((p) => p.cotacaoId === corpo.cotacao_id);
+    if (daCotacao) return falha(409, 'ERR_PEDIDO_DUPLICADO', 'Este pedido já foi feito', { pedido_id: daCotacao.pedido.id });
+
+    if (corpo.itens.some(temTexto) && !corpo.texto_conferido) {
+      return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos: { texto_conferido: 'Confira o texto da placa e marque que está como você quer' } });
+    }
+    const guardada = cotacaoDeTeste(corpo.cotacao_id);
+    if (!guardada) return falha(404, 'ERR_COTACAO_NAO_ENCONTRADA', 'Cotação de frete não encontrada. Calcule o frete de novo');
+    if (guardada.vencida) return falha(422, 'ERR_COTACAO_EXPIRADA', 'A cotação de frete venceu. Calcule o frete de novo');
+    const opcao = guardada.cotacao.opcoes.find((o) => o.id === corpo.frete_opcao_id);
+    if (!opcao) return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos: { frete_opcao_id: 'Escolha uma das opções de frete' } });
+
+    const carrinho = calcularDeTeste(corpo.itens, !!corpo.presente?.embrulho);
+    const recusado = carrinho.itens.find((i) => !i.disponivel);
+    if (recusado) return falha(422, recusado.problema!.codigo, 'Há itens do carrinho que não podem ser vendidos', { campos: { [`itens[${recusado.indice}]`]: recusado.problema!.mensagem } });
+
+    numero += 1;
+    const id = `019e0000-0000-7000-8000-${String(numero).padStart(12, '0')}`;
+    const conta = contaDoToken(request);
+    const pedido: Pedido = {
+      id,
+      numero,
+      numero_exibido: `#${String(numero).padStart(4, '0')}`,
+      status: 'AGUARDANDO_PAGAMENTO',
+      criado_em: new Date().toISOString(),
+      cliente: { nome: corpo.cliente.nome, email: corpo.cliente.email },
+      entrega: opcao.servico === 'RETIRADA' ? null : { destinatario: corpo.cliente.nome, complemento: '', ...corpo.entrega! },
+      frete: opcao,
+      subtotal_centavos: carrinho.subtotal_centavos,
+      desconto_centavos: 0,
+      desconto_pagamento_centavos: 0,
+      frete_centavos: opcao.valor_centavos,
+      embrulho_centavos: carrinho.embrulho_centavos,
+      total_centavos: carrinho.subtotal_centavos + opcao.valor_centavos + carrinho.embrulho_centavos,
+      forma_pagamento: corpo.forma_pagamento,
+      dias_producao: carrinho.dias_producao,
+      presente: corpo.presente ? { mensagem: corpo.presente.mensagem ?? null, embrulho: !!corpo.presente.embrulho } : null,
+      texto_corrigivel: true,
+      itens: corpo.itens.map((item, n) => itemDoPedido(item, carrinho.itens[n]!, n + 1)),
+      historico: [{ status_anterior: null, status_novo: 'AGUARDANDO_PAGAMENTO', observacao: 'Pedido criado', criado_em: new Date().toISOString() }],
+    };
+    const g: Guardado = { pedido, token: `token-${numero}`, dono: conta?.email ?? corpo.cliente.email, chave, corpo: texto, cotacaoId: corpo.cotacao_id };
+    pedidos.push(g);
+    return ok({ ...pedido, token_acompanhamento: g.token } satisfies PedidoCriado, 201);
+  }),
+
+  http.get(`${V1}/pedidos/:id`, ({ request, params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    return g && acessivel(g, request) ? ok(g.pedido) : falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+  }),
+
+  http.put(`${V1}/pedidos/:id/itens/:item/texto`, async ({ request, params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    if (!g || !acessivel(g, request)) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+    if (!g.pedido.texto_corrigivel) {
+      return falha(409, 'ERR_TEXTO_TRAVADO', 'A impressão já começou: o texto não pode mais ser corrigido. Fale com o suporte', {
+        campos: { texto: 'A impressão já começou: o texto não pode mais ser corrigido. Fale com o suporte' },
+      });
+    }
+    const { texto } = (await request.json()) as { texto: string };
+    const item = g.pedido.itens.find((i) => i.id === params.item);
+    if (!item?.regra_do_texto) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+    if (texto.trim().length > item.regra_do_texto.max_caracteres && !item.placa) {
+      return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos: { texto: `Máximo de ${item.regra_do_texto.max_caracteres} caracteres` } });
+    }
+    g.pedido = {
+      ...g.pedido,
+      itens: g.pedido.itens.map((i) => (i.id === item.id ? { ...i, texto_personalizado: texto.trim(), texto_corrigido_em: new Date().toISOString() } : i)),
+    };
+    return ok(g.pedido);
+  }),
+
+  http.get(`${V1}/sessao/pedidos`, ({ request }) => {
+    const conta = contaDoToken(request);
+    if (!conta) return falha(401, 'ERR_NAO_AUTENTICADO', 'Entre na sua conta para continuar');
+    const meus = pedidos.filter((p) => p.dono === conta.email).reverse();
+    return ok({
+      itens: meus.map(({ pedido: p }) => ({
+        id: p.id,
+        numero: p.numero,
+        numero_exibido: p.numero_exibido,
+        status: p.status,
+        criado_em: p.criado_em,
+        total_centavos: p.total_centavos,
+        itens: p.itens.map((i) => ({ titulo: i.titulo, quantidade: i.quantidade })),
+      })),
+      total: meus.length,
+      pagina: 1,
+      por_pagina: 20,
+    });
+  }),
+];

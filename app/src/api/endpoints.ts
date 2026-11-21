@@ -11,7 +11,6 @@ import type {
   QuoteStatus,
   WaitlistResponse,
   WaitlistSummary,
-  CustomerOrderSummary,
   NewTicketRequest,
   Ticket,
   TicketReplyRequest,
@@ -23,18 +22,10 @@ import type {
   StockAdjustment,
   StockAdjustmentInput,
   StockReport,
-  CreateOrderRequest,
   OrderDetail,
   OrderStatus,
   ProductionBatch,
 } from './types';
-
-// Pedidos (mock até o módulo 7)
-export const createOrder = (body: CreateOrderRequest) =>
-  request<OrderDetail>('/orders', { method: 'POST', body });
-
-export const getOrder = (id: string, signal?: AbortSignal) =>
-  request<OrderDetail>(`/orders/${encodeURIComponent(id)}`, { signal });
 
 // Admin (sem autenticação por enquanto)
 export const getAdminOrders = (status?: OrderStatus, signal?: AbortSignal) =>
@@ -107,6 +98,25 @@ export type OpcaoDeFrete = Esquemas['OpcaoDeFrete'];
 export const calcularCarrinho = (body: Esquemas['CalculoDoCarrinho'], signal?: AbortSignal) =>
   request<CarrinhoCalculado>('/v1/carrinho/calcular', { method: 'POST', body, signal });
 export const cotarFrete = (body: Esquemas['PedidoDeCotacao']) => request<CotacaoDeFrete>('/v1/frete/cotacao', { method: 'POST', body });
+
+// Pedidos (módulo 7.1). O checkout manda só o que a pessoa escolheu; preço, frete e total são do
+// servidor (RN-070). A chave de idempotência vai no cabeçalho, igual em toda nova tentativa (RN-079).
+export type NovoPedido = Esquemas['NovoPedido'];
+export type Pedido = Esquemas['Pedido'];
+export type PedidoCriado = Esquemas['PedidoCriado'];
+export type ItemDoPedido = Esquemas['ItemDoPedido'];
+export type StatusDoPedido = Esquemas['StatusDoPedido'];
+export type PaginaDePedidos = Esquemas['PaginaDePedidos'];
+
+export const criarPedido = (body: NovoPedido, chave: string) =>
+  request<PedidoCriado>('/v1/pedidos', { method: 'POST', body, headers: { 'Idempotency-Key': chave } });
+/** O pedido pelo dono logado ou pelo token do link do e-mail (RN-078). */
+export const obterPedido = (id: string, token?: string, signal?: AbortSignal) =>
+  request<Pedido>(`/v1/pedidos/${encodeURIComponent(id)}`, { query: { token }, signal });
+export const corrigirTexto = (pedidoId: string, itemId: string, texto: string, token?: string) =>
+  request<Pedido>(`/v1/pedidos/${encodeURIComponent(pedidoId)}/itens/${encodeURIComponent(itemId)}/texto`, { method: 'PUT', body: { texto }, query: { token } });
+export const listarMeusPedidos = (pagina = 1, signal?: AbortSignal) =>
+  request<PaginaDePedidos>('/v1/sessao/pedidos', { query: { pagina: String(pagina) }, signal });
 
 // Catálogo (módulo 3): vitrine pública. Toda coleção chega como { itens }, e a função já
 // entrega a lista. Paleta, cor, material, formato, acabamento e frase são identificados pelo
@@ -242,8 +252,7 @@ export const excluirKit = (id: string) => request<null>(`/v1/admin/kits/${encode
 
 export const cadastroDeProfissoes = cadastro<ProfissaoDoAdmin, EdicaoDeProfissao>('profissoes');
 
-// Pedidos e suporte do cliente (mock até os módulos 7 e 10)
-export const getMyOrders = (signal?: AbortSignal) => request<CustomerOrderSummary[]>('/me/orders', { signal });
+// Suporte do cliente (mock até o módulo 10)
 export const getMyTickets = (signal?: AbortSignal) => request<Ticket[]>('/me/tickets', { signal });
 export const getMyTicket = (id: string, signal?: AbortSignal) => request<Ticket>(`/me/tickets/${encodeURIComponent(id)}`, { signal });
 export const openTicket = (body: NewTicketRequest) => request<Ticket>('/me/tickets', { method: 'POST', body });

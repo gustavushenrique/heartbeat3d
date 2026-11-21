@@ -340,3 +340,30 @@
   font-style: italic;
   color: var(--ink-muted);
 }
+
+/* Correção do texto da frase própria (RN-075). */
+.editField {
+  display: grid;
+  gap: var(--space-1);
+  margin-block: var(--space-2);
+}
+
+.editLabel {
+  font: 600 13px/18px var(--font-sans);
+  color: var(--ink);
+}
+
+.textarea {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 15px/22px var(--font-mono);
+  resize: vertical;
+}
+
+.editError {
+  font: 600 13px/18px var(--font-sans);
+  color: var(--danger);
+}

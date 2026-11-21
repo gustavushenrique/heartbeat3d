@@ -52,18 +52,25 @@ describe('fluxo de compra (MSW)', () => {
     await user.type(screen.getByLabelText('Cidade'), 'Uberlândia');
     await user.selectOptions(screen.getByLabelText('Estado'), 'MG');
 
+    // RN-165: com texto personalizado, o pedido só sai com a conferência.
+    expect(screen.getByText('Location: /quarto', { selector: 'code' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
+    expect(await screen.findByText('Marque que conferiu o texto para finalizar.')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Conferi o texto e está como eu quero'));
     await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
 
-    // Confirmação
+    // Confirmação: o token na URL deixa quem comprou sem conta ver o pedido (RN-078).
     expect(await screen.findByRole('heading', { level: 1, name: 'Pedido confirmado!' })).toBeInTheDocument();
-    expect(location.pathname).toBe('/pedido/ord_0014');
-    expect(screen.getByText('#0014')).toBeInTheDocument();
+    expect(location.pathname).toMatch(/^\/pedido\/[0-9a-f-]{36}$/);
+    expect(location.search).toMatch(/^\?token=/);
+    expect(screen.getByText('#0001')).toBeInTheDocument();
     expect(screen.getAllByText('ana@exemplo.com').length).toBeGreaterThan(0);
     // comprou sem conta: avisa que a conta foi criada e oferece criar senha
     expect(screen.getByRole('link', { name: 'Criar senha' })).toHaveAttribute('href', '/conta/esqueci?email=ana%40exemplo.com');
     const timeline = screen.getByRole('heading', { name: 'O que acontece agora' }).parentElement!;
     expect(within(timeline).getAllByRole('listitem')).toHaveLength(5);
-    expect(screen.getByRole('heading', { name: /Pague .* com Pix/ })).toBeInTheDocument();
+    // O Pix de verdade entra com o pagamento (módulo 8); até lá, o pedido aguarda.
+    expect(screen.getByText('A produção começa assim que o pagamento for confirmado.')).toBeInTheDocument();
   });
 
   it('checkout mostra erros de validação', async () => {

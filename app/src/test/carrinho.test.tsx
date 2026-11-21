@@ -83,6 +83,6 @@ describe('carrinho calculado no servidor (módulo 6)', () => {
 
     adiantarCotacoes(31 * 60_000);
     await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
-    expect((await screen.findAllByText('A cotação de frete venceu. Calcule o frete de novo.')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/A cotação de frete venceu/)).length).toBeGreaterThan(0);
   });
 });

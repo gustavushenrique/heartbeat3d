@@ -45,6 +45,8 @@ var tabelasComDelete = map[string]bool{
 // Tabelas de evento, só de inclusão: a aplicação não altera nem apaga (RN-142).
 var tabelasSoDeInclusao = map[string]bool{
 	"evento_auditoria": true,
+	// A linha do tempo do pedido (migração 000009).
+	"pedido_historico": true,
 }
 
 // PT-022: o teste falha se alguém conceder ao papel da aplicação mais do que o combinado.

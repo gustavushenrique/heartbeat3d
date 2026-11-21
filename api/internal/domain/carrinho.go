@@ -103,6 +103,43 @@ type ItemCalculado struct {
 	Problema              *ProblemaDoItem
 	// Pacotes é o que vai para a cotação de frete (RN-160), já multiplicado pela quantidade.
 	Pacotes []Pacote
+	// Detalhe é o que o pedido copia do item no momento da compra (RN-075).
+	Detalhe DetalheDoItem
+}
+
+// DetalheDoItem é a cópia do que foi vendido, além do título e do preço: o que a peça é, para
+// o pedido continuar igual quando o catálogo mudar (RN-075).
+type DetalheDoItem struct {
+	OpcaoNome    string
+	MaterialNome string
+	Acabamento   string
+	// LinhasPrevia são as linhas do modelo, sem o texto do cliente.
+	LinhasPrevia []string
+	// RegraDoTexto é a regra do texto personalizado na hora da compra, para a correção depois
+	// seguir a mesma regra (RN-044, RN-075). Nula quando o item não tem texto.
+	RegraDoTexto *RegraDoTexto
+	// Placa são as escolhas da placa montada, com as linhas já limpas.
+	Placa *PlacaEscolhida
+	// Pecas é a composição do kit.
+	Pecas []PecaDoKit
+}
+
+// RegraDoTexto é o limite do texto do cliente num item (RN-044). No produto do catálogo vale
+// o texto inteiro; na frase própria da placa, linha por linha.
+type RegraDoTexto struct {
+	Obrigatorio   bool
+	MaxCaracteres int32
+	Padrao        string
+	Modelo        string
+	// MaxLinhas só vale na frase própria.
+	MaxLinhas int32
+}
+
+// PecaDoKit é uma peça do kit como foi vendida.
+type PecaDoKit struct {
+	Titulo     string
+	OpcaoNome  string
+	Quantidade int32
 }
 
 // Disponivel diz se o item pode ser vendido como está.
@@ -163,6 +200,11 @@ func PrecoDoProduto(p Produto, item ItemPedido) ItemCalculado {
 	}
 	opcao := p.Opcoes[i]
 	calc.Descricao = opcao.Nome
+	calc.Detalhe.OpcaoNome = opcao.Nome
+	calc.Detalhe.LinhasPrevia = p.LinhasPrevia
+	if p.Acabamento != nil {
+		calc.Detalhe.Acabamento = p.Acabamento.Nome
+	}
 
 	j := slices.IndexFunc(p.Materiais, func(m MaterialDoProduto) bool { return m.Slug == item.Material })
 	if j < 0 {
@@ -171,6 +213,7 @@ func PrecoDoProduto(p Produto, item ItemPedido) ItemCalculado {
 	}
 	material := p.Materiais[j]
 	calc.Descricao += " · " + material.Nome
+	calc.Detalhe.MaterialNome = material.Nome
 	calc.PrecoUnitarioCentavos = opcao.PrecoCentavos + material.AcrescimoCentavos
 
 	// RN-038: a paleta precisa estar entre as oferecidas no material escolhido. Até a PN-026,
@@ -184,6 +227,12 @@ func PrecoDoProduto(p Produto, item ItemPedido) ItemCalculado {
 	limite := p.Personalizacao.MaxCaracteres
 	if opcao.MaxCaracteres > 0 {
 		limite = opcao.MaxCaracteres
+	}
+	if p.Personalizacao.Ativa {
+		calc.Detalhe.RegraDoTexto = &RegraDoTexto{
+			Obrigatorio: p.Personalizacao.Obrigatoria, MaxCaracteres: limite,
+			Padrao: p.Personalizacao.Padrao, Modelo: p.Personalizacao.Modelo,
+		}
 	}
 	if msg := ConferirTextoPersonalizado(item.TextoPersonalizado, p.Personalizacao, limite); msg != "" {
 		calc.Problema = problema(ErrTextoInvalido, "texto_personalizado", msg)
@@ -235,6 +284,9 @@ func PrecoDoKit(k Kit, item ItemPedido) ItemCalculado {
 		PrecoUnitarioCentavos: k.PrecoCentavos, DiasProducao: k.DiasProducao,
 		Descricao: fmt.Sprintf("Kit com %d peças", len(k.Itens)),
 	}
+	for _, peca := range k.Itens {
+		calc.Detalhe.Pecas = append(calc.Detalhe.Pecas, PecaDoKit{Titulo: peca.ProdutoTitulo, OpcaoNome: peca.OpcaoNome, Quantidade: peca.Quantidade})
+	}
 	if !slices.Contains(k.Paletas, item.Paleta) {
 		calc.Problema = problema(ErrItemIndisponivel, "paleta", "Esta paleta não está disponível neste kit")
 	}
@@ -276,6 +328,11 @@ func PrecoDaPlaca(m Montador, cores []Cor, item ItemPedido) (ItemCalculado, []Av
 	// RN-046: preço base mais os três acréscimos.
 	calc.PrecoUnitarioCentavos = m.PrecoBaseCentavos + formato.AcrescimoCentavos + acabamento.AcrescimoCentavos + material.AcrescimoCentavos
 	calc.Descricao = strings.Join([]string{formato.Nome, acabamento.Nome, material.Nome}, " · ")
+	calc.Detalhe.Acabamento = acabamento.Nome
+	calc.Detalhe.MaterialNome = material.Nome
+	copia := *p
+	copia.Linhas = LimparLinhas(p.Linhas)
+	calc.Detalhe.Placa = &copia
 
 	// RN-043: as três cores existem e estão disponíveis no material.
 	porSlug := make(map[string]Cor, len(cores))
@@ -308,9 +365,13 @@ func PrecoDaPlaca(m Montador, cores []Cor, item ItemPedido) (ItemCalculado, []Av
 			calc.Problema = problema(ErrPlacaInvalida, "placa.frase", "Esta frase não cabe no formato "+formato.Nome)
 			return calc, nil
 		}
-	} else if msg := ConferirFrasePropria(p.Linhas, min(m.FrasePropriaMaxLinhas, formato.MaxLinhas), min(m.FrasePropriaMaxCaracteres, formato.MaxCaracteresLinha)); msg != "" {
-		calc.Problema = problema(ErrTextoInvalido, "placa.linhas", msg)
-		return calc, nil
+	} else {
+		regra := RegraDoTexto{Obrigatorio: true, MaxLinhas: min(m.FrasePropriaMaxLinhas, formato.MaxLinhas), MaxCaracteres: min(m.FrasePropriaMaxCaracteres, formato.MaxCaracteresLinha)}
+		calc.Detalhe.RegraDoTexto = &regra
+		if msg := ConferirFrasePropria(p.Linhas, regra.MaxLinhas, regra.MaxCaracteres); msg != "" {
+			calc.Problema = problema(ErrTextoInvalido, "placa.linhas", msg)
+			return calc, nil
+		}
 	}
 
 	return calc, avisosDaPlaca(porSlug, p)

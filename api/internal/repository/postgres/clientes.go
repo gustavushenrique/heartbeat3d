@@ -161,3 +161,12 @@ func (r *ClientesRepo) SubstituirEnderecos(ctx context.Context, usuarioID uuid.U
 	}
 	return nil
 }
+
+// UsuarioTemPedidoPago diz se a conta já tem pedido pago (RN-020).
+func (r *ClientesRepo) UsuarioTemPedidoPago(ctx context.Context, usuarioID uuid.UUID) (bool, error) {
+	pago, err := r.q.UsuarioTemPedidoPago(ctx, usuarioID)
+	if err != nil {
+		return false, fmt.Errorf("conferir pedido pago: %w", traduzir(err))
+	}
+	return pago, nil
+}

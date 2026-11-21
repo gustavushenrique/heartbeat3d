@@ -1,38 +1,55 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
-import { useCores, useMontador, useOrder, useProdutos } from '@/api/queries';
-import type { OrderDetail, OrderStatus } from '@/api/types';
-import { ButtonLink, Icon, ProductVisual, StatusBadge } from '@/components/ds';
-import { formatDate, formatMoney } from '@/lib/format';
-import { materialShort, paymentLabel } from '@/lib/labels';
-import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
-import { buildColors, buildVariant, opcoesDaPlaca, resolveBuild, vistaDoFormato } from '@/features/builder/builder';
-import { NotFoundPage } from './NotFoundPage';
+import { corrigirTexto, type ItemDoPedido, type Pedido, type StatusDoPedido } from '@/api/endpoints';
+import { queryKeys, usePedido } from '@/api/queries';
+import { Button, ButtonLink, Icon, ProductVisual, TextField } from '@/components/ds';
+import { notify } from '@/components/Toast';
 import { useSession } from '@/features/account/session';
+import { nomeDoStatus } from '@/features/pedidos/nomes';
+import { StatusDoPedidoBadge } from '@/features/pedidos/status';
+import { formatMoney, plural } from '@/lib/format';
+import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
+import { NotFoundPage } from './NotFoundPage';
 import styles from './OrderPage.module.css';
 
-const STEP_DETAIL: Partial<Record<OrderStatus, string>> = {
-  pago: 'Pagamento aprovado',
-  fila: 'Aguardando impressão',
-  imprimindo: 'Em 3D, camada por camada',
-  enviado: 'Com código de rastreio',
-  entregue: 'Na sua porta',
+// A linha do tempo que o cliente vê: a entrega e a retirada mudam o quarto passo (RN-077, RN-161).
+const PASSOS_DA_ENTREGA: StatusDoPedido[] = ['PAGO', 'NA_FILA', 'IMPRIMINDO', 'ENVIADO', 'ENTREGUE'];
+const PASSOS_DA_RETIRADA: StatusDoPedido[] = ['PAGO', 'NA_FILA', 'IMPRIMINDO', 'AGUARDANDO_RETIRADA', 'ENTREGUE'];
+
+const DETALHE_DO_PASSO: Partial<Record<StatusDoPedido, string>> = {
+  PAGO: 'Pagamento aprovado',
+  NA_FILA: 'Aguardando impressão',
+  IMPRIMINDO: 'Em 3D, camada por camada',
+  ENVIADO: 'Com código de rastreio',
+  AGUARDANDO_RETIRADA: 'Combinamos o local pelo WhatsApp',
+  ENTREGUE: 'Na sua mão',
 };
+
+/** Em que passo o pedido está. A espera da postagem ainda conta como impressão terminada. */
+function passoAtual(status: StatusDoPedido, passos: StatusDoPedido[]): number {
+  if (status === 'AGUARDANDO_POSTAGEM') return passos.indexOf('IMPRIMINDO');
+  return passos.indexOf(status);
+}
+
+const NOME_DO_PAGAMENTO: Record<Pedido['forma_pagamento'], string> = { PIX: 'Pix', CARTAO: 'Cartão de crédito', BOLETO: 'Boleto' };
 
 export function OrderPage() {
   const { id = '' } = useParams();
-  const order = useOrder(id);
+  // O link do e-mail traz o token: quem comprou sem conta vê o pedido sem entrar (RN-078).
+  const token = useSearchParams()[0].get('token') ?? undefined;
+  const pedido = usePedido(id, token);
 
-  if (order.isError) {
-    if (order.error instanceof ApiError && order.error.status === 404) return <NotFoundPage />;
+  if (pedido.isError) {
+    if (pedido.error instanceof ApiError && pedido.error.status === 404) return <NotFoundPage />;
     return (
       <main className={`container ${styles.page}`}>
         <p role="alert">Não foi possível carregar o pedido.</p>
       </main>
     );
   }
-  if (order.isPending) {
+  if (pedido.isPending) {
     return (
       <main className={`container ${styles.page}`} aria-busy="true">
         <section className={styles.hero}>
@@ -42,19 +59,16 @@ export function OrderPage() {
       </main>
     );
   }
-  return <OrderView order={order.data} />;
+  return <PedidoView pedido={pedido.data} token={token} />;
 }
 
-function OrderView({ order }: { order: OrderDetail }) {
-  const { map } = usePaletteMap();
-  const montador = useMontador();
-  const cores = useCores();
-  const builder = { data: montador.data && cores.data ? opcoesDaPlaca(montador.data, cores.data) : undefined };
-  const token = useSession((s) => s.token);
-  const catalog = useProdutos();
-  const productById = new Map((catalog.data ?? []).map((p) => [p.id, p]));
-  const awaiting = order.status === 'aguardando_pagamento';
-  const currentIdx = order.timeline.findIndex((s) => s.current);
+function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
+  const sessao = useSession((s) => s.token);
+  const retirada = pedido.frete.servico === 'RETIRADA';
+  const passos = retirada ? PASSOS_DA_RETIRADA : PASSOS_DA_ENTREGA;
+  const atual = passoAtual(pedido.status, passos);
+  const aguardando = pedido.status === 'AGUARDANDO_PAGAMENTO';
+  const entrega = pedido.entrega;
 
   return (
     <main className={`container ${styles.page}`}>
@@ -65,44 +79,43 @@ function OrderView({ order }: { order: OrderDetail }) {
         <code className={styles.code}>HTTP/1.1 201 Created</code>
         <h1 className={styles.title}>Pedido confirmado!</h1>
         <p className={styles.lead}>
-          Pedido <strong className={styles.number}>#{order.number}</strong>. Enviamos os detalhes para <strong className={styles.strong}>{order.customer.email}</strong> e
-          avisamos por WhatsApp a cada etapa.
+          Pedido <strong className={styles.number}>{pedido.numero_exibido}</strong>. Enviamos os detalhes para{' '}
+          <strong className={styles.strong}>{pedido.cliente.email}</strong> e avisamos por WhatsApp a cada etapa.
         </p>
-        <StatusBadge status={order.status} />
-        {!token && (
+        <StatusDoPedidoBadge status={pedido.status} />
+        {!sessao && (
           <div className={styles.accountNote}>
             <Icon name="user" size={18} />
             <p>
-              Este pedido já está na conta de <strong>{order.customer.email}</strong>. Para acompanhar pedidos e pedir ajuda, crie uma senha com um código que mandamos por
+              Este pedido já está na conta de <strong>{pedido.cliente.email}</strong>. Para acompanhar pedidos e pedir ajuda, crie uma senha com um código que mandamos por
               e-mail.
             </p>
-            <ButtonLink to={`/conta/esqueci?email=${encodeURIComponent(order.customer.email)}`} variant="secondary" size="sm">
+            <ButtonLink to={`/conta/esqueci?email=${encodeURIComponent(pedido.cliente.email)}`} variant="secondary" size="sm">
               Criar senha
             </ButtonLink>
           </div>
         )}
       </section>
 
-      {order.pix && awaiting && <PixBox pix={order.pix} total={order.totalCents} />}
-
       <section aria-labelledby="andamento" className={styles.panel}>
         <h2 id="andamento" className={styles.h2}>
           O que acontece agora
         </h2>
-        {/* TODO(decisão): como aguardando pagamento, atrasado e cancelado aparecem na linha do tempo. */}
+        {aguardando && <p className={styles.muted}>A produção começa assim que o pagamento for confirmado.</p>}
         <ol className={styles.timeline}>
-          {order.timeline.map((s, i) => {
-            const reached = currentIdx >= 0 && i <= currentIdx;
+          {passos.map((passo, i) => {
+            const alcancado = atual >= 0 && i <= atual;
+            const corrente = i === atual;
             return (
-              <li key={s.status} aria-current={s.current ? 'step' : undefined} className={styles.step}>
-                <span className={reached ? styles.barOn : styles.bar} />
-                <span className={[styles.stepName, reached && styles.stepReached, s.current && styles.stepCurrent].filter(Boolean).join(' ')}>
-                  {reached && <Icon name="check" size={14} strokeWidth={2.5} />}
-                  {s.label}
-                  {reached && !s.current && <span className="visually-hidden"> (concluído)</span>}
-                  {s.current && <span className="visually-hidden"> (etapa atual)</span>}
+              <li key={passo} aria-current={corrente ? 'step' : undefined} className={styles.step}>
+                <span className={alcancado ? styles.barOn : styles.bar} />
+                <span className={[styles.stepName, alcancado && styles.stepReached, corrente && styles.stepCurrent].filter(Boolean).join(' ')}>
+                  {alcancado && <Icon name="check" size={14} strokeWidth={2.5} />}
+                  {nomeDoStatus[passo]}
+                  {alcancado && !corrente && <span className="visually-hidden"> (concluído)</span>}
+                  {corrente && <span className="visually-hidden"> (etapa atual)</span>}
                 </span>
-                <span className={styles.stepDetail}>{STEP_DETAIL[s.status]}</span>
+                <span className={styles.stepDetail}>{DETALHE_DO_PASSO[passo]}</span>
               </li>
             );
           })}
@@ -115,38 +128,9 @@ function OrderView({ order }: { order: OrderDetail }) {
             Itens
           </h2>
           <ul className={styles.itemList}>
-            {order.items.map((it, i) => {
-              const b = it.build && builder.data ? resolveBuild(builder.data, it.build) : null;
-              const plate = it.build
-                ? {
-                    palette: builder.data ? buildColors(builder.data, it.build) : undefined,
-                    shape: b?.shape ? vistaDoFormato(b.shape) : undefined,
-                    texture: it.build.textureId,
-                  }
-                : (() => {
-                    const prod = productById.get(it.productId);
-                    return { palette: coresDoSlug(map, it.paletteId), kind: prod?.tipo, art: prod?.ilustracao ?? undefined, texture: prod?.acabamento?.slug };
-                  })();
-              const variant =
-                it.build && builder.data ? buildVariant(builder.data, it.build) : `${(it.paletteId && map.get(it.paletteId)?.nome) ?? ''} · ${materialShort[it.materialId]}`;
-              return (
-                <li key={i} className={styles.item}>
-                  <span className={styles.itemThumb}>
-                    <ProductVisual bare size="sm" {...plate} lines={it.previewLines} />
-                  </span>
-                  <div className={styles.itemText}>
-                    <span className={styles.itemName}>
-                      {it.title}
-                      {it.quantity > 1 && ` · ${it.quantity}x`}
-                    </span>
-                    <span className={styles.itemVar}>
-                      {variant} · {formatMoney(it.unitPriceCents)}
-                    </span>
-                    {it.customText && <span className={styles.itemCustom}>texto: &quot;{it.customText}&quot;</span>}
-                  </div>
-                </li>
-              );
-            })}
+            {pedido.itens.map((item) => (
+              <ItemDoPedidoView key={item.id} pedido={pedido} item={item} token={token} />
+            ))}
           </ul>
         </section>
 
@@ -155,55 +139,66 @@ function OrderView({ order }: { order: OrderDetail }) {
             <div className={styles.line}>
               <dt>Pagamento</dt>
               <dd>
-                {paymentLabel[order.paymentMethod]} · {awaiting ? 'aguardando' : 'aprovado'}
+                {NOME_DO_PAGAMENTO[pedido.forma_pagamento]} · {aguardando ? 'aguardando' : 'aprovado'}
               </dd>
             </div>
             <div className={styles.line}>
               <dt>Entrega</dt>
-              <dd>{order.shippingLabel}</dd>
+              <dd>
+                {pedido.frete.transportadora ? `${pedido.frete.nome} · ${pedido.frete.transportadora}` : pedido.frete.nome}
+                {pedido.frete.prazo_dias !== null && ` · ${plural(pedido.frete.prazo_dias, 'dia útil', 'dias úteis')} após a produção`}
+              </dd>
             </div>
-            <div className={styles.line}>
-              <dt>Previsão de envio</dt>
-              <dd>{order.estimatedShipDate ? formatDate(order.estimatedShipDate) : '[data]'}</dd>
-            </div>
-            <div className={styles.line}>
-              <dt>Subtotal</dt>
-              <dd>{formatMoney(order.subtotalCents)}</dd>
-            </div>
-            <div className={styles.line}>
-              <dt>Frete</dt>
-              <dd>{order.shippingCents === 0 ? 'grátis' : formatMoney(order.shippingCents)}</dd>
-            </div>
-            {order.gift && (
+            {entrega && (
               <div className={styles.line}>
-                <dt>Presente</dt>
+                <dt>Endereço</dt>
                 <dd>
-                  {order.gift.wrap ? `com embrulho · ${formatMoney(order.giftWrapCents ?? 0)}` : 'sem embrulho'}
-                  {order.gift.message && <span className={styles.giftMsg}>“{order.gift.message}”</span>}
+                  {entrega.logradouro}, {entrega.numero}
+                  {entrega.complemento ? ` · ${entrega.complemento}` : ''} · {entrega.bairro} · {entrega.cidade}/{entrega.uf}
                 </dd>
               </div>
             )}
-            {order.discountCents > 0 && (
+            <div className={styles.line}>
+              <dt>Produção</dt>
+              <dd>{plural(pedido.dias_producao, 'dia útil', 'dias úteis')} depois do pagamento</dd>
+            </div>
+            <div className={styles.line}>
+              <dt>Subtotal</dt>
+              <dd>{formatMoney(pedido.subtotal_centavos)}</dd>
+            </div>
+            <div className={styles.line}>
+              <dt>Frete</dt>
+              <dd>{pedido.frete_centavos === 0 ? 'grátis' : formatMoney(pedido.frete_centavos)}</dd>
+            </div>
+            {pedido.presente && (
+              <div className={styles.line}>
+                <dt>Presente</dt>
+                <dd>
+                  {pedido.presente.embrulho ? `com embrulho · ${formatMoney(pedido.embrulho_centavos)}` : 'sem embrulho'}
+                  {pedido.presente.mensagem && <span className={styles.giftMsg}>“{pedido.presente.mensagem}”</span>}
+                </dd>
+              </div>
+            )}
+            {pedido.desconto_centavos > 0 && (
               <div className={styles.line}>
                 <dt>Desconto</dt>
-                <dd>− {formatMoney(order.discountCents)}</dd>
+                <dd>− {formatMoney(pedido.desconto_centavos)}</dd>
               </div>
             )}
             <div className={styles.total}>
               <dt>Total</dt>
-              <dd>{formatMoney(order.totalCents)}</dd>
+              <dd>{formatMoney(pedido.total_centavos)}</dd>
             </div>
           </dl>
-          {/* TODO(decisão): prazo para corrigir o texto antes de entrar na fila ([N] horas). */}
-          <div className={styles.warn}>
-            <strong>Errou o texto?</strong> Fale com a gente em até [N] horas, antes de o pedido entrar na fila de impressão.
-          </div>
+          {pedido.texto_corrigivel && pedido.itens.some((i) => i.regra_do_texto) && (
+            <div className={styles.warn}>
+              <strong>Errou o texto?</strong> Corrija no item, aqui na página, até a impressão começar.
+            </div>
+          )}
         </section>
       </div>
 
       <div className={styles.actions}>
-        {/* TODO(decisão): tela de acompanhamento do pedido. */}
-        <ButtonLink to={`/pedido/${order.id}#andamento`}>Acompanhar pedido</ButtonLink>
         <ButtonLink to="/" variant="secondary">
           Voltar para a loja
         </ButtonLink>
@@ -212,38 +207,104 @@ function OrderView({ order }: { order: OrderDetail }) {
   );
 }
 
-function PixBox({ pix, total }: { pix: NonNullable<OrderDetail['pix']>; total: number }) {
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(pix.copyPaste);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      /* sem permissão de clipboard: o código continua visível para copiar à mão */
-    }
+/** Um item do pedido, com a correção do texto enquanto a impressão não começou (RN-075). */
+function ItemDoPedidoView({ pedido, item, token }: { pedido: Pedido; item: ItemDoPedido; token?: string }) {
+  const { map } = usePaletteMap();
+  const qc = useQueryClient();
+  const [editando, setEditando] = useState(false);
+  const placa = item.placa;
+  const fraseDaPlaca = placa && !placa.frase;
+  const [rascunho, setRascunho] = useState(item.texto_personalizado ?? '');
+
+  const correcao = useMutation({
+    mutationFn: (texto: string) => corrigirTexto(pedido.id, item.id, texto, token),
+    onSuccess: (atualizado) => {
+      qc.setQueryData(queryKeys.order(pedido.id), atualizado);
+      setEditando(false);
+      notify.ok('Texto corrigido');
+    },
+  });
+
+  const cores = placa ? { name: '', base: placa.cor_base, text: placa.cor_texto, accent: placa.cor_destaque, highlight: placa.cor_destaque } : coresDoSlug(map, item.paleta);
+  const linhas = placa ? (placa.linhas.length ? placa.linhas : item.linhas_previa) : item.texto_personalizado ? [...item.linhas_previa.slice(0, -1), item.texto_personalizado] : item.linhas_previa;
+  const erro = correcao.error instanceof ApiError ? (correcao.error.fieldErrors.texto?.[0] ?? correcao.error.message) : undefined;
+  const corrigivel = pedido.texto_corrigivel && item.regra_do_texto !== null;
+
+  function salvar(e: FormEvent) {
+    e.preventDefault();
+    correcao.mutate(rascunho);
   }
+
   return (
-    <section aria-labelledby="pix" className={`${styles.panel} ${styles.pix}`}>
-      <div className={styles.qr} aria-hidden="true">
-        <span>QR</span>
-      </div>
-      <div className={styles.pixText}>
-        <h2 id="pix" className={styles.h3}>
-          Pague {formatMoney(total)} com Pix
-        </h2>
-        <p className={styles.muted}>A produção começa assim que o pagamento cair. O código vale até {formatDate(pix.expiresAt)}.</p>
-        <div className={styles.copyRow}>
-          <code className={styles.copyCode}>{pix.copyPaste}</code>
-          <button type="button" className={styles.copyBtn} onClick={copy}>
-            <Icon name={copied ? 'check' : 'copy'} size={16} />
-            {copied ? 'Copiado' : 'Copiar código'}
-          </button>
-        </div>
-        <span className="visually-hidden" aria-live="polite">
-          {copied ? 'Código Pix copiado' : ''}
+    <li className={styles.item}>
+      <span className={styles.itemThumb}>
+        <ProductVisual bare size="sm" palette={cores} lines={linhas} texture={placa?.acabamento} />
+      </span>
+      <div className={styles.itemText}>
+        <span className={styles.itemName}>
+          {item.titulo}
+          {item.quantidade > 1 && ` · ${item.quantidade}x`}
         </span>
+        <span className={styles.itemVar}>
+          {[item.descricao, item.paleta && map.get(item.paleta)?.nome].filter(Boolean).join(' · ')} · {formatMoney(item.preco_unitario_centavos)}
+        </span>
+        {item.pecas.length > 0 && <span className={styles.itemVar}>{item.pecas.map((p) => `${p.quantidade}× ${p.titulo}`).join(' · ')}</span>}
+        {editando ? (
+          <form onSubmit={salvar}>
+            {fraseDaPlaca ? (
+              // A frase própria tem uma linha da placa por linha do campo.
+              <label className={styles.editField}>
+                <span className={styles.editLabel}>Frase (uma linha por linha da placa)</span>
+                <textarea
+                  className={styles.textarea}
+                  rows={item.regra_do_texto?.max_linhas || 2}
+                  value={rascunho}
+                  onChange={(e) => setRascunho(e.target.value)}
+                  aria-invalid={erro ? true : undefined}
+                  aria-describedby={erro ? `erro-${item.id}` : undefined}
+                  autoFocus
+                />
+                {erro && (
+                  <span id={`erro-${item.id}`} className={styles.editError}>
+                    {erro}
+                  </span>
+                )}
+              </label>
+            ) : (
+              <TextField
+                label="Texto da placa"
+                value={rascunho}
+                onChange={(e) => setRascunho(e.target.value)}
+                mono
+                autoFocus
+                error={erro}
+                meta={item.regra_do_texto ? `${rascunho.trim().length}/${item.regra_do_texto.max_caracteres}` : undefined}
+              />
+            )}
+            <Button type="submit" variant="secondary" size="sm" loading={correcao.isPending}>
+              Salvar texto
+            </Button>{' '}
+            <Button variant="ghost" size="sm" onClick={() => setEditando(false)}>
+              Cancelar
+            </Button>
+          </form>
+        ) : (
+          item.texto_personalizado && (
+            <span className={styles.itemCustom}>
+              texto: &quot;{item.texto_personalizado.replaceAll('\n', ' / ')}&quot;
+              {corrigivel && (
+                <>
+                  {' '}
+                  <button type="button" className={styles.copyBtn} onClick={() => setEditando(true)}>
+                    <Icon name="pencil" size={14} />
+                    Corrigir<span className="visually-hidden"> texto de {item.titulo}</span>
+                  </button>
+                </>
+              )}
+            </span>
+          )
+        )}
       </div>
-    </section>
+    </li>
   );
 }

@@ -4,19 +4,20 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ApiError } from '@/api/client';
-import { cotarFrete, createOrder, type CotacaoDeFrete } from '@/api/endpoints';
+import { cotarFrete, criarPedido, type CotacaoDeFrete } from '@/api/endpoints';
 import { queryKeys } from '@/api/queries';
 import type { PaymentMethod } from '@/api/types';
 import { Button, CartSummary, Icon, OptionGroup, TextField } from '@/components/ds';
 import { toSummaryItems } from '@/features/cart/cartView';
 import { descreverOpcao, valorDoFrete } from '@/features/cart/frete';
-import { toInput } from '@/features/cart/rules';
+import type { CartItem } from '@/features/cart/rules';
 import { paraItemDoCarrinho, resumoDoCarrinho, useCarrinhoCalculado } from '@/features/cart/servidor';
 import { DestinoDoCep } from '@/features/cep/DestinoDoCep';
 import { avisarErroDoFrete } from '@/features/cart/avisos';
 import { useCart } from '@/features/cart/store';
 import { notify } from '@/components/Toast';
-import { checkoutSchema, emptyCheckout, PICKUP_ID, serverFieldMap, toOrderRequest, type CheckoutForm } from '@/features/checkout/schema';
+import { checkoutSchema, emptyCheckout, PICKUP_ID, paraNovoPedido, serverFieldMap, type CheckoutForm } from '@/features/checkout/schema';
+import { chaveDoCheckout, esquecerChaveDoCheckout } from '@/features/checkout/idempotencia';
 import { formatMoney } from '@/lib/format';
 import { maskCep, maskCpf, maskPhone, onlyDigits } from '@/lib/masks';
 import { usePaletteMap } from '@/lib/palettes';
@@ -26,6 +27,12 @@ import { useSession } from '@/features/account/session';
 import styles from './CheckoutPage.module.css';
 
 const FORM_ID = 'checkout-form';
+
+/** O texto que a pessoa digitou num item, como vai ser impresso; vazio quando não há (RN-165). */
+function textoDoItem(i: CartItem): string {
+  if (i.build) return i.build.phraseId === 'custom' ? (i.build.customLines ?? []).map((l) => l.trim()).filter(Boolean).join(' / ') : '';
+  return i.customText?.trim() ?? '';
+}
 
 // TODO(decisão): desconto do Pix ([X]%) e parcelamento no cartão ([N]x).
 const PAYMENTS: { value: PaymentMethod; label: string; detail: string }[] = [
@@ -46,6 +53,11 @@ export function CheckoutPage() {
   const options = cotacao?.opcoes ?? null;
   const [gift, setGift] = useState({ on: false, message: '', wrap: false });
   const embrulho = gift.on && gift.wrap;
+  // RN-165: com texto personalizado, a pessoa confirma que conferiu antes de finalizar.
+  const comTexto = items.filter((i) => textoDoItem(i) !== '');
+  const [conferido, setConferido] = useState(false);
+  const [erroDaConferencia, setErroDaConferencia] = useState(false);
+  const [pedidoJaFeito, setPedidoJaFeito] = useState<string | null>(null);
   // RN-070: subtotal, embrulho e prazo vêm do servidor; a estimativa só cobre a espera.
   const calculo = useCarrinhoCalculado(items, embrulho).data;
 
@@ -104,19 +116,34 @@ export function CheckoutPage() {
   });
 
   const order = useMutation({
-    mutationFn: createOrder,
+    mutationFn: ({ pedido, chave }: { pedido: Parameters<typeof criarPedido>[0]; chave: string }) => criarPedido(pedido, chave),
     onSuccess: (o) => {
       setDone(true);
+      esquecerChaveDoCheckout();
       qc.setQueryData(queryKeys.order(o.id), o);
-      navigate(`/pedido/${o.id}`, { replace: true });
+      // O token vai na URL: quem comprou sem conta continua vendo o pedido (RN-078).
+      navigate(`/pedido/${o.id}?token=${encodeURIComponent(o.token_acompanhamento)}`, { replace: true });
       clear();
     },
     onError: (err) => {
-      if (err instanceof ApiError) {
-        for (const [k, msgs] of Object.entries(err.fieldErrors)) {
-          const f = serverFieldMap[k];
-          if (f && msgs[0]) setError(f, { message: msgs[0] });
-        }
+      if (!(err instanceof ApiError)) return;
+      // RN-079: a cotação já virou pedido (outra aba, ou a resposta do primeiro clique se perdeu).
+      if (err.code === 'ERR_PEDIDO_DUPLICADO') {
+        esquecerChaveDoCheckout();
+        setPedidoJaFeito((err.data as { pedido_id?: string } | undefined)?.pedido_id ?? null);
+        return;
+      }
+      // Cotação vencida, ou chave usada com outro carrinho: recomeça com frete e chave novos.
+      if (err.code === 'ERR_COTACAO_EXPIRADA' || err.code === 'ERR_COTACAO_NAO_ENCONTRADA' || err.code === 'ERR_IDEMPOTENCIA_CONFLITO') {
+        esquecerChaveDoCheckout();
+        setCotacao(null);
+        setValue('shippingOptionId', '');
+        setError('shippingOptionId', { message: err.message });
+      }
+      if (err.fieldErrors.texto_conferido) setErroDaConferencia(true);
+      for (const [k, msgs] of Object.entries(err.fieldErrors)) {
+        const f = serverFieldMap[k];
+        if (f && msgs[0]) setError(f, { message: msgs[0] });
       }
     },
   });
@@ -131,12 +158,22 @@ export function CheckoutPage() {
   // mesmo aviso. O erro de campo continua aparecendo no formulário (onError da mutação).
   // TODO(decisão): o texto do 102 passa a "confirmando o pagamento" quando o pagamento existir (módulo 8).
   const onSubmit = handleSubmit((f) => {
+    // O botão fica desabilitado durante o envio; isto barra o Enter repetido no meio do caminho.
+    if (order.isPending) return;
+    if (comTexto.length > 0 && !conferido) {
+      setErroDaConferencia(true);
+      return;
+    }
     const pedido = order.mutateAsync({
-      ...toOrderRequest(f, items.map(toInput), cotacao?.cotacao_id ?? ''),
-      ...(gift.on ? { gift: { wrap: gift.wrap, ...(gift.message.trim() ? { message: gift.message.trim() } : {}) } } : {}),
+      chave: chaveDoCheckout(),
+      pedido: paraNovoPedido(f, items.map(paraItemDoCarrinho), {
+        cotacaoId: cotacao?.cotacao_id ?? '',
+        ...(gift.on ? { presente: { mensagem: gift.message.trim(), embrulho: gift.wrap } } : {}),
+        textoConferido: comTexto.length > 0 && conferido,
+      }),
     });
     notify
-      .promise(pedido, { loading: 'Processing… criando o pedido', success: (o) => ({ code: 201, title: 'Pedido criado', description: `Pedido #${o.number}` }) })
+      .promise(pedido, { loading: 'Processing… criando o pedido', success: (o) => ({ code: 201, title: 'Pedido criado', description: `Pedido ${o.numero_exibido}` }) })
       // A falha já virou aviso e erro de campo; aqui só não deixa a promise sem tratamento.
       .catch(() => {});
   });
@@ -157,7 +194,17 @@ export function CheckoutPage() {
           </p>
         )}
 
-        {(generalError || Object.keys(errors).length > 0) && order.isError && (
+        {pedidoJaFeito && (
+          <div className={styles.alert} role="alert">
+            <Icon name="alert" />
+            <span>
+              Este pedido já foi feito: confira o e-mail de confirmação.{' '}
+              {token && <Link to={`/pedido/${pedidoJaFeito}`}>Ver o pedido</Link>} Para comprar de novo, calcule o frete outra vez.
+            </span>
+          </div>
+        )}
+
+        {!pedidoJaFeito && (generalError || Object.keys(errors).length > 0) && order.isError && (
           <div className={styles.alert} role="alert">
             <Icon name="alert" />
             <span>{generalError ?? 'Confira os campos destacados.'}</span>
@@ -340,13 +387,48 @@ export function CheckoutPage() {
           )}
         </section>
 
+        {comTexto.length > 0 && (
+          <section className={styles.panel} aria-labelledby="conferencia">
+            <h2 id="conferencia" className={styles.h2}>
+              Confira o texto da sua placa
+            </h2>
+            <p className={styles.muted}>A placa é feita exatamente como está aqui, letra por letra.</p>
+            <ul className={styles.textos}>
+              {comTexto.map((i) => (
+                <li key={i.key}>
+                  <span className={styles.muted}>{i.title}</span>
+                  <code className={styles.textoConferido}>{textoDoItem(i)}</code>
+                </li>
+              ))}
+            </ul>
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={conferido}
+                aria-invalid={erroDaConferencia && !conferido ? true : undefined}
+                aria-describedby={erroDaConferencia && !conferido ? 'conferencia-err' : undefined}
+                onChange={(e) => {
+                  setConferido(e.target.checked);
+                  setErroDaConferencia(false);
+                }}
+              />
+              Conferi o texto e está como eu quero
+            </label>
+            {erroDaConferencia && !conferido && (
+              <span id="conferencia-err" className={styles.fieldError}>
+                Marque que conferiu o texto para finalizar.
+              </span>
+            )}
+            <p className={styles.small}>
+              Algo errado? <Link to="/carrinho">Corrija no carrinho</Link>. Depois da compra, dá para corrigir na página do pedido até a impressão começar.
+            </p>
+          </section>
+        )}
+
         <section className={styles.warn}>
           <Icon name="info" className={styles.warnIcon} />
           {/* TODO(decisão): política de trocas de personalizados. */}
-          <span>
-            <strong>Confira o texto personalizado</strong> no resumo ao lado. A placa é fabricada exatamente como foi digitada. Política de trocas de
-            personalizados: [DEFINIR].
-          </span>
+          <span>Política de trocas de personalizados: [DEFINIR].</span>
         </section>
       </form>
 

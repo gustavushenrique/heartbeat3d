@@ -193,3 +193,26 @@
   font: var(--text-body);
   resize: vertical;
 }
+
+/* RN-165: os textos para a pessoa conferir antes de finalizar. */
+.textos {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.textos li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.textoConferido {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: 500 15px/22px var(--font-mono);
+  color: var(--ink);
+  white-space: pre-wrap;
+}

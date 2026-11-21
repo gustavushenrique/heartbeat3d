@@ -1,47 +1,19 @@
 // "Banco" em memória do MSW, para os módulos que ainda não migraram. Valores FICTÍCIOS (ver
 // _aviso em mocks/*.json). O catálogo da loja saiu daqui no módulo 3: vem da API.
 import pedidosJson from '../../mocks/pedidos.json';
-import { CUSTOM_PHRASE_ID } from '@/api/types';
 import type {
   AdminOrderRow,
-  PlateBuild,
   OrderDetail,
   OrderItem,
   OrderStatus,
   OrderTimelineStep,
 } from '@/api/types';
 import { statusLabel } from '@/lib/labels';
-import { cleanLines, customPhraseError, phraseFits, resolveBuild, type OpcoesDaPlaca } from '@/features/builder/builder';
 import { resetFinance } from './finance';
 import { produtoDoMockPorTitulo } from './produtosDoMock';
 
-export const BUILDER_TITLE = 'Placa montada';
-
-/**
- * Valida a placa montada e devolve preço e linhas, ou a lista de erros. É o "servidor" do mock
- * de pedidos até o módulo 6, sobre as opções lidas da API (RN-042 a RN-046).
- */
-export function priceBuild(o: OpcoesDaPlaca, b: PlateBuild): { unitPriceCents: number; lines: string[] } | { errors: string[] } {
-  const { shape, texture, phrase, material, priceCents } = resolveBuild(o, b);
-  const custom = b.phraseId === CUSTOM_PHRASE_ID;
-  const colors = new Set(o.cores.filter((f) => f.materiais.includes(b.materialId)).map((f) => f.slug));
-  const errors: string[] = [];
-  if (!shape) errors.push('Formato inválido.');
-  if (!texture) errors.push('Textura inválida.');
-  if (!phrase || (custom && !cleanLines(b.customLines).length)) errors.push('Frase inválida.');
-  if (!material) errors.push('Material inválido.');
-  if (![b.baseColor, b.textColor, b.accentColor].every((c) => colors.has(c))) errors.push('Cor indisponível nesse material.');
-  if (b.textColor === b.baseColor) errors.push('A cor do texto precisa ser diferente da base.');
-  if (custom) {
-    const err = customPhraseError(o, b.customLines, shape);
-    if (err) errors.push(err);
-  } else if (shape && phrase && !phraseFits(phrase, shape)) errors.push('Essa frase não cabe nesse formato.');
-  if (errors.length || !phrase) return { errors };
-  return { unitPriceCents: priceCents, lines: phrase.linhas };
-}
-
-// Frete dos pedidos de exemplo do admin (pedidos.json). O frete de verdade é cotado pela API
-// desde o módulo 6; estes valores só pintam os pedidos fictícios até o módulo 7.
+// Frete dos pedidos de exemplo do admin (pedidos.json). Os pedidos de verdade são da API desde o
+// módulo 7; estes só pintam o admin mockado até o módulo 9.
 const FRETE_DOS_EXEMPLOS = { label: 'PAC · Correios', priceCents: 2290 };
 
 // Linha do tempo exibida ao cliente (5 etapas, como na tela de confirmação).
@@ -114,11 +86,6 @@ export function getOrderDetail(id: string): OrderDetail | undefined {
   return d;
 }
 
-export function saveOrder(order: OrderDetail, row: AdminOrderRow) {
-  details.set(order.id, order);
-  adminRows.unshift(row);
-}
-
 export function setOrderStatus(id: string, status: OrderStatus): boolean {
   const row = adminRows.find((r) => r.id === id);
   if (!row) return false;
@@ -126,11 +93,6 @@ export function setOrderStatus(id: string, status: OrderStatus): boolean {
   const d = details.get(id);
   if (d) details.set(id, { ...d, status, timeline: buildTimeline(status, d.createdAt) });
   return true;
-}
-
-export function nextOrderNumber(): string {
-  const max = adminRows.reduce((m, r) => Math.max(m, Number(r.number) || 0), 0);
-  return String(max + 1).padStart(4, '0');
 }
 
 /** Restaura o estado inicial (usado nos testes). */

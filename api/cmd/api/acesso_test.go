@@ -26,6 +26,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/produtos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
@@ -130,6 +131,19 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 	servicoDeCatalogo := catalogo.New(postgres.NewCatalogoRepo(banco.App))
 	cotador := &cotadorFalso{}
 	servicoDeCarrinho := carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(banco.App), cotador, consultaDeCEP).ComRelogio(relogio.Agora)
+	servicoDePedidos, err := pedidos.New(pedidos.Dependencias{
+		Transacao: func(ctx context.Context, operacao func(pedidos.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
+				return operacao(postgres.NewPedidosRepo(tx))
+			})
+		},
+		Leitura:                 postgres.NewPedidosRepo(banco.App),
+		Carrinho:                servicoDeCarrinho,
+		SegredoDoAcompanhamento: []byte("segredo-de-teste-com-32-caracteres-ou-mais"),
+		AppURL:                  "http://localhost:5173",
+		Agora:                   relogio.Agora,
+	})
+	require.NoError(t, err)
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude:    handler.NewSaudeHandler(),
 		acesso:   handler.NewAcessoHandler(servico, cookies),
@@ -137,6 +151,7 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		cep:      handler.NewCEPHandler(consultaDeCEP),
 		catalogo: handler.NewCatalogoHandler(servicoDeCatalogo),
 		carrinho: handler.NewCarrinhoHandler(servicoDeCarrinho),
+		pedidos:  handler.NewPedidosHandler(servicoDePedidos),
 		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
 			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
@@ -165,6 +180,8 @@ type navegador struct {
 	loja    *loja
 	cookies map[string]*http.Cookie
 	token   string
+	// extras vão em toda requisição, como o Idempotency-Key do checkout.
+	extras map[string]string
 }
 
 func (l *loja) navegador() *navegador {
@@ -223,6 +240,9 @@ func (n *navegador) pedir(metodo, caminho string, corpo any) resposta {
 	}
 	if n.token != "" {
 		requisicao.Header.Set("Authorization", "Bearer "+n.token)
+	}
+	for nome, valor := range n.extras {
+		requisicao.Header.Set(nome, valor)
 	}
 	// O navegador só manda o cookie para o caminho dele: o refresh não sai de /auth.
 	for _, cookie := range n.cookies {

@@ -30,14 +30,17 @@ export class ApiError extends Error {
   readonly code?: string;
   /** Segundos do `Retry-After` (429): o aviso diz quanto falta para tentar de novo. */
   readonly retryAfter?: number;
+  /** O `data` do envelope de erro, quando ele leva mais que os campos (o pedido já feito, no ERR_PEDIDO_DUPLICADO). */
+  readonly data?: unknown;
 
-  constructor(problem: ProblemDetails, code?: string, retryAfter?: number) {
+  constructor(problem: ProblemDetails, code?: string, retryAfter?: number, data?: unknown) {
     super(problem.detail ?? problem.title);
     this.name = 'ApiError';
     this.status = problem.status;
     this.problem = problem;
     this.code = code;
     this.retryAfter = retryAfter;
+    this.data = data;
   }
 
   /** Erros de validação por campo (422), se houver. */
@@ -68,6 +71,8 @@ interface RequestOptions {
   body?: unknown;
   query?: Record<string, string | undefined>;
   signal?: AbortSignal;
+  /** Cabeçalhos da rota, como o Idempotency-Key do checkout (RN-079). */
+  headers?: Record<string, string>;
 }
 
 function buildUrl(path: string, query?: RequestOptions['query']): string {
@@ -105,7 +110,7 @@ function retryAfterDe(res: Response): number | undefined {
 function toApiError(res: Response, body: unknown): ApiError {
   if (isEnvelope(body)) {
     const errors = fieldErrorsFromEnvelope(body.data);
-    return new ApiError({ title: body.message, status: res.status, detail: body.message, ...(errors ? { errors } : {}) }, body.error ?? undefined, retryAfterDe(res));
+    return new ApiError({ title: body.message, status: res.status, detail: body.message, ...(errors ? { errors } : {}) }, body.error ?? undefined, retryAfterDe(res), body.data);
   }
   if (typeof body === 'object' && body !== null) {
     const data = body as Partial<ProblemDetails>;
@@ -136,6 +141,7 @@ async function send<T>(path: string, opts: RequestOptions, canRefresh: boolean):
         Accept: 'application/json, application/problem+json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...opts.headers,
       },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       signal: opts.signal,

@@ -141,3 +141,47 @@ func SessaoSuspeita(nome, destinatario, appURL string, dados DadosDaSessaoSuspei
 		Rodape:     "Nunca pedimos a sua senha por e-mail.",
 	})
 }
+
+// DadosDoPedidoConfirmado é o que o e-mail de confirmação mostra: o pedido como foi gravado.
+type DadosDoPedidoConfirmado struct {
+	Numero string
+	// Itens são as linhas "2× HTTP/1.1 200 OK · 24 × 12 cm · PLA".
+	Itens []string
+	// Textos são os textos personalizados, para o cliente conferir (RN-075, RN-165).
+	Textos        []string
+	TotalCentavos int64
+	// Link é o acompanhamento com o token (RN-078): funciona sem login.
+	Link string
+}
+
+// PedidoConfirmado é o e-mail de pedido criado. Repete o texto personalizado e diz que dá para
+// corrigir até a impressão começar (RN-075).
+func PedidoConfirmado(nome, destinatario string, d DadosDoPedidoConfirmado) (domain.Email, error) {
+	paragrafos := []string{
+		"Recebemos o seu pedido " + d.Numero + ". Assim que o pagamento for confirmado, ele entra na fila de impressão.",
+		"Itens: " + strings.Join(d.Itens, "; ") + ". Total: " + Reais(d.TotalCentavos) + ".",
+	}
+	if len(d.Textos) > 0 {
+		paragrafos = append(paragrafos,
+			"Confira o texto personalizado: "+strings.Join(d.Textos, "; ")+". A placa é feita exatamente assim. Algo errado? Dá para corrigir na página do pedido até a impressão começar.")
+	}
+	paragrafos = append(paragrafos, "Acompanhe o pedido por aqui, mesmo sem entrar na conta: "+d.Link)
+	return montar(domain.EmailPedidoConfirmado, destinatario, "Pedido "+d.Numero+" recebido", conteudo{
+		Saudacao:   saudacao(nome),
+		Paragrafos: paragrafos,
+		Rodape:     "Guarde este e-mail: o link acima dá acesso ao pedido.",
+	})
+}
+
+// Reais escreve centavos como o brasileiro lê: "R$ 1.234,56".
+func Reais(centavos int64) string {
+	sinal := ""
+	if centavos < 0 {
+		sinal, centavos = "-", -centavos
+	}
+	inteiro := fmt.Sprintf("%d", centavos/100)
+	for i := len(inteiro) - 3; i > 0; i -= 3 {
+		inteiro = inteiro[:i] + "." + inteiro[i:]
+	}
+	return fmt.Sprintf("%sR$ %s,%02d", sinal, inteiro, centavos%100)
+}

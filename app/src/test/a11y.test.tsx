@@ -3,6 +3,7 @@ import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
 import { entrarComo, entrarComoAdmin } from './handlers/acesso';
 import { renderApp } from './renderApp';
+import { PEDIDO_DA_ANA } from './handlers/pedidos';
 
 /**
  * Auditoria automática (axe-core) das telas: rótulos, nomes acessíveis, ARIA, listas, ids, landmarks.
@@ -31,7 +32,7 @@ const ROUTES: [string, string | RegExp][] = [
   ['/changelog', 'Changelog'],
   ['/empresas', 'Placas e brindes para empresas'],
   ['/produto/tampa-de-webcam', 'Tampa de webcam'],
-  ['/pedido/ord_0013', 'Pedido confirmado!'],
+  [`/pedido/${PEDIDO_DA_ANA.id}?token=${PEDIDO_DA_ANA.token}`, 'Pedido confirmado!'],
   ['/nao-existe', /dev\/null/],
   ['/conta/entrar', 'Entrar'],
   ['/conta/cadastro', 'Criar conta'],

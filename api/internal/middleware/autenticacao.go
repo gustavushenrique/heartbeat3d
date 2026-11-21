@@ -38,6 +38,21 @@ func Autenticado(autenticador Autenticador, cookies handler.Cookies) gin.Handler
 	}
 }
 
+// AutenticacaoOpcional é para a rota que visitante também usa (checkout, acompanhamento do
+// pedido): sem o cabeçalho, segue sem sessão; com ele, a sessão é conferida como em
+// Autenticado. Token vencido responde 401, e não "visitante": o front renova e repete, e o
+// pedido de quem está logado não cai numa conta automática por engano.
+func AutenticacaoOpcional(autenticador Autenticador, cookies handler.Cookies) gin.HandlerFunc {
+	exigente := Autenticado(autenticador, cookies)
+	return func(c *gin.Context) {
+		if c.GetHeader("Authorization") == "" {
+			c.Next()
+			return
+		}
+		exigente(c)
+	}
+}
+
 // ExigeAdmin é declarado no registro do grupo /admin, e não dentro de cada handler, que é a
 // camada que alguém esquece (docs/api/conventions.md §6). Vem sempre depois de Autenticado: o
 // papel no contexto foi lido do banco nesta requisição (RN-014).

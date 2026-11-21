@@ -31,6 +31,10 @@ tags:
     description: >-
       O carrinho fica no navegador; o preço e o frete são do servidor (RN-070, RN-159 a RN-161).
       Rotas públicas, com teto próprio por IP (RN-154).
+  - name: Pedidos
+    description: >-
+      Criação, acompanhamento e correção de texto do pedido (RN-070 a RN-079, RN-165). Visitante
+      compra e acompanha pelo link do e-mail; com sessão, ela é conferida.
   - name: Admin · Personalização
     description: >-
       Cadastro de cores, formatos, acabamentos, paletas e do montador (RN-040, RN-041, RN-048,
@@ -677,6 +681,228 @@ paths:
         "404":
           $ref: "#/components/responses/Recusada"
         "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/pedidos:
+    post:
+      tags: [Pedidos]
+      operationId: criarPedido
+      summary: Cria o pedido
+      description: >-
+        Recalcula tudo no servidor (RN-070): itens pelo catálogo, frete pela cotação, embrulho. O
+        cabeçalho Idempotency-Key é obrigatório e a mesma chave devolve o mesmo pedido (RN-079); a
+        mesma cotação vira no máximo um pedido (409 ERR_PEDIDO_DUPLICADO, com data.pedido_id). Com
+        texto personalizado, texto_conferido precisa ser true (RN-165). Sem sessão, o pedido vai
+        para a conta do e-mail, criada na hora se preciso (RN-073).
+      security:
+        - {}
+        - tokenDeAcesso: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Uma chave por intenção de compra, repetida em toda nova tentativa (RN-079).
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NovoPedido"
+      responses:
+        "201":
+          description: Pedido criado (ou o mesmo pedido, na repetição da chave).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PedidoCriado"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/pedidos/{id}:
+    get:
+      tags: [Pedidos]
+      operationId: obterPedido
+      summary: Um pedido
+      description: Pelo dono logado ou com o token do e-mail (RN-078). Sem um dos dois, 404.
+      security:
+        - {}
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: query
+          required: false
+          description: Token do link do e-mail de confirmação (RN-078). Dispensa a sessão.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: O pedido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Pedido"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/pedidos/{id}/itens/{item_id}/texto:
+    put:
+      tags: [Pedidos]
+      operationId: corrigirTextoDoItem
+      summary: Corrige o texto personalizado de um item
+      description: >-
+        Até a impressão começar (RN-075). Em IMPRIMINDO ou depois, 409 ERR_TEXTO_TRAVADO. O texto
+        segue a regra gravada no item na compra (RN-044); na frase própria da placa, as linhas vão
+        separadas por quebra de linha.
+      security:
+        - {}
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: query
+          required: false
+          description: Token do link do e-mail de confirmação (RN-078). Dispensa a sessão.
+          schema:
+            type: string
+        - name: item_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [texto]
+              properties:
+                texto:
+                  type: string
+                  maxLength: 400
+      responses:
+        "200":
+          description: O pedido com o texto corrigido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Pedido"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/sessao/pedidos:
+    get:
+      tags: [Pedidos]
+      operationId: listarMeusPedidos
+      summary: Meus pedidos
+      description: Os pedidos da conta da sessão, do mais novo para o mais antigo (RN-016).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: pagina
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        - name: por_pagina
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Uma página de pedidos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PaginaDePedidos"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
           $ref: "#/components/responses/Recusada"
         "429":
           $ref: "#/components/responses/LimiteDeRequisicoes"
@@ -4467,6 +4693,323 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/OpcaoDeFrete"
+    NovoPedido:
+      type: object
+      required: [cliente, cotacao_id, frete_opcao_id, forma_pagamento, itens]
+      properties:
+        cliente:
+          type: object
+          required: [nome, email, cpf, telefone]
+          properties:
+            nome:
+              type: string
+              maxLength: 120
+            email:
+              type: string
+              format: email
+            cpf:
+              type: string
+              description: Só dígitos.
+              maxLength: 11
+            telefone:
+              type: string
+              description: WhatsApp, só dígitos, com DDD.
+              maxLength: 11
+        entrega:
+          allOf:
+            - $ref: "#/components/schemas/EntregaDoPedido"
+          nullable: true
+          description: Obrigatória na entrega; ignorada na retirada (RN-072, RN-161). O CEP precisa ser o da cotação.
+        cotacao_id:
+          type: string
+          format: uuid
+        frete_opcao_id:
+          type: string
+        forma_pagamento:
+          type: string
+          enum: [PIX, CARTAO, BOLETO]
+        itens:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ItemDoCarrinho"
+        presente:
+          type: object
+          nullable: true
+          properties:
+            mensagem:
+              type: string
+              maxLength: 200
+            embrulho:
+              type: boolean
+        texto_conferido:
+          type: boolean
+          description: RN-165. Obrigatório (true) quando algum item tem texto personalizado.
+        cupom:
+          type: string
+          maxLength: 40
+          description: Ignorado até o módulo 7.2.
+    EntregaDoPedido:
+      type: object
+      required: [cep, logradouro, numero, bairro, cidade, uf]
+      properties:
+        destinatario:
+          type: string
+          description: Vazio, vale o nome do cliente.
+        cep:
+          type: string
+        logradouro:
+          type: string
+        numero:
+          type: string
+        complemento:
+          type: string
+        bairro:
+          type: string
+        cidade:
+          type: string
+        uf:
+          type: string
+          minLength: 2
+          maxLength: 2
+    ItemDoPedido:
+      type: object
+      required: [id, tipo, titulo, descricao, opcao_nome, material, acabamento, paleta, linhas_previa, texto_personalizado, regra_do_texto, texto_corrigido_em, placa, pecas, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [PRODUTO, KIT, PLACA_MONTADA]
+        titulo:
+          type: string
+        descricao:
+          type: string
+        opcao_nome:
+          type: string
+        material:
+          type: string
+        acabamento:
+          type: string
+        paleta:
+          type: string
+          nullable: true
+        linhas_previa:
+          type: array
+          items:
+            type: string
+        texto_personalizado:
+          type: string
+          nullable: true
+          description: Na frase própria da placa, as linhas separadas por quebra de linha.
+        regra_do_texto:
+          type: object
+          nullable: true
+          description: Nulo quando o item não tem texto para corrigir.
+          required: [obrigatorio, max_caracteres, max_linhas]
+          properties:
+            obrigatorio:
+              type: boolean
+            max_caracteres:
+              type: integer
+            max_linhas:
+              type: integer
+              description: Zero no produto do catálogo, em que o limite é do texto inteiro.
+        texto_corrigido_em:
+          type: string
+          format: date-time
+          nullable: true
+        placa:
+          type: object
+          nullable: true
+          required: [formato, material, acabamento, cor_base, cor_texto, cor_destaque, frase, linhas]
+          properties:
+            formato:
+              type: string
+            material:
+              type: string
+            acabamento:
+              type: string
+            cor_base:
+              type: string
+            cor_texto:
+              type: string
+            cor_destaque:
+              type: string
+            frase:
+              type: string
+              nullable: true
+            linhas:
+              type: array
+              items:
+                type: string
+        pecas:
+          type: array
+          items:
+            type: object
+            required: [titulo, opcao_nome, quantidade]
+            properties:
+              titulo:
+                type: string
+              opcao_nome:
+                type: string
+              quantidade:
+                type: integer
+        quantidade:
+          type: integer
+        preco_unitario_centavos:
+          type: integer
+          format: int64
+        desconto_centavos:
+          type: integer
+          format: int64
+        total_centavos:
+          type: integer
+          format: int64
+    StatusDoPedido:
+      type: string
+      enum: [AGUARDANDO_PAGAMENTO, PAGO, NA_FILA, IMPRIMINDO, AGUARDANDO_POSTAGEM, AGUARDANDO_RETIRADA, ENVIADO, ENTREGUE, CANCELADO]
+    Pedido:
+      type: object
+      required: [id, numero, numero_exibido, status, criado_em, cliente, entrega, frete, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, texto_corrigivel, itens, historico]
+      properties:
+        id:
+          type: string
+          format: uuid
+        numero:
+          type: integer
+          format: int64
+        numero_exibido:
+          type: string
+          description: '"#0014" (RN-076).'
+        status:
+          $ref: "#/components/schemas/StatusDoPedido"
+        criado_em:
+          type: string
+          format: date-time
+        cliente:
+          type: object
+          required: [nome, email]
+          properties:
+            nome:
+              type: string
+            email:
+              type: string
+        entrega:
+          allOf:
+            - $ref: "#/components/schemas/EntregaDoPedido"
+          nullable: true
+        frete:
+          $ref: "#/components/schemas/OpcaoDeFrete"
+        subtotal_centavos:
+          type: integer
+          format: int64
+        desconto_centavos:
+          type: integer
+          format: int64
+        desconto_pagamento_centavos:
+          type: integer
+          format: int64
+        frete_centavos:
+          type: integer
+          format: int64
+        embrulho_centavos:
+          type: integer
+          format: int64
+        total_centavos:
+          type: integer
+          format: int64
+        forma_pagamento:
+          type: string
+          enum: [PIX, CARTAO, BOLETO]
+        dias_producao:
+          type: integer
+        presente:
+          type: object
+          nullable: true
+          required: [mensagem, embrulho]
+          properties:
+            mensagem:
+              type: string
+              nullable: true
+            embrulho:
+              type: boolean
+        texto_corrigivel:
+          type: boolean
+          description: A impressão ainda não começou (RN-075).
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemDoPedido"
+        historico:
+          type: array
+          items:
+            type: object
+            required: [status_anterior, status_novo, observacao, criado_em]
+            properties:
+              status_anterior:
+                type: string
+                nullable: true
+              status_novo:
+                type: string
+              observacao:
+                type: string
+              criado_em:
+                type: string
+                format: date-time
+    PedidoCriado:
+      allOf:
+        - $ref: "#/components/schemas/Pedido"
+        - type: object
+          required: [token_acompanhamento]
+          properties:
+            token_acompanhamento:
+              type: string
+              description: Vai no ?token= do link de acompanhamento (RN-078).
+    PaginaDePedidos:
+      type: object
+      required: [itens, total, pagina, por_pagina]
+      properties:
+        itens:
+          type: array
+          items:
+            type: object
+            required: [id, numero, numero_exibido, status, criado_em, total_centavos, itens]
+            properties:
+              id:
+                type: string
+                format: uuid
+              numero:
+                type: integer
+                format: int64
+              numero_exibido:
+                type: string
+              status:
+                $ref: "#/components/schemas/StatusDoPedido"
+              criado_em:
+                type: string
+                format: date-time
+              total_centavos:
+                type: integer
+                format: int64
+              itens:
+                type: array
+                items:
+                  type: object
+                  required: [titulo, quantidade]
+                  properties:
+                    titulo:
+                      type: string
+                    quantidade:
+                      type: integer
+        total:
+          type: integer
+        pagina:
+          type: integer
+        por_pagina:
+          type: integer
     EnderecoDoCep:
       type: object
       required: [cep, logradouro, bairro, cidade, uf]

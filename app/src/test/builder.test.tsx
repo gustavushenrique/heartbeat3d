@@ -1,7 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import * as api from '@/api/endpoints';
 import { renderApp } from './renderApp';
 
 describe('monte sua placa (MSW)', () => {
@@ -58,7 +57,7 @@ describe('monte sua placa (MSW)', () => {
     await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Pedido confirmado!' })).toBeInTheDocument();
-    expect(location.pathname).toBe('/pedido/ord_0014');
+    expect(location.pathname).toMatch(/^\/pedido\//);
     expect(await screen.findByText(/Círculo · Efeito fibra de carbono/)).toBeInTheDocument();
   });
 
@@ -85,10 +84,12 @@ describe('monte sua placa (MSW)', () => {
     await user.type(screen.getByLabelText('CEP'), '38400000');
     await user.click(screen.getByRole('button', { name: 'Calcular frete' }));
     await user.click(await screen.findByRole('radio', { name: /Retirar/ }));
+    // RN-165: a frase própria aparece para conferir, e o pedido só sai com a confirmação.
+    expect(screen.getByText('Rafael / em reunião', { selector: 'code' })).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Conferi o texto e está como eu quero'));
     await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
     await screen.findByRole('heading', { level: 1, name: 'Pedido confirmado!' });
-
-    const rows = await api.getAdminOrders();
-    expect(rows.find((r) => r.customerName === 'Rafael Dias')?.customText).toBe('Rafael / em reunião');
+    // O texto vai no pedido, linha por linha, e aparece na confirmação.
+    expect(screen.getByText(/Rafael \/ em reunião/)).toBeInTheDocument();
   });
 });

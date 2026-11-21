@@ -26,6 +26,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/produtos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
@@ -106,6 +107,23 @@ func executar() error {
 		CEPOrigem: cfg.Frete.CEPOrigem, Servicos: cfg.Frete.Servicos,
 	})
 
+	servicoDeCarrinho := carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(pool), cotador, consultaDeCEP)
+	servicoDePedidos, err := pedidos.New(pedidos.Dependencias{
+		// O pedido, a conta automática, o histórico e o e-mail de confirmação são gravados juntos.
+		Transacao: func(ctx context.Context, operacao func(pedidos.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+				return operacao(postgres.NewPedidosRepo(tx))
+			})
+		},
+		Leitura:                 postgres.NewPedidosRepo(pool),
+		Carrinho:                servicoDeCarrinho,
+		SegredoDoAcompanhamento: []byte(cfg.JWTSecret),
+		AppURL:                  cfg.AppURL,
+	})
+	if err != nil {
+		return fmt.Errorf("montar o serviço de pedidos: %w", err)
+	}
+
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude: handler.NewSaudeHandler(
 			handler.Dependencia{Nome: "banco", Verificador: postgres.NewSaude(pool)},
@@ -115,7 +133,8 @@ func executar() error {
 		clientes: handler.NewClientesHandler(servicoDeClientes),
 		cep:      handler.NewCEPHandler(consultaDeCEP),
 		catalogo: handler.NewCatalogoHandler(servicoDeCatalogo),
-		carrinho: handler.NewCarrinhoHandler(carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(pool), cotador, consultaDeCEP)),
+		carrinho: handler.NewCarrinhoHandler(servicoDeCarrinho),
+		pedidos:  handler.NewPedidosHandler(servicoDePedidos),
 		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
 			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {

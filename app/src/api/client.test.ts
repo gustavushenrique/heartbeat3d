@@ -91,7 +91,7 @@ describe('client HTTP com o envelope da API real', () => {
   });
 
   it('resposta do mock (problem+json) continua sem code', async () => {
-    const err = (await api.getOrder('nao-existe').catch((e: unknown) => e)) as ApiError;
+    const err = (await api.getAdminOrder('nao-existe').catch((e: unknown) => e)) as ApiError;
     expect(err.status).toBe(404);
     expect(err.code).toBeUndefined();
   });

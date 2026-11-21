@@ -35,6 +35,8 @@ var (
 	ErrDocumentoInvalido = errors.New("invalid document")
 	// RN-020 (PN-031): o CPF já está em outra conta.
 	ErrCPFEmUso = errors.New("cpf already in use")
+	// RN-020: a conta já tem pedido pago, e o CPF só muda pelo suporte.
+	ErrCPFTravado = errors.New("cpf locked after a paid order")
 	// RN-025: o serviço de CEP não conhece o CEP. Não impede salvar o endereço.
 	ErrCEPNaoEncontrado = errors.New("postal code not found")
 )

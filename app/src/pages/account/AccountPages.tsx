@@ -4,8 +4,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
 import { consultaDeCep } from '@/api/queries';
 import { atualizarPerfil, sair, type EdicaoDoPerfil, type Endereco, type Perfil, type Telefone } from '@/api/endpoints';
-import { Button, ButtonLink, Icon, StatusBadge, TextField, type IconName } from '@/components/ds';
+import { Button, ButtonLink, Icon, TextField, type IconName } from '@/components/ds';
 import { accountKeys, useMe, useMyOrders } from '@/features/account/queries';
+import { StatusDoPedidoBadge } from '@/features/pedidos/status';
 import { useSession } from '@/features/account/session';
 import { notify, notifyFromProblem } from '@/components/Toast';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -109,12 +110,12 @@ export function MyOrdersPage() {
           {orders.data.map((o) => (
             <li key={o.id} className={styles.orderCard}>
               <div className={styles.orderHead}>
-                <span className={styles.orderNum}>#{o.number}</span>
-                <StatusBadge status={o.status} />
-                <span className={styles.muted}>{formatDate(o.createdAt)}</span>
-                <span className={styles.orderTotal}>{formatMoney(o.totalCents)}</span>
+                <span className={styles.orderNum}>{o.numero_exibido}</span>
+                <StatusDoPedidoBadge status={o.status} />
+                <span className={styles.muted}>{formatDate(o.criado_em)}</span>
+                <span className={styles.orderTotal}>{formatMoney(o.total_centavos)}</span>
               </div>
-              <p className={styles.orderItems}>{o.items.map((i) => `${i.quantity > 1 ? `${i.quantity}× ` : ''}${i.title}`).join(' · ')}</p>
+              <p className={styles.orderItems}>{o.itens.map((i) => `${i.quantidade > 1 ? `${i.quantidade}× ` : ''}${i.titulo}`).join(' · ')}</p>
               <div className={styles.orderActions}>
                 <Link to={`/pedido/${o.id}`}>Ver pedido e andamento</Link>
                 <Link to={`/conta/suporte/novo?pedido=${o.id}`} className={styles.mutedLink}>

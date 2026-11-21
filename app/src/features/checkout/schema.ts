@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CartItemInput, CreateOrderRequest } from '@/api/types';
+import type { ItemDoCarrinho, NovoPedido } from '@/api/endpoints';
 import { onlyDigits } from '@/lib/masks';
 import { isValidCep, isValidCpf, isValidPhone, UFS } from '@/lib/validators';
 
@@ -55,42 +55,48 @@ export const emptyCheckout: CheckoutForm = {
 };
 
 /** O pedido com a cotação do servidor: o valor do frete é o que ele cotou (RN-160). */
-export function toOrderRequest(f: CheckoutForm, items: CartItemInput[], quoteId: string): CreateOrderRequest {
+/** O pedido no contrato v1: só o que a pessoa escolheu e digitou (RN-070). */
+export function paraNovoPedido(
+  f: CheckoutForm,
+  itens: ItemDoCarrinho[],
+  extras: { cotacaoId: string; presente?: { mensagem: string; embrulho: boolean }; textoConferido: boolean },
+): NovoPedido {
   return {
-    customer: { name: f.name.trim(), email: f.email.trim(), cpf: onlyDigits(f.cpf), phone: onlyDigits(f.phone) },
+    cliente: { nome: f.name.trim(), email: f.email.trim(), cpf: onlyDigits(f.cpf), telefone: onlyDigits(f.phone) },
     ...(f.shippingOptionId !== PICKUP_ID
       ? {
-          address: {
+          entrega: {
             cep: onlyDigits(f.cep),
-            street: f.street,
-            number: f.number,
-            ...(f.complement ? { complement: f.complement } : {}),
-            district: f.district,
-            city: f.city,
-            state: f.state.toUpperCase(),
+            logradouro: f.street,
+            numero: f.number,
+            ...(f.complement ? { complemento: f.complement } : {}),
+            bairro: f.district,
+            cidade: f.city,
+            uf: f.state.toUpperCase(),
           },
         }
       : {}),
-    quoteId,
-    shippingOptionId: f.shippingOptionId,
-    paymentMethod: f.paymentMethod,
-    items,
+    cotacao_id: extras.cotacaoId,
+    frete_opcao_id: f.shippingOptionId,
+    forma_pagamento: f.paymentMethod.toUpperCase() as NovoPedido['forma_pagamento'],
+    itens,
+    ...(extras.presente ? { presente: { embrulho: extras.presente.embrulho, ...(extras.presente.mensagem ? { mensagem: extras.presente.mensagem } : {}) } } : {}),
+    texto_conferido: extras.textoConferido,
   };
 }
 
 /** Erros do servidor (422, chaves do contrato) → campos do formulário. */
 export const serverFieldMap: Record<string, keyof CheckoutForm> = {
-  'customer.name': 'name',
-  'customer.email': 'email',
-  'customer.cpf': 'cpf',
-  'customer.phone': 'phone',
-  'address.cep': 'cep',
-  'address.street': 'street',
-  'address.number': 'number',
-  'address.district': 'district',
-  'address.city': 'city',
-  'address.state': 'state',
-  shippingOptionId: 'shippingOptionId',
-  quoteId: 'shippingOptionId',
-  paymentMethod: 'paymentMethod',
+  'cliente.nome': 'name',
+  'cliente.email': 'email',
+  'cliente.cpf': 'cpf',
+  'cliente.telefone': 'phone',
+  'entrega.cep': 'cep',
+  'entrega.logradouro': 'street',
+  'entrega.numero': 'number',
+  'entrega.bairro': 'district',
+  'entrega.cidade': 'city',
+  'entrega.uf': 'state',
+  frete_opcao_id: 'shippingOptionId',
+  forma_pagamento: 'paymentMethod',
 };

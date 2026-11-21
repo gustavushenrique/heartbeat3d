@@ -23,6 +23,7 @@ type Repositorio interface {
 	SubstituirTelefones(ctx context.Context, usuarioID uuid.UUID, telefones []domain.Telefone) error
 	ListarEnderecos(ctx context.Context, usuarioID uuid.UUID) ([]domain.Endereco, error)
 	SubstituirEnderecos(ctx context.Context, usuarioID uuid.UUID, enderecos []domain.Endereco) error
+	UsuarioTemPedidoPago(ctx context.Context, usuarioID uuid.UUID) (bool, error)
 }
 
 // Transacao roda a operação com um Repositorio preso a uma transação.
@@ -65,8 +66,20 @@ func (s *Servico) AtualizarPerfil(ctx context.Context, atual sessao.Atual, dados
 
 	var perfil domain.Perfil
 	err := s.transacao(ctx, func(r Repositorio) error {
-		if _, err := r.BuscarUsuarioParaAlterar(ctx, atual.UsuarioID); err != nil {
+		usuario, err := r.BuscarUsuarioParaAlterar(ctx, atual.UsuarioID)
+		if err != nil {
 			return err
+		}
+		// RN-020: depois do primeiro pedido pago, o CPF não muda pela loja, nem é apagado; a troca
+		// é pelo suporte, que confere o documento. Mandar o mesmo CPF continua valendo.
+		if dados.CPF != usuario.CPF {
+			pago, err := r.UsuarioTemPedidoPago(ctx, atual.UsuarioID)
+			if err != nil {
+				return err
+			}
+			if pago {
+				return domain.ErrCPFTravado
+			}
 		}
 		if err := r.AtualizarDados(ctx, atual.UsuarioID, dados.Nome, dados.CPF); err != nil {
 			return err
@@ -77,7 +90,6 @@ func (s *Servico) AtualizarPerfil(ctx context.Context, atual sessao.Atual, dados
 		if err := r.SubstituirEnderecos(ctx, atual.UsuarioID, dados.Enderecos); err != nil {
 			return err
 		}
-		var err error
 		perfil, err = lerPerfil(ctx, r, atual.UsuarioID)
 		return err
 	})

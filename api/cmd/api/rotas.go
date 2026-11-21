@@ -26,6 +26,7 @@ type dependencias struct {
 	personaliza  *handler.PersonalizacaoHandler
 	produtos     *handler.ProdutosHandler
 	carrinho     *handler.CarrinhoHandler
+	pedidos      *handler.PedidosHandler
 	autenticador middleware.Autenticador
 	cookies      handler.Cookies
 }
@@ -79,6 +80,7 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	daSessao.PUT("/senha", deps.acesso.TrocarSenha)
 	daSessao.GET("", deps.clientes.Obter)
 	daSessao.PUT("", deps.clientes.Atualizar)
+	daSessao.GET("/pedidos", deps.pedidos.Listar)
 
 	// RN-025: consulta pública, com teto próprio porque cada uma pode sair para um serviço
 	// externo.
@@ -103,6 +105,13 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	v1.POST("/carrinho/calcular", middleware.NewLimitadorPorIP(ctx, cfg.LimiteCarrinhoPorMinuto).Middleware(), deps.carrinho.Calcular)
 	v1.POST("/frete/cotacao", middleware.NewLimitadorPorIP(ctx, cfg.LimiteFretePorMinuto).Middleware(), deps.carrinho.Cotar)
 	v1.GET("/frete/cotacao/:id", deps.carrinho.Cotacao)
+
+	// Pedido (módulo 7.1): visitante compra e acompanha pelo link do e-mail (RN-073, RN-078); com
+	// sessão, ela é conferida, e o pedido vai para a conta dela.
+	pedidos := v1.Group("/pedidos", middleware.AutenticacaoOpcional(deps.autenticador, deps.cookies))
+	pedidos.POST("", middleware.NewLimitadorPorIP(ctx, cfg.LimiteCarrinhoPorMinuto).Middleware(), deps.pedidos.Criar)
+	pedidos.GET("/:id", deps.pedidos.Obter)
+	pedidos.PUT("/:id/itens/:item_id/texto", deps.pedidos.CorrigirTexto)
 
 	// RN-014: o papel é exigido aqui, no registro do grupo.
 	admin := v1.Group("/admin", autenticado, middleware.ExigeAdmin())

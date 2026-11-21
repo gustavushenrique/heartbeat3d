@@ -4,7 +4,7 @@
 //
 // A chamada é um fetch comum para /api/v1. No navegador nenhum handler do MSW responde /api/v1,
 // e ela segue para a API real; nos testes, quem responde é o simulador de src/test/handlers.
-import type { Cor, CotacaoDeFrete, Kit, Montador, Paleta, Produto, ProdutoResumo } from '@/api/endpoints';
+import type { Cor, CotacaoDeFrete, Kit, Montador, Paleta, Pedido, Produto, ProdutoResumo } from '@/api/endpoints';
 import { opcoesDaPlaca, type OpcoesDaPlaca } from '@/features/builder/builder';
 
 const V1 = '/api/v1';
@@ -49,4 +49,17 @@ export async function cotacaoDaApi(id: string, origem: string): Promise<{ cotaca
   const resposta = await fetch(new URL(`${V1}/frete/cotacao/${encodeURIComponent(id)}`, origem));
   const corpo = (await resposta.json().catch(() => null)) as { data?: CotacaoDeFrete; error?: string } | null;
   return resposta.ok && corpo?.data ? { cotacao: corpo.data } : { erro: corpo?.error ?? 'ERR_SERVICO_INDISPONIVEL' };
+}
+
+/**
+ * O pedido da API (módulo 7), para o mock do suporte ligar o chamado ao pedido. Repassa a sessão
+ * de quem pediu: a API só devolve o pedido ao dono (RN-016), e o mock não precisa conferir.
+ */
+export async function pedidoDaApi(id: string, request: Request): Promise<Pedido | undefined> {
+  const autorizacao = request.headers.get('Authorization');
+  const resposta = await fetch(new URL(`${V1}/pedidos/${encodeURIComponent(id)}`, request.url), {
+    headers: autorizacao ? { Authorization: autorizacao } : {},
+  });
+  if (!resposta.ok) return undefined;
+  return ((await resposta.json()) as { data: Pedido }).data;
 }
