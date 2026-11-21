@@ -171,6 +171,19 @@ const paths = {
       <path d="M5 11v9h14v-9M10 20v-5h4v5" />
     </>
   ),
+  // Campo de senha: mostrar e esconder o que foi digitado.
+  eye: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  eyeOff: (
+    <>
+      <path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
+    </>
+  ),
   // Carrossel: pausar e voltar a passar sozinho (RN-174).
   pause: <path d="M9 5v14M15 5v14" />,
   play: <path d="M8 5l11 7-11 7z" />,

@@ -63,3 +63,35 @@
   font-family: var(--font-mono);
   flex: none;
 }
+
+/* Campo de senha: o botão de mostrar fica dentro do campo, à direita. */
+.comBotao {
+  position: relative;
+}
+
+.inputDeSenha {
+  padding-right: 52px;
+}
+
+.mostrar {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.mostrar:hover,
+.mostrar[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--surface-sunken);
+}
