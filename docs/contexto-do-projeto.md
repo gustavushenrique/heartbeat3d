@@ -12,9 +12,9 @@ demanda (Bambu Lab A1 com AMS Lite, PLA e PETG, sem pintura manual), em Uberlân
 abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 - **Front** (`app/`): React 18 + Vite + TypeScript, ~30 telas da loja, da conta e do admin.
-  Módulos 1 a 6 já falam com a API; o resto ainda roda sobre mock (MSW). 197 testes, axe-core
+  Módulos 1 a 6 e o pedido (7.1) já falam com a API; o resto ainda roda sobre mock (MSW). 201 testes, axe-core
   em todas as rotas.
-- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 6 prontos.
+- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 6 e o 7.1 prontos.
 - **Documentação** (`docs/`): padrão AGIIT (base, features, regras numeradas, api) com o que o
   adois tem de melhor (este contexto, checklists de validação, outbox, OpenAPI).
 
@@ -356,4 +356,39 @@ gerada pelo admin depois da impressão, no Melhor Envio (RN-162); o pedido ganha
 na postagem e na entrega (RN-163). Falta conferir permissões do token e o formato do rastreio
 (PT-063, PT-064).
 
-**Próximo passo: etapa A8, módulo 7 (pedidos e cupons).** Começa com o plano do módulo.
+**Etapa A8, entrega 7.1 (pedido), concluída em 21/11/2026.** O checkout cria o pedido na API, a
+página do pedido e "Meus pedidos" leem a API, e o mock de pedidos do cliente foi apagado.
+
+- API: migração `000009_pedidos` (pedido, itens, histórico e o contador sem buraco); `POST
+  /pedidos`, `GET /pedidos/:id`, `PUT /pedidos/:id/itens/:item_id/texto` e `GET /sessao/pedidos`;
+  autenticação opcional (visitante compra); conta automática com o contato da compra; e-mail de
+  confirmação com o link assinado; CPF travado depois do pedido pago. A cotação passou a conferir o
+  CEP e cotar ao mesmo tempo.
+- Front: conferência do texto no checkout, chave de idempotência por aba, "pedido já feito",
+  página do pedido com a linha do tempo dos status novos e a correção do texto, "Meus pedidos" e o
+  suporte sobre os pedidos da API.
+- Testes: 201 no front, com o simulador `src/test/handlers/pedidos.ts`; na API, a cadeia inteira,
+  inclusive dez cliques simultâneos que viram um pedido só.
+
+**Falta conferir no navegador** os checklists dos módulos 0 a 6 e o
+[7.1](./validacao/modulo-07a-pedidos.md).
+
+Decisões desta etapa:
+
+- **Duas barreiras contra pedido duplicado** (RN-079): a chave de idempotência, travada no banco
+  até o fim da transação, e uma cotação que vira no máximo um pedido.
+- **Texto conferido no checkout** (RN-165) e **corrigível até a impressão** (RN-075), inclusive antes
+  do pagamento; pago, o pedido vai direto para a fila, sem espera de 24 horas.
+- **O link do e-mail não guarda segredo no banco**: o token é o HMAC do id com uma chave derivada
+  do segredo do JWT.
+- **Cupons**: vale o maior desconto, nunca acumulam, automático só na primeira compra, limites total
+  e por pessoa, e acumulam com o desconto do Pix (PN-040, PN-041, PN-042). Entram na 7.2.
+
+**Armadilhas até os próximos módulos:**
+
+- O pedido nasce em "aguardando pagamento" e fica assim até o módulo 8.
+- O admin de pedidos, a produção e o financeiro ainda são mock (`pedidos.json`): pedido novo não
+  aparece lá até o módulo 9.
+
+**Próximo passo: entrega 7.2 (cupons).** Começa com o plano da entrega, incluindo o desenho de
+`/admin/cupons`.

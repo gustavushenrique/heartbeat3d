@@ -78,9 +78,8 @@ adivinhar códigos.
 **`CHECK`s**
 - `tipo` coerente com `percentual` / `valor_centavos`
 - `valido_ate is null or valido_ate >= valido_de`
-- `aplicacao = 'AUTOMATICA'` exige `so_primeira_compra` ou `escopo <> 'PEDIDO'`, para que
-  ninguém crie, por engano, um desconto automático em toda a loja para sempre.
-  `[DEFINIR · PN-042]` confirmar essa trava.
+- `aplicacao = 'AUTOMATICA'` exige `so_primeira_compra` (RN-065, PN-042 decidida em 20/11):
+  automático só existe para a primeira compra, e ninguém cria por engano um desconto permanente.
 
 ## `cupom_produto`, `cupom_categoria`
 

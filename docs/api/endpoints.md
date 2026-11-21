@@ -81,13 +81,14 @@ Módulo 2 · feature [`clientes.md`](../features/clientes.md) · RN-016, RN-020 
 |---|---|---|---|
 | GET | `/sessao` | `GET /me` | Usuário com `cpf`, `telefones[]`, `enderecos[]`, `tem_senha` |
 | PUT | `/sessao` | `PUT /me` | `{ nome, cpf?, telefones[], enderecos[] }`. Listas substituem as atuais |
-| GET | `/sessao/pedidos` | `GET /me/orders` | Paginada. Módulo 7 |
+| GET | `/sessao/pedidos` | — | Paginada. Módulo 7: ver [Carrinho, frete e pedidos](#carrinho-frete-e-pedidos) |
 | GET | `/sessao/chamados` | `GET /me/tickets` | Módulo 10 |
 
 | GET | `/ceps/:cep` | — (novo) | Pública. `{ cep, logradouro, bairro, cidade, uf }` de um CEP de 8 dígitos. Ajuda de preenchimento (RN-025) |
 
 Erros: `ERR_VALIDACAO` (caminho completo: `enderecos[1].cep`), `ERR_DOCUMENTO_INVALIDO`,
-`ERR_CPF_EM_USO` (409, CPF já usado em outra conta, RN-020),
+`ERR_CPF_EM_USO` (409, CPF já usado em outra conta, RN-020), `ERR_CPF_TRAVADO` (409, troca do CPF
+depois do primeiro pedido pago, RN-020),
 `ERR_REGISTRO_NAO_ENCONTRADO` (telefone ou endereço de outro usuário, RN-016). Na consulta de
 CEP: `ERR_CEP_NAO_ENCONTRADO` (404) e `ERR_SERVICO_INDISPONIVEL` (503); nenhum dos dois impede
 salvar o endereço.
@@ -176,9 +177,10 @@ marcar o item em vez de esconder o carrinho inteiro. Os códigos são os da recu
 | POST | `/carrinho/calcular` | — | `{ itens[], embrulho?, cupom? }` → **200** `{ itens[{ indice, tipo, titulo, descricao, quantidade, preco_unitario_centavos, total_centavos, dias_producao, disponivel, problema }], subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, embrulho_centavos, embrulho_preco_centavos, total_estimado_centavos, dias_producao, avisos[] }`. `embrulho_preco_centavos` vem sempre, para a tela oferecer o embrulho. `cupom` entra no módulo 7: até lá é aceito e ignorado, e `cupom_aplicado` e `cupom_recusado` saem `null` | `ERR_VALIDACAO` |
 | POST | `/frete/cotacao` | — | `{ cep, itens[] }` → **200** `{ cotacao_id, cep, expira_em, subtotal_centavos, frete_gratis_a_partir_de_centavos, opcoes[{ id, servico, transportadora, nome, prazo_dias, valor_centavos, valor_original_centavos, gratis }] }`. Cota só os itens disponíveis; a retirada (`servico: "RETIRADA"`, `prazo_dias: null`) vem sempre por último (RN-159 a RN-161) | `ERR_VALIDACAO`, `ERR_CEP_INVALIDO`, `ERR_ITEM_INDISPONIVEL` (nenhum item cotável), `ERR_SERVICO_INDISPONIVEL` |
 | GET | `/frete/cotacao/:id` | — | → **200** a mesma resposta da cotação. Lida pelo pedido (módulo 7) e, até lá, pelo mock de pedidos | `ERR_COTACAO_NAO_ENCONTRADA`, `ERR_COTACAO_EXPIRADA` |
-| POST | `/pedidos` | `POST /orders` | Header `Idempotency-Key`. `{ cliente{nome,email,cpf,telefone}, entrega{…}, cotacao_id, frete_opcao_id, forma_pagamento, itens[], cupom?, presente? }` → **201** pedido + `token_acompanhamento` | todos os do carrinho, `ERR_COTACAO_EXPIRADA`, `ERR_CUPOM_*`, `ERR_DOCUMENTO_INVALIDO` |
-| GET | `/pedidos/:id` | `GET /orders/:id` | Sessão do dono ou `?token=` → pedido com itens (cópia), linha do tempo, pagamento | `ERR_PEDIDO_NAO_ENCONTRADO` |
-| GET | `/sessao/pedidos` | `GET /me/orders` | Paginada | |
+| POST | `/pedidos` | — | Header `Idempotency-Key` (uuid, obrigatório). Sessão opcional. `{ cliente{nome,email,cpf,telefone}, entrega?{destinatario?,cep,logradouro,numero,complemento?,bairro,cidade,uf}, cotacao_id, frete_opcao_id, forma_pagamento, itens[], presente?{mensagem?,embrulho}, texto_conferido, cupom? }` → **201** pedido + `token_acompanhamento`. A mesma chave devolve o mesmo pedido (RN-079); `entrega` é ignorada na retirada; `texto_conferido` é obrigatório com texto personalizado (RN-165) | `ERR_VALIDACAO`, `ERR_ITEM_INDISPONIVEL` / `ERR_PLACA_INVALIDA` / `ERR_TEXTO_INVALIDO` (com `data.campos` por item), `ERR_COTACAO_EXPIRADA`, `ERR_COTACAO_NAO_ENCONTRADA`, `ERR_PEDIDO_DUPLICADO` (409, `data.pedido_id`), `ERR_IDEMPOTENCIA_CONFLITO`, `ERR_CUPOM_*` (7.2) |
+| GET | `/pedidos/:id` | — | Sessão do dono ou `?token=` → pedido com itens (cópia), `texto_corrigivel` e histórico. Sem CPF nem telefone | `ERR_PEDIDO_NAO_ENCONTRADO` |
+| PUT | `/pedidos/:id/itens/:item_id/texto` | — (novo) | Sessão do dono ou `?token=`. `{ texto }` (frase própria: linhas separadas por `\n`) → **200** pedido. Até a impressão começar (RN-075) | `ERR_VALIDACAO`, `ERR_TEXTO_TRAVADO` (409), `ERR_PEDIDO_NAO_ENCONTRADO` |
+| GET | `/sessao/pedidos` | — | Paginada: `{ itens[{ id, numero, numero_exibido, status, criado_em, total_centavos, itens[{titulo, quantidade}] }], total, pagina, por_pagina }` | |
 
 ---
 

@@ -140,6 +140,23 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
   e por formato do montador.
 - **Hipótese (PN-050):** **embrulho de presente a R$ 5,00**, provisório.
 
+## Decisões de 20/11/2026 (módulo 7)
+
+- **Fato (PN-040):** **vale sempre o cupom de maior desconto** (RN-066); cupons nunca se acumulam,
+  e toda a conferência é do back-end.
+- **Fato (PN-041):** **o cupom acumula com o desconto do Pix** (RN-067): o desconto do Pix é do
+  pagamento à vista, não é cupom. Primeira compra no Pix leva os dois.
+- **Fato (PN-042):** **cupom automático só de primeira compra** (RN-065). Os demais são por
+  código, divulgados (influenciadores, promoções), com início e fim de validade.
+- **Fato:** **limites de uso total e por pessoa**, os dois opcionais (RN-063): "as 200 primeiras"
+  é total 200; "relâmpago de 80%" é 1 por pessoa; cupom comum não tem limite.
+- **Fato (PN-051):** **o texto personalizado é conferido no checkout** (RN-165) e pode ser
+  corrigido até a impressão começar (RN-075). Pago, o pedido vai direto para a fila, sem espera:
+  um prazo de 24 horas atrasaria todo pedido personalizado em um dia.
+- **Fato (PN-012):** por enquanto, **sem revisão obrigatória** do texto antes de imprimir.
+- **Fato:** **pedido duplicado é barrado no servidor** (RN-079): a chave de idempotência devolve o
+  mesmo pedido em todo clique repetido, e uma cotação de frete vira no máximo um pedido.
+
 ## Design
 
 - **Opção de cor A: marinho + verde.** A marca é feita das cores do filamento.

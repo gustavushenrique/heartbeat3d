@@ -65,8 +65,12 @@ Melhor Envio. Os valores do seed são provisórios até a PN-025.
 | `status` | text | não | RN-077 |
 | `cliente_nome` / `cliente_email` / `cliente_cpf` / `cliente_telefone` | text | não | Cópia do checkout |
 | `entrega_cep`, `entrega_logradouro`, `entrega_numero`, `entrega_complemento`, `entrega_bairro`, `entrega_cidade`, `entrega_uf`, `entrega_destinatario` | text | | Cópia do endereço |
-| `frete_servico` / `frete_nome` | text | não | "PAC" |
-| `frete_prazo_dias` | integer | não | |
+| `cpf_em_outra_conta` | boolean | não | PN-032: o CPF do checkout é de outra conta |
+| `cotacao_id` | uuid | não | Único: uma cotação vira no máximo um pedido (RN-079). Sem FK: o worker apaga a cotação |
+| `frete_opcao_id` / `frete_servico` / `frete_transportadora` / `frete_nome` | text | não | Cópia da opção ("me-1", `ENTREGA`, "Correios", "PAC") |
+| `frete_prazo_dias` | integer | sim | Nulo na retirada |
+| `dias_producao` | integer | não | O maior entre os itens, para a previsão no pagamento |
+| `texto_conferido_em` | timestamptz | sim | RN-165; nulo sem texto personalizado |
 | `subtotal_centavos` | bigint | não | Soma dos itens antes do desconto |
 | `desconto_centavos` | bigint | não | Cupom |
 | `desconto_pagamento_centavos` | bigint | não | Desconto do Pix, se houver |
@@ -81,15 +85,27 @@ Melhor Envio. Os valores do seed são provisórios até a PN-025.
 | `etiqueta_id` | text | sim | Id do envio no Melhor Envio, gravado ao gerar a etiqueta (RN-162) |
 | `etiqueta_centavos` | bigint | sim | O que a etiqueta custou; a diferença para `frete_centavos` é da loja (RN-162) |
 | `rastreio_codigo` | text | sim | Gravado com a etiqueta; obrigatório de `AGUARDANDO_POSTAGEM` em diante (RN-094) |
-| `token_acompanhamento_hash` | text | não | Link do e-mail (RN-078) |
-| `chave_idempotencia` | text | não | RN-079 |
+| `chave_idempotencia` | uuid | não | Único (RN-079) |
+| `requisicao_hash` | text | não | SHA-256 do corpo normalizado: a mesma chave com outro conteúdo é recusada |
 | `pago_em` / `etiqueta_gerada_em` / `enviado_em` / `entregue_em` / `cancelado_em` | timestamptz | sim | `enviado_em` é a postagem (RN-163) |
 | `motivo_cancelamento` | text | sim | |
 | `criado_em` / `atualizado_em` | timestamptz | | Pedido não tem exclusão |
 
 **Índices**
-- `unique (numero)`, `unique (chave_idempotencia)`
+- `unique (numero)`, `unique (chave_idempotencia)`, `unique (cotacao_id)`
 - `index (usuario_id, criado_em desc)`, `index (status, criado_em)`, `index (cliente_cpf)`
+
+**Número sem buraco (RN-076):** um contador numa linha (`pedido_contador`), atualizado dentro
+da transação do pedido. Uma sequência do Postgres pularia número quando a transação desfaz.
+
+**Token do link (RN-078) não é gravado:** é o HMAC do id do pedido com uma chave derivada do
+segredo do JWT (rótulo próprio). A repetição do mesmo checkout devolve o mesmo token, e não há
+coluna de segredo para vazar. O módulo 9 acrescenta `etiqueta_id`, `etiqueta_centavos`,
+`rastreio_codigo`, `previsao_envio` e as datas de status; as colunas acima são as do módulo 7.1.
+
+**Contra o pedido duplicado (RN-079):** a criação trava a chave e a cotação com
+`pg_advisory_xact_lock` até o fim da transação. O segundo envio simultâneo espera o primeiro e
+encontra o pedido dele.
 
 ## `pedido_item`
 
@@ -105,12 +121,15 @@ Melhor Envio. Os valores do seed são provisórios até a PN-025.
 | `acabamento` | text | sim | |
 | `paleta` | text | sim | Nome da paleta |
 | `texto_personalizado` | text | sim | Conferido no admin (RN-047) |
-| `detalhe` | jsonb | não | Cores, linhas, formato da placa montada, itens do kit |
+| `detalhe` | jsonb | não | Opção, material, acabamento, linhas do modelo, a regra do texto na compra (para a correção seguir a mesma), a placa montada e as peças do kit |
 | `quantidade` | integer | não | `>= 1` |
 | `preco_unitario_centavos` | bigint | não | |
 | `desconto_centavos` | bigint | não | Parte do cupom neste item |
 | `total_centavos` | bigint | não | |
-| `filamento_g` / `impressao_min` | integer | não | Cópia da opção, para o financeiro |
+| `ordem` | integer | não | A posição no checkout |
+| `dias_producao` | integer | não | Do produto, kit ou montador na compra |
+| `texto_corrigido_em` | timestamptz | sim | Última correção do cliente (RN-075), marcada para o admin |
+| `filamento_g` / `impressao_min` | integer | sim | Cópia da opção, para o financeiro. **Entram no módulo 11**, com os valores medidos (PN-025) |
 
 ## `pedido_historico`
 

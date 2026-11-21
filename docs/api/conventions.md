@@ -104,6 +104,10 @@ descobre que aquele e-mail comprou na loja).
 | 404 | `ERR_PRODUTO_NAO_ENCONTRADO` | Inexistente, excluído, `RASCUNHO` ou `INATIVO` (na loja) | RN-030 |
 | 404 | `ERR_KIT_NAO_ENCONTRADO` | | RN-051 |
 | 404 | `ERR_PEDIDO_NAO_ENCONTRADO` | Inexistente **ou de outro cliente** | RN-016, RN-078 |
+| 409 | `ERR_PEDIDO_DUPLICADO` | A cotação já virou pedido. `data.pedido_id` diz qual | RN-079 |
+| 422 | `ERR_IDEMPOTENCIA_CONFLITO` | A mesma chave de idempotência com outro conteúdo | RN-079 |
+| 409 | `ERR_TEXTO_TRAVADO` | Correção de texto depois de a impressão começar. `data.campos.texto` | RN-075 |
+| 409 | `ERR_CPF_TRAVADO` | Troca do CPF depois do primeiro pedido pago. `data.campos.cpf` | RN-020 |
 | 404 | `ERR_CHAMADO_NAO_ENCONTRADO` | Inexistente ou de outro cliente | RN-016 |
 | 404 | `ERR_CUPOM_NAO_ENCONTRADO` | Só no admin | |
 | 404 | `ERR_REGISTRO_NAO_ENCONTRADO` | Cor, formato, acabamento, profissão, orçamento… (admin) | |

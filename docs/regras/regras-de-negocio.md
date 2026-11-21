@@ -253,25 +253,30 @@ elegíveis.
 
 **RN-062** — **Valor mínimo do pedido** (subtotal dos itens elegíveis, antes do frete).
 
-**RN-063** — **Limite de usos:** total do cupom e por cliente. Cliente é identificado pelo
-usuário **e** pelo CPF do pedido, para que trocar de e-mail não renove o limite.
+**RN-063** — **Limite de usos:** total do cupom e por cliente, os dois opcionais. O total
+encerra o cupom quando acaba ("as 200 primeiras pessoas": o 201º pedido é recusado); o por
+cliente diz quantas vezes a mesma pessoa usa ("relâmpago de 80%": uma vez só). Sem limite, o
+cupom vale quantas vezes for usado dentro da validade. Cliente é identificado pelo usuário **e**
+pelo CPF do pedido, para que trocar de e-mail não renove o limite. A conferência é da API, com a
+linha do cupom travada (RN-069).
 
 **RN-064** — **Primeira compra:** cupom marcado assim só vale para quem não tem nenhum
 pedido pago, conferido por usuário e por CPF.
 
 **RN-065** — **Aplicação:** `CODIGO` (o cliente digita) ou `AUTOMATICA` (o servidor aplica
-sozinho quando o pedido é elegível, como o desconto de primeira compra). O cupom pode ser
+sozinho quando o pedido é elegível). **Automático só existe para primeira compra** (RN-064): todo
+outro cupom é por código, divulgado pelo dono, com data de início e de fim. O cupom pode ser
 **destacado na página dos produtos do escopo** ("Use o cupom PRIMEIRA10"), por um marcador no
 cadastro.
 
 **RN-066** — **Um cupom por pedido.** Se o cliente digitar um código e houver um automático
-elegível, vale o de **maior desconto**, e a tela diz qual foi aplicado. `[DEFINIR · PN-040]`
-confirmar.
+elegível, vale o de **maior desconto**, e a tela diz qual foi aplicado. Cupons nunca se acumulam
+entre si, e toda a conferência é do servidor.
 
 **RN-067** — Desconto percentual e de valor fixo incidem sobre os **itens**, nunca sobre o
 frete nem sobre o embrulho de presente. O desconto nunca deixa item com valor negativo. O
-arredondamento é por item, para baixo, em centavos. `[DEFINIR · PN-041]` se acumula com o
-desconto do Pix.
+arredondamento é por item, para baixo, em centavos. O cupom **acumula com o desconto do Pix**,
+que é condição do pagamento à vista e não cupom (RN-080).
 
 **RN-068** — Kit pode ou não aceitar cupom, por marcador no cadastro do cupom. Padrão:
 não aceita, porque já tem desconto.
@@ -324,8 +329,10 @@ fiscal.
 
 **RN-075** — O item do pedido guarda **cópia** de título, opção, material, cores, acabamento,
 texto, preço unitário e composição do kit no momento da compra. Mudar o produto depois não
-muda o pedido. O cliente pode corrigir o texto personalizado até o pedido entrar na fila
-(`[DEFINIR · PN-051]` prazo em horas).
+muda o pedido. O cliente pode **corrigir o texto personalizado até a impressão começar**: em
+`AGUARDANDO_PAGAMENTO`, `PAGO` e `NA_FILA`, pela página do pedido ou pelo link do e-mail de
+confirmação. Em `IMPRIMINDO`
+a correção trava (`ERR_TEXTO_TRAVADO`). A correção segue RN-044 e fica no histórico do pedido.
 
 **RN-076** — Número do pedido sequencial e legível (`#0014`), sem buracos por
 concorrência. O id interno é UUID.
@@ -349,8 +356,22 @@ enviado (`AGUARDANDO_POSTAGEM` conta como não enviado). Transição fora da tab
 **RN-078** — O cliente acompanha o pedido logado ou pelo link com token enviado no e-mail de
 confirmação. Sem um dos dois, o pedido responde 404.
 
-**RN-079** — "Finalizar compra" é idempotente: a mesma chave de idempotência devolve o
-mesmo pedido, sem criar outro.
+**RN-079** — "Finalizar compra" é idempotente, para que clique repetido, rede lenta ou página
+recarregada nunca gerem dois pedidos:
+
+- O checkout manda uma **chave de idempotência**, criada no primeiro clique e reaproveitada em
+  toda nova tentativa até o pedido dar certo. A mesma chave devolve o **mesmo pedido**, sem criar
+  outro; dois envios simultâneos com a mesma chave também resultam num pedido só. A mesma chave
+  com outro conteúdo é recusada (`ERR_IDEMPOTENCIA_CONFLITO`).
+- **Uma cotação de frete vira no máximo um pedido.** Outro envio com a mesma cotação, mesmo com
+  chave nova (outra aba), é recusado com `ERR_PEDIDO_DUPLICADO`, que traz o id do pedido já feito.
+  Comprar de novo de propósito pede uma cotação nova.
+
+**RN-165** — **Conferência do texto no checkout.** Pedido com texto personalizado (produto do
+catálogo com texto ou placa com frase própria) só é criado com a confirmação explícita de que o
+cliente conferiu o texto ("Conferi o texto e está como eu quero"). Sem ela, a API recusa com
+`ERR_VALIDACAO` no campo da confirmação. Pedido sem texto personalizado não pede a confirmação.
+Pago, todo pedido vai direto para a fila; a correção continua possível até a impressão (RN-075).
 
 ## Pagamento
 

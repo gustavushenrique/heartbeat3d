@@ -60,7 +60,8 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
   impressão de cada um.
 - [ ] **PN-011 · Revisar as 3 opções** (Essencial · Padrão · Premium) de cada produto
   específico: o que muda, medidas e preço.
-- [ ] **PN-012 · Revisão do texto personalizado** (RN-047): revisar antes de imprimir
+- [ ] **PN-012 · Revisão do texto personalizado** (RN-047). **Em vigor desde 20/11: livre**, sem
+  aprovação obrigatória; o admin vê o texto antes de imprimir: revisar antes de imprimir
   (palavrão, marca, personagem)? Pode recusar o pedido por isso?
 - [ ] **PN-013 · Pedido com cores ou acabamentos diferentes** (RN-090): hoje entra no lote
   pelo primeiro item.
@@ -101,11 +102,6 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 
 ## PN-04x · Cupons
 
-- [ ] **PN-040 · Código digitado × cupom automático** (RN-066): vale o de maior desconto
-  (proposta) ou o digitado sempre ganha? **Decidido por padrão, reversível.** Proposta em vigor: vale o de maior desconto.
-- [ ] **PN-041 · Cupom + desconto do Pix**: acumulam?
-- [ ] **PN-042 · Trava do cupom automático** (cupons.md): proibir automático para o pedido
-  todo sem "só primeira compra"? **Decidido por padrão, reversível.** Proposta em vigor: trava ligada.
 - [ ] **PN-043 · Cupons do lançamento**: primeira compra (valor ou percentual, mínimo),
   boas-vindas da newsletter (hoje `CHANGELOG10`, sem regra), outros.
 
@@ -113,8 +109,6 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 
 - [ ] **PN-050 · Presente**: a caixa vai sem preço? A nota fiscal vai junto ou só por
   e-mail? Cartão impresso ou escrito à mão?
-- [ ] **PN-051 · Prazo para corrigir o texto** antes de o pedido entrar na fila ("[N] horas"
-  na confirmação).
 - [ ] **PN-052 · Na fila agora**: pode mostrar a cidade de quem comprou (sem nome), ou só o
   tipo de peça?
 - [ ] **PN-053 · Lista de espera**: o e-mail "saiu!" vai sozinho ao liberar o produto ou o
