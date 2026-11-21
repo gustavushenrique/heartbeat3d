@@ -115,6 +115,7 @@ RN-054. Públicas.
 | GET | `/montador` | `GET /builder` | Formatos, acabamentos, materiais e frases disponíveis, `frase_propria`, `preco_base_centavos` e `padroes` ajustados ao disponível. As cores vêm de `/cores` |
 | GET | `/kits` | `GET /kits` | Kits à venda (RN-051), com `preco_centavos`, `preco_avulso_centavos`, `economia_centavos` |
 | GET | `/kits/:slug` | `GET /kits/:slug` | Oculto responde; kit com peça fora de venda é 404 |
+| GET | `/banners` | — (novo, entrega 7.3) | Banners no ar da home, na ordem (RN-170 a RN-173). Cada um com `botoes[]` (`rotulo`, `href` já montado), `produto` (card, ou `null`), `linhas_previa`, `legenda` e `cupom` (`codigo`, `tipo`, `percentual`, `valor_centavos`, `desconto_maximo_centavos`, ou `null`). Banner cujo produto, destino ou cupom saiu de cena não vem |
 
 Card de produto (item de `GET /produtos`):
 
@@ -288,6 +289,26 @@ Módulo 7 · feature [`cupons.md`](../features/cupons.md) · RN-060 a RN-069. **
 | POST | `/admin/cupons/:id/desativar` | |
 | GET | `/admin/cupons/:id/usos` | Paginada: pedido, cliente, desconto, situação |
 | DELETE | `/admin/cupons/:id` | Só sem uso |
+
+---
+
+## Admin: banners
+
+Entrega 7.3 · feature [`banners.md`](../features/banners.md) · RN-170 a RN-175. **Tudo novo.**
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/admin/banners` | Todos, na ordem do carrossel, com `situacao` (`NO_AR`, `AGENDADO`, `ENCERRADO`, `INATIVO`, `FORA_DA_VITRINE`) |
+| POST | `/admin/banners` | Cria no fim da ordem. Sétimo ativo: `ERR_LIMITE_DE_BANNERS` (409) |
+| GET | `/admin/banners/:id` | |
+| PUT | `/admin/banners/:id` | A edição inteira, inclusive `ativo` |
+| PUT | `/admin/banners/ordem` | `{ ids: [...] }` com todos os banners, na nova ordem |
+| DELETE | `/admin/banners/:id` | Exclusão lógica |
+
+Corpo do cadastro: `titulo`, `chamada?`, `texto?`, `fundo`, `botao` (`rotulo`, `destino`, `ref?`),
+`botao2?`, `produto_id?`, `linhas_previa[]`, `legenda?`, `cupom_id?`, `valido_de`, `valido_ate?`,
+`ativo`. `destino`: `CATALOGO`, `CATEGORIA`, `PRODUTO`, `KITS`, `KIT`, `MONTADOR`; `ref` é o
+slug, obrigatório em `CATEGORIA`, `PRODUTO` e `KIT` (RN-171).
 
 ---
 

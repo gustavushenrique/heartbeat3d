@@ -230,6 +230,23 @@ pedido** e **7.2 cupons**, as duas concluídas em 21/11/2026.
 login e logado, ver o pedido pelo link do e-mail, e o limite do cupom resistir a dois
 checkouts simultâneos.
 
+### 7.3 Banners da home
+
+Entrega acrescentada e concluída em 21/11/2026, antes do pagamento: o módulo 8 espera PN-060 e PN-061, e a
+Black Friday é em 27/11. Feature [`banners.md`](features/banners.md), regras RN-170 a RN-175.
+**Telas novas:** o carrossel da home e `/admin/banners`.
+
+- [x] Cadastro de banners com destino só interno, produto no visual, cupom anunciado, período,
+  ordem e no máximo 6 ativos, conferido com trava.
+- [x] `GET /banners` com os banners no ar já resolvidos: preço "a partir de" do servidor, cupom
+  vigente, e sem os banners cujo produto, destino ou cupom saiu de cena.
+- [x] O hero de hoje como primeiro banner, criado pelo seed.
+- [x] Carrossel no DS: passagem a cada 6 s com pausa, teclado, arraste no celular e movimento
+  reduzido.
+
+**Pronto quando:** cadastrar um banner de Black Friday com cupom e vê-lo na home no período,
+desativar o cupom e o banner sair sozinho, e o sétimo banner ativo ser recusado.
+
 ---
 
 ## 8. Pagamento

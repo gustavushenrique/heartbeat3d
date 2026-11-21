@@ -182,6 +182,7 @@ Preencher ao concluir cada módulo.
 | 6 Carrinho e frete | `POST /carrinho/calcular`, `POST /frete/cotacao`, `GET /frete/cotacao/:id` | `handlers/frete.ts`; `shippingOptions` de `src/mocks/db.ts` (os pedidos de exemplo do admin ficaram com um frete fixo, só deles); os tipos `ShippingOption` e `ShippingQuoteRequest` | 20/11/2026 |
 | 7.1 Pedido | `POST /pedidos`, `GET /pedidos/:id`, `PUT /pedidos/:id/itens/:item_id/texto`, `GET /sessao/pedidos` | `handlers/pedidos.ts` (`/orders`, `/me/orders`); a conta criada pelo pedido em `accounts.ts`; `priceBuild`, `saveOrder` e `nextOrderNumber` de `db.ts`; os tipos `CreateOrderRequest` e `CustomerOrderSummary`. O `pedidos.json` fica para o admin de pedidos, a produção e o financeiro mockados (módulos 9 e 11) | 21/11/2026 |
 | 7.2 Cupons | `/admin/cupons` (com `/:id`, `/desativar`, `/usos`); cupom em `POST /carrinho/calcular` e `POST /pedidos`; `cupons_destaque` em `GET /produtos/:slug` | — (novo) | 21/11/2026 |
+| 7.3 Banners da home | `GET /banners`, `/admin/banners` (com `/:id` e `/ordem`) | — (novo; o hero fixo da home saiu do código e virou o primeiro banner do seed) | 21/11/2026 |
 | 8 Pagamento | | — (novo) | |
 | 9 Produção | | `handlers/producao.ts` | |
 | 10 Suporte | | `handlers/suporte.ts`, chamados de `accounts.ts` | |

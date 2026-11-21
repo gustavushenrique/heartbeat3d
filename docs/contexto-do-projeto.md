@@ -423,3 +423,39 @@ Decisões desta etapa:
 
 **Próximo passo: etapa A9, módulo 8 (pagamento).** Depende da PN-060 (gateway, parcelamento e
 desconto do Pix) e da PN-061 (prazos do Pix e do boleto). Começa com o plano do módulo.
+
+**Entrega 7.3 (banners da home) concluída em 21/11/2026**, acrescentada antes do pagamento porque o
+módulo 8 espera a PN-060 e a PN-061, e a Black Friday é em 27/11. A home abre com um carrossel de
+banners cadastrados em `/admin/banners`, inclusive o hero de sempre.
+
+- API: migração `000011_banners`; `GET /banners` devolve só os banners no ar, com o card do produto
+  (preço do servidor) e o cupom vigente já resolvidos; o banner cujo produto, destino ou cupom sai de
+  cena some sozinho; `/admin/banners` com ordem, limite de 6 ativos conferido com trava e auditoria.
+  O hero entra pelo `seed`, só quando a tabela nunca teve banner.
+- Front: `Carrossel` e `MenuDeAcoes` no design system; o slide do banner compartilhado entre a home e
+  a prévia do editor; a faixa simples quando não há banner; a tela nova do admin; o campo de data da
+  loja (`CampoDeData`) no lugar do calendário do navegador, em todo o sistema.
+- Testes: 230 no front; na API, o limite de 6 com duas criações simultâneas e o banner saindo do ar
+  com o produto inativo e o cupom desativado.
+
+**Falta conferir no navegador** os checklists dos módulos 0 a 7, incluindo o
+[7.2](./validacao/modulo-07b-cupons.md) e o [7.3](./validacao/modulo-07c-banners.md).
+
+Decisões desta etapa:
+
+- **Destino só interno, como tipo e slug** (RN-171): o banner nunca guarda URL.
+- **Sem foto por enquanto:** o visual é a prévia renderizada do produto; o upload fica na PT-037.
+- **No máximo 6 ativos, passagem a cada 6 segundos** com pausa, e parado com movimento reduzido
+  (RN-170, RN-174).
+- **O primeiro slide leva o `h1` da home**; os outros, `h2`.
+- **Sem marca de terceiros nos banners** (CLAUDE.md): tema do momento com nome e arte próprios.
+
+**Armadilhas até os próximos módulos:**
+
+- O banner confere a vitrine a cada leitura da home (produtos, categorias e kits). Com o catálogo
+  grande, vale um cache curto no serviço.
+- O menu "⋯" da lista de produtos ainda é o antigo e é cortado na última linha
+  ([`bugs-encontrados.md`](./bugs-encontrados.md)).
+
+**Próximo passo: etapa A9, módulo 8 (pagamento).** Continua dependendo da PN-060 e da PN-061.
+

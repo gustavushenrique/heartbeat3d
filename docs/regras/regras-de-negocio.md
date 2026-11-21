@@ -26,6 +26,7 @@ Até a decisão, vale o que está escrito.
 - `RN-13x` — Pedidos para empresas
 - `RN-14x` — Auditoria
 - `RN-15x` — Transversais
+- `RN-17x` — Banners da home
 
 ---
 
@@ -538,4 +539,34 @@ login, pedir código, newsletter, "me avise" e pedido de orçamento) exigem o to
 **Turnstile**, validado pelo **back-end** na API do Cloudflare antes de qualquer outra regra:
 sucesso, domínio e ação conferidos, token de uso único. Sem token válido, a requisição é
 recusada. O checkout não leva Turnstile. Detalhe em `docs/infra/cloudflare.md` §8.
+
+## Banners da home
+
+**RN-170** — A home abre com um **carrossel de banners** cadastrados no admin, inclusive o
+primeiro ("Seu quarto, versão 2.0."). Um banner aparece só quando está **ativo** e **dentro do
+período** (`valido_de` a `valido_ate`, dias inteiros em `America/Sao_Paulo`, RN-152), na ordem
+definida pelo admin. No máximo **6 banners ativos** ao mesmo tempo: o sétimo é recusado
+(`ERR_LIMITE_DE_BANNERS`). Decidido em 21/11/2026.
+
+**RN-171** — O botão do banner só leva a **página da própria loja**: catálogo, categoria,
+produto, kits, kit ou montador. Não existe link externo: um banner não pode virar porta para
+golpe nem levar o cliente para fora. O destino é conferido ao salvar, e o banner cujo destino
+saiu da vitrine (produto inativo ou oculto, kit fora de venda, categoria apagada) **deixa de
+aparecer** sozinho, sem esperar o admin.
+
+**RN-172** — O banner pode mostrar a **prévia de um produto** da vitrine, com linhas próprias
+opcionais e uma legenda. O preço exibido é o "a partir de" calculado pelo servidor (RN-054),
+nunca digitado no banner. Produto que sai da vitrine tira o banner do ar (RN-171).
+
+**RN-173** — O banner pode anunciar um **cupom por código**. O código e o desconto mostrados
+vêm do cadastro do cupom, nunca de texto digitado no banner, e o banner sai do ar quando o cupom
+deixa de valer (inativo, fora da validade ou excluído). Cupom automático não entra em banner: não
+há código para o cliente digitar.
+
+**RN-174** — O carrossel passa sozinho a cada **6 segundos**, com botão de pausa sempre visível;
+para enquanto o ponteiro ou o foco estão nele, e não passa sozinho quando o sistema do visitante
+pede menos movimento. Decidido em 21/11/2026.
+
+**RN-175** — Sem nenhum banner no ar, a home mostra uma faixa simples com o nome da loja e o
+botão "Ver catálogo": a página nunca abre vazia.
 

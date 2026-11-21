@@ -91,6 +91,10 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
   produto. Com front estático (SPA), avaliar pré-renderização das páginas de produto.
 - [ ] **PT-036 · Divisão do bundle** (o build avisa chunk acima de 500 kB): carregar o admin
   sob demanda.
+- [ ] **PT-037 · Imagem nos banners da home** (RN-172), quando houver fotos reais: upload no
+  admin para o armazenamento S3, conferência de tipo, tamanho e dimensão no servidor, e a forma
+  de servir a imagem em público (hoje o bucket é privado). Até lá, o visual do banner é a prévia
+  renderizada de um produto.
 
 ## PT-04x · Layout e experiência
 

@@ -32,3 +32,4 @@ Padrão trazido do adois.
 | 6 Carrinho e frete | [`modulo-06-carrinho-frete.md`](./modulo-06-carrinho-frete.md) |
 | 7.1 Pedido | [`modulo-07a-pedidos.md`](./modulo-07a-pedidos.md) |
 | 7.2 Cupons | [`modulo-07b-cupons.md`](./modulo-07b-cupons.md) |
+| 7.3 Banners da home | [`modulo-07c-banners.md`](./modulo-07c-banners.md) |

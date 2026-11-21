@@ -110,6 +110,7 @@ descobre que aquele e-mail comprou na loja).
 | 409 | `ERR_CPF_TRAVADO` | Troca do CPF depois do primeiro pedido pago. `data.campos.cpf` | RN-020 |
 | 404 | `ERR_CHAMADO_NAO_ENCONTRADO` | Inexistente ou de outro cliente | RN-016 |
 | 404 | `ERR_CUPOM_NAO_ENCONTRADO` | Só no admin | |
+| 404 | `ERR_BANNER_NAO_ENCONTRADO` | Só no admin | |
 | 404 | `ERR_REGISTRO_NAO_ENCONTRADO` | Cor, formato, acabamento, profissão, orçamento… (admin) | |
 | 409 | `ERR_CPF_EM_USO` | CPF já usado em outra conta. `data.campos.cpf` traz a mensagem | RN-020 |
 | 409 | `ERR_SLUG_EM_USO` | Nome que gera um slug já usado. `data.campos.nome` traz a mensagem; no produto, `data.campos.slug`; no kit, `data.campos.titulo` | RN-034, RN-048 |
@@ -117,6 +118,7 @@ descobre que aquele e-mail comprou na loja).
 | 409 | `ERR_EM_USO` | Excluir cor, formato, acabamento, paleta, profissão ou produto já usado, ou tirar do produto uma opção que está em kit. A mensagem diz onde e o que fazer | RN-039, RN-041, RN-049, RN-053 |
 | 409 | `ERR_CODIGO_CUPOM_EM_USO` | Outro cupom já usa o código. `data.campos.codigo` | RN-060 |
 | 409 | `ERR_CUPOM_COM_USO` | Alterar código, tipo ou valor de cupom já usado | RN-069 |
+| 409 | `ERR_LIMITE_DE_BANNERS` | Ativar o sétimo banner | RN-170 |
 | 422 | `ERR_PRODUTO_INCOMPLETO` | Publicar sem os campos de RN-033, ou salvar produto publicado que perderia algum; `data.campos` diz quais, pelo caminho (`opcoes[0].peso_embalado_g`) | RN-033 |
 | 422 | `ERR_OPCOES_INVALIDAS` | Mais de 3 níveis, nível repetido, mais de uma recomendada | RN-035 |
 | 422 | `ERR_ITEM_INDISPONIVEL` | Item de produto inativo, em breve, opção, cor ou paleta indisponível; `data.itens` diz quais | RN-071 |
