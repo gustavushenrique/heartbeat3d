@@ -401,9 +401,10 @@ function EditorDeCupom({ cupom, modelo }: { cupom?: CupomDoAdmin; modelo?: Model
               </h3>
               <p className={styles.help}>Só cupom que nunca foi usado. O usado se desativa, para o histórico continuar explicável.</p>
             </div>
-            <Button variant="secondary" onClick={() => setExcluindo(true)}>
+            {/* O botão de perigo do sistema: vermelho, como todo excluir do admin. */}
+            <button type="button" className={styles.dangerBtn} onClick={() => setExcluindo(true)}>
               Excluir
-            </Button>
+            </button>
           </section>
         )}
       </form>

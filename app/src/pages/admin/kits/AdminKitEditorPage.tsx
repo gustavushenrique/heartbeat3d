@@ -368,9 +368,10 @@ function EditorDeKit({ kit }: { kit?: KitDoAdmin }) {
               </h2>
               <p className={styles.help}>O kit sai do cadastro e da loja. Os produtos dele não mudam, e pedidos já feitos guardam a composição do kit (RN-052).</p>
             </div>
-            <Button variant="secondary" onClick={() => setExcluindo(true)}>
+            {/* O botão de perigo do sistema: vermelho, como todo excluir do admin. */}
+            <button type="button" className={styles.dangerBtn} onClick={() => setExcluindo(true)}>
               Excluir
-            </Button>
+            </button>
           </section>
         )}
       </form>
