@@ -28,10 +28,11 @@ import { AdminQuotesPage } from '@/pages/admin/AdminQuotesPage';
 import { AdminProductsPage } from '@/pages/admin/produtos/AdminProductsPage';
 import { AdminProductEditorPage } from '@/pages/admin/produtos/AdminProductEditorPage';
 import { AdminKitsPage } from '@/pages/admin/kits/AdminKitsPage';
-import { AdminBannersPage } from '@/pages/admin/banners/AdminBannersPage';
-import { AdminBannerEditorPage } from '@/pages/admin/banners/AdminBannerEditorPage';
+import { AdminKitEditorPage } from '@/pages/admin/kits/AdminKitEditorPage';
 import { AdminCuponsPage } from '@/pages/admin/cupons/AdminCuponsPage';
 import { AdminCupomEditorPage } from '@/pages/admin/cupons/AdminCupomEditorPage';
+import { AdminBannersPage } from '@/pages/admin/banners/AdminBannersPage';
+import { AdminBannerEditorPage } from '@/pages/admin/banners/AdminBannerEditorPage';
 import { AdminProfessionsPage } from '@/pages/admin/profissoes/AdminProfessionsPage';
 
 const telas: RouteObject[] = [
@@ -92,7 +93,7 @@ const telas: RouteObject[] = [
       { path: 'produtos/novo', element: <AdminProductsPage novo /> },
       { path: 'produtos/:id', element: <AdminProductEditorPage /> },
       { path: 'kits', element: <AdminKitsPage /> },
-      { path: 'kits/:id', element: <AdminKitsPage /> },
+      { path: 'kits/:id', element: <AdminKitEditorPage /> },
       { path: 'cupons', element: <AdminCuponsPage /> },
       { path: 'cupons/:id', element: <AdminCupomEditorPage /> },
       { path: 'banners', element: <AdminBannersPage /> },

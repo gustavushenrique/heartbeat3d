@@ -186,7 +186,7 @@ describe('admin · kits', () => {
   it('preço do kit maior ou igual à soma avulsa não salva (RN-050)', async () => {
     const user = userEvent.setup();
     renderApp('/admin/kits');
-    await user.click(await screen.findByRole('link', { name: /Setup do dev júnior/ }));
+    await user.click(await screen.findByRole('link', { name: 'Setup do dev júnior' }));
     const preco = await screen.findByLabelText('Preço do kit');
     await user.clear(preco);
     await user.type(preco, '9999');
@@ -199,6 +199,28 @@ describe('admin · kits', () => {
     await user.type(preco, '50');
     await user.click(screen.getByRole('button', { name: 'Salvar kit' }));
     expect(await within(avisos()).findByText('Kit salvo')).toBeInTheDocument();
+  });
+
+  it('a lista filtra pelo status e pela busca, e o editor volta para ela', async () => {
+    const user = userEvent.setup();
+    renderApp('/admin/kits');
+    const tabela = await screen.findByRole('table', { name: 'Kits do cadastro' });
+    expect(within(tabela).getAllByRole('row')).toHaveLength(4);
+    const status = screen.getByRole('group', { name: 'Status' });
+    expect(within(status).getByRole('button', { name: /Ativo 3/ })).toBeInTheDocument();
+
+    await user.click(within(status).getByRole('button', { name: /Rascunho/ }));
+    expect(await screen.findByText('404: nenhum kit com esses filtros')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+    await user.type(screen.getByLabelText('Buscar kit'), 'home office');
+    const filtrada = await screen.findByRole('table', { name: 'Kits do cadastro' });
+    expect(within(filtrada).getAllByRole('row')).toHaveLength(2);
+
+    await user.click(within(filtrada).getByRole('link', { name: 'Home office em paz' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home office em paz' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Voltar para os kits' }));
+    expect(await screen.findByRole('table', { name: 'Kits do cadastro' })).toBeInTheDocument();
   });
 });
 
