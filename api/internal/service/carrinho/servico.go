@@ -77,9 +77,22 @@ func (s *Servico) Cotar(ctx context.Context, cep string, itens []domain.ItemPedi
 	if !domain.CEPValido(cep) {
 		return domain.Cotacao{}, domain.ErrCEPInvalido
 	}
-	if err := s.conferirDestino(ctx, cep); err != nil {
-		return domain.Cotacao{}, err
+	// A conferência do CEP e a cotação correm ao mesmo tempo: são dois serviços externos, e um
+	// depois do outro somavam quase um segundo na primeira cotação de um CEP. Se o CEP não
+	// existir, a cotação que já voltou é descartada sem ser gravada.
+	destino := make(chan error, 1)
+	go func() { destino <- s.conferirDestino(ctx, cep) }()
+	// Toda saída espera a conferência terminar: nenhuma consulta sobrevive à requisição.
+	var errDestino error
+	esperado := false
+	esperar := func() error {
+		if !esperado {
+			errDestino, esperado = <-destino, true
+		}
+		return errDestino
 	}
+	defer func() { _ = esperar() }()
+
 	calculados, _, err := s.calcularItens(ctx, itens)
 	if err != nil {
 		return domain.Cotacao{}, err
@@ -108,6 +121,9 @@ func (s *Servico) Cotar(ctx context.Context, cep string, itens []domain.ItemPedi
 	}
 
 	entregas, err := s.cotador.Cotar(ctx, cep, pacotes)
+	if err := esperar(); err != nil {
+		return domain.Cotacao{}, err
+	}
 	if err != nil {
 		return domain.Cotacao{}, err
 	}

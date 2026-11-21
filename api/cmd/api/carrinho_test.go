@@ -418,11 +418,12 @@ func TestCotacaoRecusada(t *testing.T) {
 
 	// O Melhor Envio cota qualquer número de 8 dígitos: quem diz que o CEP não existe é a
 	// consulta de CEP, antes de cotar (RN-160).
-	l.cotador.cep = ""
 	r = n.pedir(http.MethodPost, "/api/v1/frete/cotacao", gin.H{"cep": "99999999", "itens": []gin.H{item}})
 	assert.Equal(t, http.StatusUnprocessableEntity, r.status)
 	assert.Equal(t, "ERR_CEP_INVALIDO", r.codigo())
-	assert.Empty(t, l.cotador.cep, "CEP inexistente não chega à transportadora")
+	var gravadas int
+	require.NoError(t, l.consultar(`SELECT count(*) FROM cotacao_frete WHERE cep = '99999999'`).Scan(&gravadas))
+	assert.Zero(t, gravadas, "a cotação do CEP inexistente é descartada, sem ser gravada")
 
 	// Com a consulta de CEP fora do ar, a cotação segue: a consulta é ajuda, e não trava a venda.
 	l.cep.erro = domain.ErrServicoIndisponivel
