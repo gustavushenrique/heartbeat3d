@@ -7,7 +7,7 @@ import { queryKeys, useSituacaoDoPagamento } from '@/api/queries';
 import { Button, Icon } from '@/components/ds';
 import { notify } from '@/components/Toast';
 import { formatMoney } from '@/lib/format';
-import { iniciarMercadoPago, motivoDaRecusa } from './mercadoPago';
+import { iniciarMercadoPago, motivoDaRecusa, visualDoCartao } from './mercadoPago';
 import styles from './pagamento.module.css';
 
 /**
@@ -30,6 +30,9 @@ export function PagamentoDoPedido({ pedido, token }: { pedido: Pedido; token?: s
 
   if (!esperando) return null;
   const ultimo = situacao.data?.pagamento ?? null;
+  // Pago no cartão e esperando a confirmação do gateway, o cliente não tem mais o que fazer: a
+  // contagem do prazo só confundiria.
+  const confirmando = pedido.forma_pagamento === 'CARTAO' && (ultimo?.situacao === 'APROVADO' || ultimo?.situacao === 'PENDENTE');
 
   return (
     <section aria-labelledby="pagamento" className={styles.bloco}>
@@ -37,7 +40,7 @@ export function PagamentoDoPedido({ pedido, token }: { pedido: Pedido; token?: s
         <h2 id="pagamento" className={styles.titulo}>
           {pedido.forma_pagamento === 'PIX' ? 'Pague com Pix' : 'Pague com cartão'}
         </h2>
-        <Prazo ate={pedido.pagamento_expira_em} aoVencer={() => void qc.invalidateQueries({ queryKey: queryKeys.order(pedido.id) })} />
+        {!confirmando && <Prazo ate={pedido.pagamento_expira_em} aoVencer={() => void qc.invalidateQueries({ queryKey: queryKeys.order(pedido.id) })} />}
       </div>
       <p className={styles.valor}>
         Total: <strong>{formatMoney(pedido.total_centavos)}</strong>
@@ -162,6 +165,7 @@ function PagarComCartao({ pedido, token, ultimo }: { pedido: Pedido; token?: str
   const qc = useQueryClient();
   const [tentativa, setTentativa] = useState(0);
   const [disponivel] = useState(iniciarMercadoPago);
+  const [visual] = useState(() => visualDoCartao({ comBotao: true }));
   const cobrar = useMutation({
     // Cada envio do formulário é uma tentativa nova, com chave própria.
     mutationFn: (corpo: Cobranca) => cobrarPedido(pedido.id, corpo, crypto.randomUUID(), token),
@@ -201,7 +205,7 @@ function PagarComCartao({ pedido, token, ultimo }: { pedido: Pedido; token?: str
         // O formulário do gateway recebe o valor em reais só para mostrar as parcelas; quem cobra é
         // o servidor, em centavos, pelo total do pedido (RN-070).
         initialization={{ amount: pedido.total_centavos / 100, payer: { email: pedido.cliente.email } }}
-        customization={{ paymentMethods: { maxInstallments: pedido.parcelas.maximo, types: { included: ['credit_card'] } } }}
+        customization={{ paymentMethods: { maxInstallments: pedido.parcelas.maximo, types: { included: ['credit_card'] } }, visual }}
         locale="pt-BR"
         onSubmit={async (dados) => {
           // O erro fica na mutação e aparece acima do formulário; o Brick só precisa saber que acabou.

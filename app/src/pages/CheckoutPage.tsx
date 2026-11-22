@@ -4,7 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ApiError } from '@/api/client';
-import { cotarFrete, criarPedido, type CarrinhoCalculado, type CotacaoDeFrete } from '@/api/endpoints';
+import { cobrarPedido, cotarFrete, criarPedido, type CarrinhoCalculado, type CotacaoDeFrete, type PagamentoDoPedido, type PedidoCriado } from '@/api/endpoints';
+import { CartaoDoCheckout } from '@/features/pagamento/CartaoDoCheckout';
+import { iniciarMercadoPago, lerCartaoDoFormulario, motivoDaRecusa, type DadosDoCartao } from '@/features/pagamento/mercadoPago';
 import { queryKeys } from '@/api/queries';
 import type { PaymentMethod } from '@/api/types';
 import { Button, CartSummary, Icon, OptionGroup, TextField } from '@/components/ds';
@@ -82,12 +84,21 @@ export function CheckoutPage() {
   const [erroDaConferencia, setErroDaConferencia] = useState(false);
   const [pedidoJaFeito, setPedidoJaFeito] = useState<string | null>(null);
   const [erroDoCupom, setErroDoCupom] = useState<string | null>(null);
+  // O cartão é cobrado aqui mesmo (RN-084): recusado, o formulário volta limpo e o motivo aparece.
+  const [tentativaDoCartao, setTentativaDoCartao] = useState(0);
+  const [erroDoCartao, setErroDoCartao] = useState<string | null>(null);
   // RN-070: subtotal, embrulho e prazo vêm do servidor; a estimativa só cobre a espera.
   const cupom = useCart((s) => s.cupom);
   // O CPF entra no cálculo assim que fica válido: confere a primeira compra do visitante (RN-064).
   const [cpfValido, setCpfValido] = useState('');
   const calculo = useCarrinhoCalculado(items, { embrulho, cupom, cpf: cpfValido, cotacaoId: cotacao?.cotacao_id }).data;
   const desconto = calculo?.desconto_centavos ?? 0;
+
+  // O script do Mercado Pago começa a carregar quando o checkout abre: ao marcar o cartão, o
+  // formulário já não espera o download.
+  useEffect(() => {
+    iniciarMercadoPago();
+  }, []);
 
   const me = useMe();
   const token = useSession((s) => s.token);
@@ -145,8 +156,25 @@ export function CheckoutPage() {
   });
 
   const order = useMutation({
-    mutationFn: ({ pedido, chave }: { pedido: Parameters<typeof criarPedido>[0]; chave: string }) => criarPedido(pedido, chave),
-    onSuccess: (o) => {
+    // No cartão, o pedido é criado e cobrado em sequência. A recusa não desfaz o pedido: a nova
+    // tentativa usa a mesma chave do checkout, recebe o mesmo pedido (RN-079) e cobra de novo.
+    mutationFn: async ({ pedido, chave, cartao }: { pedido: Parameters<typeof criarPedido>[0]; chave: string; cartao: DadosDoCartao | null }) => {
+      const o = await criarPedido(pedido, chave);
+      if (!cartao) return { pedido: o, recusa: null };
+      try {
+        const pagamento = await cobrarPedido(o.id, { token_cartao: cartao.token, meio: cartao.payment_method_id, parcelas: cartao.installments }, crypto.randomUUID(), o.token_acompanhamento);
+        return { pedido: o, recusa: pagamento.situacao === 'RECUSADO' ? motivoDaRecusa(pagamento.situacao_detalhe) : null, pagamento };
+      } catch (erro) {
+        return { pedido: o, recusa: erro instanceof ApiError ? erro.message : 'Não deu para cobrar o cartão. Tente de novo.' };
+      }
+    },
+    onSuccess: ({ pedido: o, recusa, pagamento }: { pedido: PedidoCriado; recusa: string | null; pagamento?: PagamentoDoPedido }) => {
+      if (recusa) {
+        setErroDoCartao(recusa);
+        setTentativaDoCartao((n) => n + 1);
+        return;
+      }
+      if (pagamento) qc.setQueryData(queryKeys.pagamento(o.id), { status: o.status, pagamento_expira_em: o.pagamento_expira_em, pagamento });
       concluido.current = true;
       esquecerChaveDoCheckout();
       qc.setQueryData(queryKeys.order(o.id), o);
@@ -188,15 +216,24 @@ export function CheckoutPage() {
   // O aviso acompanha o pedido: 102 enquanto o servidor confere, depois 201 ou o erro dele, no
   // mesmo aviso. O erro de campo continua aparecendo no formulário (onError da mutação).
   // O pagamento é feito na página do pedido, depois de criado (módulo 8): aqui o 102 é só do pedido.
-  const onSubmit = handleSubmit((f) => {
+  const onSubmit = handleSubmit(async (f) => {
     // O botão fica desabilitado durante o envio; isto barra o Enter repetido no meio do caminho.
     if (order.isPending) return;
     setErroDoCupom(null);
+    setErroDoCartao(null);
     if (comTexto.length > 0 && !conferido) {
       setErroDaConferencia(true);
       return;
     }
+    // O cartão é lido antes de criar o pedido: com algum campo errado, o formulário marca o erro e
+    // nada é criado.
+    const cartao = f.paymentMethod === 'cartao' ? await lerCartaoDoFormulario() : null;
+    if (f.paymentMethod === 'cartao' && !cartao) {
+      setErroDoCartao('Confira os dados do cartão.');
+      return;
+    }
     const pedido = order.mutateAsync({
+      cartao,
       chave: chaveDoCheckout(),
       pedido: paraNovoPedido(f, items.map(paraItemDoCarrinho), {
         cotacaoId: cotacao?.cotacao_id ?? '',
@@ -206,7 +243,11 @@ export function CheckoutPage() {
       }),
     });
     notify
-      .promise(pedido, { loading: 'Processing… criando o pedido', success: (o) => ({ code: 201, title: 'Pedido criado', description: `Pedido ${o.numero_exibido}` }) })
+      .promise(pedido, {
+        loading: cartao ? 'Processing… criando o pedido e cobrando o cartão' : 'Processing… criando o pedido',
+        success: ({ pedido: o, recusa }) =>
+          recusa ? { code: 402, title: 'Cartão recusado', description: recusa } : { code: 201, title: 'Pedido criado', description: `Pedido ${o.numero_exibido}` },
+      })
       // A falha já virou aviso e erro de campo; aqui só não deixa a promise sem tratamento.
       .catch(() => {});
   });
@@ -404,6 +445,15 @@ export function CheckoutPage() {
               />
             )}
           />
+          {formaEscolhida === 'cartao' && (
+            <CartaoDoCheckout
+              totalCentavos={totalSemPix}
+              maxParcelas={calculo?.pagamento.parcelas.maximo ?? 5}
+              tentativa={tentativaDoCartao}
+              erro={erroDoCartao}
+              email={getValues('email')}
+            />
+          )}
         </section>
 
         <section className={styles.panel} aria-labelledby="presente">

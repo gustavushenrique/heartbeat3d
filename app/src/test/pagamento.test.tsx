@@ -3,18 +3,26 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { useCart } from '@/features/cart/store';
 import { produtoDeTeste } from './handlers/catalogo';
-import { aprovarPagamentoDeTeste, mudarStatusDeTeste, PEDIDO_DA_ANA, pedidoAguardandoDeTeste, recusarProximoCartaoDeTeste } from './handlers/pedidos';
+import { aprovarPagamentoDeTeste, mudarStatusDeTeste, PEDIDO_DA_ANA, pedidoAguardandoDeTeste, pedidosCriados, recusarProximoCartaoDeTeste } from './handlers/pedidos';
 import { renderApp } from './renderApp';
 
 // O formulário do Mercado Pago roda num iframe deles e não existe no jsdom. No lugar, um botão que
 // devolve o que o Brick devolveria: um token de uso único, a bandeira e as parcelas (RN-084).
+// No checkout, sem o botão do formulário, o "Finalizar compra" lê o cartão pelo controlador que o
+// SDK deixa na página; o falso deixa um controlador que devolve o mesmo cartão.
+const cartaoDeTeste = { token: 'tok-teste', payment_method_id: 'master', installments: 2, issuer_id: '1' };
 vi.mock('@mercadopago/sdk-react', () => ({
   initMercadoPago: () => undefined,
-  CardPayment: ({ onSubmit, customization }: { onSubmit: (d: unknown) => Promise<void>; customization?: { paymentMethods?: { maxInstallments?: number } } }) => (
-    <button type="button" onClick={() => void onSubmit({ token: 'tok-teste', payment_method_id: 'master', installments: 2, issuer_id: '1' })}>
-      Pagar no formulário do cartão (até {customization?.paymentMethods?.maxInstallments}x)
-    </button>
-  ),
+  useCardPaymentBrick: () => ({ update: () => undefined }),
+  CardPayment: ({ onSubmit, customization }: { onSubmit: (d: unknown) => Promise<void>; customization?: { paymentMethods?: { maxInstallments?: number }; visual?: { hidePaymentButton?: boolean } } }) => {
+    window.cardPaymentBrickController = { getFormData: async () => ({ formData: cartaoDeTeste }) };
+    if (customization?.visual?.hidePaymentButton) return <p>Formulário do cartão (até {customization.paymentMethods?.maxInstallments}x)</p>;
+    return (
+      <button type="button" onClick={() => void onSubmit(cartaoDeTeste)}>
+        Pagar no formulário do cartão (até {customization?.paymentMethods?.maxInstallments}x)
+      </button>
+    );
+  },
 }));
 vi.mock('@/features/pagamento/mercadoPago', async (original) => ({
   ...(await original<typeof import('@/features/pagamento/mercadoPago')>()),
@@ -97,6 +105,46 @@ describe('pagamento (módulo 8)', () => {
     expect(screen.queryByRole('radio', { name: /Boleto/ })).not.toBeInTheDocument();
     await user.click(pix);
     expect(await screen.findByText('Desconto do Pix')).toBeInTheDocument();
+  });
+
+  it('no checkout, o cartão é cobrado no "Finalizar compra": recusado, fica no checkout com o motivo; aprovado, vai ao pedido (RN-082, RN-084)', async () => {
+    const user = userEvent.setup();
+    const p = produtoDeTeste('http-200-ok');
+    useCart.getState().add({
+      productId: p.id,
+      slug: p.slug,
+      title: p.titulo,
+      typeLabel: p.tipo_rotulo,
+      paletteId: 'deep',
+      optionId: p.opcoes[0]!.id,
+      sizeLabel: p.opcoes[0]!.nome,
+      materialId: 'pla',
+      unitPriceCents: p.opcoes[0]!.preco_centavos,
+      baseLines: p.linhas_previa,
+      productionDays: 5,
+    });
+    renderApp('/checkout');
+    await user.type(await screen.findByLabelText('Nome completo'), 'Bruno Alves');
+    await user.type(screen.getByLabelText('E-mail'), 'bruno@exemplo.com');
+    await user.type(screen.getByLabelText('CPF (para a nota fiscal)'), '52998224725');
+    await user.type(screen.getByLabelText('WhatsApp'), '34991234567');
+    await user.type(screen.getByLabelText('CEP'), '38400000');
+    await user.click(screen.getByRole('button', { name: 'Calcular frete' }));
+    await user.click(await screen.findByRole('radio', { name: /Retirar/ }));
+    await user.click(await screen.findByRole('radio', { name: /Cartão de crédito/ }));
+    expect(await screen.findByText(/Formulário do cartão \(até 5x\)/)).toBeInTheDocument();
+
+    recusarProximoCartaoDeTeste('cc_rejected_insufficient_amount');
+    await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
+    // O motivo aparece no aviso e acima do formulário do cartão; é o de cima do formulário que fica.
+    const motivos = await screen.findAllByText('O cartão não tem limite para esta compra.');
+    expect(motivos.some((m) => m.getAttribute('role') === 'alert')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Finalizar compra' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
+    expect(await screen.findByText(/Pagamento aprovado\. Confirmando com o Mercado Pago/)).toBeInTheDocument();
+    expect(screen.queryByText(/para pagar/)).not.toBeInTheDocument();
+    await waitFor(() => expect(pedidosCriados()).toBe(1));
   });
 
   it('a página do produto anuncia o preço no Pix e as parcelas sem juros da opção (RN-085, RN-086)', async () => {
