@@ -67,7 +67,10 @@ export function CheckoutPage() {
   const { map } = usePaletteMap();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [done, setDone] = useState(false);
+  // A compra feita é marcada numa ref, e não num estado: esvaziar o carrinho (Zustand) redesenha
+  // o checkout na hora, antes de um estado novo e da navegação para o pedido valerem. Com estado,
+  // o checkout se via vazio e sem compra, e mandava para o carrinho em vez do pedido.
+  const concluido = useRef(false);
   // A cotação do servidor (RN-160): o pedido manda o id dela e o da opção, nunca o valor.
   const [cotacao, setCotacao] = useState<CotacaoDeFrete | null>(null);
   const options = cotacao?.opcoes ?? null;
@@ -144,7 +147,7 @@ export function CheckoutPage() {
   const order = useMutation({
     mutationFn: ({ pedido, chave }: { pedido: Parameters<typeof criarPedido>[0]; chave: string }) => criarPedido(pedido, chave),
     onSuccess: (o) => {
-      setDone(true);
+      concluido.current = true;
       esquecerChaveDoCheckout();
       qc.setQueryData(queryKeys.order(o.id), o);
       // O token vai na URL: quem comprou sem conta continua vendo o pedido (RN-078).
@@ -176,7 +179,7 @@ export function CheckoutPage() {
     },
   });
 
-  if (items.length === 0 && !done) return <Navigate to="/carrinho" replace />;
+  if (items.length === 0 && !concluido.current) return <Navigate to="/carrinho" replace />;
 
   async function calcShipping() {
     if (await trigger('cep')) quote.mutate({ cep: onlyDigits(getValues('cep')), itens: items.map(paraItemDoCarrinho) });
