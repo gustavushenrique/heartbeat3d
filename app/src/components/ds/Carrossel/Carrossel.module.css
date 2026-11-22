@@ -1,8 +1,22 @@
+/* Os controles ficam por cima dos slides, então o carrossel é a referência de posição deles. */
 .carrossel {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  /*
+   * Faixa lateral das setas: recuo + seta + folga. O conteúdo do slide respeita essa medida no
+   * próprio recuo lateral (`var(--carrossel-respiro-lateral, 0px)`), para a seta nunca ficar em cima
+   * de texto. Fora do carrossel (slide único, prévia do admin) a variável não existe e vale zero.
+   */
+  --carrossel-respiro-lateral: calc(var(--space-3) + 40px + var(--space-3));
+  /* Cor dos tracinhos: a tinta da superfície do slide atual, para ter contraste com ela. */
+  --tinta-dos-controles: var(--ink);
+}
+
+.carrossel[data-superficie='invertida'] {
+  --tinta-dos-controles: var(--bg);
+}
+
+.carrossel[data-superficie='marinho'] {
+  --tinta-dos-controles: #ffffff; /* exceção permitida: branco sobre marinho-fill */
 }
 
 /* A janela corta a faixa; o arraste no celular é horizontal, e a rolagem vertical continua da página. */
@@ -29,69 +43,125 @@
   min-width: 0;
 }
 
-.controles {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-}
-
-.controle {
-  width: 36px;
-  height: 36px;
+/*
+ * Setas nas laterais, na faixa reservada pelo `--carrossel-respiro-lateral`: ficam sobre o fundo do
+ * slide, nunca sobre o texto. O fundo da seta é a superfície da loja, translúcida e desfocada, e por
+ * isso ela continua legível sobre cor ou foto, nos dois temas.
+ */
+.seta {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--line);
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   border-radius: var(--radius-pill);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: blur(8px);
   color: var(--ink);
+  box-shadow: var(--shadow-card);
   cursor: pointer;
+  opacity: 0.8;
+  transition: opacity var(--duration-rapida) var(--ease);
 }
 
-.controle:hover {
-  background: var(--surface-sunken);
-  border-color: var(--line-strong);
+.seta:hover,
+.seta:focus-visible {
+  opacity: 1;
 }
 
-.pontos {
+.anterior {
+  left: var(--space-3);
+}
+
+.proxima {
+  right: var(--space-3);
+}
+
+/* Os tracinhos: no centro de baixo, dentro do banner, no espaço do respiro inferior do slide. */
+.tracinhos {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-3);
+  z-index: 1;
+  transform: translateX(-50%);
+  width: min(240px, calc(100% - 128px));
   list-style: none;
   margin: 0;
-  padding: 0 var(--space-1);
+  padding: 0;
   display: flex;
-  align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
-/* Alvo de toque de 24px, com o ponto desenhado dentro. */
-.ponto {
-  width: 24px;
+.tracinhos li {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Alvo de toque de 24px de altura, com a linha de 3px desenhada dentro. */
+.tracinho {
+  width: 100%;
   height: 24px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
 }
 
-.ponto::before {
-  content: '';
-  width: 8px;
-  height: 8px;
+.trilho {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
   border-radius: var(--radius-pill);
-  background: var(--line-strong);
-  transition: width var(--duration-rapida) var(--ease);
+  background: color-mix(in srgb, var(--tinta-dos-controles) 30%, transparent);
 }
 
-.ponto[aria-current='true']::before {
-  width: 22px;
-  background: var(--ink);
+.trilho::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--tinta-dos-controles);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.cheio::after {
+  transform: scaleX(1);
+}
+
+/* Enche no tempo do slide; pausado, congela onde estava, junto com o relógio do componente. */
+.enchendo::after {
+  animation: encher var(--duracao-do-slide) linear forwards;
+}
+
+.enchendo[data-pausado]::after {
+  animation-play-state: paused;
+}
+
+@keyframes encher {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.tracinho:hover .trilho {
+  background: color-mix(in srgb, var(--tinta-dos-controles) 50%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ponto::before {
+  .seta {
     transition: none;
   }
 }

@@ -563,9 +563,11 @@ vêm do cadastro do cupom, nunca de texto digitado no banner, e o banner sai do 
 deixa de valer (inativo, fora da validade ou excluído). Cupom automático não entra em banner: não
 há código para o cliente digitar.
 
-**RN-174** — O carrossel passa sozinho a cada **6 segundos**, com botão de pausa sempre visível;
-para enquanto o ponteiro ou o foco estão nele, e não passa sozinho quando o sistema do visitante
-pede menos movimento. Decidido em 21/11/2026.
+**RN-174** — O carrossel passa sozinho a cada **6 segundos**. Para enquanto o ponteiro ou o foco
+estão nele, retomando de onde parou, e não passa sozinho quando o sistema do visitante pede menos
+movimento. Os controles ficam dentro do banner: setas nas laterais e um tracinho por slide no centro
+de baixo, que enche no tempo do slide. Na web não há botão de pausa; o jeito
+de parar no celular, sem ponteiro, fica para o desenho mobile (PT-040). Decidido em 21/11/2026.
 
 **RN-175** — Sem nenhum banner no ar, a home mostra uma faixa simples com o nome da loja e o
 botão "Ver catálogo": a página nunca abre vazia.

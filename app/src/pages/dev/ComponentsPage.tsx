@@ -241,7 +241,7 @@ export function ComponentsPage() {
           </div>
         </Block>
 
-        <Block title="Carrossel" note="Passa sozinho a cada 6 s, com pausa visível; para com o ponteiro ou o foco; parado quando o sistema pede menos movimento (RN-174).">
+        <Block title="Carrossel" note="Passa sozinho a cada 6 s; para com o ponteiro ou o foco e retoma de onde parou; parado quando o sistema pede menos movimento. Setas por cima do conteúdo e tracinhos que enchem no tempo do slide (RN-174).">
           <Carrossel
             rotulo="Exemplo"
             slides={['Black Friday', 'Kits prontos', 'Monte a sua placa'].map((t) => ({ id: t, rotulo: t, conteudo: <p className={styles.narrow}>{t}</p> }))}

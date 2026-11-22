@@ -40,7 +40,7 @@ export function AdminBannersPage() {
       <AdminHeader
         eyebrow="vitrine"
         title="Banners da home"
-        lead="O carrossel no topo da home, na ordem desta lista. Passa sozinho a cada 6 segundos, com pausa. No máximo 6 ativos; o banner cujo produto, destino ou cupom sai de cena deixa de aparecer sozinho."
+        lead="O carrossel no topo da home, na ordem desta lista. Passa sozinho a cada 6 segundos e para com o mouse em cima. No máximo 6 ativos; o banner cujo produto, destino ou cupom sai de cena deixa de aparecer sozinho."
       >
         <ButtonLink to="/admin/banners/novo">
           <Icon name="plus" size={18} /> Novo banner

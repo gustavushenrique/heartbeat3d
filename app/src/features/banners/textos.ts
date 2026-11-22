@@ -1,5 +1,19 @@
-import type { CupomDoBanner } from '@/api/endpoints';
+import type { CupomDoBanner, FundoDoBanner } from '@/api/endpoints';
+import type { SuperficieDoSlide } from '@/components/ds';
 import { formatMoney } from '@/lib/format';
+
+/**
+ * A superfície de cada fundo, para os controles do carrossel terem contraste com o slide: o escuro
+ * usa a tinta como fundo e inverte com o tema; o marinho é fixo.
+ */
+const SUPERFICIE_DO_FUNDO: Record<FundoDoBanner, SuperficieDoSlide> = {
+  CLARO: 'pagina',
+  VERDE: 'pagina',
+  ESCURO: 'invertida',
+  MARINHO: 'marinho',
+};
+
+export const superficieDoFundo = (fundo: FundoDoBanner): SuperficieDoSlide => SUPERFICIE_DO_FUNDO[fundo];
 
 /** O desconto do cupom anunciado, como o cadastro dele diz (RN-173): "15% off", "R$ 10,00 off", "frete grátis". */
 export function descontoDoCupom(c: CupomDoBanner): string {

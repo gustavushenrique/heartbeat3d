@@ -191,9 +191,9 @@ const paths = {
       <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
     </>
   ),
-  // Carrossel: pausar e voltar a passar sozinho (RN-174).
-  pause: <path d="M9 5v14M15 5v14" />,
-  play: <path d="M8 5l11 7-11 7z" />,
+  // Carrossel: as setas laterais, mais leves que as de ação (RN-174).
+  chevronLeft: <path d="M15 6l-6 6 6 6" />,
+  chevronRight: <path d="M9 6l6 6-6 6" />,
   // Campo de data: o botão que abre o calendário.
   calendar: (
     <>

@@ -5,6 +5,7 @@ import { ButtonLink, Carrossel, Icon, PlatePreview, ProductVisual } from '@/comp
 import { useBanners } from '@/api/queries';
 import { brand } from '@/config/brand';
 import { SlideDoBanner } from '@/features/banners/SlideDoBanner';
+import { superficieDoFundo } from '@/features/banners/textos';
 import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
 import { ProductGrid } from './ProductGrid';
 import { QueueStrip } from '@/features/queue/QueueStrip';
@@ -48,7 +49,12 @@ function BannersDaHome() {
     <div className={`container ${styles.topo}`}>
       <Carrossel
         rotulo="Destaques"
-        slides={lista.map((b, i) => ({ id: b.id, rotulo: b.titulo.replace(/\s+/g, ' '), conteudo: <SlideDoBanner banner={b} principal={i === 0} /> }))}
+        slides={lista.map((b, i) => ({
+          id: b.id,
+          rotulo: b.titulo.replace(/\s+/g, ' '),
+          superficie: superficieDoFundo(b.fundo),
+          conteudo: <SlideDoBanner banner={b} principal={i === 0} />,
+        }))}
       />
     </div>
   );

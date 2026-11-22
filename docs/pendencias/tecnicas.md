@@ -108,6 +108,9 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
   lado, com o "+ Monte a sua placa" fixo tirando espaço. Proposta registrada: logo e botões (40px,
   sem encolher) na 1ª linha, busca na largura inteira na 2ª, categorias numa faixa com esmaecido na
   borda e o "Monte a sua placa" como último item dela. Adiado a pedido do dono.
+  **Carrossel da home:** na web não há botão de pausa (RN-174); no toque não existe ponteiro em cima,
+  então falta um jeito de parar a passagem (WCAG 2.2.2). Ideia testada no mockup: qualquer navegação
+  da pessoa (seta, tracinho, arraste) encerra a passagem automática.
 
 ## PT-05x · Atualizações
 

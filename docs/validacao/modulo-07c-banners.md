@@ -9,11 +9,15 @@ visitante em outra. Regras: RN-170 a RN-175.
 ## 1. Home
 
 - [ ] A home abre com "Seu quarto, versão 2.0.", os dois botões e a placa, como antes, agora com o
-      preço "a partir de" na legenda. Com um banner só, não há setas nem pontos.
-- [ ] Com dois ou mais banners no ar: o carrossel passa sozinho a cada 6 segundos; o botão de pausa
-      para e volta a passar; parar o mouse em cima ou dar Tab para dentro também para.
-- [ ] Setas e pontos levam ao slide; no celular, arrastar para o lado troca o slide.
-- [ ] Com "Reduzir movimento" ligado no sistema, o carrossel abre parado.
+      preço "a partir de" na legenda. Com um banner só, não há setas nem tracinhos.
+- [ ] Com dois ou mais banners no ar: o carrossel passa sozinho a cada 6 segundos, e o tracinho do
+      slide atual enche nesse tempo. Não há botão de pausa.
+- [ ] Mouse em cima ou Tab para dentro: o tracinho congela; ao sair, continua de onde parou.
+- [ ] Setas nas laterais, numa faixa livre de texto (nunca em cima do título ou do texto), legíveis em todos os fundos (claro, marinho, verde,
+      escuro) e nos dois temas. Os tracinhos ficam no centro de baixo, dentro do banner, com contraste
+      no fundo de cada slide. Setas e tracinhos levam ao slide; no celular, arrastar troca o slide.
+- [ ] Com "Reduzir movimento" ligado no sistema, o carrossel abre parado e o tracinho atual aparece
+      cheio.
 - [ ] Desativando todos os banners, a home mostra a faixa com "Heartbeat 3D" e "Ver catálogo".
 
 ## 2. Cadastro (`/admin/banners`)
@@ -41,5 +45,6 @@ visitante em outra. Regras: RN-170 a RN-175.
 - `go test ./...` em `api/`: hero do seed, destino fora da lista e fora da vitrine recusados, cupom
   automático recusado, banner saindo do ar com produto e cupom, limite de 6 com duas criações
   simultâneas, ordem parcial recusada e exclusão com auditoria.
-- `npm run test` em `app/`: o carrossel (passagem, pausa, foco, movimento reduzido, setas), a home
+- `npm run test` em `app/`: o carrossel (passagem, sem botão de pausa, foco, mouse congelando e retomando o tempo, troca
+  recomeçando o tempo, movimento reduzido, setas e tracinhos), a home
   com o hero e com a faixa, o cadastro com a prévia e a ordem, e o axe-core nas duas telas.

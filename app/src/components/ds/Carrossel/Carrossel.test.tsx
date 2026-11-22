@@ -7,6 +7,16 @@ const slides = ['Black Friday', 'Kits', 'Montador'].map((rotulo) => ({ id: rotul
 const atual = () => screen.getByRole('button', { name: /Ir para o destaque/, current: true });
 const passar = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
+/**
+ * O jsdom não tem `PointerEvent`: o evento sai sem `pointerType`, e o carrossel só pausa com mouse.
+ * O React monta o `onPointerEnter` a partir do `pointerover`, então é esse que se dispara.
+ */
+function mouseEntra(el: Element) {
+  const evento = new MouseEvent('pointerover', { bubbles: true });
+  Object.defineProperty(evento, 'pointerType', { value: 'mouse' });
+  fireEvent(el, evento);
+}
+
 function comMenosMovimento(ligado: boolean) {
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query: string) =>
@@ -35,18 +45,16 @@ describe('Carrossel (RN-174)', () => {
     expect(atual()).toHaveAccessibleName('Ir para o destaque 1: Black Friday');
     passar(6000);
     expect(atual()).toHaveAccessibleName('Ir para o destaque 2: Kits');
-    passar(12000);
+    // Um passo por slide: cada troca agenda a próxima depois da renderização.
+    passar(6000);
+    expect(atual()).toHaveAccessibleName('Ir para o destaque 3: Montador');
+    passar(6000);
     expect(atual()).toHaveAccessibleName('Ir para o destaque 1: Black Friday');
   });
 
-  it('o botão de pausa para a passagem, e o mesmo botão volta a passar', () => {
+  it('não tem botão de pausa na web (RN-174)', () => {
     render(<Carrossel rotulo="Destaques" slides={slides} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Pausar os destaques' }));
-    passar(20000);
-    expect(atual()).toHaveAccessibleName('Ir para o destaque 1: Black Friday');
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar a passar os destaques' }));
-    passar(6000);
-    expect(atual()).toHaveAccessibleName('Ir para o destaque 2: Kits');
+    expect(screen.queryByRole('button', { name: /Pausar|Voltar a passar/ })).not.toBeInTheDocument();
   });
 
   it('para enquanto o foco está nele', () => {
@@ -56,10 +64,34 @@ describe('Carrossel (RN-174)', () => {
     expect(atual()).toHaveAccessibleName('Ir para o destaque 1: Black Friday');
   });
 
-  it('com menos movimento pedido pelo sistema, começa parado', () => {
+  it('com o mouse em cima, congela o tempo e retoma de onde parou ao sair', () => {
+    render(<Carrossel rotulo="Destaques" slides={slides} />);
+    const carrossel = screen.getByRole('region', { name: 'Destaques' });
+    passar(4000);
+    mouseEntra(carrossel);
+    passar(20000);
+    expect(atual()).toHaveAccessibleName('Ir para o destaque 1: Black Friday');
+    fireEvent.pointerLeave(carrossel);
+    // Faltavam 2 dos 6 segundos: troca nesse tempo, sem recomeçar a contagem.
+    passar(1999);
+    expect(atual()).toHaveAccessibleName('Ir para o destaque 1: Black Friday');
+    passar(1);
+    expect(atual()).toHaveAccessibleName('Ir para o destaque 2: Kits');
+  });
+
+  it('trocar de slide recomeça o tempo do slide novo', () => {
+    render(<Carrossel rotulo="Destaques" slides={slides} />);
+    passar(5000);
+    fireEvent.click(screen.getByRole('button', { name: 'Ir para o destaque 3: Montador' }));
+    passar(5999);
+    expect(atual()).toHaveAccessibleName('Ir para o destaque 3: Montador');
+    passar(1);
+    expect(atual()).toHaveAccessibleName('Ir para o destaque 1: Black Friday');
+  });
+
+  it('com menos movimento pedido pelo sistema, não passa sozinho', () => {
     comMenosMovimento(true);
     render(<Carrossel rotulo="Destaques" slides={slides} />);
-    expect(screen.getByRole('button', { name: 'Voltar a passar os destaques' })).toBeInTheDocument();
     passar(20000);
     expect(atual()).toHaveAccessibleName('Ir para o destaque 1: Black Friday');
   });
