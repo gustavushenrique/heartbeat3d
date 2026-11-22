@@ -386,11 +386,15 @@ cola na página do pedido, e o cartão é digitado no formulário do gateway den
 A forma de pagamento é escolhida no checkout e **não muda depois de criado o pedido**: o total
 depende dela (RN-086). Quem quiser outra forma faz um pedido novo.
 
-**RN-081** — Só o **webhook do gateway**, com assinatura conferida, muda o pedido para
-`PAGO`. A volta do cliente para a loja não confirma nada. O mesmo evento recebido duas
-vezes é processado uma vez. O webhook só avisa; a situação é sempre lida no gateway antes de
-mudar o pedido. Aprovado o pagamento, o uso do cupom é confirmado (RN-069) e o pedido vai para a
-fila (RN-165).
+**RN-081** — **Só o gateway confirma o pagamento**: pelo aviso (webhook) com a assinatura
+conferida ou pela consulta que o próprio servidor faz ao gateway. A volta do cliente para a loja
+não confirma nada, e nada que venha do navegador muda o pedido para `PAGO`. O aviso só avisa: a
+situação é sempre lida no gateway antes de mudar o pedido, e o mesmo aviso recebido duas vezes é
+processado uma vez. **Rede de segurança:** como o aviso pode se perder (servidor fora do ar, falha
+de rede), o worker consulta a cada minuto as cobranças pendentes ou aprovadas sem confirmação há
+mais de 2 minutos, e consulta de novo antes de cancelar um pedido vencido (RN-082): pago, ele não é
+cancelado. Aprovado o pagamento, o uso do cupom é confirmado (RN-069) e o pedido vai para a fila
+(RN-165).
 
 **RN-082** — **Pedido não pago expira.** O Pix vale **15 minutos**. O pedido no cartão fica aberto
 **1 hora** sem pagamento aprovado; nesse tempo, cartão recusado pode ser tentado de novo, com o

@@ -20,8 +20,14 @@ Mercado Pago dentro do checkout e devolve um token de uso único: o número do c
 à API da loja (RN-084).
 
 **O gateway é a fonte da verdade do pagamento.** A loja nunca marca um pedido como pago por
-conta própria: só o webhook assinado faz isso, e mesmo assim a situação é lida no Mercado Pago
-antes de mudar o pedido (RN-081). A volta do cliente para a loja só atualiza a tela.
+conta própria: só o que o Mercado Pago diz, pelo aviso assinado ou pela consulta do servidor, muda o
+pedido (RN-081). A volta do cliente para a loja só atualiza a tela.
+
+**Rede de segurança para o aviso perdido.** O aviso pode não chegar (servidor fora do ar, falha de
+rede). A cada minuto, o worker consulta no Mercado Pago as cobranças pendentes ou aprovadas sem
+confirmação há mais de 2 minutos, e as aprovadas de pedido já cancelado, e aplica o mesmo
+tratamento do aviso. Antes de cancelar um pedido vencido, a cobrança dele também é consultada:
+paga, o pedido vai para a fila; sem conseguir consultar, ele fica para a próxima rodada.
 
 **Todo evento do gateway é gravado antes de ser processado**, com o id do evento como chave
 única. Evento repetido é reconhecido e ignorado; evento que falhou no processamento fica

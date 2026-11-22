@@ -584,9 +584,10 @@ Decisões desta etapa:
   resolve import".
 - O SDK do Mercado Pago não roda no jsdom: os testes de tela trocam o `@mercadopago/sdk-react` por
   um formulário falso (`src/test/pagamento.test.tsx`).
-- Sem o túnel, o aviso não chega, e o pedido pago no cartão fica "aguardando" até o prazo; aí o
-  worker cancela e, quando o aviso chegar, o dinheiro é devolvido. Em produção o aviso chega pelo
-  Cloudflare (PT-067).
+- Sem o túnel (`cloudflared tunnel --url http://localhost:8080`, com a URL no painel de Webhooks),
+  o aviso do Mercado Pago não chega à máquina. A rede de segurança do worker confirma o pedido pago
+  2 a 3 minutos depois, consultando o gateway (RN-081); com o túnel, é em segundos. Em produção o
+  aviso chega pelo Cloudflare (PT-067).
 - O admin de pedidos ainda é mock: o estorno pelo admin só existe na API até o módulo 9.
 
 **Próximo passo:** validar no navegador (módulo 8, com o túnel, e depois 0 a 7.3) e começar a
