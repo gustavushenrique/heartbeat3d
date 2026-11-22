@@ -107,11 +107,13 @@ type produtoResumoResposta struct {
 	PaletaPadrao           *string                   `json:"paleta_padrao"`
 	Paletas                []string                  `json:"paletas"`
 	PrecoAPartirDeCentavos int64                     `json:"preco_a_partir_de_centavos"`
-	QuantidadeOpcoes       int                       `json:"quantidade_opcoes"`
-	Disponibilidade        string                    `json:"disponibilidade"`
-	PrevisaoTexto          *string                   `json:"previsao_texto"`
-	Selo                   *string                   `json:"selo"`
-	Profissoes             []string                  `json:"profissoes"`
+	// PrecoPixAPartirDeCentavos é o "a partir de" no Pix (RN-086).
+	PrecoPixAPartirDeCentavos int64    `json:"preco_pix_a_partir_de_centavos"`
+	QuantidadeOpcoes          int      `json:"quantidade_opcoes"`
+	Disponibilidade           string   `json:"disponibilidade"`
+	PrevisaoTexto             *string  `json:"previsao_texto"`
+	Selo                      *string  `json:"selo"`
+	Profissoes                []string `json:"profissoes"`
 }
 
 type opcaoResposta struct {
@@ -122,10 +124,13 @@ type opcaoResposta struct {
 	Descricao     *string `json:"descricao"`
 	MedidaTexto   *string `json:"medida_texto"`
 	PrecoCentavos int64   `json:"preco_centavos"`
-	LarguraMm     *int32  `json:"largura_mm"`
-	AlturaMm      *int32  `json:"altura_mm"`
-	MaxCaracteres *int32  `json:"max_caracteres"`
-	Recomendada   bool    `json:"recomendada"`
+	// O preço no Pix e até quantas vezes a opção sai sem juros (RN-085, RN-086).
+	PrecoPixCentavos int64  `json:"preco_pix_centavos"`
+	ParcelasSemJuros int    `json:"parcelas_sem_juros"`
+	LarguraMm        *int32 `json:"largura_mm"`
+	AlturaMm         *int32 `json:"altura_mm"`
+	MaxCaracteres    *int32 `json:"max_caracteres"`
+	Recomendada      bool   `json:"recomendada"`
 }
 
 type materialResposta struct {
@@ -254,6 +259,8 @@ type kitResposta struct {
 	Chamada             string              `json:"chamada"`
 	Descricao           string              `json:"descricao"`
 	PrecoCentavos       int64               `json:"preco_centavos"`
+	PrecoPixCentavos    int64               `json:"preco_pix_centavos"`
+	ParcelasSemJuros    int                 `json:"parcelas_sem_juros"`
 	PrecoAvulsoCentavos int64               `json:"preco_avulso_centavos"`
 	EconomiaCentavos    int64               `json:"economia_centavos"`
 	DiasProducao        int32               `json:"dias_producao"`
@@ -394,6 +401,7 @@ func (h *CatalogoHandler) Produto(c *gin.Context) {
 		opcoes = append(opcoes, opcaoResposta{
 			ID: o.ID.String(), Tipo: o.Tipo, Nivel: ponteiroOuNulo(o.Nivel), Nome: o.Nome,
 			Descricao: ponteiroOuNulo(o.Descricao), MedidaTexto: ponteiroOuNulo(o.MedidaTexto), PrecoCentavos: o.PrecoCentavos,
+			PrecoPixCentavos: domain.PrecoNoPix(o.PrecoCentavos), ParcelasSemJuros: domain.ParcelasSemJuros(o.PrecoCentavos),
 			LarguraMm: inteiroOuNulo(o.LarguraMm), AlturaMm: inteiroOuNulo(o.AlturaMm), MaxCaracteres: inteiroOuNulo(o.MaxCaracteres),
 			Recomendada: o.Recomendada,
 		})
@@ -505,7 +513,8 @@ func resumoResposta(p domain.ProdutoResumo) produtoResumoResposta {
 		Categoria: p.Categoria, Subcategoria: ponteiroOuNulo(p.Subcategoria), LinhasPrevia: listaOuVazia(p.LinhasPrevia),
 		Ilustracao: ponteiroOuNulo(p.Ilustracao), Acabamento: acabamento, PaletaPadrao: ponteiroOuNulo(p.PaletaPadrao),
 		Paletas: listaOuVazia(p.Paletas), PrecoAPartirDeCentavos: p.PrecoAPartirDeCentavos, QuantidadeOpcoes: p.QuantidadeOpcoes,
-		Disponibilidade: p.Disponibilidade, PrevisaoTexto: ponteiroOuNulo(p.PrevisaoTexto), Selo: ponteiroOuNulo(p.Selo),
+		PrecoPixAPartirDeCentavos: domain.PrecoNoPix(p.PrecoAPartirDeCentavos),
+		Disponibilidade:           p.Disponibilidade, PrevisaoTexto: ponteiroOuNulo(p.PrevisaoTexto), Selo: ponteiroOuNulo(p.Selo),
 		Profissoes: listaOuVazia(p.Profissoes),
 	}
 }
@@ -525,7 +534,8 @@ func kitResp(k domain.Kit) kitResposta {
 	}
 	return kitResposta{
 		ID: k.ID.String(), Slug: k.Slug, Titulo: k.Titulo, Chamada: k.Chamada, Descricao: k.Descricao,
-		PrecoCentavos: k.PrecoCentavos, PrecoAvulsoCentavos: k.PrecoAvulsoCentavos, EconomiaCentavos: k.EconomiaCentavos,
+		PrecoCentavos: k.PrecoCentavos, PrecoAvulsoCentavos: k.PrecoAvulsoCentavos,
+		PrecoPixCentavos: domain.PrecoNoPix(k.PrecoCentavos), ParcelasSemJuros: domain.ParcelasSemJuros(k.PrecoCentavos), EconomiaCentavos: k.EconomiaCentavos,
 		DiasProducao: k.DiasProducao, PaletaPadrao: k.PaletaPadrao, Paletas: listaOuVazia(k.Paletas), Itens: itens,
 	}
 }

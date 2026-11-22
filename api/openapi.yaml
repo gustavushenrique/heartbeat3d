@@ -35,6 +35,10 @@ tags:
     description: >-
       Criação, acompanhamento e correção de texto do pedido (RN-070 a RN-079, RN-165). Visitante
       compra e acompanha pelo link do e-mail; com sessão, ela é conferida.
+  - name: Pagamentos
+    description: Cobrança, aviso do gateway e cancelamento (módulo 8).
+  - name: Admin · Pagamentos
+    description: Estornos (módulo 8).
   - name: Admin · Cupons
     description: >-
       Cadastro de cupons (RN-060 a RN-069). Exige o papel ADMIN, e toda escrita entra na trilha
@@ -945,6 +949,243 @@ paths:
           $ref: "#/components/responses/Recusada"
         "429":
           $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/pedidos/{id}/pagamento:
+    post:
+      tags: [Pagamentos]
+      operationId: cobrarPedido
+      summary: Cria a cobrança do pedido
+      description: >-
+        Na forma escolhida no checkout (RN-080). Pix: corpo vazio; volta o QR e o copia e cola,
+        que vencem com o prazo do pedido (RN-082). Pix pendente devolve o mesmo. Cartão: o que o
+        Card Payment Brick devolveu no navegador, sem dado do cartão (RN-084); recusado volta como
+        situação RECUSADO e pode ser tentado de novo até o prazo. Aprovado na hora, o pedido ainda
+        espera o aviso do gateway (RN-081).
+      security:
+        - {}
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: query
+          required: false
+          description: Token do link do e-mail de confirmação (RN-078). Dispensa a sessão.
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: A mesma chave repetida devolve o mesmo resultado, sem cobrar ou estornar de novo.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Cobranca"
+      responses:
+        "201":
+          description: A cobrança.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PagamentoDoPedido"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+    get:
+      tags: [Pagamentos]
+      operationId: situacaoDoPagamento
+      summary: Situação do pagamento
+      description: A página do pedido consulta a cada poucos segundos enquanto espera (RN-081).
+      security:
+        - {}
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: query
+          required: false
+          description: Token do link do e-mail de confirmação (RN-078). Dispensa a sessão.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: O status do pedido e a última cobrança.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/SituacaoDoPagamento"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/pedidos/{id}/cancelamento:
+    post:
+      tags: [Pagamentos]
+      operationId: cancelarPedido
+      summary: Cancela o pedido a pedido do cliente
+      description: >-
+        Até NA_FILA (RN-087). Pago, o estorno total é automático, frete inclusive, e o cupom volta
+        (RN-088). A partir de IMPRIMINDO, 409 ERR_CANCELAMENTO_NAO_PERMITIDO.
+      security:
+        - {}
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: query
+          required: false
+          description: Token do link do e-mail de confirmação (RN-078). Dispensa a sessão.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivo:
+                  type: string
+                  maxLength: 300
+      responses:
+        "200":
+          description: O pedido cancelado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Pedido"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/webhooks/pagamentos:
+    post:
+      tags: [Pagamentos]
+      operationId: avisoDoGateway
+      summary: Aviso do Mercado Pago
+      description: >-
+        Assinado no cabeçalho x-signature (RN-081). Todo aviso com assinatura válida recebe 200,
+        mesmo repetido: ele é gravado e tratado uma vez; o que falha é tentado de novo pelo worker.
+        Fora do teto por IP.
+      security:
+        - {}
+      parameters:
+        - name: data.id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Aviso recebido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    nullable: true
+                    enum: [null]
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
   /api/v1/sessao/pedidos:
     get:
       tags: [Pedidos]
@@ -2390,6 +2631,177 @@ paths:
           $ref: "#/components/responses/Recusada"
         "429":
           $ref: "#/components/responses/Recusada"
+  /api/v1/admin/pedidos/{id}/pagamentos:
+    get:
+      tags: [Admin · Pagamentos]
+      operationId: pagamentosDoPedido
+      summary: Pagamentos e estornos do pedido
+      description: As tentativas, com a taxa e o líquido, os estornos, quanto ainda cabe devolver e o valor pago por item (RN-083).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: O resumo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ResumoDosPagamentos"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/pedidos/{id}/estornos:
+    post:
+      tags: [Admin · Pagamentos]
+      operationId: estornarPedido
+      summary: Estorna pelo gateway
+      description: >-
+        Total ou parcial, nunca acima do pago (RN-083). Não muda o status do pedido. Recusado pelo
+        gateway, volta 201 com situação FALHOU, para o admin devolver por fora.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: A mesma chave repetida devolve o mesmo resultado, sem cobrar ou estornar de novo.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PedidoDeEstorno"
+      responses:
+        "201":
+          description: O estorno.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Estorno"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/pedidos/{id}/estornos/manual:
+    post:
+      tags: [Admin · Pagamentos]
+      operationId: registrarEstornoManual
+      summary: Registra o estorno feito por fora
+      description: O dinheiro já voltou por outro meio; o comprovante diz como (RN-083).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: A mesma chave repetida devolve o mesmo resultado, sem cobrar ou estornar de novo.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/PedidoDeEstorno"
+                - type: object
+                  required: [comprovante]
+                  properties:
+                    comprovante:
+                      type: string
+                      minLength: 3
+                      maxLength: 500
+      responses:
+        "201":
+          description: O estorno manual.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Estorno"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
   /api/v1/admin/cupons:
     get:
       tags: [Admin · Cupons]
@@ -4900,7 +5312,7 @@ components:
           type: string
     ProdutoResumo:
       type: object
-      required: [id, slug, titulo, tipo, tipo_rotulo, categoria, subcategoria, linhas_previa, ilustracao, acabamento, paleta_padrao, paletas, preco_a_partir_de_centavos, quantidade_opcoes, disponibilidade, previsao_texto, selo, profissoes]
+      required: [id, slug, titulo, tipo, tipo_rotulo, categoria, subcategoria, linhas_previa, ilustracao, acabamento, paleta_padrao, paletas, preco_a_partir_de_centavos, quantidade_opcoes, disponibilidade, previsao_texto, selo, profissoes, preco_pix_a_partir_de_centavos]
       properties:
         id:
           type: string
@@ -4945,6 +5357,10 @@ components:
           type: integer
           format: int64
           description: Opção mais barata mais o menor acréscimo de material (RN-054).
+        preco_pix_a_partir_de_centavos:
+          type: integer
+          format: int64
+          description: O "a partir de" no Pix (RN-086).
         quantidade_opcoes:
           type: integer
         disponibilidade:
@@ -4961,7 +5377,7 @@ components:
             type: string
     OpcaoDoProduto:
       type: object
-      required: [id, tipo, nivel, nome, descricao, medida_texto, preco_centavos, largura_mm, altura_mm, max_caracteres, recomendada]
+      required: [id, tipo, nivel, nome, descricao, medida_texto, preco_centavos, largura_mm, altura_mm, max_caracteres, recomendada, preco_pix_centavos, parcelas_sem_juros]
       properties:
         id:
           type: string
@@ -4985,6 +5401,12 @@ components:
           type: integer
           format: int64
           description: Preço desta opção em PLA, sem o acréscimo do material.
+        preco_pix_centavos:
+          type: integer
+          format: int64
+        parcelas_sem_juros:
+          type: integer
+          description: Até quantas vezes sai sem juros (RN-085).
         largura_mm:
           type: integer
           nullable: true
@@ -5304,7 +5726,7 @@ components:
           type: integer
     Kit:
       type: object
-      required: [id, slug, titulo, chamada, descricao, preco_centavos, preco_avulso_centavos, economia_centavos, dias_producao, paleta_padrao, paletas, itens]
+      required: [id, slug, titulo, chamada, descricao, preco_centavos, preco_avulso_centavos, economia_centavos, dias_producao, paleta_padrao, paletas, itens, preco_pix_centavos, parcelas_sem_juros]
       properties:
         id:
           type: string
@@ -5320,6 +5742,11 @@ components:
         preco_centavos:
           type: integer
           format: int64
+        preco_pix_centavos:
+          type: integer
+          format: int64
+        parcelas_sem_juros:
+          type: integer
         preco_avulso_centavos:
           type: integer
           format: int64
@@ -5684,7 +6111,7 @@ components:
           type: string
     CarrinhoCalculado:
       type: object
-      required: [itens, subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, primeira_compra_no_checkout, embrulho_centavos, embrulho_preco_centavos, total_estimado_centavos, dias_producao, avisos]
+      required: [itens, subtotal_centavos, desconto_centavos, cupom_aplicado, cupom_recusado, primeira_compra_no_checkout, embrulho_centavos, embrulho_preco_centavos, total_estimado_centavos, dias_producao, avisos, pagamento]
       properties:
         itens:
           type: array
@@ -5727,6 +6154,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AvisoDoCarrinho"
+        pagamento:
+          $ref: "#/components/schemas/CondicoesDePagamento"
     PedidoDeCotacao:
       type: object
       required: [cep, itens]
@@ -5825,7 +6254,7 @@ components:
           type: string
         forma_pagamento:
           type: string
-          enum: [PIX, CARTAO, BOLETO]
+          enum: [PIX, CARTAO]
         itens:
           type: array
           minItems: 1
@@ -5873,7 +6302,7 @@ components:
           maxLength: 2
     ItemDoPedido:
       type: object
-      required: [id, tipo, titulo, descricao, opcao_nome, material, acabamento, paleta, linhas_previa, texto_personalizado, regra_do_texto, texto_corrigido_em, placa, pecas, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos]
+      required: [id, tipo, titulo, descricao, opcao_nome, material, acabamento, paleta, linhas_previa, texto_personalizado, regra_do_texto, texto_corrigido_em, placa, pecas, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, desconto_pagamento_centavos]
       properties:
         id:
           type: string
@@ -5963,6 +6392,10 @@ components:
         desconto_centavos:
           type: integer
           format: int64
+        desconto_pagamento_centavos:
+          type: integer
+          format: int64
+          description: A parte do desconto do Pix no item (RN-086).
         total_centavos:
           type: integer
           format: int64
@@ -5971,7 +6404,7 @@ components:
       enum: [AGUARDANDO_PAGAMENTO, PAGO, NA_FILA, IMPRIMINDO, AGUARDANDO_POSTAGEM, AGUARDANDO_RETIRADA, ENVIADO, ENTREGUE, CANCELADO]
     Pedido:
       type: object
-      required: [id, numero, numero_exibido, status, criado_em, cliente, entrega, frete, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, cupom_codigo, dias_producao, presente, texto_corrigivel, itens, historico]
+      required: [id, numero, numero_exibido, status, criado_em, cliente, entrega, frete, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, cupom_codigo, dias_producao, presente, texto_corrigivel, itens, historico, pagamento_expira_em, pago_em, parcelas, pode_cancelar]
       properties:
         id:
           type: string
@@ -6021,7 +6454,7 @@ components:
           format: int64
         forma_pagamento:
           type: string
-          enum: [PIX, CARTAO, BOLETO]
+          enum: [PIX, CARTAO]
         cupom_codigo:
           type: string
           nullable: true
@@ -6041,6 +6474,19 @@ components:
         texto_corrigivel:
           type: boolean
           description: A impressão ainda não começou (RN-075).
+        pagamento_expira_em:
+          type: string
+          format: date-time
+          description: Prazo para pagar (RN-082).
+        pago_em:
+          type: string
+          format: date-time
+          nullable: true
+        parcelas:
+          $ref: "#/components/schemas/Parcelas"
+        pode_cancelar:
+          type: boolean
+          description: O cliente ainda cancela sozinho (RN-087).
         itens:
           type: array
           items:
@@ -6061,6 +6507,215 @@ components:
               criado_em:
                 type: string
                 format: date-time
+    Parcelas:
+      type: object
+      description: O teto do parcelamento e a escada do sem juros (RN-085).
+      required: [maximo, sem_juros_ate, sem_juros]
+      properties:
+        maximo:
+          type: integer
+        sem_juros_ate:
+          type: integer
+          description: Até quantas vezes sai sem juros para o total da resposta.
+        sem_juros:
+          type: array
+          items:
+            type: object
+            required: [parcelas, a_partir_de_centavos]
+            properties:
+              parcelas:
+                type: integer
+              a_partir_de_centavos:
+                type: integer
+                format: int64
+    CondicoesDePagamento:
+      type: object
+      required: [pix_desconto_percentual, pix_desconto_centavos, pix_total_estimado_centavos, parcelas]
+      properties:
+        pix_desconto_percentual:
+          type: string
+          description: Decimal em texto, "3.00" (RN-086).
+        pix_desconto_centavos:
+          type: integer
+          format: int64
+        pix_total_estimado_centavos:
+          type: integer
+          format: int64
+          description: O total estimado no Pix, sem o frete.
+        parcelas:
+          $ref: "#/components/schemas/Parcelas"
+    Cobranca:
+      type: object
+      description: Vazio no Pix. No cartão, o que o Card Payment Brick devolveu (RN-084).
+      properties:
+        token_cartao:
+          type: string
+          maxLength: 200
+        meio:
+          type: string
+          maxLength: 40
+          description: A bandeira, como o Brick informa (master, visa...).
+        parcelas:
+          type: integer
+          minimum: 0
+          maximum: 5
+    SituacaoDoPagamentoNome:
+      type: string
+      enum: [PENDENTE, APROVADO, RECUSADO, EXPIRADO, CANCELADO, ESTORNADO, ESTORNADO_PARCIAL]
+    PagamentoDoPedido:
+      type: object
+      required: [id, forma, situacao, situacao_detalhe, valor_centavos, parcelas, valor_cliente_centavos, pix, criado_em]
+      properties:
+        id:
+          type: string
+          format: uuid
+        forma:
+          type: string
+          enum: [PIX, CARTAO]
+        situacao:
+          $ref: "#/components/schemas/SituacaoDoPagamentoNome"
+        situacao_detalhe:
+          type: string
+          nullable: true
+          description: O motivo do gateway, como insufficient_amount.
+        valor_centavos:
+          type: integer
+          format: int64
+        parcelas:
+          type: integer
+          nullable: true
+        valor_cliente_centavos:
+          type: integer
+          format: int64
+          nullable: true
+          description: O que o cliente pagou com os juros do parcelamento (RN-085).
+        pix:
+          type: object
+          nullable: true
+          description: Só enquanto o Pix espera.
+          required: [copia_cola, qr_base64, expira_em]
+          properties:
+            copia_cola:
+              type: string
+            qr_base64:
+              type: string
+            expira_em:
+              type: string
+              format: date-time
+              nullable: true
+        criado_em:
+          type: string
+          format: date-time
+    SituacaoDoPagamento:
+      type: object
+      required: [status, pagamento_expira_em, pagamento]
+      properties:
+        status:
+          $ref: "#/components/schemas/StatusDoPedido"
+        pagamento_expira_em:
+          type: string
+          format: date-time
+        pagamento:
+          allOf:
+            - $ref: "#/components/schemas/PagamentoDoPedido"
+          nullable: true
+    PedidoDeEstorno:
+      type: object
+      required: [valor_centavos, motivo]
+      properties:
+        valor_centavos:
+          type: integer
+          format: int64
+          minimum: 1
+        inclui_frete:
+          type: boolean
+          description: RN-088.
+        motivo:
+          type: string
+          minLength: 3
+          maxLength: 500
+    Estorno:
+      type: object
+      required: [id, pagamento_id, valor_centavos, inclui_frete, motivo, origem, situacao, taxa_devolvida_centavos, comprovante, criado_em]
+      properties:
+        id:
+          type: string
+          format: uuid
+        pagamento_id:
+          type: string
+          format: uuid
+        valor_centavos:
+          type: integer
+          format: int64
+        inclui_frete:
+          type: boolean
+        motivo:
+          type: string
+        origem:
+          type: string
+          enum: [ADMIN, CLIENTE, SISTEMA]
+        situacao:
+          type: string
+          enum: [SOLICITADO, CONCLUIDO, FALHOU, MANUAL]
+        taxa_devolvida_centavos:
+          type: integer
+          format: int64
+          nullable: true
+        comprovante:
+          type: string
+          nullable: true
+        criado_em:
+          type: string
+          format: date-time
+    ResumoDosPagamentos:
+      type: object
+      required: [pagamentos, estornos, valor_estornavel_centavos, sugestao_por_item]
+      properties:
+        pagamentos:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/PagamentoDoPedido"
+              - type: object
+                required: [gateway, gateway_order_id, taxa_centavos, liquido_centavos, aprovado_em]
+                properties:
+                  gateway:
+                    type: string
+                  gateway_order_id:
+                    type: string
+                  taxa_centavos:
+                    type: integer
+                    format: int64
+                    nullable: true
+                  liquido_centavos:
+                    type: integer
+                    format: int64
+                    nullable: true
+                  aprovado_em:
+                    type: string
+                    format: date-time
+                    nullable: true
+        estornos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Estorno"
+        valor_estornavel_centavos:
+          type: integer
+          format: int64
+        sugestao_por_item:
+          type: array
+          items:
+            type: object
+            required: [item_id, titulo, valor_pago_centavos]
+            properties:
+              item_id:
+                type: string
+                format: uuid
+              titulo:
+                type: string
+              valor_pago_centavos:
+                type: integer
+                format: int64
     PedidoCriado:
       allOf:
         - $ref: "#/components/schemas/Pedido"
@@ -6460,3 +7115,11 @@ components:
         - ERR_SLUG_EM_USO
         - ERR_EM_USO
         - ERR_PRODUTO_INCOMPLETO
+        - ERR_PAGAMENTO_JA_INICIADO
+        - ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO
+        - ERR_PARCELAS_INVALIDAS
+        - ERR_CARTAO_INVALIDO
+        - ERR_CANCELAMENTO_NAO_PERMITIDO
+        - ERR_SEM_PAGAMENTO_APROVADO
+        - ERR_ESTORNO_ACIMA_DO_PAGO
+        - ERR_ASSINATURA_INVALIDA

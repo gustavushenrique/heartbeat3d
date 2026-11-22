@@ -68,7 +68,20 @@ type Config struct {
 	// ViaCEPURL é a base do serviço de consulta de CEP.
 	ViaCEPURL string
 
-	Frete Frete
+	Frete     Frete
+	Pagamento Pagamento
+}
+
+// Pagamento é o Mercado Pago, pela API de Orders (RN-080, PN-060).
+type Pagamento struct {
+	// URL é a base da API. Teste e produção usam a mesma; quem decide é o token.
+	URL string
+	// Token é o Access Token da aplicação. Vazio no desenvolvimento, a API sobe e a cobrança
+	// responde serviço indisponível; em produção é obrigatório.
+	Token string
+	// SegredoDoAviso é a assinatura secreta da tela de Webhooks (RN-081). Sem ela, nenhum aviso
+	// é aceito; em produção é obrigatória.
+	SegredoDoAviso string
 }
 
 // Frete é a cotação no Melhor Envio (RN-160, PN-062).
@@ -197,6 +210,11 @@ func carregar(ler func(string) string) (Config, error) {
 			UserAgent: strings.TrimSpace(ler("MELHORENVIO_USER_AGENT")),
 			CEPOrigem: strings.ReplaceAll(opcional("FRETE_CEP_ORIGEM", "38400100"), "-", ""),
 		},
+		Pagamento: Pagamento{
+			URL:            strings.TrimRight(opcional("MERCADOPAGO_URL", "https://api.mercadopago.com"), "/"),
+			Token:          strings.TrimSpace(ler("MERCADOPAGO_ACCESS_TOKEN")),
+			SegredoDoAviso: strings.TrimSpace(ler("MERCADOPAGO_WEBHOOK_SECRET")),
+		},
 		SMTP: SMTP{
 			Endereco:  obrigatoria("SMTP_ADDR"),
 			Usuario:   opcional("SMTP_USER", ""),
@@ -234,6 +252,12 @@ func carregar(ler func(string) string) (Config, error) {
 	}
 	if cfg.EmProducao() && cfg.Frete.Token == "" {
 		problemas = append(problemas, "MELHORENVIO_TOKEN é obrigatória em produção")
+	}
+	if !urlHTTP(cfg.Pagamento.URL) {
+		problemas = append(problemas, "MERCADOPAGO_URL precisa ser uma URL http ou https, sem caminho")
+	}
+	if cfg.EmProducao() && (cfg.Pagamento.Token == "" || cfg.Pagamento.SegredoDoAviso == "") {
+		problemas = append(problemas, "MERCADOPAGO_ACCESS_TOKEN e MERCADOPAGO_WEBHOOK_SECRET são obrigatórias em produção")
 	}
 	if !cepValido(cfg.Frete.CEPOrigem) {
 		problemas = append(problemas, "FRETE_CEP_ORIGEM precisa ter 8 dígitos")

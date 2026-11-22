@@ -34,12 +34,20 @@ type pedidoRecebido struct {
 		ValorCentavos int64  `json:"valor_centavos"`
 		Gratis        bool   `json:"gratis"`
 	} `json:"frete"`
-	SubtotalCentavos int64 `json:"subtotal_centavos"`
-	FreteCentavos    int64 `json:"frete_centavos"`
-	EmbrulhoCentavos int64 `json:"embrulho_centavos"`
-	TotalCentavos    int64 `json:"total_centavos"`
-	TextoCorrigivel  bool  `json:"texto_corrigivel"`
-	Itens            []struct {
+	SubtotalCentavos          int64     `json:"subtotal_centavos"`
+	DescontoPagamentoCentavos int64     `json:"desconto_pagamento_centavos"`
+	FreteCentavos             int64     `json:"frete_centavos"`
+	EmbrulhoCentavos          int64     `json:"embrulho_centavos"`
+	TotalCentavos             int64     `json:"total_centavos"`
+	FormaPagamento            string    `json:"forma_pagamento"`
+	PagamentoExpiraEm         time.Time `json:"pagamento_expira_em"`
+	PodeCancelar              bool      `json:"pode_cancelar"`
+	Parcelas                  struct {
+		Maximo      int `json:"maximo"`
+		SemJurosAte int `json:"sem_juros_ate"`
+	} `json:"parcelas"`
+	TextoCorrigivel bool `json:"texto_corrigivel"`
+	Itens           []struct {
 		ID                    string  `json:"id"`
 		Tipo                  string  `json:"tipo"`
 		Titulo                string  `json:"titulo"`
@@ -119,7 +127,13 @@ func TestCompraSemLogin(t *testing.T) {
 	assert.Equal(t, 2*preco, p.SubtotalCentavos, "o preço é do catálogo")
 	assert.Equal(t, int64(2290), p.FreteCentavos, "o PAC da cotação")
 	assert.Equal(t, int64(500), p.EmbrulhoCentavos)
-	assert.Equal(t, 2*preco+2290+500, p.TotalCentavos)
+	// RN-086: 3% no Pix, só sobre os itens; frete e embrulho cheios.
+	assert.Equal(t, 2*preco*3/100, p.DescontoPagamentoCentavos)
+	assert.Equal(t, 2*preco-2*preco*3/100+2290+500, p.TotalCentavos)
+	// RN-082 e RN-087: o Pix vale 15 minutos, e o cliente ainda pode cancelar.
+	assert.WithinDuration(t, time.Now().Add(15*time.Minute), p.PagamentoExpiraEm, time.Minute)
+	assert.True(t, p.PodeCancelar)
+	assert.Equal(t, 5, p.Parcelas.Maximo)
 	assert.Equal(t, "Ana Souza", p.Entrega.Destinatario, "sem destinatário, quem recebe é quem comprou")
 	require.NotEmpty(t, p.TokenAcompanhamento)
 	assert.Equal(t, "AGUARDANDO_PAGAMENTO", p.Historico[0].StatusNovo)
@@ -202,7 +216,7 @@ func TestCliquesRepetidosViramUmPedido(t *testing.T) {
 	assert.Equal(t, 1, l.emails("ana@exemplo.com", "PEDIDO_CONFIRMADO"), "um e-mail só")
 
 	// A mesma chave com outro conteúdo é recusada.
-	c.corpo["forma_pagamento"] = "BOLETO"
+	c.corpo["forma_pagamento"] = "CARTAO"
 	r := c.finalizar(chave)
 	assert.Equal(t, http.StatusUnprocessableEntity, r.status)
 	assert.Equal(t, "ERR_IDEMPOTENCIA_CONFLITO", r.codigo())

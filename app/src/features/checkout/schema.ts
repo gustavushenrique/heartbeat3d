@@ -22,7 +22,8 @@ export const checkoutSchema = z
     city: z.string().trim(),
     state: z.string().trim(),
     shippingOptionId: req('Calcule o frete e escolha uma opção.'),
-    paymentMethod: z.enum(['pix', 'cartao', 'boleto'], { errorMap: () => ({ message: 'Escolha a forma de pagamento.' }) }),
+    // RN-080: só Pix e cartão.
+    paymentMethod: z.enum(['pix', 'cartao'], { errorMap: () => ({ message: 'Escolha a forma de pagamento.' }) }),
   })
   .superRefine((v, ctx) => {
     if (v.shippingOptionId === PICKUP_ID) return;

@@ -19,7 +19,7 @@ export type OrderStatus =
   | 'entregue'
   | 'atrasado'
   | 'cancelado';
-export type PaymentMethod = 'pix' | 'cartao' | 'boleto';
+export type PaymentMethod = 'pix' | 'cartao';
 
 export interface CartItemInput {
   productId: string;

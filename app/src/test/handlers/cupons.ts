@@ -4,6 +4,7 @@
 // (api/cmd/api/cupons_test.go).
 import { http, HttpResponse } from 'msw';
 import type { CarrinhoCalculado, CupomDoAdmin, EdicaoDeCupom } from '@/api/endpoints';
+import { comCondicoesDeTeste } from './pagamento';
 
 const V1 = '/api/v1';
 
@@ -79,7 +80,7 @@ export function aplicarCupomDeTeste(c: CarrinhoCalculado, codigo: string | undef
     recusado = { codigo: digitado.codigo, erro: 'ERR_CUPOM_SUPERADO', mensagem: 'Outro desconto é maior e foi aplicado no lugar' };
   }
   const itensDesconto = vencedor && vencedor.tipo !== 'FRETE_GRATIS' ? desconto(vencedor) : 0;
-  return {
+  return comCondicoesDeTeste({
     ...c,
     desconto_centavos: itensDesconto,
     total_estimado_centavos: c.subtotal_centavos - itensDesconto + c.embrulho_centavos,
@@ -89,7 +90,7 @@ export function aplicarCupomDeTeste(c: CarrinhoCalculado, codigo: string | undef
       : null,
     cupom_recusado: recusado,
     primeira_compra_no_checkout: !conhecido && !!automatico,
-  };
+  });
 }
 
 /** Os cupons em destaque de um produto (escopo do pedido todo, no simulador). */

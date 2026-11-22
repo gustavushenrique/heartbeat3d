@@ -44,6 +44,11 @@ x-ambiente-da-api: &ambiente-da-api
   MELHORENVIO_USER_AGENT: ${MELHORENVIO_USER_AGENT:-}
   MELHORENVIO_SERVICOS: ${MELHORENVIO_SERVICOS:-1,2,3}
   FRETE_CEP_ORIGEM: ${FRETE_CEP_ORIGEM:-38400100}
+  # Pagamento no Mercado Pago, com as credenciais de teste do .env (RN-080). Sem token, a API sobe
+  # e a cobrança responde indisponível; sem a assinatura secreta, nenhum aviso é aceito (RN-081).
+  MERCADOPAGO_URL: ${MERCADOPAGO_URL:-https://api.mercadopago.com}
+  MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
+  MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-}
 
 x-codigo-da-api: &codigo-da-api
   build:
@@ -174,6 +179,8 @@ services:
       # Chave pública de teste do Turnstile, que sempre passa. A que sempre falha é
       # 2x00000000000000000000AB (docs/infra/cloudflare.md §8).
       VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY:-1x00000000000000000000AA}
+      # Chave pública do Mercado Pago, para o formulário do cartão (RN-084). Pode ir ao navegador.
+      VITE_MERCADOPAGO_PUBLIC_KEY: ${VITE_MERCADOPAGO_PUBLIC_KEY:-}
     ports:
       - "5173:5173"
     volumes:

@@ -71,8 +71,8 @@ CREATE TABLE cupom_uso (
     cpf               text        NOT NULL CHECK (cpf ~ '^[0-9]{11}$'),
     desconto_centavos bigint      NOT NULL CHECK (desconto_centavos >= 0),
     situacao          text        NOT NULL CHECK (situacao IN ('RESERVADO', 'CONFIRMADO', 'LIBERADO')),
-    -- TODO(decisão): o prazo da reserva acompanha o do pagamento (PN-061, módulo 8). Até lá, a
-    -- reserva dura enquanto o pedido aguarda pagamento, e a coluna fica nula.
+    -- O prazo da reserva acompanha o do pagamento: a migração 000013 o preenche com o
+    -- pedido.pagamento_expira_em (RN-082).
     reservado_ate     timestamptz NULL,
     criado_em         timestamptz NOT NULL DEFAULT now(),
     atualizado_em     timestamptz NOT NULL DEFAULT now()

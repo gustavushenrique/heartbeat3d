@@ -46,11 +46,10 @@ func TextoCorrigivel(s StatusPedido) bool {
 	return s == PedidoAguardandoPagamento || s == PedidoPago || s == PedidoNaFila
 }
 
-// Formas de pagamento (RN-080), iguais ao CHECK de pedido.forma_pagamento.
+// Formas de pagamento (RN-080), iguais ao CHECK de pedido.forma_pagamento. Não há boleto.
 const (
 	PagamentoPix    = "PIX"
 	PagamentoCartao = "CARTAO"
-	PagamentoBoleto = "BOLETO"
 )
 
 // Origens do histórico do pedido.
@@ -58,6 +57,8 @@ const (
 	OrigemHistoricoCliente = "CLIENTE"
 	OrigemHistoricoAdmin   = "ADMIN"
 	OrigemHistoricoSistema = "SISTEMA"
+	// OrigemHistoricoWebhook é a mudança feita pelo aviso do gateway (RN-081).
+	OrigemHistoricoWebhook = "WEBHOOK"
 )
 
 // Erros do pedido (docs/api/conventions.md §3.2).
@@ -164,7 +165,7 @@ func ConferirNovoPedido(n NovoPedido) error {
 	if !TelefoneValido(c.Telefone) {
 		campos["cliente.telefone"] = "WhatsApp inválido. Use DDD e número"
 	}
-	if !slices.Contains([]string{PagamentoPix, PagamentoCartao, PagamentoBoleto}, n.FormaPagamento) {
+	if !slices.Contains([]string{PagamentoPix, PagamentoCartao}, n.FormaPagamento) {
 		campos["forma_pagamento"] = "Escolha a forma de pagamento"
 	}
 	if n.Presente != nil && utf8.RuneCountInString(n.Presente.Mensagem) > MensagemDoPresenteMax {
@@ -257,8 +258,11 @@ type ItemDoPedido struct {
 	Quantidade            int32
 	PrecoUnitarioCentavos int64
 	DescontoCentavos      int64
-	DiasProducao          int32
-	TextoCorrigidoEm      *time.Time
+	// DescontoPagamentoCentavos é a parte do desconto do Pix neste item (RN-086), copiada para
+	// o estorno parcial sugerir o valor pago (RN-083).
+	DescontoPagamentoCentavos int64
+	DiasProducao              int32
+	TextoCorrigidoEm          *time.Time
 }
 
 // TotalCentavos é o valor da linha depois do desconto.
@@ -304,7 +308,10 @@ type Pedido struct {
 	RequisicaoHash string
 	Itens          []ItemDoPedido
 	Historico      []EventoDoPedido
-	CriadoEm       time.Time
+	// PagamentoExpiraEm é o prazo para pagar (RN-082); PagoEm, quando o webhook confirmou.
+	PagamentoExpiraEm time.Time
+	PagoEm            *time.Time
+	CriadoEm          time.Time
 }
 
 // TotalCentavos segue o CHECK da tabela: subtotal menos os descontos, mais frete e embrulho.

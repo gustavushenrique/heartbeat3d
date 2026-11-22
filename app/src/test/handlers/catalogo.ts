@@ -14,6 +14,7 @@ import produtosSeed from '../../../../api/db/seed/produtos.json';
 import kitsSeed from '../../../../api/db/seed/kits.json';
 
 import { destaquesDeTeste } from './cupons';
+import { precoNoPixDeTeste, semJurosDeTeste } from './pagamento';
 
 const V1 = '/api/v1';
 
@@ -161,6 +162,7 @@ function card(p: (typeof produtos)[number]): ProdutoResumo {
     paleta_padrao: paletasDoCard.includes(p.paleta_padrao) ? p.paleta_padrao : (paletasDoCard[0] ?? p.paleta_padrao),
     paletas: paletasDoCard,
     preco_a_partir_de_centavos: preco,
+    preco_pix_a_partir_de_centavos: precoNoPixDeTeste(preco),
     quantidade_opcoes: p.opcoes.length,
     disponibilidade: p.disponibilidade as ProdutoResumo['disponibilidade'],
     previsao_texto: p.previsao_texto ?? null,
@@ -183,6 +185,8 @@ function detalhe(p: (typeof produtos)[number]): Produto {
       descricao: o.descricao ?? null,
       medida_texto: o.medida_texto ?? null,
       preco_centavos: o.preco_centavos,
+      preco_pix_centavos: precoNoPixDeTeste(o.preco_centavos),
+      parcelas_sem_juros: semJurosDeTeste(o.preco_centavos),
       largura_mm: o.largura_mm ?? null,
       altura_mm: o.altura_mm ?? null,
       max_caracteres: o.max_caracteres ?? null,
@@ -283,6 +287,8 @@ function kits(): Kit[] {
         chamada: k.chamada,
         descricao: k.descricao,
         preco_centavos: k.preco_centavos,
+        preco_pix_centavos: precoNoPixDeTeste(k.preco_centavos),
+        parcelas_sem_juros: semJurosDeTeste(k.preco_centavos),
         preco_avulso_centavos: avulso,
         economia_centavos: Math.max(avulso - k.preco_centavos, 0),
         dias_producao: k.dias_producao,

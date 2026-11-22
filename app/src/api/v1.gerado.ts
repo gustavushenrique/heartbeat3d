@@ -628,6 +628,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pedidos/{id}/pagamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Situação do pagamento
+         * @description A página do pedido consulta a cada poucos segundos enquanto espera (RN-081).
+         */
+        get: operations["situacaoDoPagamento"];
+        put?: never;
+        /**
+         * Cria a cobrança do pedido
+         * @description Na forma escolhida no checkout (RN-080). Pix: corpo vazio; volta o QR e o copia e cola, que vencem com o prazo do pedido (RN-082). Pix pendente devolve o mesmo. Cartão: o que o Card Payment Brick devolveu no navegador, sem dado do cartão (RN-084); recusado volta como situação RECUSADO e pode ser tentado de novo até o prazo. Aprovado na hora, o pedido ainda espera o aviso do gateway (RN-081).
+         */
+        post: operations["cobrarPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/cancelamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancela o pedido a pedido do cliente
+         * @description Até NA_FILA (RN-087). Pago, o estorno total é automático, frete inclusive, e o cupom volta (RN-088). A partir de IMPRIMINDO, 409 ERR_CANCELAMENTO_NAO_PERMITIDO.
+         */
+        post: operations["cancelarPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/pagamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aviso do Mercado Pago
+         * @description Assinado no cabeçalho x-signature (RN-081). Todo aviso com assinatura válida recebe 200, mesmo repetido: ele é gravado e tratado uma vez; o que falha é tentado de novo pelo worker. Fora do teto por IP.
+         */
+        post: operations["avisoDoGateway"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessao/pedidos": {
         parameters: {
             query?: never;
@@ -1043,6 +1107,66 @@ export interface paths {
          * @description O pedido guarda a composição do kit (RN-052): excluir não muda pedido.
          */
         delete: operations["excluirKit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pedidos/{id}/pagamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pagamentos e estornos do pedido
+         * @description As tentativas, com a taxa e o líquido, os estornos, quanto ainda cabe devolver e o valor pago por item (RN-083).
+         */
+        get: operations["pagamentosDoPedido"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pedidos/{id}/estornos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estorna pelo gateway
+         * @description Total ou parcial, nunca acima do pago (RN-083). Não muda o status do pedido. Recusado pelo gateway, volta 201 com situação FALHOU, para o admin devolver por fora.
+         */
+        post: operations["estornarPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pedidos/{id}/estornos/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra o estorno feito por fora
+         * @description O dinheiro já voltou por outro meio; o comprovante diz como (RN-083).
+         */
+        post: operations["registrarEstornoManual"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1876,6 +2000,11 @@ export interface components {
              * @description Opção mais barata mais o menor acréscimo de material (RN-054).
              */
             preco_a_partir_de_centavos: number;
+            /**
+             * Format: int64
+             * @description O "a partir de" no Pix (RN-086).
+             */
+            preco_pix_a_partir_de_centavos: number;
             quantidade_opcoes: number;
             disponibilidade: components["schemas"]["Disponibilidade"];
             previsao_texto: string | null;
@@ -1897,6 +2026,10 @@ export interface components {
              * @description Preço desta opção em PLA, sem o acréscimo do material.
              */
             preco_centavos: number;
+            /** Format: int64 */
+            preco_pix_centavos: number;
+            /** @description Até quantas vezes sai sem juros (RN-085). */
+            parcelas_sem_juros: number;
             largura_mm: number | null;
             altura_mm: number | null;
             /** @description Limite do texto personalizado nesta opção; nulo usa o do produto. */
@@ -2058,6 +2191,9 @@ export interface components {
             descricao: string;
             /** Format: int64 */
             preco_centavos: number;
+            /** Format: int64 */
+            preco_pix_centavos: number;
+            parcelas_sem_juros: number;
             /**
              * Format: int64
              * @description Soma das peças compradas uma a uma, no material mais barato de cada (RN-050).
@@ -2277,6 +2413,7 @@ export interface components {
             /** @description O maior prazo de produção entre os itens disponíveis. */
             dias_producao: number;
             avisos: components["schemas"]["AvisoDoCarrinho"][];
+            pagamento: components["schemas"]["CondicoesDePagamento"];
         };
         PedidoDeCotacao: {
             /** @description 8 dígitos; o hífen é aceito. */
@@ -2330,7 +2467,7 @@ export interface components {
             cotacao_id: string;
             frete_opcao_id: string;
             /** @enum {string} */
-            forma_pagamento: "PIX" | "CARTAO" | "BOLETO";
+            forma_pagamento: "PIX" | "CARTAO";
             itens: components["schemas"]["ItemDoCarrinho"][];
             presente?: {
                 mensagem?: string;
@@ -2395,6 +2532,11 @@ export interface components {
             preco_unitario_centavos: number;
             /** Format: int64 */
             desconto_centavos: number;
+            /**
+             * Format: int64
+             * @description A parte do desconto do Pix no item (RN-086).
+             */
+            desconto_pagamento_centavos: number;
             /** Format: int64 */
             total_centavos: number;
         };
@@ -2429,7 +2571,7 @@ export interface components {
             /** Format: int64 */
             total_centavos: number;
             /** @enum {string} */
-            forma_pagamento: "PIX" | "CARTAO" | "BOLETO";
+            forma_pagamento: "PIX" | "CARTAO";
             /** @description O cupom aplicado, como cópia (RN-075). */
             cupom_codigo: string | null;
             dias_producao: number;
@@ -2439,6 +2581,16 @@ export interface components {
             } | null;
             /** @description A impressão ainda não começou (RN-075). */
             texto_corrigivel: boolean;
+            /**
+             * Format: date-time
+             * @description Prazo para pagar (RN-082).
+             */
+            pagamento_expira_em: string;
+            /** Format: date-time */
+            pago_em: string | null;
+            parcelas: components["schemas"]["Parcelas"];
+            /** @description O cliente ainda cancela sozinho (RN-087). */
+            pode_cancelar: boolean;
             itens: components["schemas"]["ItemDoPedido"][];
             historico: {
                 status_anterior: string | null;
@@ -2446,6 +2598,118 @@ export interface components {
                 observacao: string;
                 /** Format: date-time */
                 criado_em: string;
+            }[];
+        };
+        /** @description O teto do parcelamento e a escada do sem juros (RN-085). */
+        Parcelas: {
+            maximo: number;
+            /** @description Até quantas vezes sai sem juros para o total da resposta. */
+            sem_juros_ate: number;
+            sem_juros: {
+                parcelas: number;
+                /** Format: int64 */
+                a_partir_de_centavos: number;
+            }[];
+        };
+        CondicoesDePagamento: {
+            /** @description Decimal em texto, "3.00" (RN-086). */
+            pix_desconto_percentual: string;
+            /** Format: int64 */
+            pix_desconto_centavos: number;
+            /**
+             * Format: int64
+             * @description O total estimado no Pix, sem o frete.
+             */
+            pix_total_estimado_centavos: number;
+            parcelas: components["schemas"]["Parcelas"];
+        };
+        /** @description Vazio no Pix. No cartão, o que o Card Payment Brick devolveu (RN-084). */
+        Cobranca: {
+            token_cartao?: string;
+            /** @description A bandeira, como o Brick informa (master, visa...). */
+            meio?: string;
+            parcelas?: number;
+        };
+        /** @enum {string} */
+        SituacaoDoPagamentoNome: "PENDENTE" | "APROVADO" | "RECUSADO" | "EXPIRADO" | "CANCELADO" | "ESTORNADO" | "ESTORNADO_PARCIAL";
+        PagamentoDoPedido: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            forma: "PIX" | "CARTAO";
+            situacao: components["schemas"]["SituacaoDoPagamentoNome"];
+            /** @description O motivo do gateway, como insufficient_amount. */
+            situacao_detalhe: string | null;
+            /** Format: int64 */
+            valor_centavos: number;
+            parcelas: number | null;
+            /**
+             * Format: int64
+             * @description O que o cliente pagou com os juros do parcelamento (RN-085).
+             */
+            valor_cliente_centavos: number | null;
+            /** @description Só enquanto o Pix espera. */
+            pix: {
+                copia_cola: string;
+                qr_base64: string;
+                /** Format: date-time */
+                expira_em: string | null;
+            } | null;
+            /** Format: date-time */
+            criado_em: string;
+        };
+        SituacaoDoPagamento: {
+            status: components["schemas"]["StatusDoPedido"];
+            /** Format: date-time */
+            pagamento_expira_em: string;
+            pagamento: components["schemas"]["PagamentoDoPedido"] | null;
+        };
+        PedidoDeEstorno: {
+            /** Format: int64 */
+            valor_centavos: number;
+            /** @description RN-088. */
+            inclui_frete?: boolean;
+            motivo: string;
+        };
+        Estorno: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            pagamento_id: string;
+            /** Format: int64 */
+            valor_centavos: number;
+            inclui_frete: boolean;
+            motivo: string;
+            /** @enum {string} */
+            origem: "ADMIN" | "CLIENTE" | "SISTEMA";
+            /** @enum {string} */
+            situacao: "SOLICITADO" | "CONCLUIDO" | "FALHOU" | "MANUAL";
+            /** Format: int64 */
+            taxa_devolvida_centavos: number | null;
+            comprovante: string | null;
+            /** Format: date-time */
+            criado_em: string;
+        };
+        ResumoDosPagamentos: {
+            pagamentos: (components["schemas"]["PagamentoDoPedido"] & {
+                gateway: string;
+                gateway_order_id: string;
+                /** Format: int64 */
+                taxa_centavos: number | null;
+                /** Format: int64 */
+                liquido_centavos: number | null;
+                /** Format: date-time */
+                aprovado_em: string | null;
+            })[];
+            estornos: components["schemas"]["Estorno"][];
+            /** Format: int64 */
+            valor_estornavel_centavos: number;
+            sugestao_por_item: {
+                /** Format: uuid */
+                item_id: string;
+                titulo: string;
+                /** Format: int64 */
+                valor_pago_centavos: number;
             }[];
         };
         PedidoCriado: components["schemas"]["Pedido"] & {
@@ -2647,7 +2911,7 @@ export interface components {
          * @description Código técnico do erro. Cada módulo acrescenta os dele.
          * @enum {string}
          */
-        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO" | "ERR_PRODUTO_INCOMPLETO";
+        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO" | "ERR_PRODUTO_INCOMPLETO" | "ERR_PAGAMENTO_JA_INICIADO" | "ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO" | "ERR_PARCELAS_INVALIDAS" | "ERR_CARTAO_INVALIDO" | "ERR_CANCELAMENTO_NAO_PERMITIDO" | "ERR_SEM_PAGAMENTO_APROVADO" | "ERR_ESTORNO_ACIMA_DO_PAGO" | "ERR_ASSINATURA_INVALIDA";
     };
     responses: {
         /** @description Árvore de categorias, com a contagem de produtos à venda. */
@@ -3747,6 +4011,168 @@ export interface operations {
             409: components["responses"]["Recusada"];
             422: components["responses"]["Recusada"];
             429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    situacaoDoPagamento: {
+        parameters: {
+            query?: {
+                /** @description Token do link do e-mail de confirmação (RN-078). Dispensa a sessão. */
+                token?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O status do pedido e a última cobrança. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["SituacaoDoPagamento"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    cobrarPedido: {
+        parameters: {
+            query?: {
+                /** @description Token do link do e-mail de confirmação (RN-078). Dispensa a sessão. */
+                token?: string;
+            };
+            header: {
+                /** @description A mesma chave repetida devolve o mesmo resultado, sem cobrar ou estornar de novo. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Cobranca"];
+            };
+        };
+        responses: {
+            /** @description A cobrança. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PagamentoDoPedido"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    cancelarPedido: {
+        parameters: {
+            query?: {
+                /** @description Token do link do e-mail de confirmação (RN-078). Dispensa a sessão. */
+                token?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description O pedido cancelado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["Pedido"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    avisoDoGateway: {
+        parameters: {
+            query?: {
+                "data.id"?: string;
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Aviso recebido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        /** @enum {unknown|null} */
+                        data: null;
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
         };
     };
     listarMeusPedidos: {
@@ -4857,6 +5283,124 @@ export interface operations {
             403: components["responses"]["Recusada"];
             404: components["responses"]["Recusada"];
             429: components["responses"]["Recusada"];
+        };
+    };
+    pagamentosDoPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O resumo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ResumoDosPagamentos"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    estornarPedido: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A mesma chave repetida devolve o mesmo resultado, sem cobrar ou estornar de novo. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeEstorno"];
+            };
+        };
+        responses: {
+            /** @description O estorno. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["Estorno"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    registrarEstornoManual: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A mesma chave repetida devolve o mesmo resultado, sem cobrar ou estornar de novo. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeEstorno"] & {
+                    comprovante: string;
+                };
+            };
+        };
+        responses: {
+            /** @description O estorno manual. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["Estorno"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
         };
     };
     listarCupons: {

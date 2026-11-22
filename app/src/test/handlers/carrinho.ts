@@ -7,6 +7,7 @@ import type { CarrinhoCalculado, CotacaoDeFrete, ItemCalculado, ItemDoCarrinho }
 import { kitsDeTeste, opcoesDaPlacaDeTeste, produtoDaOpcaoDeTeste } from './catalogo';
 import { aplicarCupomDeTeste } from './cupons';
 import { contaDoToken } from './acesso';
+import { comCondicoesDeTeste } from './pagamento';
 
 const V1 = '/api/v1';
 /** RN-074 (PN-050): o mesmo valor provisório da API. */
@@ -117,6 +118,7 @@ export function calcularDeTeste(itens: ItemDoCarrinho[], embrulho: boolean): Car
     total_estimado_centavos: subtotal + embrulhoCentavos,
     dias_producao: Math.max(0, ...vendaveis.map((x) => x.dias_producao)),
     avisos: [],
+    pagamento: comCondicoesDeTeste({ itens: calculados, total_estimado_centavos: subtotal + embrulhoCentavos } as CarrinhoCalculado).pagamento,
   };
 }
 

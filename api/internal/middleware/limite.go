@@ -54,7 +54,22 @@ func NewLimitadorPorIP(ctx context.Context, porMinuto int) *LimitadorPorIP {
 // Middleware aplica o teto. O IP é o que o Gin resolve a partir dos proxies confiáveis: sem
 // isso, atrás de um proxy todos os visitantes dividiriam o mesmo balde.
 func (l *LimitadorPorIP) Middleware() gin.HandlerFunc {
+	return l.MiddlewareExceto()
+}
+
+// MiddlewareExceto aplica o teto a todas as rotas menos as listadas. O aviso do gateway de
+// pagamento chega em rajadas, sempre dos mesmos IPs, e é protegido pela assinatura, não pelo
+// teto (RN-081, PT-067).
+func (l *LimitadorPorIP) MiddlewareExceto(caminhos ...string) gin.HandlerFunc {
+	livres := make(map[string]bool, len(caminhos))
+	for _, c := range caminhos {
+		livres[c] = true
+	}
 	return func(c *gin.Context) {
+		if livres[c.Request.URL.Path] {
+			c.Next()
+			return
+		}
 		espera := l.reservar(c.ClientIP())
 		if espera > 0 {
 			c.Header("Retry-After", strconv.Itoa(int(math.Ceil(espera.Seconds()))))

@@ -108,6 +108,12 @@ function FilledCart({ items }: { items: CartItem[] }) {
           cta={{ label: 'Ir para o checkout', to: '/checkout' }}
           footer={
             <>
+              {/* RN-086: o desconto do Pix sobre os itens, calculado pelo servidor; o frete entra cheio. */}
+              {calculo && calculo.pagamento.pix_desconto_centavos > 0 && (
+                <p className={styles.small}>
+                  No Pix, {formatMoney(calculo.pagamento.pix_desconto_centavos)} a menos nos itens: {formatMoney(subtotal - desconto - calculo.pagamento.pix_desconto_centavos)} sem o frete.
+                </p>
+              )}
               {cheapest && <p className={styles.small}>* Com o frete mais barato. Você escolhe no checkout.</p>}
               {falta !== undefined && <p className={styles.small}>Faltam {formatMoney(falta)} para o frete grátis.</p>}
               <Link to="/catalogo" className={styles.continue}>

@@ -160,8 +160,15 @@ function ProductView({ product }: { product: Produto }) {
             <span className={styles.price} aria-live="polite">
               {formatMoney(price)}
             </span>
-            {/* TODO(decisão): parcelamento e desconto do Pix. */}
-            <span className={styles.terms}>ou em até [N]x no cartão · Pix com [X]% de desconto</span>
+            {/* RN-085 e RN-086: as condições vêm do servidor, pela opção escolhida. Com acréscimo de
+                material, o preço no Pix da opção não vale mais, e a tela só anuncia o desconto; as
+                parcelas da opção nunca prometem mais do que o preço final dá. */}
+            {opcao && (
+              <span className={styles.terms}>
+                {(material?.acrescimo_centavos ?? 0) === 0 ? `${formatMoney(opcao.preco_pix_centavos)} no Pix` : 'Desconto no Pix'}
+                {opcao.parcelas_sem_juros > 1 ? ` · ou até ${opcao.parcelas_sem_juros}x sem juros no cartão` : ' · ou no cartão'}
+              </span>
+            )}
             {/* RN-065: os cupons anunciados neste produto. O desconto é conferido no carrinho. */}
             {product.cupons_destaque.map((c) => (
               <span key={c.codigo} className={styles.cupom}>

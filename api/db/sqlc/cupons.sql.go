@@ -810,8 +810,8 @@ func (q *Queries) ListarUsosDoCupom(ctx context.Context, arg ListarUsosDoCupomPa
 }
 
 const reservarUsoDoCupom = `-- name: ReservarUsoDoCupom :exec
-INSERT INTO cupom_uso (id, cupom_id, pedido_id, usuario_id, cpf, desconto_centavos, situacao)
-VALUES ($1, $2, $3, $4, $5, $6, 'RESERVADO')
+INSERT INTO cupom_uso (id, cupom_id, pedido_id, usuario_id, cpf, desconto_centavos, situacao, reservado_ate)
+VALUES ($1, $2, $3, $4, $5, $6, 'RESERVADO', $7)
 `
 
 type ReservarUsoDoCupomParams struct {
@@ -821,8 +821,10 @@ type ReservarUsoDoCupomParams struct {
 	UsuarioID        uuid.UUID
 	Cpf              string
 	DescontoCentavos int64
+	ReservadoAte     pgtype.Timestamptz
 }
 
+// RN-069 e RN-082: a reserva vence com o prazo de pagamento do pedido.
 func (q *Queries) ReservarUsoDoCupom(ctx context.Context, arg ReservarUsoDoCupomParams) error {
 	_, err := q.db.Exec(ctx, reservarUsoDoCupom,
 		arg.ID,
@@ -831,6 +833,7 @@ func (q *Queries) ReservarUsoDoCupom(ctx context.Context, arg ReservarUsoDoCupom
 		arg.UsuarioID,
 		arg.Cpf,
 		arg.DescontoCentavos,
+		arg.ReservadoAte,
 	)
 	return err
 }

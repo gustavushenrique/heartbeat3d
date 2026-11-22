@@ -185,7 +185,9 @@ type itemDoPedidoResposta struct {
 	Quantidade            int32                 `json:"quantidade"`
 	PrecoUnitarioCentavos int64                 `json:"preco_unitario_centavos"`
 	DescontoCentavos      int64                 `json:"desconto_centavos"`
-	TotalCentavos         int64                 `json:"total_centavos"`
+	// DescontoPagamentoCentavos é a parte do desconto do Pix no item (RN-086).
+	DescontoPagamentoCentavos int64 `json:"desconto_pagamento_centavos"`
+	TotalCentavos             int64 `json:"total_centavos"`
 }
 
 type eventoResposta struct {
@@ -222,6 +224,12 @@ type pedidoResposta struct {
 	TextoCorrigivel           bool                   `json:"texto_corrigivel"`
 	Itens                     []itemDoPedidoResposta `json:"itens"`
 	Historico                 []eventoResposta       `json:"historico"`
+	// O pagamento (RN-082, RN-085, RN-087): o prazo, quando foi pago, as parcelas sobre o total
+	// e se o cliente ainda cancela sozinho. Tudo decidido aqui, para a tela só mostrar.
+	PagamentoExpiraEm time.Time        `json:"pagamento_expira_em"`
+	PagoEm            *time.Time       `json:"pago_em"`
+	Parcelas          parcelasResposta `json:"parcelas"`
+	PodeCancelar      bool             `json:"pode_cancelar"`
 }
 
 // clienteResposta não leva o CPF nem o telefone: o link do e-mail abre o pedido sem login, e
@@ -254,6 +262,8 @@ func paraPedidoResposta(p domain.Pedido) pedidoResposta {
 		CupomCodigo:  opcional(p.CupomCodigo),
 		DiasProducao: p.DiasProducao, TextoCorrigivel: domain.TextoCorrigivel(p.Status),
 		Itens: make([]itemDoPedidoResposta, 0, len(p.Itens)), Historico: make([]eventoResposta, 0, len(p.Historico)),
+		PagamentoExpiraEm: p.PagamentoExpiraEm.UTC(), PagoEm: emUTC(p.PagoEm),
+		Parcelas: parcelasDoTotal(p.TotalCentavos()), PodeCancelar: domain.ClientePodeCancelar(p.Status),
 	}
 	if e := p.Entrega; e != nil {
 		r.Entrega = &entregaResposta{
@@ -272,6 +282,7 @@ func paraPedidoResposta(p domain.Pedido) pedidoResposta {
 			TextoPersonalizado: opcional(i.TextoPersonalizado), TextoCorrigidoEm: i.TextoCorrigidoEm,
 			Pecas: make([]pecaResposta, 0, len(i.Detalhe.Pecas)), Quantidade: i.Quantidade,
 			PrecoUnitarioCentavos: i.PrecoUnitarioCentavos, DescontoCentavos: i.DescontoCentavos, TotalCentavos: i.TotalCentavos(),
+			DescontoPagamentoCentavos: i.DescontoPagamentoCentavos,
 		}
 		if regra := i.Detalhe.RegraDoTexto; regra != nil {
 			item.RegraDoTexto = &regraDoTextoResposta{Obrigatorio: regra.Obrigatorio, MaxCaracteres: regra.MaxCaracteres, MaxLinhas: regra.MaxLinhas}

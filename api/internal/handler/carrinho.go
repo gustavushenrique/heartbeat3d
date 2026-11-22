@@ -144,6 +144,8 @@ type carrinhoResposta struct {
 	TotalEstimadoCentavos    int64           `json:"total_estimado_centavos"`
 	DiasProducao             int32           `json:"dias_producao"`
 	Avisos                   []avisoResposta `json:"avisos"`
+	// Pagamento é o preço no Pix e as parcelas (RN-085, RN-086), calculados aqui.
+	Pagamento condicoesDePagamentoResposta `json:"pagamento"`
 }
 
 type cupomAplicadoResposta struct {
@@ -196,6 +198,7 @@ func paraCarrinhoResposta(c domain.Carrinho) carrinhoResposta {
 		EmbrulhoPrecoCentavos: domain.EmbrulhoCentavos,
 		DiasProducao:          c.DiasProducao, Avisos: make([]avisoResposta, 0, len(c.Avisos)),
 		PrimeiraCompraNoCheckout: c.PrimeiraCompraNoCheckout,
+		Pagamento:                condicoesDePagamento(c),
 	}
 	if a := c.CupomAplicado; a != nil {
 		r.CupomAplicado = &cupomAplicadoResposta{

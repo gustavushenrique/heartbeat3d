@@ -20,8 +20,10 @@ const (
 
 // Índices únicos que viram erro de domínio. A chave é o nome do índice na migração.
 var unicidades = map[string]error{
-	"usuario_email_uq": domain.ErrEmailEmUso,
-	"usuario_cpf_uq":   domain.ErrCPFEmUso,
+	// RN-082: dois cliques simultâneos em "pagar" esbarram na cobrança pendente do outro.
+	"pagamento_pendente_uq": domain.ErrPagamentoJaIniciado,
+	"usuario_email_uq":      domain.ErrEmailEmUso,
+	"usuario_cpf_uq":        domain.ErrCPFEmUso,
 	// RN-048: o slug nasce do nome; nome que gera slug repetido é recusado.
 	"cor_filamento_slug_uq": domain.ErrSlugEmUso,
 	"formato_slug_uq":       domain.ErrSlugEmUso,

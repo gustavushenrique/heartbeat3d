@@ -70,6 +70,9 @@ tudo o que está errado. O Compose já traz valores de desenvolvimento para toda
 | `MELHORENVIO_TOKEN` | em produção | | Token do painel, com o escopo `shipping-calculate`. Vazio, a API sobe e a cotação responde `ERR_SERVICO_INDISPONIVEL` |
 | `MELHORENVIO_USER_AGENT` | com o token | | Nome da aplicação e e-mail de contato técnico, exigidos pelo Melhor Envio |
 | `MELHORENVIO_SERVICOS` | não | `1,2,3` | Ids dos serviços oferecidos: PAC, SEDEX e Jadlog .Package (PN-062) |
+| `MERCADOPAGO_URL` | não | `https://api.mercadopago.com` | Base da API do Mercado Pago. Teste e produção usam a mesma; quem decide é o token |
+| `MERCADOPAGO_ACCESS_TOKEN` | em produção | | Access Token da aplicação (API de Orders). Vazio, a API sobe e a cobrança responde `ERR_SERVICO_INDISPONIVEL` |
+| `MERCADOPAGO_WEBHOOK_SECRET` | em produção | | Assinatura secreta da tela de Webhooks. Sem ela, todo aviso é recusado com `ERR_ASSINATURA_INVALIDA` (RN-081) |
 | `FRETE_CEP_ORIGEM` | não | `38400100` | CEP de onde os pacotes saem (provisório). CEP geral de cidade é recusado pelas transportadoras |
 | `APP_ENV` | não | `development` | `production` liga o log em JSON e o modo de produção do Gin |
 | `LOG_LEVEL` | não | `info` | `debug`, `info`, `warn` ou `error` |

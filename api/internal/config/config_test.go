@@ -88,9 +88,28 @@ func TestProducaoExigeOsDominiosDoTurnstile(t *testing.T) {
 	ambiente["TURNSTILE_HOSTNAMES"] = "hb3d.com.br, www.hb3d.com.br"
 	ambiente["MELHORENVIO_TOKEN"] = "token-de-producao"
 	ambiente["MELHORENVIO_USER_AGENT"] = "Heartbeat 3D (contato@exemplo.com.br)"
+	ambiente["MERCADOPAGO_ACCESS_TOKEN"] = "token-de-producao"
+	ambiente["MERCADOPAGO_WEBHOOK_SECRET"] = "assinatura-de-producao"
 	cfg, err := carregar(leitor(ambiente))
 	require.NoError(t, err)
 	assert.Equal(t, []string{"hb3d.com.br", "www.hb3d.com.br"}, cfg.Turnstile.Hostnames)
+}
+
+// RN-080 e RN-081: em produção, sem o token e a assinatura secreta do Mercado Pago, a loja não
+// cobra nem aceita aviso; a API não sobe assim. No desenvolvimento, sobe sem os dois.
+func TestPagamentoEmProducao(t *testing.T) {
+	ambiente := ambienteValido()
+	cfg, err := carregar(leitor(ambiente))
+	require.NoError(t, err)
+	assert.Equal(t, "https://api.mercadopago.com", cfg.Pagamento.URL)
+
+	ambiente["APP_ENV"] = AmbienteProducao
+	ambiente["TURNSTILE_HOSTNAMES"] = "hb3d.com.br"
+	ambiente["MELHORENVIO_TOKEN"] = "token-de-producao"
+	ambiente["MELHORENVIO_USER_AGENT"] = "Heartbeat 3D (contato@exemplo.com.br)"
+	_, err = carregar(leitor(ambiente))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "MERCADOPAGO_ACCESS_TOKEN e MERCADOPAGO_WEBHOOK_SECRET são obrigatórias em produção")
 }
 
 func TestCarregarApontaTodasAsVariaveisQueFaltam(t *testing.T) {

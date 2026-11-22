@@ -20,6 +20,8 @@ const opcao = (max: number | null): OpcaoDoProduto => ({
   descricao: null,
   medida_texto: null,
   preco_centavos: 7990,
+  preco_pix_centavos: 7751,
+  parcelas_sem_juros: 1,
   largura_mm: null,
   altura_mm: null,
   max_caracteres: max,

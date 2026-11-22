@@ -30,6 +30,7 @@ export const queryKeys = {
   kitsDoAdmin: ['admin', 'kits'] as const,
   profissoesDoAdmin: ['admin', 'profissoes'] as const,
   order: (id: string) => ['order', id] as const,
+  pagamento: (id: string) => ['order', id, 'pagamento'] as const,
   adminOrders: (status?: OrderStatus) => ['admin', 'orders', status ?? 'todos'] as const,
   batches: ['admin', 'batches'] as const,
 };
@@ -66,6 +67,18 @@ export const useKit = (slug: string) =>
 /** O pedido pelo dono logado ou pelo token do link do e-mail (RN-078). */
 export const usePedido = (id: string, token?: string) =>
   useQuery({ queryKey: queryKeys.order(id), queryFn: ({ signal }) => api.obterPedido(id, token, signal), retry: false });
+
+/**
+ * A situação do pagamento, consultada a cada 5 segundos enquanto o pedido espera (RN-081): só o
+ * aviso do gateway muda o pedido, e a página precisa ver quando isso acontece.
+ */
+export const useSituacaoDoPagamento = (id: string, token: string | undefined, esperando: boolean) =>
+  useQuery({
+    queryKey: queryKeys.pagamento(id),
+    queryFn: ({ signal }) => api.situacaoDoPagamento(id, token, signal),
+    refetchInterval: esperando ? 5_000 : false,
+    retry: false,
+  });
 
 export const useAdminOrders = (status?: OrderStatus) =>
   useQuery({ queryKey: queryKeys.adminOrders(status), queryFn: ({ signal }) => api.getAdminOrders(status, signal) });

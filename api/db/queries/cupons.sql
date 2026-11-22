@@ -59,8 +59,9 @@ SELECT EXISTS (
 )::boolean;
 
 -- name: ReservarUsoDoCupom :exec
-INSERT INTO cupom_uso (id, cupom_id, pedido_id, usuario_id, cpf, desconto_centavos, situacao)
-VALUES (@id, @cupom_id, @pedido_id, @usuario_id, @cpf, @desconto_centavos, 'RESERVADO');
+-- RN-069 e RN-082: a reserva vence com o prazo de pagamento do pedido.
+INSERT INTO cupom_uso (id, cupom_id, pedido_id, usuario_id, cpf, desconto_centavos, situacao, reservado_ate)
+VALUES (@id, @cupom_id, @pedido_id, @usuario_id, @cpf, @desconto_centavos, 'RESERVADO', @reservado_ate);
 
 -- name: LiberarUsoDoCupom :exec
 -- RN-069: pedido cancelado ou expirado devolve a vaga. Usado pelos módulos 8 e 9.

@@ -179,7 +179,9 @@ func TestPrimeiraCompraAutomatica(t *testing.T) {
 	// Com pedido pago nesse CPF, não é mais primeira compra.
 	co := novoCheckout(n, "38400000", item)
 	pedido := dado[pedidoRecebido](t, co.finalizar(uuid.NewString()))
-	assert.Equal(t, preco-preco*20/100+2290, pedido.TotalCentavos, "o pedido aplicou a primeira compra")
+	// RN-086: o desconto do Pix vale sobre o item já com o cupom, e os dois se somam (RN-067).
+	comCupom := preco - preco*20/100
+	assert.Equal(t, comCupom-comCupom*3/100+2290, pedido.TotalCentavos, "o pedido aplicou a primeira compra")
 	l.executar(`UPDATE pedido SET status = 'PAGO' WHERE id = $1`, pedido.ID)
 	c = n.calcularComCupom(item, gin.H{"cpf": "52998224725"})
 	assert.Nil(t, c.CupomAplicado)

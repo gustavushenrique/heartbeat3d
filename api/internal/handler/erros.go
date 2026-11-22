@@ -73,7 +73,16 @@ const (
 	CodigoPedidoDuplicado      = "ERR_PEDIDO_DUPLICADO"
 	CodigoIdempotenciaConflito = "ERR_IDEMPOTENCIA_CONFLITO"
 	CodigoTextoTravado         = "ERR_TEXTO_TRAVADO"
-	CodigoCPFTravado           = "ERR_CPF_TRAVADO"
+	// Pagamento (RN-080 a RN-089).
+	CodigoPagamentoJaIniciado       = "ERR_PAGAMENTO_JA_INICIADO"
+	CodigoPedidoNaoAguardaPagamento = "ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO"
+	CodigoParcelasInvalidas         = "ERR_PARCELAS_INVALIDAS"
+	CodigoCartaoInvalido            = "ERR_CARTAO_INVALIDO"
+	CodigoCancelamentoNaoPermitido  = "ERR_CANCELAMENTO_NAO_PERMITIDO"
+	CodigoSemPagamentoAprovado      = "ERR_SEM_PAGAMENTO_APROVADO"
+	CodigoEstornoAcimaDoPago        = "ERR_ESTORNO_ACIMA_DO_PAGO"
+	CodigoAssinaturaInvalida        = "ERR_ASSINATURA_INVALIDA"
+	CodigoCPFTravado                = "ERR_CPF_TRAVADO"
 )
 
 // Códigos do cupom (módulo 7.2).
@@ -186,6 +195,18 @@ var traducoes = []traducao{
 	{erro: domain.ErrIdempotenciaConflito, status: http.StatusUnprocessableEntity, codigo: CodigoIdempotenciaConflito, mensagem: "O carrinho mudou desde o último envio. Confira e finalize de novo"},
 	// RN-075: a peça já está sendo impressa.
 	{erro: domain.ErrTextoTravado, status: http.StatusConflict, codigo: CodigoTextoTravado, mensagem: "A impressão já começou: o texto não pode mais ser corrigido. Fale com o suporte", campo: "texto"},
+	// RN-082: o Pix já gerado volta igual; o cartão em análise espera a resposta do emissor.
+	{erro: domain.ErrPagamentoJaIniciado, status: http.StatusConflict, codigo: CodigoPagamentoJaIniciado, mensagem: "O pagamento deste pedido já está em andamento. Aguarde a confirmação"},
+	// RN-082: pago, cancelado ou com o prazo vencido.
+	{erro: domain.ErrPedidoNaoAguardaPagamento, status: http.StatusConflict, codigo: CodigoPedidoNaoAguardaPagamento, mensagem: "Este pedido não está mais aguardando pagamento"},
+	{erro: domain.ErrParcelasInvalidas, status: http.StatusUnprocessableEntity, codigo: CodigoParcelasInvalidas, mensagem: "Escolha de 1 a 5 parcelas", campo: "parcelas"},
+	// RN-084: o formulário gera outro token na nova tentativa.
+	{erro: domain.ErrCartaoInvalido, status: http.StatusUnprocessableEntity, codigo: CodigoCartaoInvalido, mensagem: "Não conseguimos usar os dados do cartão. Confira e tente de novo", campo: "token_cartao"},
+	// RN-087: a impressão começou; o caminho é o suporte.
+	{erro: domain.ErrCancelamentoNaoPermitido, status: http.StatusConflict, codigo: CodigoCancelamentoNaoPermitido, mensagem: "A impressão já começou, e o pedido não pode mais ser cancelado por aqui. Fale com o suporte"},
+	{erro: domain.ErrSemPagamentoAprovado, status: http.StatusUnprocessableEntity, codigo: CodigoSemPagamentoAprovado, mensagem: "Este pedido não tem pagamento aprovado para devolver"},
+	// RN-081: aviso que não veio do gateway.
+	{erro: domain.ErrAssinaturaInvalida, status: http.StatusUnauthorized, codigo: CodigoAssinaturaInvalida, mensagem: "Assinatura inválida"},
 	// RN-020: a troca do CPF depois do primeiro pedido pago é do suporte, que confere o documento.
 	{erro: domain.ErrCPFTravado, status: http.StatusConflict, codigo: CodigoCPFTravado, mensagem: "O CPF não muda depois do primeiro pedido pago. Fale com o suporte", campo: "cpf"},
 	{erro: domain.ErrCupomNaoEncontrado, status: http.StatusNotFound, codigo: CodigoCupomNaoEncontrado, mensagem: "Cupom não encontrado"},
@@ -231,6 +252,17 @@ func ErroDeSenha(c *gin.Context, err error, campoDaSenha string) {
 	// O cupom que recusa o pedido (RN-060 a RN-066): o campo do cupom mostra o motivo.
 	if codigo, mensagem := traducaoDoCupom(err); codigo != "" {
 		falhaComDados(c, http.StatusUnprocessableEntity, codigo, mensagem, gin.H{"campos": map[string]string{"cupom": mensagem}})
+		return
+	}
+	var acima *domain.ErroEstornoAcimaDoPago
+	if errors.As(err, &acima) {
+		// RN-083: a mensagem diz quanto ainda cabe devolver.
+		mensagem := "Não há mais nada para devolver neste pedido"
+		if acima.CabeCentavos > 0 {
+			mensagem = "O estorno passa do que foi pago. Ainda cabe devolver " + domain.Reais(acima.CabeCentavos)
+		}
+		falhaComDados(c, http.StatusUnprocessableEntity, CodigoEstornoAcimaDoPago, mensagem,
+			gin.H{"campos": map[string]string{"valor_centavos": mensagem}})
 		return
 	}
 	var duplicado *domain.ErroPedidoDuplicado

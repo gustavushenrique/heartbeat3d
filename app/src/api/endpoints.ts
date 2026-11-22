@@ -168,6 +168,22 @@ export const corrigirTexto = (pedidoId: string, itemId: string, texto: string, t
 export const listarMeusPedidos = (pagina = 1, signal?: AbortSignal) =>
   request<PaginaDePedidos>('/v1/sessao/pedidos', { query: { pagina: String(pagina) }, signal });
 
+// Pagamento (módulo 8). A cobrança e o cancelamento usam o mesmo acesso do pedido: o dono logado
+// ou o token do link do e-mail (RN-078). O servidor decide valor, parcelas e situação (RN-150).
+export type Cobranca = Esquemas['Cobranca'];
+export type PagamentoDoPedido = Esquemas['PagamentoDoPedido'];
+export type SituacaoDoPagamento = Esquemas['SituacaoDoPagamento'];
+export type Parcelas = Esquemas['Parcelas'];
+
+/** Cria a cobrança na forma do pedido. A chave fica igual nas novas tentativas do mesmo clique. */
+export const cobrarPedido = (pedidoId: string, body: Cobranca, chave: string, token?: string) =>
+  request<PagamentoDoPedido>(`/v1/pedidos/${encodeURIComponent(pedidoId)}/pagamento`, { method: 'POST', body, query: { token }, headers: { 'Idempotency-Key': chave } });
+export const situacaoDoPagamento = (pedidoId: string, token?: string, signal?: AbortSignal) =>
+  request<SituacaoDoPagamento>(`/v1/pedidos/${encodeURIComponent(pedidoId)}/pagamento`, { query: { token }, signal });
+/** RN-087: até a fila; pago, o estorno total é do servidor. */
+export const cancelarPedido = (pedidoId: string, motivo: string, token?: string) =>
+  request<Pedido>(`/v1/pedidos/${encodeURIComponent(pedidoId)}/cancelamento`, { method: 'POST', body: { motivo }, query: { token } });
+
 // Catálogo (módulo 3): vitrine pública. Toda coleção chega como { itens }, e a função já
 // entrega a lista. Paleta, cor, material, formato, acabamento e frase são identificados pelo
 // slug; produto, opção e kit, pelo id.

@@ -263,6 +263,10 @@ func (s *Servico) montar(ctx context.Context, r Repositorio, n domain.NovoPedido
 		}
 	}
 
+	// RN-086: o desconto do Pix vale sobre os itens já com o cupom; no cartão, os itens ficam
+	// com zero.
+	descontoPix := domain.AplicarDescontoPix(n.FormaPagamento, itens)
+
 	numero, err := r.ProximoNumero(ctx)
 	if err != nil {
 		return domain.Pedido{}, nil, err
@@ -270,10 +274,12 @@ func (s *Servico) montar(ctx context.Context, r Repositorio, n domain.NovoPedido
 	pedido := domain.Pedido{
 		ID: domain.NovoID(), Numero: numero, UsuarioID: usuario.ID, Status: domain.PedidoAguardandoPagamento,
 		Cliente: n.Cliente, CPFEmOutraConta: emOutraConta, Entrega: entrega, CotacaoID: n.CotacaoID, Frete: frete,
-		SubtotalCentavos: calculado.SubtotalCentavos, DescontoCentavos: desconto,
+		SubtotalCentavos: calculado.SubtotalCentavos, DescontoCentavos: desconto, DescontoPagamentoCentavos: descontoPix,
 		FreteCentavos: frete.ValorCentavos, EmbrulhoCentavos: calculado.EmbrulhoCentavos,
 		FormaPagamento: n.FormaPagamento, DiasProducao: calculado.DiasProducao, Presente: n.Presente,
 		Chave: n.Chave, RequisicaoHash: n.RequisicaoHash, Itens: itens, CriadoEm: agora,
+		// RN-082: o prazo para pagar conta da criação; a reserva do cupom vence com ele.
+		PagamentoExpiraEm: domain.PrazoParaPagar(n.FormaPagamento, agora),
 	}
 	if domain.TemTextoPersonalizado(n.Itens) {
 		pedido.TextoConferidoEm = &agora
@@ -286,7 +292,10 @@ func (s *Servico) montar(ctx context.Context, r Repositorio, n domain.NovoPedido
 		if a.Desconto.FreteGratis && frete.Gratis {
 			valor += frete.ValorOriginalCentavos
 		}
-		reserva = &domain.ReservaDoCupom{CupomID: a.Cupom.ID, PedidoID: pedido.ID, UsuarioID: usuario.ID, CPF: n.Cliente.CPF, DescontoCentavos: valor}
+		reserva = &domain.ReservaDoCupom{
+			CupomID: a.Cupom.ID, PedidoID: pedido.ID, UsuarioID: usuario.ID, CPF: n.Cliente.CPF,
+			DescontoCentavos: valor, ReservadoAte: pedido.PagamentoExpiraEm,
+		}
 	}
 	return pedido, reserva, nil
 }
@@ -335,7 +344,7 @@ func (s *Servico) vincularCPF(ctx context.Context, r Repositorio, usuario domain
 func (s *Servico) emailDeConfirmacao(p domain.Pedido) (domain.Email, error) {
 	dados := email.DadosDoPedidoConfirmado{
 		Numero: p.NumeroExibido(), TotalCentavos: p.TotalCentavos(),
-		Link: fmt.Sprintf("%s/pedido/%s?token=%s", s.appURL, p.ID, s.token(p.ID)),
+		Link: s.Link(p.ID),
 	}
 	for _, i := range p.Itens {
 		linha := fmt.Sprintf("%d× %s", i.Quantidade, i.Titulo)
@@ -360,6 +369,17 @@ func (s *Servico) token(id uuid.UUID) string {
 	mac := hmac.New(sha256.New, s.chave)
 	mac.Write(id[:])
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+}
+
+// Alcanca diz se quem pede alcança o pedido. É a mesma regra das rotas do pedido, usada pelo
+// pagamento e pelo cancelamento (RN-078, RN-087).
+func (s *Servico) Alcanca(p domain.Pedido, atual *sessao.Atual, token string) bool {
+	return s.acessivel(p, atual, token)
+}
+
+// Link é o endereço do pedido com o token, para os e-mails (RN-078).
+func (s *Servico) Link(id uuid.UUID) string {
+	return fmt.Sprintf("%s/pedido/%s?token=%s", s.appURL, id, s.token(id))
 }
 
 // acessivel diz se quem pede alcança o pedido: o dono logado ou quem tem o link (RN-016,

@@ -172,6 +172,7 @@ func (r *CuponsRepo) ClienteTemPedidoPago(ctx context.Context, usuarioID *uuid.U
 func (r *CuponsRepo) ReservarUso(ctx context.Context, u domain.ReservaDoCupom) error {
 	err := r.q.ReservarUsoDoCupom(ctx, sqlc.ReservarUsoDoCupomParams{
 		ID: domain.NovoID(), CupomID: u.CupomID, PedidoID: u.PedidoID, UsuarioID: u.UsuarioID, Cpf: u.CPF, DescontoCentavos: u.DescontoCentavos,
+		ReservadoAte: momento(&u.ReservadoAte),
 	})
 	if err != nil {
 		return fmt.Errorf("reservar uso do cupom: %w", traduzir(err))

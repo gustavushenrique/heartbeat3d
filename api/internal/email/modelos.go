@@ -175,3 +175,69 @@ func PedidoConfirmado(nome, destinatario string, d DadosDoPedidoConfirmado) (dom
 
 // Reais escreve centavos como o brasileiro lê: "R$ 1.234,56".
 func Reais(centavos int64) string { return domain.Reais(centavos) }
+
+// DadosDoPagamento é o que os e-mails do pagamento contam (RN-081 a RN-088).
+type DadosDoPagamento struct {
+	Numero string
+	// Link é o acompanhamento com o token (RN-078): funciona sem login.
+	Link string
+	// ValorCentavos é o total pago, ou o valor devolvido no estorno.
+	ValorCentavos int64
+	// Forma é "PIX" ou "CARTAO": o prazo de devolução depende dela (RN-083).
+	Forma string
+}
+
+// PagamentoAprovado é o aviso de que o pagamento entrou e o pedido foi para a fila (RN-081).
+func PagamentoAprovado(nome, destinatario string, d DadosDoPagamento) (domain.Email, error) {
+	return montar(domain.EmailPagamentoAprovado, destinatario, "Pagamento do pedido "+d.Numero+" confirmado", conteudo{
+		Saudacao: saudacao(nome),
+		Paragrafos: []string{
+			"O pagamento de " + Reais(d.ValorCentavos) + " do pedido " + d.Numero + " foi confirmado, e ele já está na fila de impressão.",
+			"O texto personalizado ainda pode ser corrigido na página do pedido até a impressão começar. Até lá, também dá para cancelar por lá, com o dinheiro devolvido.",
+			"Acompanhe o pedido por aqui, mesmo sem entrar na conta: " + d.Link,
+		},
+		Rodape: "Guarde este e-mail: o link acima dá acesso ao pedido.",
+	})
+}
+
+// PagamentoExpirado avisa que o prazo para pagar venceu e o pedido foi cancelado (RN-082).
+func PagamentoExpirado(nome, destinatario string, d DadosDoPagamento) (domain.Email, error) {
+	return montar(domain.EmailPagamentoExpirado, destinatario, "Pedido "+d.Numero+" cancelado: o prazo para pagar venceu", conteudo{
+		Saudacao: saudacao(nome),
+		Paragrafos: []string{
+			"O prazo para pagar o pedido " + d.Numero + " venceu antes de o pagamento ser confirmado, e ele foi cancelado. Nenhum valor foi cobrado.",
+			"Se ainda quiser as peças, é só fazer o pedido de novo na loja. Se usou cupom, ele volta a valer.",
+		},
+		Rodape: "Não fez esse pedido? Pode ignorar este e-mail.",
+	})
+}
+
+// PedidoCancelado confirma o cancelamento feito pelo cliente (RN-087). Com valor, diz que o
+// dinheiro volta e por onde.
+func PedidoCancelado(nome, destinatario string, d DadosDoPagamento) (domain.Email, error) {
+	paragrafos := []string{"O pedido " + d.Numero + " foi cancelado, como você pediu."}
+	if d.ValorCentavos > 0 {
+		paragrafos = append(paragrafos, devolucao(d))
+	}
+	paragrafos = append(paragrafos, "Detalhes do pedido: "+d.Link)
+	return montar(domain.EmailPedidoCancelado, destinatario, "Pedido "+d.Numero+" cancelado", conteudo{
+		Saudacao: saudacao(nome), Paragrafos: paragrafos,
+		Rodape: "Não pediu o cancelamento? Responda este e-mail.",
+	})
+}
+
+// EstornoFeito avisa da devolução feita pela loja (RN-083).
+func EstornoFeito(nome, destinatario string, d DadosDoPagamento) (domain.Email, error) {
+	return montar(domain.EmailEstornoFeito, destinatario, "Devolução no pedido "+d.Numero, conteudo{
+		Saudacao:   saudacao(nome),
+		Paragrafos: []string{devolucao(d), "Detalhes do pedido: " + d.Link},
+		Rodape:     "Alguma dúvida sobre a devolução? Responda este e-mail.",
+	})
+}
+
+func devolucao(d DadosDoPagamento) string {
+	if d.Forma == domain.PagamentoPix {
+		return "Devolvemos " + Reais(d.ValorCentavos) + " para a conta que pagou o Pix. Costuma cair em instantes."
+	}
+	return "Devolvemos " + Reais(d.ValorCentavos) + " no cartão. O valor aparece na fatura em até duas faturas, conforme o banco emissor."
+}

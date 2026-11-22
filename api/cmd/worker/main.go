@@ -12,15 +12,19 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/robfig/cron/v3"
 
 	"github.com/gustavushenrique/heartbeat3d/api/internal/armazenamento"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/config"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/email"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/pagamento"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/banners"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pagamentos"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 )
 
 // Teto de uma execução de rotina. O lote de e-mails tem 20 mensagens com 30 s de prazo cada.
@@ -71,7 +75,32 @@ func executar() error {
 	})
 	faxinaDasImagens := banners.NewFaxina(postgres.NewBannersRepo(pool), arquivos)
 
+	// O serviço de pedidos entra só pelo link assinado dos e-mails (RN-078): o worker não cria
+	// pedido, e por isso não precisa do carrinho.
+	links, err := pedidos.New(pedidos.Dependencias{
+		Leitura: postgres.NewPedidosRepo(pool), SegredoDoAcompanhamento: []byte(cfg.JWTSecret), AppURL: cfg.AppURL,
+	})
+	if err != nil {
+		return err
+	}
+	servicoDePagamentos := pagamentos.New(pagamentos.Dependencias{
+		Transacao: func(ctx context.Context, operacao func(pagamentos.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+				return operacao(postgres.NewPagamentosRepo(tx))
+			})
+		},
+		Leitura: postgres.NewPagamentosRepo(pool),
+		Gateway: pagamento.NewMercadoPago(pagamento.ConfigMercadoPago{
+			Endereco: cfg.Pagamento.URL, Token: cfg.Pagamento.Token, SegredoDoAviso: cfg.Pagamento.SegredoDoAviso,
+		}),
+		Pedidos: links,
+	})
+
 	rotinas := []rotina{
+		// RN-082: o Pix vence em 15 minutos; a rodada de 1 minuto cancela o pedido logo depois.
+		{"cancelar pedidos com o prazo de pagamento vencido", "@every 1m", contando("pedidos vencidos cancelados", servicoDePagamentos.ExpirarVencidos)},
+		// RN-081: o aviso que falhou (o gateway fora do ar, a cobrança ainda não gravada) é tratado de novo.
+		{"tratar de novo avisos do gateway", "@every 1m", contando("avisos do gateway tratados de novo", servicoDePagamentos.ReprocessarAvisos)},
 		{"enviar e-mails pendentes", "@every 10s", despachante.EnviarPendentes},
 		{"devolver e-mails presos", "@every 1m", despachante.DevolverPresos},
 		{"limpar e-mails enviados", "@every 1h", despachante.LimparEnviados},
@@ -135,4 +164,16 @@ func configurarLog(cfg config.Config) {
 		manipulador = slog.NewJSONHandler(os.Stdout, opcoes)
 	}
 	slog.SetDefault(slog.New(manipulador))
+}
+
+// contando adapta a rotina que devolve quantos itens tratou: registra no log só quando houve
+// algum, para a rodada vazia de cada minuto não encher o log.
+func contando(rotulo string, rodar func(context.Context) (int, error)) func(context.Context) error {
+	return func(ctx context.Context) error {
+		n, err := rodar(ctx)
+		if n > 0 {
+			slog.InfoContext(ctx, rotulo, "quantidade", n)
+		}
+		return err
+	}
 }

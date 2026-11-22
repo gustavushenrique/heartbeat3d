@@ -16,6 +16,10 @@ import (
 // vale o IP da conexão, e o cabeçalho forjado é ignorado.
 var cabecalhosDeIP = []string{"CF-Connecting-IP", "X-Forwarded-For"}
 
+// caminhoDoAvisoDePagamento é onde o Mercado Pago entrega os avisos (RN-081). É o mesmo endereço
+// configurado no painel de Webhooks.
+const caminhoDoAvisoDePagamento = "/api/v1/webhooks/pagamentos"
+
 // dependencias é o que as rotas precisam para existir. Cresce a cada módulo.
 type dependencias struct {
 	saude        *handler.SaudeHandler
@@ -27,6 +31,7 @@ type dependencias struct {
 	produtos     *handler.ProdutosHandler
 	carrinho     *handler.CarrinhoHandler
 	pedidos      *handler.PedidosHandler
+	pagamentos   *handler.PagamentosHandler
 	cupons       *handler.CuponsHandler
 	banners      *handler.BannersHandler
 	autenticador middleware.Autenticador
@@ -55,7 +60,7 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 		middleware.Log(),
 		middleware.Recuperacao(),
 		middleware.CORS(cfg.AppURL),
-		middleware.NewLimitadorPorIP(ctx, cfg.LimitePorMinuto).Middleware(),
+		middleware.NewLimitadorPorIP(ctx, cfg.LimitePorMinuto).MiddlewareExceto(caminhoDoAvisoDePagamento),
 		// RN-172: a imagem de banner é a única rota com arquivo até agora, com limite próprio.
 		middleware.LimiteDeCorpo(middleware.LimiteCorpoJSON, map[string]int64{
 			"/api/v1/admin/banners/imagens": middleware.LimiteCorpoImagemDeBanner,
@@ -124,6 +129,13 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	pedidos.POST("", middleware.NewLimitadorPorIP(ctx, cfg.LimiteCarrinhoPorMinuto).Middleware(), deps.pedidos.Criar)
 	pedidos.GET("/:id", deps.pedidos.Obter)
 	pedidos.PUT("/:id/itens/:item_id/texto", deps.pedidos.CorrigirTexto)
+	// RN-080 a RN-087: cobrar, acompanhar e cancelar, pelo dono logado ou pelo link do e-mail.
+	pedidos.POST("/:id/pagamento", middleware.NewLimitadorPorIP(ctx, cfg.LimiteCarrinhoPorMinuto).Middleware(), deps.pagamentos.Cobrar)
+	pedidos.GET("/:id/pagamento", deps.pagamentos.Situacao)
+	pedidos.POST("/:id/cancelamento", deps.pagamentos.Cancelar)
+
+	// RN-081: o aviso do gateway, protegido pela assinatura e fora do teto por IP.
+	roteador.POST(caminhoDoAvisoDePagamento, deps.pagamentos.Aviso)
 
 	// RN-014: o papel é exigido aqui, no registro do grupo.
 	admin := v1.Group("/admin", autenticado, middleware.ExigeAdmin())
@@ -167,6 +179,11 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	admin.DELETE("/kits/:id", deps.produtos.ExcluirKit)
 	// Cadastro de cupons (módulo 7.2). Desativar é rota própria: é o caminho do cupom já usado
 	// (RN-069), que não se exclui.
+	// RN-083: o estorno do pedido. A tela de detalhe completa é do módulo 9.
+	admin.GET("/pedidos/:id/pagamentos", deps.pagamentos.Resumo)
+	admin.POST("/pedidos/:id/estornos", deps.pagamentos.Estornar)
+	admin.POST("/pedidos/:id/estornos/manual", deps.pagamentos.EstornoManual)
+
 	admin.GET("/cupons", deps.cupons.Listar)
 	admin.POST("/cupons", deps.cupons.Criar)
 	admin.GET("/cupons/:id", deps.cupons.Obter)

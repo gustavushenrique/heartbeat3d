@@ -153,6 +153,7 @@ func (r *PedidosRepo) CriarPedido(ctx context.Context, p domain.Pedido) error {
 		EmbrulhoCentavos: p.EmbrulhoCentavos, TotalCentavos: p.TotalCentavos(), FormaPagamento: p.FormaPagamento,
 		DiasProducao: p.DiasProducao, TextoConferidoEm: momento(p.TextoConferidoEm),
 		ChaveIdempotencia: p.Chave, RequisicaoHash: p.RequisicaoHash, CupomCodigo: texto(p.CupomCodigo),
+		PagamentoExpiraEm: p.PagamentoExpiraEm,
 	}
 	if p.Frete.PrazoDias != nil {
 		params.FretePrazoDias = pgtype.Int4{Int32: *p.Frete.PrazoDias, Valid: true}
@@ -180,6 +181,7 @@ func (r *PedidosRepo) CriarPedido(ctx context.Context, p domain.Pedido) error {
 			TextoPersonalizado: texto(i.TextoPersonalizado), Detalhe: detalhe, Quantidade: i.Quantidade,
 			PrecoUnitarioCentavos: i.PrecoUnitarioCentavos, DescontoCentavos: i.DescontoCentavos,
 			TotalCentavos: i.TotalCentavos(), DiasProducao: i.DiasProducao,
+			DescontoPagamentoCentavos: i.DescontoPagamentoCentavos,
 		})
 		if err != nil {
 			return fmt.Errorf("criar item do pedido: %w", traduzir(err))
@@ -325,6 +327,7 @@ func pedidoDoBanco(l sqlc.Pedido) domain.Pedido {
 		EmbrulhoCentavos: l.EmbrulhoCentavos, FormaPagamento: l.FormaPagamento, DiasProducao: l.DiasProducao,
 		TextoConferidoEm: ponteiroDeMomento(l.TextoConferidoEm), Chave: l.ChaveIdempotencia,
 		RequisicaoHash: l.RequisicaoHash, CriadoEm: l.CriadoEm, CupomCodigo: l.CupomCodigo.String,
+		PagamentoExpiraEm: l.PagamentoExpiraEm, PagoEm: ponteiroDeMomento(l.PagoEm),
 	}
 	if l.FretePrazoDias.Valid {
 		prazo := l.FretePrazoDias.Int32
@@ -353,7 +356,8 @@ func itemDoBanco(l sqlc.PedidoItem) (domain.ItemDoPedido, error) {
 		Titulo: l.Titulo, Descricao: l.Descricao, Material: l.Material.String, Paleta: l.Paleta.String,
 		TextoPersonalizado: l.TextoPersonalizado.String, Detalhe: gravado.paraDominio(), Quantidade: l.Quantidade,
 		PrecoUnitarioCentavos: l.PrecoUnitarioCentavos, DescontoCentavos: l.DescontoCentavos,
-		DiasProducao: l.DiasProducao, TextoCorrigidoEm: ponteiroDeMomento(l.TextoCorrigidoEm),
+		DescontoPagamentoCentavos: l.DescontoPagamentoCentavos,
+		DiasProducao:              l.DiasProducao, TextoCorrigidoEm: ponteiroDeMomento(l.TextoCorrigidoEm),
 	}, nil
 }
 

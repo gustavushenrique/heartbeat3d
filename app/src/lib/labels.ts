@@ -16,7 +16,6 @@ export const statusLabel: Record<OrderStatus, string> = {
 export const paymentLabel: Record<PaymentMethod, string> = {
   pix: 'Pix',
   cartao: 'Cartão de crédito',
-  boleto: 'Boleto',
 };
 
 export const materialShort: Record<Material, string> = { pla: 'PLA', petg: 'PETG' };

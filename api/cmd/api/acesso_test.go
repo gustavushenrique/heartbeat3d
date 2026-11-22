@@ -29,6 +29,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/cupons"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pagamentos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/produtos"
@@ -80,6 +81,9 @@ type loja struct {
 	cep      *cepFalso
 	cotador  *cotadorFalso
 	arquivos *arquivosEmMemoria
+	// gateway é o Mercado Pago falso; pagamentos é o serviço, para chamar as rotinas do worker.
+	gateway    *gatewayFalso
+	pagamentos *pagamentos.Servico
 }
 
 func novaLoja(t *testing.T) *loja {
@@ -97,7 +101,7 @@ func novaLojaComLimite(t *testing.T, limiteAuth int) *loja {
 func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	banco.Limpar(t, "usuario", "email_saida", "evento_auditoria", "cupom")
+	banco.Limpar(t, "usuario", "email_saida", "evento_auditoria", "cupom", "evento_pagamento")
 	ctx, cancelar := context.WithCancel(context.Background())
 	t.Cleanup(cancelar)
 
@@ -149,14 +153,26 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		Agora:                   relogio.Agora,
 	})
 	require.NoError(t, err)
+	gateway := novoGatewayFalso()
+	servicoDePagamentos := pagamentos.New(pagamentos.Dependencias{
+		Transacao: func(ctx context.Context, operacao func(pagamentos.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
+				return operacao(postgres.NewPagamentosRepo(tx))
+			})
+		},
+		Leitura: postgres.NewPagamentosRepo(banco.App),
+		Gateway: gateway,
+		Pedidos: servicoDePedidos,
+	})
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
-		saude:    handler.NewSaudeHandler(),
-		acesso:   handler.NewAcessoHandler(servico, cookies),
-		clientes: handler.NewClientesHandler(servicoDeClientes),
-		cep:      handler.NewCEPHandler(consultaDeCEP),
-		catalogo: handler.NewCatalogoHandler(servicoDeCatalogo),
-		carrinho: handler.NewCarrinhoHandler(servicoDeCarrinho),
-		pedidos:  handler.NewPedidosHandler(servicoDePedidos),
+		saude:      handler.NewSaudeHandler(),
+		acesso:     handler.NewAcessoHandler(servico, cookies),
+		clientes:   handler.NewClientesHandler(servicoDeClientes),
+		cep:        handler.NewCEPHandler(consultaDeCEP),
+		catalogo:   handler.NewCatalogoHandler(servicoDeCatalogo),
+		carrinho:   handler.NewCarrinhoHandler(servicoDeCarrinho),
+		pedidos:    handler.NewPedidosHandler(servicoDePedidos),
+		pagamentos: handler.NewPagamentosHandler(servicoDePagamentos),
 		cupons: handler.NewCuponsHandler(cupons.New(
 			func(ctx context.Context, operacao func(cupons.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
@@ -195,7 +211,10 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		cookies:      cookies,
 	})
 	require.NoError(t, err)
-	return &loja{t: t, roteador: roteador, servico: servico, relogio: relogio, cep: consultaDeCEP, cotador: cotador, arquivos: arquivos}
+	return &loja{
+		t: t, roteador: roteador, servico: servico, relogio: relogio, cep: consultaDeCEP, cotador: cotador, arquivos: arquivos,
+		gateway: gateway, pagamentos: servicoDePagamentos,
+	}
 }
 
 // navegador guarda os cookies e o token de acesso, como o front faz.

@@ -7,6 +7,8 @@ import { queryKeys, usePedido } from '@/api/queries';
 import { Button, ButtonLink, Icon, ProductVisual, TextField } from '@/components/ds';
 import { notify } from '@/components/Toast';
 import { useSession } from '@/features/account/session';
+import { CancelarPedido } from '@/features/pagamento/CancelarPedido';
+import { PagamentoDoPedido } from '@/features/pagamento/PagamentoDoPedido';
 import { nomeDoStatus } from '@/features/pedidos/nomes';
 import { StatusDoPedidoBadge } from '@/features/pedidos/status';
 import { formatMoney, plural } from '@/lib/format';
@@ -33,7 +35,14 @@ function passoAtual(status: StatusDoPedido, passos: StatusDoPedido[]): number {
   return passos.indexOf(status);
 }
 
-const NOME_DO_PAGAMENTO: Record<Pedido['forma_pagamento'], string> = { PIX: 'Pix', CARTAO: 'Cartão de crédito', BOLETO: 'Boleto' };
+const NOME_DO_PAGAMENTO: Record<Pedido['forma_pagamento'], string> = { PIX: 'Pix', CARTAO: 'Cartão de crédito' };
+
+/** A situação do pagamento na linha do resumo (RN-081, RN-082, RN-087). */
+function situacaoDoPagamento(p: Pedido): string {
+  if (p.status === 'AGUARDANDO_PAGAMENTO') return 'aguardando';
+  if (p.status === 'CANCELADO') return p.pago_em ? 'devolvido' : 'não pago';
+  return 'aprovado';
+}
 
 export function OrderPage() {
   const { id = '' } = useParams();
@@ -68,16 +77,17 @@ function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
   const passos = retirada ? PASSOS_DA_RETIRADA : PASSOS_DA_ENTREGA;
   const atual = passoAtual(pedido.status, passos);
   const aguardando = pedido.status === 'AGUARDANDO_PAGAMENTO';
+  const cancelado = pedido.status === 'CANCELADO';
   const entrega = pedido.entrega;
 
   return (
     <main className={`container ${styles.page}`}>
       <section className={styles.hero}>
         <span className={styles.check}>
-          <Icon name="check" size={32} strokeWidth={2.5} />
+          <Icon name={cancelado ? 'x' : 'check'} size={32} strokeWidth={2.5} />
         </span>
-        <code className={styles.code}>HTTP/1.1 201 Created</code>
-        <h1 className={styles.title}>Pedido confirmado!</h1>
+        <code className={styles.code}>{cancelado ? 'HTTP/1.1 410 Gone' : 'HTTP/1.1 201 Created'}</code>
+        <h1 className={styles.title}>{cancelado ? 'Pedido cancelado' : 'Pedido confirmado!'}</h1>
         <p className={styles.lead}>
           Pedido <strong className={styles.number}>{pedido.numero_exibido}</strong>. Enviamos os detalhes para{' '}
           <strong className={styles.strong}>{pedido.cliente.email}</strong> e avisamos por WhatsApp a cada etapa.
@@ -97,29 +107,35 @@ function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
         )}
       </section>
 
+      <PagamentoDoPedido pedido={pedido} token={token} />
+
       <section aria-labelledby="andamento" className={styles.panel}>
         <h2 id="andamento" className={styles.h2}>
           O que acontece agora
         </h2>
         {aguardando && <p className={styles.muted}>A produção começa assim que o pagamento for confirmado.</p>}
-        <ol className={styles.timeline}>
-          {passos.map((passo, i) => {
-            const alcancado = atual >= 0 && i <= atual;
-            const corrente = i === atual;
-            return (
-              <li key={passo} aria-current={corrente ? 'step' : undefined} className={styles.step}>
-                <span className={alcancado ? styles.barOn : styles.bar} />
-                <span className={[styles.stepName, alcancado && styles.stepReached, corrente && styles.stepCurrent].filter(Boolean).join(' ')}>
-                  {alcancado && <Icon name="check" size={14} strokeWidth={2.5} />}
-                  {nomeDoStatus[passo]}
-                  {alcancado && !corrente && <span className="visually-hidden"> (concluído)</span>}
-                  {corrente && <span className="visually-hidden"> (etapa atual)</span>}
-                </span>
-                <span className={styles.stepDetail}>{DETALHE_DO_PASSO[passo]}</span>
-              </li>
-            );
-          })}
-        </ol>
+        {cancelado ? (
+          <p className={styles.muted}>Este pedido foi cancelado e não vai ser produzido. Se ele foi pago, o valor volta pelo mesmo meio do pagamento.</p>
+        ) : (
+          <ol className={styles.timeline}>
+            {passos.map((passo, i) => {
+              const alcancado = atual >= 0 && i <= atual;
+              const corrente = i === atual;
+              return (
+                <li key={passo} aria-current={corrente ? 'step' : undefined} className={styles.step}>
+                  <span className={alcancado ? styles.barOn : styles.bar} />
+                  <span className={[styles.stepName, alcancado && styles.stepReached, corrente && styles.stepCurrent].filter(Boolean).join(' ')}>
+                    {alcancado && <Icon name="check" size={14} strokeWidth={2.5} />}
+                    {nomeDoStatus[passo]}
+                    {alcancado && !corrente && <span className="visually-hidden"> (concluído)</span>}
+                    {corrente && <span className="visually-hidden"> (etapa atual)</span>}
+                  </span>
+                  <span className={styles.stepDetail}>{DETALHE_DO_PASSO[passo]}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </section>
 
       <div className={styles.columns}>
@@ -139,7 +155,7 @@ function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
             <div className={styles.line}>
               <dt>Pagamento</dt>
               <dd>
-                {NOME_DO_PAGAMENTO[pedido.forma_pagamento]} · {aguardando ? 'aguardando' : 'aprovado'}
+                {NOME_DO_PAGAMENTO[pedido.forma_pagamento]} · {situacaoDoPagamento(pedido)}
               </dd>
             </div>
             <div className={styles.line}>
@@ -185,6 +201,12 @@ function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
                 <dd>− {formatMoney(pedido.desconto_centavos)}</dd>
               </div>
             )}
+            {pedido.desconto_pagamento_centavos > 0 && (
+              <div className={styles.line}>
+                <dt>Desconto do Pix</dt>
+                <dd>− {formatMoney(pedido.desconto_pagamento_centavos)}</dd>
+              </div>
+            )}
             <div className={styles.total}>
               <dt>Total</dt>
               <dd>{formatMoney(pedido.total_centavos)}</dd>
@@ -203,6 +225,7 @@ function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
           Voltar para a loja
         </ButtonLink>
       </div>
+      <CancelarPedido pedido={pedido} token={token} />
     </main>
   );
 }

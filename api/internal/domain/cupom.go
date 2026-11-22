@@ -285,6 +285,8 @@ type ReservaDoCupom struct {
 	UsuarioID        uuid.UUID
 	CPF              string
 	DescontoCentavos int64
+	// ReservadoAte é o prazo de pagamento do pedido (RN-082): a vaga não fica presa além dele.
+	ReservadoAte time.Time
 }
 
 // ---------- Admin ----------

@@ -190,6 +190,23 @@ type Endereco struct {
 	ExcluidoEm   pgtype.Timestamptz
 }
 
+type Estorno struct {
+	ID                    uuid.UUID
+	PagamentoID           uuid.UUID
+	ValorCentavos         int64
+	IncluiFrete           bool
+	Motivo                string
+	Origem                string
+	UsuarioID             uuid.NullUUID
+	Situacao              string
+	GatewayID             pgtype.Text
+	TaxaDevolvidaCentavos pgtype.Int8
+	Comprovante           pgtype.Text
+	ChaveIdempotencia     uuid.UUID
+	CriadoEm              time.Time
+	AtualizadoEm          time.Time
+}
+
 type EventoAuditorium struct {
 	ID         uuid.UUID
 	Entidade   string
@@ -201,6 +218,19 @@ type EventoAuditorium struct {
 	RequestID  pgtype.Text
 	Ip         *netip.Addr
 	CriadoEm   time.Time
+}
+
+type EventoPagamento struct {
+	ID           uuid.UUID
+	Gateway      string
+	EventoID     string
+	Tipo         string
+	RecursoID    string
+	Payload      []byte
+	ProcessadoEm pgtype.Timestamptz
+	Tentativas   int32
+	Erro         pgtype.Text
+	CriadoEm     time.Time
 }
 
 type Formato struct {
@@ -312,6 +342,29 @@ type MontadorMaterial struct {
 	Ordem             int32
 }
 
+type Pagamento struct {
+	ID                   uuid.UUID
+	PedidoID             uuid.UUID
+	Forma                string
+	Gateway              string
+	GatewayOrderID       string
+	GatewayPagamentoID   pgtype.Text
+	Situacao             string
+	SituacaoDetalhe      pgtype.Text
+	ValorCentavos        int64
+	Parcelas             pgtype.Int4
+	ValorClienteCentavos pgtype.Int8
+	TaxaCentavos         pgtype.Int8
+	LiquidoCentavos      pgtype.Int8
+	PixCopiaCola         pgtype.Text
+	PixQrBase64          pgtype.Text
+	ExpiraEm             pgtype.Timestamptz
+	AprovadoEm           pgtype.Timestamptz
+	ChaveIdempotencia    uuid.UUID
+	CriadoEm             time.Time
+	AtualizadoEm         time.Time
+}
+
 type Paletum struct {
 	ID               uuid.UUID
 	Slug             string
@@ -368,6 +421,8 @@ type Pedido struct {
 	CriadoEm                  time.Time
 	AtualizadoEm              time.Time
 	CupomCodigo               pgtype.Text
+	PagamentoExpiraEm         time.Time
+	PagoEm                    pgtype.Timestamptz
 }
 
 type PedidoContador struct {
@@ -387,26 +442,27 @@ type PedidoHistorico struct {
 }
 
 type PedidoItem struct {
-	ID                    uuid.UUID
-	PedidoID              uuid.UUID
-	Ordem                 int32
-	Tipo                  string
-	ProdutoOpcaoID        uuid.NullUUID
-	KitID                 uuid.NullUUID
-	Titulo                string
-	Descricao             string
-	Material              pgtype.Text
-	Paleta                pgtype.Text
-	TextoPersonalizado    pgtype.Text
-	Detalhe               []byte
-	Quantidade            int32
-	PrecoUnitarioCentavos int64
-	DescontoCentavos      int64
-	TotalCentavos         int64
-	DiasProducao          int32
-	TextoCorrigidoEm      pgtype.Timestamptz
-	CriadoEm              time.Time
-	AtualizadoEm          time.Time
+	ID                        uuid.UUID
+	PedidoID                  uuid.UUID
+	Ordem                     int32
+	Tipo                      string
+	ProdutoOpcaoID            uuid.NullUUID
+	KitID                     uuid.NullUUID
+	Titulo                    string
+	Descricao                 string
+	Material                  pgtype.Text
+	Paleta                    pgtype.Text
+	TextoPersonalizado        pgtype.Text
+	Detalhe                   []byte
+	Quantidade                int32
+	PrecoUnitarioCentavos     int64
+	DescontoCentavos          int64
+	TotalCentavos             int64
+	DiasProducao              int32
+	TextoCorrigidoEm          pgtype.Timestamptz
+	CriadoEm                  time.Time
+	AtualizadoEm              time.Time
+	DescontoPagamentoCentavos int64
 }
 
 type Produto struct {

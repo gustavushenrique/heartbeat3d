@@ -14,7 +14,7 @@ import (
 )
 
 const buscarPedido = `-- name: BuscarPedido :one
-SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo FROM pedido WHERE id = $1
+SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo, pagamento_expira_em, pago_em FROM pedido WHERE id = $1
 `
 
 func (q *Queries) BuscarPedido(ctx context.Context, id uuid.UUID) (Pedido, error) {
@@ -61,12 +61,14 @@ func (q *Queries) BuscarPedido(ctx context.Context, id uuid.UUID) (Pedido, error
 		&i.CriadoEm,
 		&i.AtualizadoEm,
 		&i.CupomCodigo,
+		&i.PagamentoExpiraEm,
+		&i.PagoEm,
 	)
 	return i, err
 }
 
 const buscarPedidoParaAlterar = `-- name: BuscarPedidoParaAlterar :one
-SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo FROM pedido WHERE id = $1 FOR UPDATE
+SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo, pagamento_expira_em, pago_em FROM pedido WHERE id = $1 FOR UPDATE
 `
 
 // A correção do texto trava o pedido: a mudança para IMPRIMINDO espera, e vice-versa (RN-075).
@@ -114,6 +116,8 @@ func (q *Queries) BuscarPedidoParaAlterar(ctx context.Context, id uuid.UUID) (Pe
 		&i.CriadoEm,
 		&i.AtualizadoEm,
 		&i.CupomCodigo,
+		&i.PagamentoExpiraEm,
+		&i.PagoEm,
 	)
 	return i, err
 }
@@ -211,32 +215,34 @@ func (q *Queries) CorrigirTextoDoItem(ctx context.Context, arg CorrigirTextoDoIt
 const criarItemDoPedido = `-- name: CriarItemDoPedido :exec
 INSERT INTO pedido_item (
     id, pedido_id, ordem, tipo, produto_opcao_id, kit_id, titulo, descricao, material, paleta, texto_personalizado,
-    detalhe, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, dias_producao
+    detalhe, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, dias_producao,
+    desconto_pagamento_centavos
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8,
     $9, $10, $11, $12, $13,
-    $14, $15, $16, $17
+    $14, $15, $16, $17, $18
 )
 `
 
 type CriarItemDoPedidoParams struct {
-	ID                    uuid.UUID
-	PedidoID              uuid.UUID
-	Ordem                 int32
-	Tipo                  string
-	ProdutoOpcaoID        uuid.NullUUID
-	KitID                 uuid.NullUUID
-	Titulo                string
-	Descricao             string
-	Material              pgtype.Text
-	Paleta                pgtype.Text
-	TextoPersonalizado    pgtype.Text
-	Detalhe               []byte
-	Quantidade            int32
-	PrecoUnitarioCentavos int64
-	DescontoCentavos      int64
-	TotalCentavos         int64
-	DiasProducao          int32
+	ID                        uuid.UUID
+	PedidoID                  uuid.UUID
+	Ordem                     int32
+	Tipo                      string
+	ProdutoOpcaoID            uuid.NullUUID
+	KitID                     uuid.NullUUID
+	Titulo                    string
+	Descricao                 string
+	Material                  pgtype.Text
+	Paleta                    pgtype.Text
+	TextoPersonalizado        pgtype.Text
+	Detalhe                   []byte
+	Quantidade                int32
+	PrecoUnitarioCentavos     int64
+	DescontoCentavos          int64
+	TotalCentavos             int64
+	DiasProducao              int32
+	DescontoPagamentoCentavos int64
 }
 
 func (q *Queries) CriarItemDoPedido(ctx context.Context, arg CriarItemDoPedidoParams) error {
@@ -258,6 +264,7 @@ func (q *Queries) CriarItemDoPedido(ctx context.Context, arg CriarItemDoPedidoPa
 		arg.DescontoCentavos,
 		arg.TotalCentavos,
 		arg.DiasProducao,
+		arg.DescontoPagamentoCentavos,
 	)
 	return err
 }
@@ -269,7 +276,7 @@ INSERT INTO pedido (
     entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome,
     frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos,
     embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem,
-    presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, cupom_codigo
+    presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, cupom_codigo, pagamento_expira_em
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9,
     $10, $11, $12, $13,
@@ -277,7 +284,8 @@ INSERT INTO pedido (
     $18, $19, $20, $21, $22, $23,
     $24, $25, $26, $27, $28,
     $29, $30, $31, $32, $33, $34,
-    $35, $36, $37, $38
+    $35, $36, $37, $38,
+    $39
 )
 `
 
@@ -320,6 +328,7 @@ type CriarPedidoParams struct {
 	ChaveIdempotencia         uuid.UUID
 	RequisicaoHash            string
 	CupomCodigo               pgtype.Text
+	PagamentoExpiraEm         time.Time
 }
 
 func (q *Queries) CriarPedido(ctx context.Context, arg CriarPedidoParams) error {
@@ -362,6 +371,7 @@ func (q *Queries) CriarPedido(ctx context.Context, arg CriarPedidoParams) error 
 		arg.ChaveIdempotencia,
 		arg.RequisicaoHash,
 		arg.CupomCodigo,
+		arg.PagamentoExpiraEm,
 	)
 	return err
 }
@@ -421,7 +431,7 @@ func (q *Queries) ListarHistoricoDoPedido(ctx context.Context, pedidoID uuid.UUI
 }
 
 const listarItensDoPedido = `-- name: ListarItensDoPedido :many
-SELECT id, pedido_id, ordem, tipo, produto_opcao_id, kit_id, titulo, descricao, material, paleta, texto_personalizado, detalhe, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, dias_producao, texto_corrigido_em, criado_em, atualizado_em FROM pedido_item WHERE pedido_id = $1 ORDER BY ordem
+SELECT id, pedido_id, ordem, tipo, produto_opcao_id, kit_id, titulo, descricao, material, paleta, texto_personalizado, detalhe, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, dias_producao, texto_corrigido_em, criado_em, atualizado_em, desconto_pagamento_centavos FROM pedido_item WHERE pedido_id = $1 ORDER BY ordem
 `
 
 func (q *Queries) ListarItensDoPedido(ctx context.Context, pedidoID uuid.UUID) ([]PedidoItem, error) {
@@ -454,6 +464,7 @@ func (q *Queries) ListarItensDoPedido(ctx context.Context, pedidoID uuid.UUID) (
 			&i.TextoCorrigidoEm,
 			&i.CriadoEm,
 			&i.AtualizadoEm,
+			&i.DescontoPagamentoCentavos,
 		); err != nil {
 			return nil, err
 		}
@@ -466,7 +477,7 @@ func (q *Queries) ListarItensDoPedido(ctx context.Context, pedidoID uuid.UUID) (
 }
 
 const listarItensDosPedidos = `-- name: ListarItensDosPedidos :many
-SELECT id, pedido_id, ordem, tipo, produto_opcao_id, kit_id, titulo, descricao, material, paleta, texto_personalizado, detalhe, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, dias_producao, texto_corrigido_em, criado_em, atualizado_em FROM pedido_item WHERE pedido_id = ANY($1::uuid[]) ORDER BY pedido_id, ordem
+SELECT id, pedido_id, ordem, tipo, produto_opcao_id, kit_id, titulo, descricao, material, paleta, texto_personalizado, detalhe, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, dias_producao, texto_corrigido_em, criado_em, atualizado_em, desconto_pagamento_centavos FROM pedido_item WHERE pedido_id = ANY($1::uuid[]) ORDER BY pedido_id, ordem
 `
 
 func (q *Queries) ListarItensDosPedidos(ctx context.Context, pedidoIds []uuid.UUID) ([]PedidoItem, error) {
@@ -499,6 +510,7 @@ func (q *Queries) ListarItensDosPedidos(ctx context.Context, pedidoIds []uuid.UU
 			&i.TextoCorrigidoEm,
 			&i.CriadoEm,
 			&i.AtualizadoEm,
+			&i.DescontoPagamentoCentavos,
 		); err != nil {
 			return nil, err
 		}
@@ -511,7 +523,7 @@ func (q *Queries) ListarItensDosPedidos(ctx context.Context, pedidoIds []uuid.UU
 }
 
 const listarPedidosDoUsuario = `-- name: ListarPedidosDoUsuario :many
-SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo FROM pedido WHERE usuario_id = $1
+SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo, pagamento_expira_em, pago_em FROM pedido WHERE usuario_id = $1
 ORDER BY criado_em DESC, id DESC
 LIMIT $3 OFFSET $2
 `
@@ -572,6 +584,8 @@ func (q *Queries) ListarPedidosDoUsuario(ctx context.Context, arg ListarPedidosD
 			&i.CriadoEm,
 			&i.AtualizadoEm,
 			&i.CupomCodigo,
+			&i.PagamentoExpiraEm,
+			&i.PagoEm,
 		); err != nil {
 			return nil, err
 		}

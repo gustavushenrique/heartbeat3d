@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ApiError } from '@/api/client';
-import { cotarFrete, criarPedido, type CotacaoDeFrete } from '@/api/endpoints';
+import { cotarFrete, criarPedido, type CarrinhoCalculado, type CotacaoDeFrete } from '@/api/endpoints';
 import { queryKeys } from '@/api/queries';
 import type { PaymentMethod } from '@/api/types';
 import { Button, CartSummary, Icon, OptionGroup, TextField } from '@/components/ds';
@@ -36,12 +36,30 @@ function textoDoItem(i: CartItem): string {
   return i.customText?.trim() ?? '';
 }
 
-// TODO(decisão): desconto do Pix ([X]%) e parcelamento no cartão ([N]x).
-const PAYMENTS: { value: PaymentMethod; label: string; detail: string }[] = [
-  { value: 'pix', label: 'Pix', detail: '[X]% de desconto' },
-  { value: 'cartao', label: 'Cartão de crédito', detail: 'Até [N]x' },
-  { value: 'boleto', label: 'Boleto', detail: 'Produção começa após compensar' },
-];
+/**
+ * As formas de pagamento com as condições do servidor (RN-085, RN-086): o desconto do Pix e a
+ * escada do sem juros vêm do cálculo do carrinho. O total com frete só fecha aqui, e a escada é
+ * aplicada sobre ele, como o servidor faz no pedido.
+ */
+function formasDePagamento(calculo: CarrinhoCalculado | undefined, totalCartao: number): { value: PaymentMethod; label: string; detail: string }[] {
+  const pagamento = calculo?.pagamento;
+  if (!pagamento) {
+    return [
+      { value: 'pix', label: 'Pix', detail: 'Com desconto' },
+      { value: 'cartao', label: 'Cartão de crédito', detail: 'Em parcelas' },
+    ];
+  }
+  const semJuros = pagamento.parcelas.sem_juros.filter((f) => totalCartao >= f.a_partir_de_centavos).at(-1)?.parcelas ?? 1;
+  const percentual = Number(pagamento.pix_desconto_percentual).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  return [
+    { value: 'pix', label: 'Pix', detail: `${percentual}% de desconto · ${formatMoney(totalCartao - pagamento.pix_desconto_centavos)}` },
+    {
+      value: 'cartao',
+      label: 'Cartão de crédito',
+      detail: semJuros > 1 ? `Até ${semJuros}x sem juros · até ${pagamento.parcelas.maximo}x` : `À vista · até ${pagamento.parcelas.maximo}x com juros`,
+    },
+  ];
+}
 
 export function CheckoutPage() {
   const items = useCart((s) => s.items);
@@ -106,6 +124,7 @@ export function CheckoutPage() {
 
   const shippingId = useWatch({ control, name: 'shippingOptionId' });
   const cepDigitado = useWatch({ control, name: 'cep' });
+  const formaEscolhida = useWatch({ control, name: 'paymentMethod' });
   const selected = options?.find((o) => o.id === shippingId);
   const needsAddress = !!selected && selected.id !== PICKUP_ID;
 
@@ -165,7 +184,7 @@ export function CheckoutPage() {
 
   // O aviso acompanha o pedido: 102 enquanto o servidor confere, depois 201 ou o erro dele, no
   // mesmo aviso. O erro de campo continua aparecendo no formulário (onError da mutação).
-  // TODO(decisão): o texto do 102 passa a "confirmando o pagamento" quando o pagamento existir (módulo 8).
+  // O pagamento é feito na página do pedido, depois de criado (módulo 8): aqui o 102 é só do pedido.
   const onSubmit = handleSubmit((f) => {
     // O botão fica desabilitado durante o envio; isto barra o Enter repetido no meio do caminho.
     if (order.isPending) return;
@@ -193,6 +212,10 @@ export function CheckoutPage() {
   const embrulhoCentavos = calculo?.embrulho_centavos ?? 0;
   const precoDoEmbrulho = calculo?.embrulho_preco_centavos;
   const shippingCents = selected?.valor_centavos;
+  const totalSemPix = subtotal - desconto + (shippingCents ?? 0) + (embrulho ? embrulhoCentavos || (precoDoEmbrulho ?? 0) : 0);
+  // RN-086: no Pix, o desconto sobre os itens entra no resumo; o valor é o do servidor.
+  const descontoPix = formaEscolhida === 'pix' ? (calculo?.pagamento.pix_desconto_centavos ?? 0) : 0;
+  const PAYMENTS = formasDePagamento(calculo, totalSemPix);
   const generalError = order.error && !(order.error instanceof ApiError && Object.keys(order.error.fieldErrors).length) ? order.error.message : null;
 
   return (
@@ -465,8 +488,9 @@ export function CheckoutPage() {
           extraLines={[
             ...(desconto > 0 ? [{ label: `Desconto (${calculo?.cupom_aplicado?.codigo ?? 'cupom'})`, value: `− ${formatMoney(desconto)}` }] : []),
             ...(embrulho && precoDoEmbrulho !== undefined ? [{ label: 'Embrulho de presente', value: formatMoney(embrulhoCentavos || precoDoEmbrulho) }] : []),
+            ...(descontoPix > 0 ? [{ label: 'Desconto do Pix', value: `− ${formatMoney(descontoPix)}` }] : []),
           ]}
-          total={formatMoney(subtotal - desconto + (shippingCents ?? 0) + (embrulho ? embrulhoCentavos || (precoDoEmbrulho ?? 0) : 0))}
+          total={formatMoney(totalSemPix - descontoPix)}
           cta={{ label: 'Finalizar compra', type: 'submit', form: FORM_ID, loading: order.isPending }}
           children={<CampoDeCupom calculo={calculo} />}
           footer={

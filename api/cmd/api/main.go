@@ -21,6 +21,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/frete"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/handler"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/middleware"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/pagamento"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/banners"
@@ -28,6 +29,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/cupons"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pagamentos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/produtos"
@@ -126,17 +128,36 @@ func executar() error {
 		return fmt.Errorf("montar o serviço de pedidos: %w", err)
 	}
 
+	if cfg.Pagamento.Token == "" {
+		slog.Warn("MERCADOPAGO_ACCESS_TOKEN vazio: a cobrança vai responder serviço indisponível")
+	}
+	gateway := pagamento.NewMercadoPago(pagamento.ConfigMercadoPago{
+		Endereco: cfg.Pagamento.URL, Token: cfg.Pagamento.Token, SegredoDoAviso: cfg.Pagamento.SegredoDoAviso,
+	})
+	servicoDePagamentos := pagamentos.New(pagamentos.Dependencias{
+		// O pagamento muda o pedido, o histórico, o cupom e a fila de e-mails juntos.
+		Transacao: func(ctx context.Context, operacao func(pagamentos.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+				return operacao(postgres.NewPagamentosRepo(tx))
+			})
+		},
+		Leitura: postgres.NewPagamentosRepo(pool),
+		Gateway: gateway,
+		Pedidos: servicoDePedidos,
+	})
+
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude: handler.NewSaudeHandler(
 			handler.Dependencia{Nome: "banco", Verificador: postgres.NewSaude(pool)},
 			handler.Dependencia{Nome: "armazenamento", Verificador: arquivos},
 		),
-		acesso:   handler.NewAcessoHandler(servicoDeAcesso, cookies),
-		clientes: handler.NewClientesHandler(servicoDeClientes),
-		cep:      handler.NewCEPHandler(consultaDeCEP),
-		catalogo: handler.NewCatalogoHandler(servicoDeCatalogo),
-		carrinho: handler.NewCarrinhoHandler(servicoDeCarrinho),
-		pedidos:  handler.NewPedidosHandler(servicoDePedidos),
+		acesso:     handler.NewAcessoHandler(servicoDeAcesso, cookies),
+		clientes:   handler.NewClientesHandler(servicoDeClientes),
+		cep:        handler.NewCEPHandler(consultaDeCEP),
+		catalogo:   handler.NewCatalogoHandler(servicoDeCatalogo),
+		carrinho:   handler.NewCarrinhoHandler(servicoDeCarrinho),
+		pedidos:    handler.NewPedidosHandler(servicoDePedidos),
+		pagamentos: handler.NewPagamentosHandler(servicoDePagamentos),
 		cupons: handler.NewCuponsHandler(cupons.New(
 			func(ctx context.Context, operacao func(cupons.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
