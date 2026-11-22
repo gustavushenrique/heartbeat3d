@@ -28,6 +28,8 @@ type Repositorio interface {
 	Excluir(ctx context.Context, id uuid.UUID) error
 	DefinirOrdem(ctx context.Context, id uuid.UUID, ordem int) error
 	AplicacaoDoCupom(ctx context.Context, id uuid.UUID) (string, error)
+	CriarImagem(ctx context.Context, i domain.ImagemDoBanner) error
+	BuscarImagem(ctx context.Context, id uuid.UUID) (domain.ImagemDoBanner, error)
 	RegistrarAuditoria(ctx context.Context, e domain.EventoAuditoria) error
 }
 
@@ -44,12 +46,14 @@ type Servico struct {
 	transacao func(ctx context.Context, operacao func(Repositorio) error) error
 	leitura   Repositorio
 	catalogo  Catalogo
+	arquivos  Arquivos
 	agora     func() time.Time
 }
 
-// New recebe a transação, o repositório de leitura (sobre o pool) e o catálogo.
-func New(transacao func(ctx context.Context, operacao func(Repositorio) error) error, leitura Repositorio, catalogo Catalogo) *Servico {
-	return &Servico{transacao: transacao, leitura: leitura, catalogo: catalogo, agora: time.Now}
+// New recebe a transação, o repositório de leitura (sobre o pool), o catálogo e o armazenamento
+// das imagens de fundo.
+func New(transacao func(ctx context.Context, operacao func(Repositorio) error) error, leitura Repositorio, catalogo Catalogo, arquivos Arquivos) *Servico {
+	return &Servico{transacao: transacao, leitura: leitura, catalogo: catalogo, arquivos: arquivos, agora: time.Now}
 }
 
 // BannerDoAdmin é o banner com a situação de hoje, para a lista do admin.
@@ -160,7 +164,7 @@ func (s *Servico) Obter(ctx context.Context, id uuid.UUID) (BannerDoAdmin, error
 }
 
 // conferirNaVitrine confere o que depende do catálogo e do banco: destinos e produto à venda
-// (RN-171, RN-172) e cupom por código (RN-173).
+// (RN-171, RN-172), imagem enviada (RN-172) e cupom por código (RN-173).
 func (s *Servico) conferirNaVitrine(ctx context.Context, r Repositorio, b domain.Banner) error {
 	v, err := s.vitrine(ctx)
 	if err != nil {
@@ -176,6 +180,15 @@ func (s *Servico) conferirNaVitrine(ctx context.Context, r Repositorio, b domain
 	if b.ProdutoID != nil {
 		if _, existe := v.Produtos[*b.ProdutoID]; !existe {
 			campos["produto_id"] = "Esse produto não está à venda na loja"
+		}
+	}
+	if b.ImagemID != nil {
+		_, err := r.BuscarImagem(ctx, *b.ImagemID)
+		switch {
+		case errors.Is(err, domain.ErrImagemNaoEncontrada):
+			campos["imagem_id"] = "A imagem não foi encontrada. Envie de novo"
+		case err != nil:
+			return err
 		}
 	}
 	if b.CupomID != nil {

@@ -231,18 +231,20 @@ func TestLimitePorIPEsqueceQuemSumiu(t *testing.T) {
 
 func TestLimiteDeCorpo(t *testing.T) {
 	roteador := gin.New()
-	roteador.Use(LimiteDeCorpo(10))
-	roteador.POST("/", func(c *gin.Context) {
+	roteador.Use(LimiteDeCorpo(10, map[string]int64{"/arquivo": 20}))
+	ler := func(c *gin.Context) {
 		var destino bytes.Buffer
 		if _, err := destino.ReadFrom(c.Request.Body); err != nil {
 			c.String(http.StatusRequestEntityTooLarge, "leitura interrompida")
 			return
 		}
 		ok(c)
-	})
+	}
+	roteador.POST("/", ler)
+	roteador.POST("/arquivo", ler)
 
-	enviar := func(corpo string, declararTamanho bool) *httptest.ResponseRecorder {
-		requisicao := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(corpo))
+	enviarPara := func(rota, corpo string, declararTamanho bool) *httptest.ResponseRecorder {
+		requisicao := httptest.NewRequest(http.MethodPost, rota, strings.NewReader(corpo))
 		if !declararTamanho {
 			requisicao.ContentLength = -1
 		}
@@ -250,8 +252,15 @@ func TestLimiteDeCorpo(t *testing.T) {
 		roteador.ServeHTTP(gravador, requisicao)
 		return gravador
 	}
+	enviar := func(corpo string, declararTamanho bool) *httptest.ResponseRecorder {
+		return enviarPara("/", corpo, declararTamanho)
+	}
 
 	assert.Equal(t, http.StatusOK, enviar("0123456789", true).Code, "no limite, passa")
+
+	// A rota com arquivo tem o limite próprio, maior que o padrão, e só ela.
+	assert.Equal(t, http.StatusOK, enviarPara("/arquivo", "0123456789ABCDEFGHIJ", true).Code)
+	assert.Equal(t, http.StatusRequestEntityTooLarge, enviarPara("/arquivo", "0123456789ABCDEFGHIJK", true).Code)
 
 	declarado := enviar("0123456789A", true)
 	assert.Equal(t, http.StatusRequestEntityTooLarge, declarado.Code)

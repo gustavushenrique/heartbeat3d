@@ -56,7 +56,10 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 		middleware.Recuperacao(),
 		middleware.CORS(cfg.AppURL),
 		middleware.NewLimitadorPorIP(ctx, cfg.LimitePorMinuto).Middleware(),
-		middleware.LimiteDeCorpo(middleware.LimiteCorpoJSON),
+		// RN-172: a imagem de banner é a única rota com arquivo até agora, com limite próprio.
+		middleware.LimiteDeCorpo(middleware.LimiteCorpoJSON, map[string]int64{
+			"/api/v1/admin/banners/imagens": middleware.LimiteCorpoImagemDeBanner,
+		}),
 	)
 
 	// Infraestrutura, fora de /api/v1.
@@ -102,6 +105,9 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	vitrine.GET("/kits/:slug", deps.catalogo.Kit)
 	// RN-170: o carrossel da home, já resolvido; o ETag faz a edição do admin aparecer na hora.
 	vitrine.GET("/banners", deps.banners.NoAr)
+	// RN-172: a imagem de fundo, só de banner no ar. Fora da vitrine porque o cache é outro: o id
+	// muda a cada envio, e o conteúdo de um id fica em cache por um ano.
+	v1.GET("/banners/imagens/:id", deps.banners.ImagemNoAr)
 
 	// Carrinho e frete (módulo 6): públicos, porque visitante também compra. O cálculo tem teto
 	// próprio porque o front o chama a cada mudança do carrinho; a cotação, um mais baixo,
@@ -175,6 +181,9 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	admin.GET("/banners/:id", deps.banners.Obter)
 	admin.PUT("/banners/:id", deps.banners.Atualizar)
 	admin.DELETE("/banners/:id", deps.banners.Excluir)
+	// RN-172: o upload devolve o id, e o banner usa ao ser salvo; a leitura é a prévia do editor.
+	admin.POST("/banners/imagens", deps.banners.EnviarImagem)
+	admin.GET("/banners/imagens/:id", deps.banners.ImagemDoAdmin)
 	admin.GET("/profissoes", deps.produtos.Profissoes)
 	admin.POST("/profissoes", deps.produtos.CriarProfissao)
 	admin.PUT("/profissoes/:id", deps.produtos.AtualizarProfissao)

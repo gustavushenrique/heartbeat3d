@@ -1,3 +1,4 @@
+import { API_BASE } from '@/api/client';
 import type { CupomDoBanner, FundoDoBanner, TipoDeProduto } from '@/api/endpoints';
 import { ButtonLink, Icon, ProductVisual } from '@/components/ds';
 import { formatMoney } from '@/lib/format';
@@ -19,12 +20,20 @@ export interface DadosDoSlide {
   chamada?: string | null;
   texto?: string | null;
   fundo: FundoDoBanner;
+  /**
+   * A imagem de fundo (RN-172). Na home, o caminho que a API devolveu (`/api/v1/banners/imagens/…`);
+   * na prévia do editor, o endereço local do arquivo (`blob:`), porque a rota do admin pede o token.
+   */
+  imagem?: { url: string } | null;
   botoes: { rotulo: string; href: string }[];
   produto?: ProdutoDoSlide | null;
   linhas_previa: string[];
   legenda?: string | null;
   cupom?: CupomDoBanner | null;
 }
+
+/** O endereço da imagem: caminho da API ganha a base da API; endereço local fica como está. */
+const srcDaImagem = (url: string) => (url.startsWith('/') ? `${API_BASE}${url}` : url);
 
 /**
  * Um banner da home. Tudo o que aparece vem do servidor (RN-172, RN-173): o preço é o "a partir de"
@@ -36,6 +45,14 @@ export function SlideDoBanner({ banner: b, principal = false, previa = false }: 
   const Titulo = principal ? 'h1' : 'h2';
   return (
     <div className={styles.slide} data-fundo={b.fundo}>
+      {b.fundo === 'IMAGEM' && b.imagem && (
+        // Decorativa (RN-172): o título e o texto dizem tudo, e o leitor de tela pula a imagem. O véu
+        // por cima garante o contraste do texto branco com qualquer imagem.
+        <span className={styles.fundoDeImagem} aria-hidden="true">
+          <img src={srcDaImagem(b.imagem.url)} alt="" className={styles.imagem} decoding="async" />
+          <span className={styles.veu} />
+        </span>
+      )}
       <div className={styles.texto}>
         {b.chamada && <span className={styles.chamada}>{b.chamada}</span>}
         <Titulo className={styles.titulo}>{b.titulo}</Titulo>

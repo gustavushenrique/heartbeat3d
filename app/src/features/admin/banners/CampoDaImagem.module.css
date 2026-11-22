@@ -1,0 +1,39 @@
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* A miniatura na proporção do banner largo, só para conferir qual imagem está escolhida. */
+.miniatura,
+.vazia {
+  width: 120px;
+  aspect-ratio: 8 / 3;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+}
+
+.miniatura {
+  object-fit: cover;
+  display: block;
+}
+
+.vazia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+}
+
+/* O seletor nativo fica escondido; o botão ao lado é o que se vê e o que recebe o foco. */
+.entrada {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

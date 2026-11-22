@@ -53,12 +53,43 @@ Element.prototype.scrollIntoView = () => {};
 
 // O AbortSignal do jsdom não é aceito pelo fetch nativo do Node: remove o signal só nos testes.
 // Instalado DEPOIS do server.listen, que também troca o fetch global (e resolve URL relativa pelo location do jsdom).
+// O FormData do jsdom também não: o fetch do Node o manda como o texto "[object FormData]". O
+// arquivo vira um multipart montado à mão, como o navegador montaria (a imagem do banner, RN-172).
+// O Blob do jsdom não tem `text()`: lê pelo FileReader, que ele tem.
+const textoDoArquivo = (arquivo: Blob) =>
+  new Promise<string>((resolver, falhar) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolver(String(leitor.result));
+    leitor.onerror = () => falhar(leitor.error);
+    leitor.readAsText(arquivo);
+  });
+
+async function multipartDoJsdom(form: FormData): Promise<{ corpo: string; tipo: string }> {
+  const fronteira = '----hb3d-teste';
+  const partes: string[] = [];
+  for (const [nome, valor] of form.entries()) {
+    if (typeof valor === 'string') {
+      partes.push(`--${fronteira}\r\nContent-Disposition: form-data; name="${nome}"\r\n\r\n${valor}\r\n`);
+    } else {
+      partes.push(
+        `--${fronteira}\r\nContent-Disposition: form-data; name="${nome}"; filename="${valor.name}"\r\nContent-Type: ${valor.type}\r\n\r\n${await textoDoArquivo(valor)}\r\n`,
+      );
+    }
+  }
+  partes.push(`--${fronteira}--\r\n`);
+  return { corpo: partes.join(''), tipo: `multipart/form-data; boundary=${fronteira}` };
+}
+
 beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' });
   const mswFetch = globalThis.fetch;
-  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const { signal: _signal, ...rest } = init ?? {};
     void _signal;
+    if (rest.body instanceof FormData) {
+      const { corpo, tipo } = await multipartDoJsdom(rest.body);
+      return mswFetch(input, { ...rest, body: corpo, headers: { ...(rest.headers as Record<string, string>), 'Content-Type': tipo } });
+    }
     return mswFetch(input, rest);
   };
 });

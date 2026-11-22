@@ -43,6 +43,8 @@ var tabelasComDelete = map[string]bool{
 	"cupom_categoria": true,
 	// Cotações vencidas, apagadas pelo worker (migração 000008).
 	"cotacao_frete": true,
+	// Imagens de banner que nenhum banner usa, apagadas pelo worker (migração 000012, RN-172).
+	"imagem_de_banner": true,
 }
 
 // Tabelas de evento, só de inclusão: a aplicação não altera nem apaga (RN-142).

@@ -4,13 +4,15 @@ import { formatMoney } from '@/lib/format';
 
 /**
  * A superfície de cada fundo, para os controles do carrossel terem contraste com o slide: o escuro
- * usa a tinta como fundo e inverte com o tema; o marinho é fixo.
+ * usa a tinta como fundo e inverte com o tema; o marinho é fixo, e a imagem tem o véu marinho por
+ * cima, então os controles ficam brancos como no marinho.
  */
 const SUPERFICIE_DO_FUNDO: Record<FundoDoBanner, SuperficieDoSlide> = {
   CLARO: 'pagina',
   VERDE: 'pagina',
   ESCURO: 'invertida',
   MARINHO: 'marinho',
+  IMAGEM: 'marinho',
 };
 
 export const superficieDoFundo = (fundo: FundoDoBanner): SuperficieDoSlide => SUPERFICIE_DO_FUNDO[fundo];

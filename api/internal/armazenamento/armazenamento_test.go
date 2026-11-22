@@ -86,9 +86,19 @@ func TestS3SalvaEntregaPorLinkTemporarioERemove(t *testing.T) {
 	semAssinatura, _, _ := baixar(t, cfg.Endpoint+"/"+bucketDeTeste+"/"+chave)
 	assert.Equal(t, http.StatusForbidden, semAssinatura)
 
+	// A API lê o arquivo para entregar ela mesma (imagem de banner, RN-172).
+	leitor, err := arquivos.Abrir(ctx, chave)
+	require.NoError(t, err)
+	lido, err := io.ReadAll(leitor)
+	require.NoError(t, leitor.Close())
+	require.NoError(t, err)
+	assert.Equal(t, conteudo, lido)
+
 	require.NoError(t, arquivos.Remover(ctx, chave))
 	depois, _, _ := baixar(t, link)
 	assert.Equal(t, http.StatusNotFound, depois)
+	_, err = arquivos.Abrir(ctx, chave)
+	assert.ErrorIs(t, err, domain.ErrRegistroNaoEncontrado)
 
 	// Remover o que já não existe não é erro.
 	assert.NoError(t, arquivos.Remover(ctx, chave))

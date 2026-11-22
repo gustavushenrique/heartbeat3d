@@ -488,6 +488,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/banners/imagens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A imagem de fundo de um banner no ar
+         * @description Só entrega imagem de banner no ar (RN-172); fora disso, 404 ERR_IMAGEM_NAO_ENCONTRADA. O id muda a cada envio, então o cache é de um ano (public, immutable). Vai com nosniff e uma política que não deixa o navegador tratar o arquivo como página.
+         */
+        get: operations["obterImagemDeBannerNoAr"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/carrinho/calcular": {
         parameters: {
             query?: never;
@@ -1146,6 +1166,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/banners/imagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envia a imagem de fundo de um banner
+         * @description JPEG, PNG ou WebP, até 2 MB, no mínimo 1600×600 e no máximo 8000 de lado, conferidos no conteúdo do arquivo (RN-172); SVG é recusado. Recusa em campos.arquivo (422). O banner usa a imagem quando é salvo com o imagem_id devolvido; imagem sem banner há mais de 24 horas é apagada pelo worker.
+         */
+        post: operations["enviarImagemDeBanner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners/imagens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A imagem de fundo, de qualquer banner
+         * @description A prévia do editor, inclusive de banner agendado ou inativo. Cache só no navegador do admin.
+         */
+        get: operations["obterImagemDeBanner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/banners/{id}": {
         parameters: {
             query?: never;
@@ -1217,8 +1277,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @enum {string} */
-        FundoDoBanner: "CLARO" | "MARINHO" | "VERDE" | "ESCURO";
+        /**
+         * @description IMAGEM cobre o slide com a imagem enviada no admin e exige imagem_id (RN-172).
+         * @enum {string}
+         */
+        FundoDoBanner: "CLARO" | "MARINHO" | "VERDE" | "ESCURO" | "IMAGEM";
+        /** @description A imagem de fundo (RN-172), com o endereço já montado pela API. No banner no ar, a rota pública; no admin, a rota do admin, que pede o token. */
+        ImagemDoBanner: {
+            url: string;
+            largura: number;
+            altura: number;
+        };
+        ImagemEnviada: {
+            /** Format: uuid */
+            id: string;
+            largura: number;
+            altura: number;
+        };
         /**
          * @description Página da loja (RN-171). CATEGORIA, PRODUTO e KIT pedem o slug em ref.
          * @enum {string}
@@ -1255,6 +1330,7 @@ export interface components {
             chamada: string | null;
             texto: string | null;
             fundo: components["schemas"]["FundoDoBanner"];
+            imagem: components["schemas"]["ImagemDoBanner"] | null;
             botoes: components["schemas"]["BotaoDoBanner"][];
             produto: components["schemas"]["ProdutoResumo"] | null;
             /** @description As linhas próprias do banner, ou as do produto. */
@@ -1269,6 +1345,9 @@ export interface components {
             chamada: string | null;
             texto: string | null;
             fundo: components["schemas"]["FundoDoBanner"];
+            /** Format: uuid */
+            imagem_id: string | null;
+            imagem: components["schemas"]["ImagemDoBanner"] | null;
             botao: components["schemas"]["BotaoDoBanner"];
             botao2: components["schemas"]["BotaoDoBanner"] | null;
             /** Format: uuid */
@@ -1292,6 +1371,11 @@ export interface components {
             chamada?: string;
             texto?: string;
             fundo: components["schemas"]["FundoDoBanner"];
+            /**
+             * Format: uuid
+             * @description O id devolvido pelo envio da imagem. Obrigatório no fundo IMAGEM.
+             */
+            imagem_id?: string;
             botao: components["schemas"]["BotaoDaEdicao"];
             botao2?: components["schemas"]["BotaoDaEdicao"] | null;
             /** Format: uuid */
@@ -3421,6 +3505,32 @@ export interface operations {
             429: components["responses"]["LimiteDeRequisicoes"];
         };
     };
+    obterImagemDeBannerNoAr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O arquivo, com o tipo conferido no envio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            404: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
     calcularCarrinho: {
         parameters: {
             query?: never;
@@ -5097,6 +5207,73 @@ export interface operations {
             401: components["responses"]["Recusada"];
             403: components["responses"]["Recusada"];
             422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    enviarImagemDeBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    arquivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Imagem guardada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ImagemEnviada"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            413: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    obterImagemDeBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O arquivo, com o tipo conferido no envio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
             429: components["responses"]["LimiteDeRequisicoes"];
         };
     };

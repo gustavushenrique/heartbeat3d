@@ -153,6 +153,7 @@ func executar() error {
 			},
 			postgres.NewBannersRepo(pool),
 			servicoDeCatalogo,
+			arquivos,
 		)),
 		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
 			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {

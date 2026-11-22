@@ -12,6 +12,8 @@ export interface Rascunho {
   chamada: string;
   texto: string;
   fundo: FundoDoBanner;
+  /** A imagem de fundo já enviada (RN-172); vazio enquanto não há. */
+  imagem_id: string;
   botao: BotaoDoRascunho;
   temBotao2: boolean;
   botao2: BotaoDoRascunho;
@@ -34,7 +36,7 @@ export const NOME_DO_DESTINO: Record<DestinoDoBanner, string> = {
   MONTADOR: 'Monte sua placa',
 };
 
-export const NOME_DO_FUNDO: Record<FundoDoBanner, string> = { CLARO: 'Claro', MARINHO: 'Marinho', VERDE: 'Verde', ESCURO: 'Escuro' };
+export const NOME_DO_FUNDO: Record<FundoDoBanner, string> = { CLARO: 'Claro', MARINHO: 'Marinho', VERDE: 'Verde', ESCURO: 'Escuro', IMAGEM: 'Imagem' };
 
 /** Destinos que apontam para um item da vitrine e pedem a escolha dele (RN-171). */
 export const pedeRef = (d: DestinoDoBanner) => d === 'CATEGORIA' || d === 'PRODUTO' || d === 'KIT';
@@ -60,6 +62,7 @@ export function rascunhoVazio(hoje: string): Rascunho {
     chamada: '',
     texto: '',
     fundo: 'CLARO',
+    imagem_id: '',
     botao: { ...botaoVazio(), rotulo: 'Ver catálogo' },
     temBotao2: false,
     botao2: botaoVazio('MONTADOR'),
@@ -79,6 +82,7 @@ export function rascunhoDoBanner(b: BannerDoAdmin): Rascunho {
     chamada: b.chamada ?? '',
     texto: b.texto ?? '',
     fundo: b.fundo,
+    imagem_id: b.imagem_id ?? '',
     botao: { rotulo: b.botao.rotulo, destino: b.botao.destino, ref: b.botao.ref ?? '' },
     temBotao2: !!b.botao2,
     botao2: b.botao2 ? { rotulo: b.botao2.rotulo, destino: b.botao2.destino, ref: b.botao2.ref ?? '' } : botaoVazio('MONTADOR'),
@@ -107,6 +111,8 @@ export function edicaoDoRascunho(r: Rascunho): EdicaoDeBanner {
     ...(r.chamada.trim() ? { chamada: r.chamada } : {}),
     ...(r.texto.trim() ? { texto: r.texto } : {}),
     fundo: r.fundo,
+    // A imagem só vai no fundo dela: trocar para uma cor solta a imagem, como o servidor faz.
+    ...(r.fundo === 'IMAGEM' && r.imagem_id ? { imagem_id: r.imagem_id } : {}),
     botao: botao(r.botao),
     botao2: r.temBotao2 ? botao(r.botao2) : null,
     ...(r.produto_id ? { produto_id: r.produto_id, linhas_previa: linhasDo(r), ...(r.legenda.trim() ? { legenda: r.legenda } : {}) } : {}),

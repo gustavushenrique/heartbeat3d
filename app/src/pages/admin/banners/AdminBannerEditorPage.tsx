@@ -5,6 +5,7 @@ import { atualizarBanner, criarBanner, type BannerDoAdmin, type DestinoDoBanner,
 import { useCategorias, useKits, useProdutos } from '@/api/queries';
 import { Button, EntradaDeData, Icon, OptionGroup } from '@/components/ds';
 import { notify, notifyFromProblem } from '@/components/Toast';
+import { CampoDaImagem } from '@/features/admin/banners/CampoDaImagem';
 import { useBannersDoAdmin, useRecarregarBanners } from '@/features/admin/banners/consultas';
 import { SeloDoBanner } from '@/features/admin/banners/pecas';
 import {
@@ -61,6 +62,8 @@ function EditorDeBanner({ banner }: { banner?: BannerDoAdmin }) {
   const base = useMemo(() => (banner ? rascunhoDoBanner(banner) : rascunhoVazio(hojeNaLoja())), [banner]);
   const [r, setR] = useState<Rascunho>(base);
   const [erros, setErros] = useState<Record<string, string>>({});
+  // Endereço local da imagem de fundo, para a prévia (RN-172): a rota do admin pede o token.
+  const [imagemDaPrevia, setImagemDaPrevia] = useState<string | null>(null);
   const navigate = useNavigate();
   const recarregar = useRecarregarBanners();
   const uid = useId();
@@ -124,6 +127,7 @@ function EditorDeBanner({ banner }: { banner?: BannerDoAdmin }) {
     chamada: r.chamada,
     texto: r.texto,
     fundo: r.fundo,
+    imagem: imagemDaPrevia ? { url: imagemDaPrevia } : null,
     botoes: [r.botao, ...(r.temBotao2 ? [r.botao2] : [])].map((b) => ({ rotulo: b.rotulo || 'Botão', href: caminhoDaPrevia(b) })),
     produto: produto ?? null,
     linhas_previa: linhasDo(r).length ? linhasDo(r) : (produto?.linhas_previa ?? []),
@@ -219,6 +223,16 @@ function EditorDeBanner({ banner }: { banner?: BannerDoAdmin }) {
                 options={FUNDOS.map((f) => ({ value: f, label: NOME_DO_FUNDO[f] }))}
               />
             </div>
+            {/* Fica montado com o fundo de cor: voltar para "Imagem" mantém a imagem já enviada. */}
+            <div className={own.espaco} hidden={r.fundo !== 'IMAGEM'}>
+              <CampoDaImagem
+                imagemId={r.imagem_id}
+                urlSalva={banner?.imagem?.url}
+                erro={erros.imagem_id}
+                onChange={(id) => set('imagem_id', id)}
+                aoMudarPrevia={setImagemDaPrevia}
+              />
+            </div>
           </fieldset>
 
           <fieldset className={styles.panel} disabled={salvar.isPending}>
@@ -245,7 +259,7 @@ function EditorDeBanner({ banner }: { banner?: BannerDoAdmin }) {
                     </option>
                   ))}
                 </select>,
-                'O preço "a partir de" vem do produto (RN-172).',
+                r.fundo === 'IMAGEM' ? 'Opcional com imagem: sem produto, o banner mostra só a imagem e o texto.' : 'O preço "a partir de" vem do produto (RN-172).',
               )}
               {campo(
                 'cupom_id',

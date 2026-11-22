@@ -127,6 +127,8 @@ export type EdicaoDeBanner = Esquemas['EdicaoDeBanner'];
 export type DestinoDoBanner = Esquemas['DestinoDoBanner'];
 export type FundoDoBanner = Esquemas['FundoDoBanner'];
 export type CupomDoBanner = Esquemas['CupomDoBanner'];
+export type ImagemDoBanner = Esquemas['ImagemDoBanner'];
+export type ImagemEnviada = Esquemas['ImagemEnviada'];
 const BANNERS = '/v1/admin/banners';
 const doBanner = (id: string) => `${BANNERS}/${encodeURIComponent(id)}`;
 export const listarBannersNoAr = (signal?: AbortSignal) => request<Lista<BannerNoAr>>('/v1/banners', { signal }).then(itens);
@@ -135,6 +137,17 @@ export const criarBanner = (body: EdicaoDeBanner) => request<BannerDoAdmin>(BANN
 export const atualizarBanner = (id: string, body: EdicaoDeBanner) => request<BannerDoAdmin>(doBanner(id), { method: 'PUT', body });
 export const ordenarBanners = (ids: string[]) => request<Lista<BannerDoAdmin>>(`${BANNERS}/ordem`, { method: 'PUT', body: { ids } }).then(itens);
 export const excluirBanner = (id: string) => request<null>(doBanner(id), { method: 'DELETE' });
+/** Envia a imagem de fundo (RN-172); o banner a usa quando é salvo com o id devolvido. */
+export function enviarImagemDeBanner(arquivo: File) {
+  const corpo = new FormData();
+  corpo.append('arquivo', arquivo);
+  return request<ImagemEnviada>(`${BANNERS}/imagens`, { method: 'POST', body: corpo });
+}
+/**
+ * Lê a imagem pela rota do admin, que pede o token: uma `<img>` não manda o token, então a prévia do
+ * editor busca o arquivo e mostra por um endereço local. `url` é o que a API devolveu (`/api/v1/…`).
+ */
+export const lerImagemDoAdmin = (url: string, signal?: AbortSignal) => request<Blob>(url.replace(/^\/api/, ''), { resposta: 'blob', signal });
 
 // Pedidos (módulo 7.1). O checkout manda só o que a pessoa escolheu; preço, frete e total são do
 // servidor (RN-070). A chave de idempotência vai no cabeçalho, igual em toda nova tentativa (RN-079).

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -78,6 +79,7 @@ type loja struct {
 	relogio  *relogio
 	cep      *cepFalso
 	cotador  *cotadorFalso
+	arquivos *arquivosEmMemoria
 }
 
 func novaLoja(t *testing.T) *loja {
@@ -132,6 +134,7 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 	consultaDeCEP := &cepFalso{}
 	servicoDeCatalogo := catalogo.New(postgres.NewCatalogoRepo(banco.App), postgres.NewCuponsRepo(banco.App))
 	cotador := &cotadorFalso{}
+	arquivos := &arquivosEmMemoria{arquivos: map[string][]byte{}}
 	servicoDeCarrinho := carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(banco.App), cotador, consultaDeCEP, postgres.NewCuponsRepo(banco.App)).ComRelogio(relogio.Agora)
 	servicoDePedidos, err := pedidos.New(pedidos.Dependencias{
 		Transacao: func(ctx context.Context, operacao func(pedidos.Repositorio) error) error {
@@ -170,6 +173,7 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 			},
 			postgres.NewBannersRepo(banco.App),
 			servicoDeCatalogo,
+			arquivos,
 		)),
 		personaliza: handler.NewPersonalizacaoHandler(personalizacao.New(
 			func(ctx context.Context, operacao func(personalizacao.Repositorio) error) error {
@@ -191,7 +195,7 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		cookies:      cookies,
 	})
 	require.NoError(t, err)
-	return &loja{t: t, roteador: roteador, servico: servico, relogio: relogio, cep: consultaDeCEP, cotador: cotador}
+	return &loja{t: t, roteador: roteador, servico: servico, relogio: relogio, cep: consultaDeCEP, cotador: cotador, arquivos: arquivos}
 }
 
 // navegador guarda os cookies e o token de acesso, como o front faz.
@@ -241,21 +245,14 @@ type sessaoRecebida struct {
 	} `json:"usuario"`
 }
 
-func (n *navegador) pedir(metodo, caminho string, corpo any) resposta {
-	n.loja.t.Helper()
-	var leitor *bytes.Reader
-	if corpo != nil {
-		bruto, err := json.Marshal(corpo)
-		require.NoError(n.loja.t, err)
-		leitor = bytes.NewReader(bruto)
-	} else {
-		leitor = bytes.NewReader(nil)
-	}
-	requisicao := httptest.NewRequest(metodo, caminho, leitor)
+// requisicao monta o pedido como o navegador manda: IP, User-Agent, token, cabeçalhos extras e os
+// cookies do caminho. Vale para JSON e para arquivo (multipart).
+func (n *navegador) requisicao(metodo, caminho string, corpo io.Reader, tipo string) *http.Request {
+	requisicao := httptest.NewRequest(metodo, caminho, corpo)
 	requisicao.RemoteAddr = "203.0.113.20:40000"
 	requisicao.Header.Set("User-Agent", "Navegador de Teste")
-	if corpo != nil {
-		requisicao.Header.Set("Content-Type", "application/json")
+	if tipo != "" {
+		requisicao.Header.Set("Content-Type", tipo)
 	}
 	if n.token != "" {
 		requisicao.Header.Set("Authorization", "Bearer "+n.token)
@@ -269,6 +266,24 @@ func (n *navegador) pedir(metodo, caminho string, corpo any) resposta {
 			requisicao.AddCookie(&http.Cookie{Name: cookie.Name, Value: cookie.Value})
 		}
 	}
+	return requisicao
+}
+
+func (n *navegador) pedir(metodo, caminho string, corpo any) resposta {
+	n.loja.t.Helper()
+	var leitor *bytes.Reader
+	if corpo != nil {
+		bruto, err := json.Marshal(corpo)
+		require.NoError(n.loja.t, err)
+		leitor = bytes.NewReader(bruto)
+	} else {
+		leitor = bytes.NewReader(nil)
+	}
+	tipo := ""
+	if corpo != nil {
+		tipo = "application/json"
+	}
+	requisicao := n.requisicao(metodo, caminho, leitor, tipo)
 
 	gravador, e := pedir(n.loja.t, n.loja.roteador, requisicao)
 	for _, cookie := range gravador.Result().Cookies() {

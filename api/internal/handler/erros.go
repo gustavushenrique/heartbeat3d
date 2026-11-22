@@ -92,6 +92,7 @@ const (
 	CodigoCupomComUso         = "ERR_CUPOM_COM_USO"
 	CodigoBannerNaoEncontrado = "ERR_BANNER_NAO_ENCONTRADO"
 	CodigoLimiteDeBanners     = "ERR_LIMITE_DE_BANNERS"
+	CodigoImagemNaoEncontrada = "ERR_IMAGEM_NAO_ENCONTRADA"
 )
 
 // motivosDoCupom ligam o motivo de o cupom não valer ao código e à frase da tela (RN-060 a
@@ -193,6 +194,8 @@ var traducoes = []traducao{
 	// RN-069: o histórico do cupom usado não muda.
 	{erro: domain.ErrCupomComUso, status: http.StatusConflict, codigo: CodigoCupomComUso, mensagem: "Este cupom já foi usado: código, tipo e valor não mudam, e ele não pode ser excluído. Desative ou encerre a validade"},
 	{erro: domain.ErrBannerNaoEncontrado, status: http.StatusNotFound, codigo: CodigoBannerNaoEncontrado, mensagem: "Banner não encontrado"},
+	// RN-172: a rota pública responde igual para imagem inexistente e de banner fora do ar.
+	{erro: domain.ErrImagemNaoEncontrada, status: http.StatusNotFound, codigo: CodigoImagemNaoEncontrada, mensagem: "Imagem não encontrada"},
 	// RN-170: no máximo 6 banners ativos ao mesmo tempo.
 	{erro: domain.ErrLimiteDeBanners, status: http.StatusConflict, codigo: CodigoLimiteDeBanners, mensagem: "Já há 6 banners ativos. Desative um antes de ativar outro"},
 	{erro: domain.ErrVerificacaoHumana, status: http.StatusUnprocessableEntity, codigo: CodigoVerificacaoHumana, mensagem: "Não conseguimos confirmar que você é uma pessoa. Tente de novo"},

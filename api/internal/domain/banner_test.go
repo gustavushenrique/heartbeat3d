@@ -83,3 +83,45 @@ func TestConferirBanner(t *testing.T) {
 	assert.ErrorAs(t, ConferirBanner(invertido), &erro)
 	assert.Contains(t, erro.Campos, "valido_ate")
 }
+
+// RN-172: os limites da imagem de fundo, cada recusa no campo do arquivo.
+func TestConferirImagemDeBanner(t *testing.T) {
+	assert.NoError(t, ConferirImagemDeBanner("image/webp", 1600, 600, 2<<20))
+	casos := map[string]struct {
+		tipo            string
+		largura, altura int
+		tamanho         int64
+	}{
+		"svg ou desconhecido": {"", 1920, 800, 1000},
+		"gif":                 {"image/gif", 1920, 800, 1000},
+		"estreita":            {"image/png", 1599, 800, 1000},
+		"baixa":               {"image/jpeg", 1920, 599, 1000},
+		"grande demais":       {"image/jpeg", 1920, 800, 2<<20 + 1},
+		"lado gigante":        {"image/png", 8001, 800, 1000},
+	}
+	for nome, c := range casos {
+		err := ConferirImagemDeBanner(c.tipo, c.largura, c.altura, c.tamanho)
+		var validacao *ErroDeValidacao
+		if assert.ErrorAs(t, err, &validacao, nome) {
+			assert.Contains(t, validacao.Campos, "arquivo", nome)
+		}
+	}
+}
+
+// RN-172: o fundo IMAGEM exige a imagem, e trocar para uma cor solta a imagem.
+func TestFundoImagem(t *testing.T) {
+	imagem := uuid.New()
+	base := Banner{Titulo: "Black Friday", Fundo: FundoImagem, Botao: BotaoDoBanner{Rotulo: "Ver", Destino: DestinoCatalogo}, ValidoDe: dia("2026-11-27")}
+
+	var validacao *ErroDeValidacao
+	assert.ErrorAs(t, ConferirBanner(NormalizarBanner(base)), &validacao)
+	assert.Contains(t, validacao.Campos, "imagem_id")
+
+	comImagem := base
+	comImagem.ImagemID = &imagem
+	assert.NoError(t, ConferirBanner(NormalizarBanner(comImagem)))
+
+	deCor := comImagem
+	deCor.Fundo = FundoMarinho
+	assert.Nil(t, NormalizarBanner(deCor).ImagemID)
+}

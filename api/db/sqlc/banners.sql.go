@@ -7,10 +7,24 @@ package sqlc
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const apagarImagemDeBanner = `-- name: ApagarImagemDeBanner :execrows
+DELETE FROM imagem_de_banner i WHERE i.id = $1 AND NOT EXISTS (SELECT 1 FROM banner b WHERE b.imagem_id = i.id)
+`
+
+// Confere de novo que está órfã: um banner pode ter sido salvo com ela entre a lista e a exclusão.
+func (q *Queries) ApagarImagemDeBanner(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, apagarImagemDeBanner, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
 
 const atualizarBanner = `-- name: AtualizarBanner :exec
 UPDATE banner SET titulo = $1, chamada = $2, texto = $3, fundo = $4,
@@ -18,8 +32,8 @@ UPDATE banner SET titulo = $1, chamada = $2, texto = $3, fundo = $4,
     botao2_rotulo = $8, botao2_destino = $9, botao2_ref = $10,
     produto_id = $11, linhas_previa = $12, legenda = $13,
     cupom_id = $14, valido_de = $15, valido_ate = $16, ativo = $17,
-    atualizado_em = now()
-WHERE id = $18 AND excluido_em IS NULL
+    imagem_id = $18, atualizado_em = now()
+WHERE id = $19 AND excluido_em IS NULL
 `
 
 type AtualizarBannerParams struct {
@@ -40,6 +54,7 @@ type AtualizarBannerParams struct {
 	ValidoDe      pgtype.Date
 	ValidoAte     pgtype.Date
 	Ativo         bool
+	ImagemID      uuid.NullUUID
 	ID            uuid.UUID
 }
 
@@ -62,6 +77,7 @@ func (q *Queries) AtualizarBanner(ctx context.Context, arg AtualizarBannerParams
 		arg.ValidoDe,
 		arg.ValidoAte,
 		arg.Ativo,
+		arg.ImagemID,
 		arg.ID,
 	)
 	return err
@@ -79,6 +95,33 @@ func (q *Queries) BuscarAplicacaoDoCupom(ctx context.Context, id uuid.UUID) (str
 	return aplicacao, err
 }
 
+const buscarImagemDeBanner = `-- name: BuscarImagemDeBanner :one
+SELECT id, chave, tipo, largura, altura, tamanho_bytes FROM imagem_de_banner WHERE id = $1
+`
+
+type BuscarImagemDeBannerRow struct {
+	ID           uuid.UUID
+	Chave        string
+	Tipo         string
+	Largura      int32
+	Altura       int32
+	TamanhoBytes int32
+}
+
+func (q *Queries) BuscarImagemDeBanner(ctx context.Context, id uuid.UUID) (BuscarImagemDeBannerRow, error) {
+	row := q.db.QueryRow(ctx, buscarImagemDeBanner, id)
+	var i BuscarImagemDeBannerRow
+	err := row.Scan(
+		&i.ID,
+		&i.Chave,
+		&i.Tipo,
+		&i.Largura,
+		&i.Altura,
+		&i.TamanhoBytes,
+	)
+	return i, err
+}
+
 const contarOutrosBannersAtivos = `-- name: ContarOutrosBannersAtivos :one
 SELECT count(*)::int FROM banner WHERE ativo AND excluido_em IS NULL AND id <> $1
 `
@@ -92,10 +135,10 @@ func (q *Queries) ContarOutrosBannersAtivos(ctx context.Context, id uuid.UUID) (
 
 const criarBanner = `-- name: CriarBanner :exec
 INSERT INTO banner (id, titulo, chamada, texto, fundo, botao_rotulo, botao_destino, botao_ref, botao2_rotulo,
-    botao2_destino, botao2_ref, produto_id, linhas_previa, legenda, cupom_id, valido_de, valido_ate, ativo, ordem)
+    botao2_destino, botao2_ref, produto_id, linhas_previa, legenda, cupom_id, valido_de, valido_ate, ativo, ordem, imagem_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
     $9, $10, $11, $12,
-    $13, $14, $15, $16, $17, $18, $19)
+    $13, $14, $15, $16, $17, $18, $19, $20)
 `
 
 type CriarBannerParams struct {
@@ -118,6 +161,7 @@ type CriarBannerParams struct {
 	ValidoAte     pgtype.Date
 	Ativo         bool
 	Ordem         int32
+	ImagemID      uuid.NullUUID
 }
 
 func (q *Queries) CriarBanner(ctx context.Context, arg CriarBannerParams) error {
@@ -141,6 +185,35 @@ func (q *Queries) CriarBanner(ctx context.Context, arg CriarBannerParams) error 
 		arg.ValidoAte,
 		arg.Ativo,
 		arg.Ordem,
+		arg.ImagemID,
+	)
+	return err
+}
+
+const criarImagemDeBanner = `-- name: CriarImagemDeBanner :exec
+
+INSERT INTO imagem_de_banner (id, chave, tipo, largura, altura, tamanho_bytes)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type CriarImagemDeBannerParams struct {
+	ID           uuid.UUID
+	Chave        string
+	Tipo         string
+	Largura      int32
+	Altura       int32
+	TamanhoBytes int32
+}
+
+// Imagem de fundo do banner (RN-172).
+func (q *Queries) CriarImagemDeBanner(ctx context.Context, arg CriarImagemDeBannerParams) error {
+	_, err := q.db.Exec(ctx, criarImagemDeBanner,
+		arg.ID,
+		arg.Chave,
+		arg.Tipo,
+		arg.Largura,
+		arg.Altura,
+		arg.TamanhoBytes,
 	)
 	return err
 }
@@ -175,7 +248,8 @@ const listarBanners = `-- name: ListarBanners :many
 
 SELECT b.id, b.titulo, b.chamada, b.texto, b.fundo, b.botao_rotulo, b.botao_destino, b.botao_ref,
        b.botao2_rotulo, b.botao2_destino, b.botao2_ref, b.produto_id, b.linhas_previa, b.legenda, b.cupom_id,
-       b.valido_de, b.valido_ate, b.ativo, b.ordem,
+       b.valido_de, b.valido_ate, b.ativo, b.ordem, b.imagem_id,
+       COALESCE(i.largura, 0)::int AS imagem_largura, COALESCE(i.altura, 0)::int AS imagem_altura,
        COALESCE(c.codigo::text, '')::text AS cupom_codigo, c.tipo AS cupom_tipo,
        COALESCE((c.percentual * 100)::bigint, 0)::bigint AS cupom_percentual_centesimos,
        c.valor_centavos AS cupom_valor_centavos, c.desconto_maximo_centavos AS cupom_desconto_maximo_centavos,
@@ -183,6 +257,7 @@ SELECT b.id, b.titulo, b.chamada, b.texto, b.fundo, b.botao_rotulo, b.botao_dest
        c.valido_ate AS cupom_valido_ate, (c.excluido_em IS NOT NULL)::boolean AS cupom_excluido
 FROM banner b
 LEFT JOIN cupom c ON c.id = b.cupom_id
+LEFT JOIN imagem_de_banner i ON i.id = b.imagem_id
 WHERE b.excluido_em IS NULL
 ORDER BY b.ordem, b.criado_em
 `
@@ -207,6 +282,9 @@ type ListarBannersRow struct {
 	ValidoAte                   pgtype.Date
 	Ativo                       bool
 	Ordem                       int32
+	ImagemID                    uuid.NullUUID
+	ImagemLargura               int32
+	ImagemAltura                int32
 	CupomCodigo                 string
 	CupomTipo                   pgtype.Text
 	CupomPercentualCentesimos   int64
@@ -250,6 +328,9 @@ func (q *Queries) ListarBanners(ctx context.Context) ([]ListarBannersRow, error)
 			&i.ValidoAte,
 			&i.Ativo,
 			&i.Ordem,
+			&i.ImagemID,
+			&i.ImagemLargura,
+			&i.ImagemAltura,
 			&i.CupomCodigo,
 			&i.CupomTipo,
 			&i.CupomPercentualCentesimos,
@@ -261,6 +342,40 @@ func (q *Queries) ListarBanners(ctx context.Context) ([]ListarBannersRow, error)
 			&i.CupomValidoAte,
 			&i.CupomExcluido,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listarImagensDeBannerOrfas = `-- name: ListarImagensDeBannerOrfas :many
+SELECT i.id, i.chave FROM imagem_de_banner i
+WHERE i.criado_em < $1 AND NOT EXISTS (SELECT 1 FROM banner b WHERE b.imagem_id = i.id)
+ORDER BY i.criado_em
+LIMIT 100
+`
+
+type ListarImagensDeBannerOrfasRow struct {
+	ID    uuid.UUID
+	Chave string
+}
+
+// Rotina do worker: imagem que nenhum banner usa (nem excluído, que guarda a dele para a auditoria)
+// e que já teve tempo de ser associada. O limite segura cada rodada.
+func (q *Queries) ListarImagensDeBannerOrfas(ctx context.Context, antesDe time.Time) ([]ListarImagensDeBannerOrfasRow, error) {
+	rows, err := q.db.Query(ctx, listarImagensDeBannerOrfas, antesDe)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListarImagensDeBannerOrfasRow{}
+	for rows.Next() {
+		var i ListarImagensDeBannerOrfasRow
+		if err := rows.Scan(&i.ID, &i.Chave); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

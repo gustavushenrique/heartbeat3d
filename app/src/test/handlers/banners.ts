@@ -25,6 +25,8 @@ const caminho = (b: Botao) =>
 const botao = (b: Botao) => ({ rotulo: b.rotulo, destino: b.destino, ref: b.ref ?? null, href: caminho(b) });
 
 let banners: BannerDoAdmin[] = [];
+/** As imagens enviadas, com as dimensões que o "servidor" leu (RN-172). */
+let imagens = new Map<string, { largura: number; altura: number }>();
 let contador = 0;
 const novoId = () => `019f1000-0000-7000-8000-${String(++contador).padStart(12, '0')}`;
 
@@ -35,6 +37,8 @@ function doSeed(): BannerDoAdmin[] {
     chamada: s.chamada,
     texto: s.texto,
     fundo: s.fundo as BannerDoAdmin['fundo'],
+    imagem_id: null,
+    imagem: null,
     botao: botao(s.botao as Botao),
     botao2: s.botao2 ? botao(s.botao2 as Botao) : null,
     produto_id: produtosDeTeste.find((p) => p.slug === s.produto)?.id ?? null,
@@ -53,6 +57,7 @@ function doSeed(): BannerDoAdmin[] {
 export function resetBannersDeTeste() {
   contador = 0;
   banners = doSeed();
+  imagens = new Map();
 }
 resetBannersDeTeste();
 
@@ -71,6 +76,8 @@ function paraBanner(id: string, e: EdicaoDeBanner, ordem: number): BannerDoAdmin
     chamada: e.chamada || null,
     texto: e.texto || null,
     fundo: e.fundo,
+    imagem_id: (e.fundo === 'IMAGEM' && e.imagem_id) || null,
+    imagem: e.fundo === 'IMAGEM' && e.imagem_id ? { url: `${V1}/admin/banners/imagens/${e.imagem_id}`, ...imagens.get(e.imagem_id)! } : null,
     botao: botao(e.botao),
     botao2: e.botao2?.destino ? botao(e.botao2) : null,
     produto_id: e.produto_id || null,
@@ -97,6 +104,7 @@ function noAr(): BannerNoAr[] {
         chamada: b.chamada,
         texto: b.texto,
         fundo: b.fundo,
+        imagem: b.imagem && b.imagem_id ? { ...b.imagem, url: `${V1}/banners/imagens/${b.imagem_id}` } : null,
         botoes: [b.botao, ...(b.botao2 ? [b.botao2] : [])],
         produto,
         linhas_previa: b.linhas_previa.length ? b.linhas_previa : (produto?.linhas_previa ?? []),
@@ -108,11 +116,31 @@ function noAr(): BannerNoAr[] {
 
 const ok = (data: unknown, status = 200) => HttpResponse.json({ success: true, message: 'ok', data, error: null }, { status });
 const falha = (status: number, error: string, message: string) => HttpResponse.json({ success: false, message, data: null, error }, { status });
+const falhaDeCampo = (mensagem: string) =>
+  HttpResponse.json({ success: false, message: 'Dados inválidos', data: { campos: { arquivo: mensagem } }, error: 'ERR_VALIDACAO' }, { status: 422 });
 const ativosAlemDe = (id?: string) => banners.filter((b) => b.ativo && b.id !== id).length;
 
 export const bannersDeTeste = [
   http.get(`${V1}/banners`, () => ok({ itens: noAr() })),
   http.get(`${V1}/admin/banners`, () => ok({ itens: banners })),
+  // RN-172: o simulador lê só o tamanho e o tipo declarado; a conferência pelo conteúdo e pelas
+  // dimensões é testada na API (api/cmd/api/banners_imagem_test.go). Arquivo com "pequena" no nome
+  // faz o papel da imagem abaixo de 1600×600.
+  http.post(`${V1}/admin/banners/imagens`, async ({ request }) => {
+    // O formData() do Node não aceita o File do jsdom no ambiente de teste: o simulador lê o nome e o
+    // tipo da parte "arquivo" direto do texto do multipart.
+    const parte = /name="arquivo"; filename="([^"]*)"\r\nContent-Type: ([^\r\n]*)/.exec(await request.text());
+    if (!parte) return falhaDeCampo('Escolha a imagem');
+    const arquivo = { name: parte[1]!, type: parte[2]! };
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type)) return falhaDeCampo('Envie uma imagem JPEG, PNG ou WebP');
+    if (arquivo.name.includes('pequena')) return falhaDeCampo('A imagem precisa ter pelo menos 1600×600 pixels');
+    const id = novoId();
+    imagens.set(id, { largura: 1920, altura: 800 });
+    return ok({ id, largura: 1920, altura: 800 }, 201);
+  }),
+  http.get(`${V1}/admin/banners/imagens/:id`, ({ params }) =>
+    imagens.has(String(params.id)) ? new HttpResponse(new Blob(['imagem'], { type: 'image/png' })) : falha(404, 'ERR_IMAGEM_NAO_ENCONTRADA', 'Imagem não encontrada'),
+  ),
   http.post(`${V1}/admin/banners`, async ({ request }) => {
     const e = (await request.json()) as EdicaoDeBanner;
     if (e.ativo && ativosAlemDe() >= MAX_ATIVOS) return falha(409, 'ERR_LIMITE_DE_BANNERS', 'Já há 6 banners ativos. Desative um antes de ativar outro');

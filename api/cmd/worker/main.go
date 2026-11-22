@@ -14,10 +14,12 @@ import (
 
 	"github.com/robfig/cron/v3"
 
+	"github.com/gustavushenrique/heartbeat3d/api/internal/armazenamento"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/config"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/email"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/banners"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
 )
 
@@ -62,6 +64,12 @@ func executar() error {
 
 	faxina := acesso.NewFaxina(postgres.NewAcessoRepo(pool))
 	faxinaDoFrete := carrinho.NewFaxina(postgres.NewCarrinhoRepo(pool))
+	// A faxina das imagens apaga o arquivo no armazenamento junto com o registro (RN-172).
+	arquivos := armazenamento.NewS3(armazenamento.ConfigS3{
+		Endpoint: cfg.S3.Endpoint, Regiao: cfg.S3.Regiao, Bucket: cfg.S3.Bucket,
+		AccessKey: cfg.S3.AccessKey, SecretKey: cfg.S3.SecretKey,
+	})
+	faxinaDasImagens := banners.NewFaxina(postgres.NewBannersRepo(pool), arquivos)
 
 	rotinas := []rotina{
 		{"enviar e-mails pendentes", "@every 10s", despachante.EnviarPendentes},
@@ -71,6 +79,7 @@ func executar() error {
 		{"limpar sessões encerradas", "@every 6h", faxina.LimparSessoes},
 		{"apagar cadastros pendentes", "@every 6h", faxina.ApagarCadastrosPendentes},
 		{"limpar cotações de frete vencidas", "@every 6h", faxinaDoFrete.LimparCotacoes},
+		{"apagar imagens de banner órfãs", "@every 6h", faxinaDasImagens.LimparImagensOrfas},
 	}
 
 	// O agendador trabalha em UTC, como o banco (RN-152).

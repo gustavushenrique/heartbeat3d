@@ -607,6 +607,42 @@ paths:
           description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
         "429":
           $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/banners/imagens/{id}:
+    get:
+      tags: [Catálogo]
+      operationId: obterImagemDeBannerNoAr
+      summary: A imagem de fundo de um banner no ar
+      description: >-
+        Só entrega imagem de banner no ar (RN-172); fora disso, 404 ERR_IMAGEM_NAO_ENCONTRADA. O id
+        muda a cada envio, então o cache é de um ano (public, immutable). Vai com nosniff e uma
+        política que não deixa o navegador tratar o arquivo como página.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: O arquivo, com o tipo conferido no envio.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
   /api/v1/carrinho/calcular:
     post:
       tags: [Carrinho e frete]
@@ -2815,6 +2851,98 @@ paths:
           $ref: "#/components/responses/Recusada"
         "429":
           $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/banners/imagens:
+    post:
+      tags: [Admin · Banners]
+      operationId: enviarImagemDeBanner
+      summary: Envia a imagem de fundo de um banner
+      description: >-
+        JPEG, PNG ou WebP, até 2 MB, no mínimo 1600×600 e no máximo 8000 de lado, conferidos no
+        conteúdo do arquivo (RN-172); SVG é recusado. Recusa em campos.arquivo (422). O banner usa a
+        imagem quando é salvo com o imagem_id devolvido; imagem sem banner há mais de 24 horas é
+        apagada pelo worker.
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [arquivo]
+              properties:
+                arquivo:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Imagem guardada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ImagemEnviada"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "413":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/admin/banners/imagens/{id}:
+    get:
+      tags: [Admin · Banners]
+      operationId: obterImagemDeBanner
+      summary: A imagem de fundo, de qualquer banner
+      description: A prévia do editor, inclusive de banner agendado ou inativo. Cache só no navegador do admin.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: O arquivo, com o tipo conferido no envio.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "429":
+          $ref: "#/components/responses/LimiteDeRequisicoes"
   /api/v1/admin/banners/{id}:
     get:
       tags: [Admin · Banners]
@@ -3517,7 +3645,32 @@ components:
   schemas:
     FundoDoBanner:
       type: string
-      enum: [CLARO, MARINHO, VERDE, ESCURO]
+      description: IMAGEM cobre o slide com a imagem enviada no admin e exige imagem_id (RN-172).
+      enum: [CLARO, MARINHO, VERDE, ESCURO, IMAGEM]
+    ImagemDoBanner:
+      type: object
+      description: >-
+        A imagem de fundo (RN-172), com o endereço já montado pela API. No banner no ar, a rota
+        pública; no admin, a rota do admin, que pede o token.
+      required: [url, largura, altura]
+      properties:
+        url:
+          type: string
+        largura:
+          type: integer
+        altura:
+          type: integer
+    ImagemEnviada:
+      type: object
+      required: [id, largura, altura]
+      properties:
+        id:
+          type: string
+          format: uuid
+        largura:
+          type: integer
+        altura:
+          type: integer
     DestinoDoBanner:
       type: string
       description: Página da loja (RN-171). CATEGORIA, PRODUTO e KIT pedem o slug em ref.
@@ -3571,7 +3724,7 @@ components:
           nullable: true
     BannerNoAr:
       type: object
-      required: [id, titulo, chamada, texto, fundo, botoes, produto, linhas_previa, legenda, cupom]
+      required: [id, titulo, chamada, texto, fundo, imagem, botoes, produto, linhas_previa, legenda, cupom]
       properties:
         id:
           type: string
@@ -3587,6 +3740,10 @@ components:
           nullable: true
         fundo:
           $ref: "#/components/schemas/FundoDoBanner"
+        imagem:
+          allOf:
+            - $ref: "#/components/schemas/ImagemDoBanner"
+          nullable: true
         botoes:
           type: array
           items:
@@ -3609,7 +3766,7 @@ components:
           nullable: true
     BannerDoAdmin:
       type: object
-      required: [id, titulo, chamada, texto, fundo, botao, botao2, produto_id, linhas_previa, legenda, cupom_id, cupom, valido_de, valido_ate, ativo, ordem, situacao]
+      required: [id, titulo, chamada, texto, fundo, imagem_id, imagem, botao, botao2, produto_id, linhas_previa, legenda, cupom_id, cupom, valido_de, valido_ate, ativo, ordem, situacao]
       properties:
         id:
           type: string
@@ -3624,6 +3781,14 @@ components:
           nullable: true
         fundo:
           $ref: "#/components/schemas/FundoDoBanner"
+        imagem_id:
+          type: string
+          format: uuid
+          nullable: true
+        imagem:
+          allOf:
+            - $ref: "#/components/schemas/ImagemDoBanner"
+          nullable: true
         botao:
           $ref: "#/components/schemas/BotaoDoBanner"
         botao2:
@@ -3678,6 +3843,10 @@ components:
           maxLength: 240
         fundo:
           $ref: "#/components/schemas/FundoDoBanner"
+        imagem_id:
+          type: string
+          format: uuid
+          description: O id devolvido pelo envio da imagem. Obrigatório no fundo IMAGEM.
         botao:
           $ref: "#/components/schemas/BotaoDaEdicao"
         botao2:

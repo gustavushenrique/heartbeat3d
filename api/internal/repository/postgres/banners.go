@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -51,7 +52,10 @@ func bannerDaLinha(l sqlc.ListarBannersRow) domain.Banner {
 		Botao:     domain.BotaoDoBanner{Rotulo: l.BotaoRotulo, Destino: l.BotaoDestino, Ref: l.BotaoRef.String},
 		Botao2:    botaoNulo(l.Botao2Rotulo, l.Botao2Destino, l.Botao2Ref),
 		ProdutoID: ponteiroDeID(l.ProdutoID), LinhasPrevia: l.LinhasPrevia, Legenda: l.Legenda.String,
-		CupomID: ponteiroDeID(l.CupomID), ValidoDe: l.ValidoDe.Time, Ativo: l.Ativo, Ordem: int(l.Ordem),
+		CupomID: ponteiroDeID(l.CupomID), ImagemID: ponteiroDeID(l.ImagemID), ValidoDe: l.ValidoDe.Time, Ativo: l.Ativo, Ordem: int(l.Ordem),
+	}
+	if l.ImagemID.Valid {
+		b.Imagem = &domain.ImagemDoBanner{ID: l.ImagemID.UUID, Largura: int(l.ImagemLargura), Altura: int(l.ImagemAltura)}
 	}
 	if d := ponteiroDeData(l.ValidoAte); d != nil {
 		b.ValidoAte = &d.Time
@@ -126,7 +130,7 @@ func (r *BannersRepo) ProximaOrdem(ctx context.Context) (int, error) {
 
 type colunasDoBanner struct {
 	chamada, texto, botaoRef, botao2Rotulo, botao2Destino, botao2Ref, legenda pgtype.Text
-	produto, cupom                                                            uuid.NullUUID
+	produto, cupom, imagem                                                    uuid.NullUUID
 	linhas                                                                    []string
 	ate                                                                       pgtype.Date
 }
@@ -134,7 +138,7 @@ type colunasDoBanner struct {
 func colunas(b domain.Banner) colunasDoBanner {
 	c := colunasDoBanner{
 		chamada: texto(b.Chamada), texto: texto(b.Texto), botaoRef: texto(b.Botao.Ref), legenda: texto(b.Legenda),
-		produto: idNulo(b.ProdutoID), cupom: idNulo(b.CupomID), ate: dataNula(b.ValidoAte),
+		produto: idNulo(b.ProdutoID), cupom: idNulo(b.CupomID), imagem: idNulo(b.ImagemID), ate: dataNula(b.ValidoAte),
 	}
 	if len(b.LinhasPrevia) > 0 {
 		c.linhas = b.LinhasPrevia
@@ -154,6 +158,7 @@ func (r *BannersRepo) Criar(ctx context.Context, b domain.Banner) error {
 		Botao2Rotulo: c.botao2Rotulo, Botao2Destino: c.botao2Destino, Botao2Ref: c.botao2Ref,
 		ProdutoID: c.produto, LinhasPrevia: c.linhas, Legenda: c.legenda, CupomID: c.cupom,
 		ValidoDe: pgtype.Date{Time: b.ValidoDe, Valid: true}, ValidoAte: c.ate, Ativo: b.Ativo, Ordem: int32(b.Ordem),
+		ImagemID: c.imagem,
 	})
 	if err != nil {
 		return fmt.Errorf("criar banner: %w", traduzir(err))
@@ -170,6 +175,7 @@ func (r *BannersRepo) Atualizar(ctx context.Context, b domain.Banner) error {
 		Botao2Rotulo: c.botao2Rotulo, Botao2Destino: c.botao2Destino, Botao2Ref: c.botao2Ref,
 		ProdutoID: c.produto, LinhasPrevia: c.linhas, Legenda: c.legenda, CupomID: c.cupom,
 		ValidoDe: pgtype.Date{Time: b.ValidoDe, Valid: true}, ValidoAte: c.ate, Ativo: b.Ativo,
+		ImagemID: c.imagem,
 	})
 	if err != nil {
 		return fmt.Errorf("atualizar banner: %w", traduzir(err))
@@ -214,4 +220,53 @@ func (r *BannersRepo) AplicacaoDoCupom(ctx context.Context, id uuid.UUID) (strin
 // RegistrarAuditoria grava a escrita do admin na mesma transação (RN-140).
 func (r *BannersRepo) RegistrarAuditoria(ctx context.Context, e domain.EventoAuditoria) error {
 	return r.acesso.RegistrarAuditoria(ctx, e)
+}
+
+// CriarImagem registra a imagem de fundo já gravada no armazenamento (RN-172).
+func (r *BannersRepo) CriarImagem(ctx context.Context, i domain.ImagemDoBanner) error {
+	err := r.q.CriarImagemDeBanner(ctx, sqlc.CriarImagemDeBannerParams{
+		ID: i.ID, Chave: i.Chave, Tipo: i.Tipo, Largura: int32(i.Largura), Altura: int32(i.Altura), TamanhoBytes: int32(i.TamanhoBytes),
+	})
+	if err != nil {
+		return fmt.Errorf("criar imagem de banner: %w", traduzir(err))
+	}
+	return nil
+}
+
+// BuscarImagem devolve a imagem pelo id; inexistente é ErrImagemNaoEncontrada.
+func (r *BannersRepo) BuscarImagem(ctx context.Context, id uuid.UUID) (domain.ImagemDoBanner, error) {
+	l, err := r.q.BuscarImagemDeBanner(ctx, id)
+	if err != nil {
+		err = traduzir(err)
+		if errors.Is(err, domain.ErrRegistroNaoEncontrado) {
+			return domain.ImagemDoBanner{}, fmt.Errorf("buscar imagem de banner: %w", domain.ErrImagemNaoEncontrada)
+		}
+		return domain.ImagemDoBanner{}, fmt.Errorf("buscar imagem de banner: %w", err)
+	}
+	return domain.ImagemDoBanner{
+		ID: l.ID, Chave: l.Chave, Tipo: l.Tipo, Largura: int(l.Largura), Altura: int(l.Altura), TamanhoBytes: int64(l.TamanhoBytes),
+	}, nil
+}
+
+// ImagensOrfas lista as imagens que nenhum banner usa, criadas antes do instante informado.
+func (r *BannersRepo) ImagensOrfas(ctx context.Context, antesDe time.Time) ([]domain.ImagemDoBanner, error) {
+	linhas, err := r.q.ListarImagensDeBannerOrfas(ctx, antesDe)
+	if err != nil {
+		return nil, fmt.Errorf("listar imagens órfãs: %w", traduzir(err))
+	}
+	imagens := make([]domain.ImagemDoBanner, 0, len(linhas))
+	for _, l := range linhas {
+		imagens = append(imagens, domain.ImagemDoBanner{ID: l.ID, Chave: l.Chave})
+	}
+	return imagens, nil
+}
+
+// ApagarImagem apaga o registro da imagem se ela continua órfã. Devolve false quando um banner
+// passou a usá-la: aí o arquivo fica.
+func (r *BannersRepo) ApagarImagem(ctx context.Context, id uuid.UUID) (bool, error) {
+	n, err := r.q.ApagarImagemDeBanner(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("apagar imagem de banner: %w", traduzir(err))
+	}
+	return n > 0, nil
 }

@@ -68,7 +68,10 @@ const ROTAS_DE_AUTH = '/v1/auth/';
 
 interface RequestOptions {
   method?: Method;
+  /** JSON, ou `FormData` na rota com arquivo: o navegador monta o multipart com a fronteira. */
   body?: unknown;
+  /** `blob` para a rota que devolve o próprio arquivo, sem envelope (a imagem do banner no admin). */
+  resposta?: 'json' | 'blob';
   query?: Record<string, string | undefined>;
   signal?: AbortSignal;
   /** Cabeçalhos da rota, como o Idempotency-Key do checkout (RN-079). */
@@ -133,17 +136,19 @@ export function request<T>(path: string, opts: RequestOptions = {}): Promise<T> 
 
 async function send<T>(path: string, opts: RequestOptions, canRefresh: boolean): Promise<T> {
   const token = getToken();
+  const arquivo = opts.body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(buildUrl(path, opts.query), {
       method: opts.method ?? 'GET',
       headers: {
-        Accept: 'application/json, application/problem+json',
+        Accept: opts.resposta === 'blob' ? '*/*' : 'application/json, application/problem+json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        // No FormData, o Content-Type fica com o navegador: ele põe a fronteira do multipart.
+        ...(opts.body !== undefined && !arquivo ? { 'Content-Type': 'application/json' } : {}),
         ...opts.headers,
       },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: opts.body === undefined ? undefined : arquivo ? (opts.body as FormData) : JSON.stringify(opts.body),
       signal: opts.signal,
     });
   } catch (err) {
@@ -165,6 +170,7 @@ async function send<T>(path: string, opts: RequestOptions, canRefresh: boolean):
     }
     throw error;
   }
+  if (opts.resposta === 'blob') return (await res.blob()) as T;
   // O mock responde 204 em operação sem retorno; a API real não tem 204 e manda `data: null`.
   if (res.status === 204 || res.headers.get('content-length') === '0') return undefined as T;
   const body: unknown = await res.json();

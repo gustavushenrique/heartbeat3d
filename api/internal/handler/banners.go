@@ -2,7 +2,9 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -22,6 +24,9 @@ type ServicoDeBanners interface {
 	Atualizar(ctx context.Context, autor domain.AutorDaEscrita, id uuid.UUID, dados domain.Banner) (banners.BannerDoAdmin, error)
 	Ordenar(ctx context.Context, autor domain.AutorDaEscrita, ids []uuid.UUID) ([]banners.BannerDoAdmin, error)
 	Excluir(ctx context.Context, autor domain.AutorDaEscrita, id uuid.UUID) error
+	EnviarImagem(ctx context.Context, conteudo io.Reader) (domain.ImagemDoBanner, error)
+	ImagemNoAr(ctx context.Context, id uuid.UUID) (domain.ImagemDoBanner, io.ReadCloser, error)
+	ImagemDoAdmin(ctx context.Context, id uuid.UUID) (domain.ImagemDoBanner, io.ReadCloser, error)
 }
 
 // BannersHandler atende GET /banners (público) e /admin/banners (entrega 7.3).
@@ -47,7 +52,8 @@ type edicaoDeBannerDTO struct {
 	Titulo       string    `json:"titulo" binding:"required,max=80"`
 	Chamada      string    `json:"chamada" binding:"max=60"`
 	Texto        string    `json:"texto" binding:"max=240"`
-	Fundo        string    `json:"fundo" binding:"required,oneof=CLARO MARINHO VERDE ESCURO"`
+	Fundo        string    `json:"fundo" binding:"required,oneof=CLARO MARINHO VERDE ESCURO IMAGEM"`
+	ImagemID     string    `json:"imagem_id" binding:"omitempty,uuid"`
 	Botao        botaoDTO  `json:"botao" binding:"required"`
 	Botao2       *botaoDTO `json:"botao2"`
 	ProdutoID    string    `json:"produto_id" binding:"omitempty,uuid"`
@@ -76,6 +82,10 @@ func (d edicaoDeBannerDTO) paraDominio() domain.Banner {
 	if d.CupomID != "" {
 		id := uuid.MustParse(d.CupomID)
 		b.CupomID = &id
+	}
+	if d.ImagemID != "" {
+		id := uuid.MustParse(d.ImagemID)
+		b.ImagemID = &id
 	}
 	b.ValidoDe, _ = time.Parse(time.DateOnly, d.ValidoDe)
 	if d.ValidoAte != "" {
@@ -117,6 +127,27 @@ func paraCupomDoBanner(c *domain.CupomDoBanner) *cupomDoBannerResposta {
 	return r
 }
 
+// imagemResposta é a imagem de fundo com o endereço já montado pela API: o front só usa.
+type imagemResposta struct {
+	URL     string `json:"url"`
+	Largura int    `json:"largura"`
+	Altura  int    `json:"altura"`
+}
+
+// Endereços da imagem: o público só entrega imagem de banner no ar; o do admin, qualquer uma, com
+// o token (RN-172).
+const (
+	caminhoDaImagemPublica = "/api/v1/banners/imagens/"
+	caminhoDaImagemDoAdmin = "/api/v1/admin/banners/imagens/"
+)
+
+func paraImagemResposta(i *domain.ImagemDoBanner, caminho string) *imagemResposta {
+	if i == nil {
+		return nil
+	}
+	return &imagemResposta{URL: caminho + i.ID.String(), Largura: i.Largura, Altura: i.Altura}
+}
+
 // bannerNoArResposta é o slide como a home desenha: tudo resolvido no servidor.
 type bannerNoArResposta struct {
 	ID           string                 `json:"id"`
@@ -124,6 +155,7 @@ type bannerNoArResposta struct {
 	Chamada      *string                `json:"chamada"`
 	Texto        *string                `json:"texto"`
 	Fundo        string                 `json:"fundo"`
+	Imagem       *imagemResposta        `json:"imagem"`
 	Botoes       []botaoResposta        `json:"botoes"`
 	Produto      *produtoResumoResposta `json:"produto"`
 	LinhasPrevia []string               `json:"linhas_previa"`
@@ -137,6 +169,8 @@ type bannerDoAdminResposta struct {
 	Chamada      *string                `json:"chamada"`
 	Texto        *string                `json:"texto"`
 	Fundo        string                 `json:"fundo"`
+	ImagemID     *string                `json:"imagem_id"`
+	Imagem       *imagemResposta        `json:"imagem"`
 	Botao        botaoResposta          `json:"botao"`
 	Botao2       *botaoResposta         `json:"botao2"`
 	ProdutoID    *string                `json:"produto_id"`
@@ -162,6 +196,7 @@ func idDoBannerOuNulo(id *uuid.UUID) *string {
 func paraBannerDoAdmin(b banners.BannerDoAdmin) bannerDoAdminResposta {
 	r := bannerDoAdminResposta{
 		ID: b.ID.String(), Titulo: b.Titulo, Chamada: opcional(b.Chamada), Texto: opcional(b.Texto), Fundo: b.Fundo,
+		ImagemID: idDoBannerOuNulo(b.ImagemID), Imagem: paraImagemResposta(b.Imagem, caminhoDaImagemDoAdmin),
 		Botao: paraBotaoResposta(b.Botao), ProdutoID: idDoBannerOuNulo(b.ProdutoID), LinhasPrevia: listaOuVazia(b.LinhasPrevia),
 		Legenda: opcional(b.Legenda), CupomID: idDoBannerOuNulo(b.CupomID), Cupom: paraCupomDoBanner(b.Cupom),
 		ValidoDe: b.ValidoDe.Format(time.DateOnly), Ativo: b.Ativo, Ordem: b.Ordem, Situacao: b.Situacao,
@@ -211,7 +246,7 @@ func (h *BannersHandler) NoAr(c *gin.Context) {
 		}
 		item := bannerNoArResposta{
 			ID: b.ID.String(), Titulo: b.Titulo, Chamada: opcional(b.Chamada), Texto: opcional(b.Texto), Fundo: b.Fundo,
-			Botoes: botoes, LinhasPrevia: listaOuVazia(b.LinhasPrevia), Legenda: opcional(b.Legenda), Cupom: paraCupomDoBanner(b.Cupom),
+			Imagem: paraImagemResposta(b.Imagem, caminhoDaImagemPublica), Botoes: botoes, LinhasPrevia: listaOuVazia(b.LinhasPrevia), Legenda: opcional(b.Legenda), Cupom: paraCupomDoBanner(b.Cupom),
 		}
 		if b.Produto != nil {
 			p := resumoResposta(*b.Produto)
@@ -315,4 +350,105 @@ func (h *BannersHandler) Excluir(c *gin.Context) {
 		return
 	}
 	Sucesso(c, http.StatusOK, "Banner excluído", nil)
+}
+
+// ---------- Imagem de fundo (RN-172) ----------
+
+// campoDoArquivo é o nome do campo do multipart com a imagem.
+const campoDoArquivo = "arquivo"
+
+// EnviarImagem atende POST /admin/banners/imagens. Lê o multipart em fluxo, sem guardar o corpo
+// inteiro em disco ou memória antes de conferir: o limite da rota já segura o tamanho.
+func (h *BannersHandler) EnviarImagem(c *gin.Context) {
+	leitor, err := c.Request.MultipartReader()
+	if err != nil {
+		falhaComDados(c, http.StatusUnprocessableEntity, CodigoValidacao, mensagemDadosInvalidos,
+			gin.H{"campos": map[string]string{campoDoArquivo: "Envie a imagem como multipart/form-data"}})
+		return
+	}
+	for {
+		parte, err := leitor.NextPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		var grandeDemais *http.MaxBytesError
+		if errors.As(err, &grandeDemais) {
+			Falha(c, http.StatusRequestEntityTooLarge, CodigoCorpoGrandeDemais, MensagemCorpoGrandeDemais)
+			return
+		}
+		if err != nil {
+			falhaComDados(c, http.StatusUnprocessableEntity, CodigoValidacao, mensagemDadosInvalidos,
+				gin.H{"campos": map[string]string{campoDoArquivo: "Não foi possível ler o arquivo. Envie de novo"}})
+			return
+		}
+		if parte.FormName() != campoDoArquivo {
+			continue
+		}
+		imagem, err := h.servico.EnviarImagem(c.Request.Context(), parte)
+		var grandeNoMeio *http.MaxBytesError
+		if errors.As(err, &grandeNoMeio) {
+			Falha(c, http.StatusRequestEntityTooLarge, CodigoCorpoGrandeDemais, MensagemCorpoGrandeDemais)
+			return
+		}
+		if err != nil {
+			Erro(c, err)
+			return
+		}
+		Sucesso(c, http.StatusCreated, "Imagem enviada", gin.H{"id": imagem.ID.String(), "largura": imagem.Largura, "altura": imagem.Altura})
+		return
+	}
+	falhaComDados(c, http.StatusUnprocessableEntity, CodigoValidacao, mensagemDadosInvalidos,
+		gin.H{"campos": map[string]string{campoDoArquivo: "Escolha a imagem"}})
+}
+
+// entregarImagem escreve o arquivo com o tipo conferido no envio. O nosniff e a política sem
+// permissão nenhuma impedem o navegador de tratar o arquivo como página, mesmo que alguém consiga
+// esconder HTML dentro de uma imagem válida.
+func entregarImagem(c *gin.Context, imagem domain.ImagemDoBanner, conteudo io.ReadCloser, cache string) {
+	defer conteudo.Close()
+	c.DataFromReader(http.StatusOK, imagem.TamanhoBytes, imagem.Tipo, conteudo, map[string]string{
+		"Cache-Control":           cache,
+		"X-Content-Type-Options":  "nosniff",
+		"Content-Security-Policy": "default-src 'none'; sandbox",
+		"Content-Disposition":     "inline",
+	})
+}
+
+func idDaImagem(c *gin.Context) (uuid.UUID, bool) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		Erro(c, domain.ErrImagemNaoEncontrada)
+		return uuid.Nil, false
+	}
+	return id, true
+}
+
+// ImagemNoAr atende GET /banners/imagens/:id. O id muda a cada envio, então o conteúdo de um id
+// nunca muda, e o cache pode ser de um ano (a Cloudflare guarda na borda).
+func (h *BannersHandler) ImagemNoAr(c *gin.Context) {
+	id, ok := idDaImagem(c)
+	if !ok {
+		return
+	}
+	imagem, conteudo, err := h.servico.ImagemNoAr(c.Request.Context(), id)
+	if err != nil {
+		Erro(c, err)
+		return
+	}
+	entregarImagem(c, imagem, conteudo, "public, max-age=31536000, immutable")
+}
+
+// ImagemDoAdmin atende GET /admin/banners/imagens/:id: a prévia do editor. Só o navegador do admin
+// guarda, e nenhum cache no caminho.
+func (h *BannersHandler) ImagemDoAdmin(c *gin.Context) {
+	id, ok := idDaImagem(c)
+	if !ok {
+		return
+	}
+	imagem, conteudo, err := h.servico.ImagemDoAdmin(c.Request.Context(), id)
+	if err != nil {
+		Erro(c, err)
+		return
+	}
+	entregarImagem(c, imagem, conteudo, "private, max-age=3600")
 }

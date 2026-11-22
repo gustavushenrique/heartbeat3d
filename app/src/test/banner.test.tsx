@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { entrarComoAdmin } from './handlers/acesso';
 import { semBannersDeTeste } from './handlers/banners';
 import { renderApp } from './renderApp';
@@ -58,5 +58,56 @@ describe('banners da home (entrega 7.3)', () => {
     await user.click(within(lista).getByRole('button', { name: 'Subir Tudo com 15% off' }));
     const linhas = await within(lista).findAllByRole('row');
     expect(linhas[1]).toHaveTextContent('Tudo com 15% off');
+  });
+
+  describe('imagem de fundo (RN-172)', () => {
+    // O jsdom não cria endereço local de arquivo: o teste dá um, para a prévia ter o que mostrar.
+    afterEach(() => vi.unstubAllGlobals());
+    const comEnderecoLocal = () =>
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:imagem-de-teste'), revokeObjectURL: vi.fn() }));
+
+    it('o admin envia a imagem, vê na prévia, e o banner vai para a home com a imagem da API', async () => {
+      comEnderecoLocal();
+      const user = userEvent.setup();
+      entrarComoAdmin();
+      renderApp('/admin/banners/novo');
+      const form = await screen.findByRole('form', { name: 'Novo banner' });
+      await user.type(within(form).getByLabelText('Título'), 'Noite de ofertas');
+      await user.click(within(form).getByRole('radio', { name: 'Imagem' }));
+
+      // Arquivo recusado pelo servidor: a mensagem aparece no campo, e nada muda na prévia.
+      const entrada = within(form).getByLabelText('Imagem de fundo');
+      await user.upload(entrada, new File(['x'], 'pequena.png', { type: 'image/png' }));
+      expect(await within(form).findByText('A imagem precisa ter pelo menos 1600×600 pixels')).toBeInTheDocument();
+
+      await user.upload(entrada, new File(['x'], 'noite.png', { type: 'image/png' }));
+      expect(await within(form).findByRole('button', { name: 'Trocar imagem' })).toBeInTheDocument();
+      expect(within(form).queryByText('A imagem precisa ter pelo menos 1600×600 pixels')).not.toBeInTheDocument();
+      const previa = screen.getByRole('region', { name: 'Prévia do banner' });
+      expect(previa.querySelector('img[src="blob:imagem-de-teste"]')).not.toBeNull();
+
+      await user.click(screen.getByRole('button', { name: 'Salvar banner' }));
+      expect(await screen.findByRole('form', { name: 'Editar banner' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('link', { name: 'Voltar para os banners' }));
+      await screen.findByRole('table', { name: 'Banners da home, na ordem do carrossel' });
+      await user.click(screen.getByRole('link', { name: 'Ver loja' }));
+      // O banner novo é o segundo slide: fora da vista, ele fica escondido do leitor de tela até chegar a vez.
+      const titulo = await screen.findByRole('heading', { name: 'Noite de ofertas', hidden: true });
+      // Decorativa: sem texto alternativo, pela rota pública da API.
+      const imagem = titulo.closest('[data-fundo="IMAGEM"]')!.querySelector('img')!;
+      expect(imagem).toHaveAttribute('alt', '');
+      expect(imagem.getAttribute('src')).toMatch(/\/api\/v1\/banners\/imagens\/.+/);
+    });
+
+    it('SVG é recusado antes de enviar, com o caminho para resolver', async () => {
+      const user = userEvent.setup({ applyAccept: false });
+      entrarComoAdmin();
+      renderApp('/admin/banners/novo');
+      const form = await screen.findByRole('form', { name: 'Novo banner' });
+      await user.click(within(form).getByRole('radio', { name: 'Imagem' }));
+      await user.upload(within(form).getByLabelText('Imagem de fundo'), new File(['<svg/>'], 'arte.svg', { type: 'image/svg+xml' }));
+      expect(await within(form).findByText(/SVG precisa ser exportado em PNG/)).toBeInTheDocument();
+    });
   });
 });

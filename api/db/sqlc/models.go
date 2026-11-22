@@ -48,6 +48,7 @@ type Banner struct {
 	CriadoEm      time.Time
 	AtualizadoEm  time.Time
 	ExcluidoEm    pgtype.Timestamptz
+	ImagemID      uuid.NullUUID
 }
 
 type Categorium struct {
@@ -233,6 +234,16 @@ type FraseProntum struct {
 	CriadoEm     time.Time
 	AtualizadoEm time.Time
 	ExcluidoEm   pgtype.Timestamptz
+}
+
+type ImagemDeBanner struct {
+	ID           uuid.UUID
+	Chave        string
+	Tipo         string
+	Largura      int32
+	Altura       int32
+	TamanhoBytes int32
+	CriadoEm     time.Time
 }
 
 type Kit struct {

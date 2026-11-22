@@ -4,6 +4,7 @@ package armazenamento
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 
 	"github.com/gustavushenrique/heartbeat3d/api/internal/domain"
 )
@@ -20,6 +22,9 @@ import (
 type Armazenamento interface {
 	// Salvar grava o conteúdo na chave, substituindo o que houver.
 	Salvar(ctx context.Context, chave string, conteudo io.Reader, tamanho int64, tipoConteudo string) error
+	// Abrir devolve o conteúdo do arquivo, para a API entregar sem expor o depósito. Quem chama
+	// fecha o leitor. Chave que não existe é domain.ErrRegistroNaoEncontrado.
+	Abrir(ctx context.Context, chave string) (io.ReadCloser, error)
 	// URLTemporaria devolve um link de leitura que vence sozinho. O arquivo nunca é público.
 	URLTemporaria(ctx context.Context, chave string, validade time.Duration) (string, error)
 	// Remover apaga o arquivo. Chave que não existe não é erro.
@@ -70,6 +75,21 @@ func (a *S3) Salvar(ctx context.Context, chave string, conteudo io.Reader, taman
 		return fmt.Errorf("salvar arquivo: %w: %w", domain.ErrServicoIndisponivel, err)
 	}
 	return nil
+}
+
+func (a *S3) Abrir(ctx context.Context, chave string) (io.ReadCloser, error) {
+	saida, err := a.cliente.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(a.bucket),
+		Key:    aws.String(chave),
+	})
+	if err != nil {
+		var semChave *types.NoSuchKey
+		if errors.As(err, &semChave) {
+			return nil, fmt.Errorf("abrir arquivo: %w", domain.ErrRegistroNaoEncontrado)
+		}
+		return nil, fmt.Errorf("abrir arquivo: %w: %w", domain.ErrServicoIndisponivel, err)
+	}
+	return saida.Body, nil
 }
 
 func (a *S3) URLTemporaria(ctx context.Context, chave string, validade time.Duration) (string, error) {
