@@ -126,8 +126,6 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 
 ## PN-06x · Pagamento e frete
 
-- [ ] **PN-060 · Gateway de pagamento**, parcelamento no cartão e desconto do Pix.
-- [ ] **PN-061 · Prazos de expiração** do Pix e do boleto.
 - [ ] **PN-063 · Nota fiscal**: emissão (manual no portal, ou integração) no Simples
   Nacional.
 

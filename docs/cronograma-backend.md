@@ -20,7 +20,7 @@
 | 5 | **Admin: cadastro de produtos**, kits e profissões (telas novas) | [catálogo](features/catalogo-e-produtos.md) | [Admin produtos](api/endpoints.md#admin-produtos-kits-e-profissões) | G |
 | 6 | Carrinho calculado no servidor e frete | [pedidos](features/pedidos.md) | [Carrinho e frete](api/endpoints.md#carrinho-frete-e-pedidos) | M |
 | 7 | **Pedidos e cupons**: checkout, presente, conta automática, cadastro de cupons (telas novas) | [pedidos](features/pedidos.md), [cupons](features/cupons.md) | [Pedidos](api/endpoints.md#carrinho-frete-e-pedidos), [Admin cupons](api/endpoints.md#admin-cupons) | G |
-| 8 | Pagamento: Pix, cartão, boleto, webhook, estorno | [pagamentos](features/pagamentos.md) | [Pagamentos](api/endpoints.md#pagamentos) | G |
+| 8 | Pagamento (Mercado Pago): Pix, cartão, webhook, expiração, cancelamento, estorno | [pagamentos](features/pagamentos.md) | [Pagamentos](api/endpoints.md#pagamentos) | G |
 | 9 | Admin: pedidos, produção, arquivo de impressão, fila pública | [produção](features/producao.md) | [Admin pedidos](api/endpoints.md#admin-pedidos-e-produção) | G |
 | 10 | Suporte: chamados com fotos | [suporte](features/suporte.md) | [Suporte](api/endpoints.md#suporte) | M |
 | 11 | Financeiro: faturamento, estoque, compras, pesagens, calculadora | [financeiro](features/financeiro.md) | [Admin financeiro](api/endpoints.md#admin-financeiro) | G |
@@ -38,8 +38,8 @@ externa. Medida relativa, não estimativa de dias.
 - Personalização (4) antes de produtos (5): produto aponta para cor, acabamento e material.
 - Cupons junto com pedidos (7): o cupom só existe aplicado a um pedido, e a reserva de uso
   nasce na criação dele (RN-069).
-- Pagamento (8) separado: depende do gateway (PN-060). O pedido funciona como "aguardando
-  pagamento" antes dele.
+- Pagamento (8) separado: dependia da escolha do gateway (PN-060, decidida em 22/11: Mercado
+  Pago). O pedido funciona como "aguardando pagamento" antes dele.
 - Financeiro, comunidade e empresas leem o que os módulos anteriores gravam.
 
 ## Checklist de todo módulo
@@ -253,14 +253,24 @@ desativar o cupom e o banner sair sozinho, e o sétimo banner ativo ser recusado
 
 ## 8. Pagamento
 
-**Regras:** RN-080 a RN-084. Depende de PN-060 e PN-061.
+**Telas:** pagamento em `/pedido/:id`, preço no Pix no produto, no carrinho e no checkout, estorno
+no pedido do admin (provisório até o detalhe do módulo 9). **Regras:** RN-080 a RN-089. Gateway
+Mercado Pago, API de Orders (PN-060 e PN-061 decididas em 22/11).
 
-- [ ] Cobrança Pix, cartão (tokenizado no navegador) e boleto.
-- [ ] Webhook assinado e idempotente → `PAGO`, cupom confirmado.
-- [ ] Expiração pelo worker; estorno pelo admin.
+- [x] Passo 0 no sandbox: parcelas sem juros por valor e taxa devolvida no estorno do cartão
+  (22/11). O estorno do Pix só se confere em produção (PT-065).
+- [x] Desconto do Pix (RN-086) e escada de parcelas (RN-085) no domínio, no catálogo, no carrinho e
+  no pedido; boleto fora; prazo de pagamento no pedido.
+- [x] Cobrança Pix (QR na página do pedido) e cartão pelo Card Payment Brick (RN-084).
+- [x] Webhook assinado e idempotente → `PAGO`, cupom confirmado, fila; contestação registrada.
+- [x] Expiração pelo worker (Pix 15 min, cartão 1 h) liberando o cupom.
+- [x] Cancelamento pelo cliente até a fila, com estorno automático; estorno total, parcial e manual
+  pelo admin (RN-083, RN-087, RN-088).
+- [x] Taxa e líquido de cada pagamento e estorno gravados, para o módulo 11.
 
-**Pronto quando:** pagar no ambiente de testes do gateway e ver o pedido virar "pago" só pelo
-webhook.
+**Pronto quando:** no sandbox, um Pix, um cartão em 2x sem juros e um em 4x com juros viram "pago"
+só pelo webhook, com a taxa gravada; um cancelamento antes da impressão devolve o dinheiro e libera
+o cupom.
 
 ---
 
@@ -277,6 +287,8 @@ RN-090 a RN-094, RN-162 a RN-164.
   status que anda sozinho na postagem e na entrega (RN-163, PT-064).
 - [ ] Lotes derivados; arquivo de impressão gerado pelo worker (PT-023).
 - [ ] Fila pública sem dado pessoal, com cache.
+- [ ] Custo real da etiqueta gravado no pedido, para o resultado do módulo 11.
+- [ ] Contestação no detalhe do pedido (RN-089, PT-068).
 
 ---
 
@@ -296,6 +308,9 @@ RN-090 a RN-094, RN-162 a RN-164.
 RN-113.
 
 - [ ] Faturamento por período a partir dos pedidos pagos.
+- [ ] **Resultado por pedido e por período:** valor recebido, estornos, custo do produto
+  (estimado pela calculadora), custo do envio (etiqueta real), custo da transação (taxa real,
+  Pix e cartão separados) e o que sobra (decidido em 22/11).
 - [ ] Estoque estimado com compras e pesagens; "dá para ~N peças".
 - [ ] Configuração de custos da calculadora.
 

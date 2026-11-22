@@ -21,6 +21,18 @@ materializada.
 **O custo usa a cópia do item** (`pedido_item.filamento_g` e `impressao_min`): mudar as
 gramas de uma opção no cadastro não reescreve o custo de pedidos antigos.
 
+**Resultado por pedido e por período** (decidido em 22/11): valor recebido, menos estornos, menos
+três custos, dá o que sobra. Os custos vêm de lugares diferentes, e a tela diz qual é real e qual é
+estimado:
+
+| Custo | De onde vem | Gravado desde |
+|---|---|---|
+| Transação | Taxa real do Mercado Pago em cada pagamento e estorno (`pagamento.taxa_centavos`, `estorno.taxa_devolvida_centavos`), com Pix e cartão separados | Módulo 8 |
+| Envio | Preço real da etiqueta comprada no Melhor Envio; no frete grátis, a loja paga tudo | Módulo 9 |
+| Produto | Estimado: gramas × custo do filamento, tempo de impressão, embalagem (calculadora) | Módulo 11 |
+
+Descontos (cupom e Pix) aparecem como informação: já estão fora do valor recebido.
+
 ---
 
 ## `compra_filamento`

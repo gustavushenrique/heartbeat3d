@@ -190,14 +190,29 @@ marcar o item em vez de esconder o carrinho inteiro. Os códigos são os da recu
 
 ## Pagamentos
 
-Módulo 8 · feature [`pagamentos.md`](../features/pagamentos.md) · RN-080 a RN-084
+Módulo 8 · feature [`pagamentos.md`](../features/pagamentos.md) · RN-080 a RN-089 · gateway
+Mercado Pago, API de Orders
 
-| Método | Rota | Acesso | Descrição |
-|---|---|---|---|
-| POST | `/pedidos/:id/pagamento` | dono ou token | Cria a cobrança na forma do pedido. Cartão: `{ token_cartao, parcelas }` (tokenizado no navegador, RN-084). → Pix (copia e cola, QR, expiração), boleto ou situação do cartão |
-| GET | `/pedidos/:id/pagamento` | dono ou token | Situação atual (a tela consulta a cada poucos segundos enquanto pendente) |
-| POST | `/webhooks/pagamentos` | assinatura | Evento do gateway. Idempotente pelo id do evento (RN-081) |
-| POST | `/admin/pedidos/:id/estornos` | admin | `{ valor_centavos, motivo }` |
+**Condições de pagamento nas respostas que já existem.** O servidor calcula, e a tela só mostra
+(RN-150):
+
+- `GET /produtos/:id`: `preco_pix_centavos` no "a partir de" e em cada opção (RN-086).
+- `POST /carrinho/calcular`: `pagamento { pix_desconto_percentual, pix_desconto_centavos,
+  pix_total_estimado_centavos, parcelas { maximo, sem_juros[{ parcelas, a_partir_de_centavos }] } }`.
+  A escada vem do servidor, como o `frete_gratis_a_partir_de_centavos` da cotação, porque o total
+  com frete só fecha no checkout (RN-085).
+- `POST /pedidos` e `GET /pedidos/:id`: `forma_pagamento` só `PIX` ou `CARTAO`;
+  `desconto_pagamento_centavos` com o desconto do Pix; `pagamento_expira_em`;
+  `parcelas { maximo, sem_juros }` calculadas sobre o total; `pode_cancelar`.
+
+| Método | Rota | Acesso | Corpo → Resposta | Erros |
+|---|---|---|---|---|
+| POST | `/pedidos/:id/pagamento` | dono ou `?token=` | Header `Idempotency-Key`. Pix: `{}`. Cartão: `{ token_cartao, meio, parcelas, emissor_id? }`, do Brick (RN-084). → **201** `{ id, forma, situacao, situacao_detalhe, parcelas, valor_centavos, pix { copia_cola, qr_base64, expira_em }? }`. Pix pendente devolve o mesmo Pix; cartão recusado aceita nova tentativa até o prazo (RN-082) | `ERR_VALIDACAO`, `ERR_PARCELAS_INVALIDAS`, `ERR_PAGAMENTO_JA_INICIADO`, `ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO`, `ERR_PEDIDO_NAO_ENCONTRADO`, `ERR_SERVICO_INDISPONIVEL` |
+| GET | `/pedidos/:id/pagamento` | dono ou `?token=` | → **200** o último pagamento, ou `null` se ainda não houve cobrança, com o `status` do pedido. A tela consulta a cada 5 s enquanto pendente | `ERR_PEDIDO_NAO_ENCONTRADO` |
+| POST | `/pedidos/:id/cancelamento` | dono ou `?token=` | `{ motivo? }` → **200** pedido. Até `NA_FILA`; pago, com estorno total automático (RN-087) | `ERR_CANCELAMENTO_NAO_PERMITIDO`, `ERR_PEDIDO_NAO_ENCONTRADO`, `ERR_SERVICO_INDISPONIVEL` |
+| POST | `/webhooks/pagamentos` | assinatura `x-signature` | Notificação do Mercado Pago (`order` e `chargebacks`) → **200** sempre que a assinatura confere, mesmo para evento repetido ou desconhecido. Fora do envelope e fora do teto por IP (PT-067) | `ERR_ASSINATURA_INVALIDA` |
+| POST | `/admin/pedidos/:id/estornos` | admin | Header `Idempotency-Key`. `{ valor_centavos, inclui_frete, motivo }` → **201** estorno. Manual: `{ valor_centavos, motivo, comprovante }` em `/admin/pedidos/:id/estornos/manual` | `ERR_VALIDACAO`, `ERR_ESTORNO_ACIMA_DO_PAGO`, `ERR_SEM_PAGAMENTO_APROVADO`, `ERR_SERVICO_INDISPONIVEL` |
+| GET | `/admin/pedidos/:id/pagamentos` | admin | → **200** `{ pagamentos[], estornos[], valor_estornavel_centavos, sugestao_por_item[{ item_id, valor_pago_centavos }] }` (RN-083) | `ERR_PEDIDO_NAO_ENCONTRADO` |
 
 ---
 

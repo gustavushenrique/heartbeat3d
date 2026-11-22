@@ -12,9 +12,9 @@ demanda (Bambu Lab A1 com AMS Lite, PLA e PETG, sem pintura manual), em Uberlân
 abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 - **Front** (`app/`): React 18 + Vite + TypeScript, ~30 telas da loja, da conta e do admin.
-  Módulos 1 a 7 já falam com a API; o resto ainda roda sobre mock (MSW). 207 testes, axe-core
+  Módulos 1 a 8 já falam com a API; o resto ainda roda sobre mock (MSW). 250 testes, axe-core
   em todas as rotas.
-- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 7 prontos.
+- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 8 prontos.
 - **Documentação** (`docs/`): padrão AGIIT (base, features, regras numeradas, api) com o que o
   adois tem de melhor (este contexto, checklists de validação, outbox, OpenAPI).
 
@@ -535,3 +535,59 @@ seção da imagem de fundo, e os dos módulos 0 a 7.2.
 (gateway, parcelamento e desconto do Pix) e a PN-061 (prazos do Pix e do boleto). Com as duas
 decididas, começa a etapa A9, módulo 8 (pagamento), pelo plano do módulo.
 
+**Etapa A9, módulo 8 (pagamento), concluída em 22/11/2026.** O cliente paga na página do pedido,
+por Pix ou cartão, pelo Mercado Pago, e cancela sozinho até a impressão. A PN-060 e a PN-061 foram
+decididas ([`negocio/decisoes.md`](./negocio/decisoes.md)). Não havia mock de pagamento para apagar.
+
+- API: migração `000013_pagamentos` (`pagamento`, `estorno`, `evento_pagamento`, prazo e data de
+  pagamento no pedido, desconto do Pix por item, três e-mails novos); cliente da API de Orders em
+  `internal/pagamento`; serviço `pagamentos` (cobrar, aviso, expirar, cancelar, estornar); rotas
+  `/pedidos/:id/pagamento`, `/pedidos/:id/cancelamento`, `/webhooks/pagamentos` (fora do teto por
+  IP) e `/admin/pedidos/:id/pagamentos|estornos`; duas rotinas novas no worker, a cada minuto.
+- Front: bloco de pagamento em `/pedido/:id` (QR e copia e cola com contagem, ou o Card Payment
+  Brick, `@mercadopago/sdk-react` 1.0.7), "Cancelar pedido" com confirmação, preço no Pix no produto,
+  no carrinho e no checkout, boleto fora.
+- Provado contra o sandbox em 22/11: Pix gerado; cartão recusado e depois aprovado em 2x, com o
+  pedido mudando só com o aviso assinado (o falso recusado com 401); taxa real gravada (7,51% no 2x
+  sem juros, 4,98% no 4x com juros, que o cliente pagou); cancelamento com estorno total e taxa
+  devolvida; pedido Pix vencido cancelado pelo worker.
+- Testes: 250 no front; `make verificar` passando na API.
+
+**Falta conferir no navegador** o checklist do [módulo 8](./validacao/modulo-08-pagamento.md), que
+pede o túnel (`cloudflared`) para o aviso do Mercado Pago chegar, e os dos módulos 0 a 7.3.
+
+Decisões desta etapa:
+
+- **Mercado Pago, API de Orders, com o cartão no Card Payment Brick** (RN-080, RN-084): o cartão
+  nunca passa pela API da loja, e o pagamento fica todo no front.
+- **Pix com 3% de desconto** (RN-086) e **parcelas pela parcela mínima de R$ 50 sem juros, até 3x,
+  e até 5x com juros do cliente** (RN-085). O sem juros é configurado na conta do gateway, que o
+  aplica pelo valor; a loja repete a regra para anunciar e confere o máximo de 5x.
+- **Pix vale 15 minutos, cartão 1 hora** (RN-082); o prazo é do pedido, e a reserva do cupom vence
+  com ele.
+- **Só o aviso do gateway muda o pedido** (RN-081), mesmo com o cartão aprovado na hora. Pagamento
+  que chega depois do cancelamento, ou em duplicidade, é devolvido sozinho.
+- **Cancelamento pelo cliente até a fila, com estorno automático** (RN-087); o cupom volta no
+  cancelamento, e o frete volta antes da postagem (RN-088). Chargeback é só registrado (RN-089).
+- **A taxa sai do líquido do pagamento, não da lista de taxas**, que no sandbox veio incompleta; a
+  taxa devolvida em cada estorno é a diferença do total devolvido.
+- **Painel financeiro** (módulo 11) com custo do produto, do envio e da transação e o que sobra; a
+  taxa real já é gravada.
+
+**Armadilhas desta etapa:**
+
+- O cartão de teste antigo do Mercado Pago (`5031 4332 1540 6351`) é recusado com 422 genérico na
+  API de Orders; o atual é `5480 8328 0103 3311`.
+- **Dependência nova no front não chega sozinha ao container:** o `node_modules` do `app` é um volume
+  próprio (`app-node-modules`), que nem o `--build` renova. Depois de um `npm install`, rode
+  `docker compose exec app npm ci` e `docker compose restart app`; sem isso, o Vite acusa "Failed to
+  resolve import".
+- O SDK do Mercado Pago não roda no jsdom: os testes de tela trocam o `@mercadopago/sdk-react` por
+  um formulário falso (`src/test/pagamento.test.tsx`).
+- Sem o túnel, o aviso não chega, e o pedido pago no cartão fica "aguardando" até o prazo; aí o
+  worker cancela e, quando o aviso chegar, o dinheiro é devolvido. Em produção o aviso chega pelo
+  Cloudflare (PT-067).
+- O admin de pedidos ainda é mock: o estorno pelo admin só existe na API até o módulo 9.
+
+**Próximo passo:** validar no navegador (módulo 8, com o túnel, e depois 0 a 7.3) e começar a
+etapa A10, módulo 9 (admin de pedidos e produção), pelo plano do módulo.

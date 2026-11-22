@@ -25,10 +25,10 @@
 | A3 | Dados do cliente (módulo 2) | Banco, back, front | ✅ 17/11/2026 |
 | A4 | Catálogo (módulo 3) | Banco, back, front | ✅ 17/11/2026 |
 | A5 | Personalização (módulo 4) | Banco, back, front | ✅ 17/11/2026 |
-| A6 | Cadastro de produtos (módulo 5) + **os produtos cadastrados** | Back, front, produtos | ⬜ |
-| A7 | Carrinho e frete (módulo 6) | Back, front, negócio | ⬜ |
-| A8 | Pedidos e cupons (módulo 7) | Back, front, negócio | ⬜ |
-| A9 | Pagamento (módulo 8) | Back, front, negócio | ⬜ |
+| A6 | Cadastro de produtos (módulo 5) + **os produtos cadastrados** | Back, front, produtos | 🟨 módulo 18/11/2026; faltam os produtos reais (PN-025) |
+| A7 | Carrinho e frete (módulo 6) | Back, front, negócio | ✅ 20/11/2026 |
+| A8 | Pedidos e cupons (módulo 7) | Back, front, negócio | ✅ 21/11/2026 |
+| A9 | Pagamento (módulo 8) | Back, front, negócio | ✅ 22/11/2026 |
 | A10 | Produção (módulo 9) | Back, front, impressão | ⬜ |
 | A11 | Suporte (módulo 10) | Back, front | ⬜ |
 | A12 | Financeiro (módulo 11) | Back, front, negócio | ⬜ |
@@ -156,9 +156,9 @@ não foram testados estão em `EM_BREVE` ou `RASCUNHO`; o seed de exemplo foi su
 
 | Frente | Entrega |
 |---|---|
-| Back-end | Pix, cartão e boleto no ambiente de testes do gateway; webhook; expiração; estorno |
-| Front | QR do Pix, boleto, cartão tokenizado, situação que atualiza sozinha |
-| Negócio | Escolha do gateway, parcelamento e desconto do Pix (PN-060), prazos de expiração (PN-061) |
+| Back-end | Pix e cartão no sandbox do Mercado Pago; webhook; expiração; cancelamento; estorno |
+| Front | QR do Pix, cartão no Card Payment Brick, preço no Pix, situação que atualiza sozinha, cancelar pedido |
+| Negócio | Gateway, parcelamento e desconto do Pix (PN-060) e prazos (PN-061): decididos em 22/11 |
 
 ### A10 — Produção (módulo 9)
 

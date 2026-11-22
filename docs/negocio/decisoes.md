@@ -157,6 +157,34 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
 - **Fato:** **pedido duplicado é barrado no servidor** (RN-079): a chave de idempotência devolve o
   mesmo pedido em todo clique repetido, e uma cotação de frete vira no máximo um pedido.
 
+## Decisões de 22/11/2026 (módulo 8, pagamento)
+
+- **Fato (PN-060):** **gateway Mercado Pago**, Checkout Transparente com a API de Orders (RN-080).
+  O dono não quer dado de cartão passando pela API da loja e quer o pagamento todo no front: o
+  cartão é digitado no formulário do Mercado Pago dentro do checkout (RN-084). O Asaas cobra menos
+  no cartão, mas só tokeniza no servidor ou leva o cliente para a página dele; o Pagar.me depende
+  de aprovação da conta.
+- **Fato (PN-060):** **sem boleto**, só Pix e cartão. Boleto deixa pedido parado esperando
+  compensar e segura o cupom.
+- **Fato (PN-060):** **desconto do Pix de 3%** (RN-086). Era 5%, mas com 5% o Pix custava à loja
+  mais que o cartão à vista. Com 3%, o Pix (~3,96% com a taxa) empata com o cartão à vista e o
+  dinheiro entra na hora.
+- **Fato (PN-060):** **parcelas pela parcela mínima de R$ 50 sem juros**, até 3x, e até 5x com
+  juros do cliente (RN-085). Um degrau único ("3x sem juros a partir de R$ 100") dava a parcela
+  mais cara para a loja sem ganho de ticket e deixava quem compra pouco sem opção. Os mínimos do
+  Mercado Pago (2x a partir de R$ 100, 3x a partir de R$ 150) coincidem com a regra e foram
+  conferidos no sandbox em 22/11.
+- **Fato (PN-061):** **Pix vale 15 minutos**; **pedido no cartão fica aberto 1 hora** (RN-082).
+- **Fato:** a forma de pagamento **não muda depois do pedido**; o cliente **cancela sozinho até a
+  impressão**, com estorno automático (RN-087); o cupom só volta no cancelamento e o frete só volta
+  antes da postagem (RN-088); chargeback é só registrado por enquanto (RN-089).
+- **Fato:** o painel financeiro (módulo 11) mostra, por pedido e por período, **custo do produto,
+  custo do envio, custo da transação (Pix e cartão separados) e o que sobra**. A taxa real de cada
+  pagamento é gravada desde o módulo 8, e o custo real da etiqueta desde o módulo 9.
+- **Taxas da conta em 22/11** (Checkout, recebimento na hora): Pix 0,99%; cartão à vista 4,98%
+  (3,98% recebendo em 30 dias); parcelado vendedor 2,99% mais 4,52% no 2x e 6,61% no 3x. Servem de
+  referência; o valor que conta é o que o Mercado Pago informa em cada pagamento.
+
 ## Design
 
 - **Opção de cor A: marinho + verde.** A marca é feita das cores do filamento.

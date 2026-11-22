@@ -82,5 +82,5 @@ Entram com o módulo do back-end que precisa delas, desenhadas no padrão das ex
 | `/admin/kits`, `/admin/profissoes` | 5 |
 | Campo de cupom no carrinho e no checkout, destaque do cupom no produto | 7 |
 | `/admin/cupons` | 7 |
-| Pagamento de verdade: QR do Pix, boleto, cartão tokenizado | 8 |
+| Pagamento de verdade: QR do Pix, cartão tokenizado | 8 |
 | `/admin/changelog` | 12 |

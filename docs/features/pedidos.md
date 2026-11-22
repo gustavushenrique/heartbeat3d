@@ -73,11 +73,13 @@ Melhor Envio. Os valores do seed são provisórios até a PN-025.
 | `texto_conferido_em` | timestamptz | sim | RN-165; nulo sem texto personalizado |
 | `subtotal_centavos` | bigint | não | Soma dos itens antes do desconto |
 | `desconto_centavos` | bigint | não | Cupom |
-| `desconto_pagamento_centavos` | bigint | não | Desconto do Pix, se houver |
+| `desconto_pagamento_centavos` | bigint | não | Desconto do Pix (RN-086); 0 no cartão |
 | `frete_centavos` | bigint | não | Depois do frete grátis, se houver |
 | `embrulho_centavos` | bigint | não | 0 sem embrulho |
 | `total_centavos` | bigint | não | `CHECK` = subtotal − descontos + frete + embrulho |
-| `forma_pagamento` | text | não | `PIX`, `CARTAO`, `BOLETO` |
+| `forma_pagamento` | text | não | `PIX`, `CARTAO` (RN-080) |
+| `pagamento_expira_em` | timestamptz | não | Prazo para pagar: 15 min no Pix, 1 h no cartão (RN-082) |
+| `pago_em` | timestamptz | sim | Quando o webhook confirmou o pagamento (RN-081) |
 | `presente` | boolean | não | RN-074 |
 | `presente_mensagem` | text | sim | Até 200 caracteres |
 | `presente_embrulho` | boolean | não | |

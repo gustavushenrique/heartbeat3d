@@ -1,30 +1,63 @@
 # Pagamentos
 
-> **Regras:** RN-080 a RN-084, RN-069 (confirmação do cupom).
+> **Regras:** RN-080 a RN-089, RN-069 (confirmação e liberação do cupom), RN-077 (status).
 >
-> **Telas:** escolha da forma no `/checkout`, QR do Pix e boleto em `/pedido/:id`,
-> estorno no detalhe do pedido do admin.
+> **Telas:** escolha da forma e preço no Pix no `/checkout`; pagamento em `/pedido/:id` (QR do
+> Pix ou formulário do cartão, e "Cancelar pedido"); preço no Pix na página do produto e no
+> carrinho; estorno no pedido do admin.
 >
 > **Rotas:** `POST /pedidos/:id/pagamento`, `GET /pedidos/:id/pagamento`,
-> `POST /webhooks/pagamentos`, `POST /admin/pedidos/:id/estornos` em
-> [`../api/endpoints.md`](../api/endpoints.md#pagamentos). Módulo 8 do
-> [cronograma](../cronograma-backend.md).
+> `POST /pedidos/:id/cancelamento`, `POST /webhooks/pagamentos`,
+> `POST /admin/pedidos/:id/estornos` em [`../api/endpoints.md`](../api/endpoints.md#pagamentos).
+> Módulo 8 do [cronograma](../cronograma-backend.md).
 
 ## Decisões de modelagem
 
+**Mercado Pago, Checkout Transparente, API de Orders** (PN-060,
+[`../negocio/decisoes.md`](../negocio/decisoes.md)). A API de Payments, a anterior, está sendo
+descontinuada pelo Mercado Pago. O cartão é digitado no Card Payment Brick, que roda em iframe do
+Mercado Pago dentro do checkout e devolve um token de uso único: o número do cartão nunca chega
+à API da loja (RN-084).
+
 **O gateway é a fonte da verdade do pagamento.** A loja nunca marca um pedido como pago por
-conta própria: só o webhook assinado faz isso (RN-081). A volta do cliente para a loja só
-atualiza a tela.
+conta própria: só o webhook assinado faz isso, e mesmo assim a situação é lida no Mercado Pago
+antes de mudar o pedido (RN-081). A volta do cliente para a loja só atualiza a tela.
 
 **Todo evento do gateway é gravado antes de ser processado**, com o id do evento como chave
 única. Evento repetido é reconhecido e ignorado; evento que falhou no processamento fica
 gravado para reprocessar.
 
-**O cliente do gateway fica atrás de uma interface** em `internal/pagamento`. A escolha do
-gateway está em aberto (`[DEFINIR · PN-060]`); trocar de gateway é trocar a implementação,
-não o serviço de pedidos.
+**O cliente do gateway fica atrás de uma interface** em `internal/pagamento`. Trocar de gateway é
+trocar a implementação, não o serviço de pedidos.
+
+**O prazo de pagamento é do pedido** (`pedido.pagamento_expira_em`), definido na criação: 15
+minutos no Pix e 1 hora no cartão (RN-082). O Pix gerado vence nesse instante, e a reserva do
+cupom também (`cupom_uso.reservado_ate`). Uma rotina do worker cancela o pedido vencido. Pix pago
+no último segundo, com o pedido já cancelado, é estornado sozinho e fica registrado.
+
+**Uma cobrança por tentativa.** O cartão recusado pode ser tentado de novo dentro do prazo
+(RN-082): cada tentativa é um `pagamento`. Por pedido existe no máximo **um pagamento aprovado** e
+**um pendente**, garantido por índice único parcial.
+
+**Os valores do gateway são gravados como vieram:** taxa cobrada da loja e valor líquido de cada
+pagamento e de cada estorno. São a base do custo de transação no painel financeiro (módulo 11).
+
+**Parcelas** (RN-085): o sem juros é configurado na conta do Mercado Pago, que o aplica pelo valor
+(conferido no sandbox em 22/11: 2x sem juros a partir de R$ 100, 3x a partir de R$ 150). A API da
+loja calcula a mesma escada para anunciar e recusa cobrança acima de 5x. Os juros do cliente vêm
+do gateway e são mostrados pelo Brick.
 
 ---
+
+## Mudanças em `pedido`
+
+| Campo | Tipo | Nulo | Descrição |
+|---|---|---|---|
+| `forma_pagamento` | text | não | `PIX`, `CARTAO` (o `BOLETO` sai, RN-080) |
+| `pagamento_expira_em` | timestamptz | não | Prazo para pagar (RN-082) |
+| `pago_em` | timestamptz | sim | Quando o webhook confirmou |
+
+O `desconto_pagamento_centavos` (já existente) passa a ser o desconto do Pix (RN-086).
 
 ## `pagamento`
 
@@ -32,27 +65,55 @@ não o serviço de pedidos.
 |---|---|---|---|
 | `id` | uuid | não | PK |
 | `pedido_id` | uuid | não | FK → `pedido` |
-| `forma` | text | não | `PIX`, `CARTAO`, `BOLETO` |
-| `gateway` | text | não | Nome do provedor |
-| `gateway_id` | text | não | Id da cobrança no provedor |
-| `situacao` | text | não | `PENDENTE`, `APROVADO`, `RECUSADO`, `EXPIRADO`, `ESTORNADO`, `ESTORNADO_PARCIAL` |
-| `valor_centavos` | bigint | não | |
+| `forma` | text | não | `PIX`, `CARTAO` |
+| `gateway` | text | não | `MERCADOPAGO` |
+| `gateway_order_id` | text | não | Id da order no Mercado Pago |
+| `gateway_pagamento_id` | text | sim | Id do pagamento dentro da order |
+| `situacao` | text | não | `PENDENTE`, `APROVADO`, `RECUSADO`, `EXPIRADO`, `CANCELADO`, `ESTORNADO`, `ESTORNADO_PARCIAL` |
+| `situacao_detalhe` | text | sim | Motivo do gateway (ex.: saldo insuficiente), para a tela e o suporte |
+| `valor_centavos` | bigint | não | O total do pedido cobrado |
 | `parcelas` | integer | sim | Cartão |
-| `pix_copia_cola` / `pix_qr_url` | text | sim | |
-| `boleto_linha_digitavel` / `boleto_url` | text | sim | |
-| `expira_em` | timestamptz | sim | Pix e boleto (RN-082) |
+| `valor_cliente_centavos` | bigint | sim | O que o cliente pagou com juros (4x e 5x, RN-085) |
+| `taxa_centavos` | bigint | sim | Taxa cobrada da loja, informada pelo gateway |
+| `liquido_centavos` | bigint | sim | O que a loja recebe |
+| `pix_copia_cola` | text | sim | |
+| `pix_qr_base64` | text | sim | Imagem do QR |
+| `expira_em` | timestamptz | sim | Pix: igual ao prazo do pedido |
 | `aprovado_em` | timestamptz | sim | |
+| `chave_idempotencia` | uuid | não | Enviada ao gateway (`X-Idempotency-Key`) |
 | `criado_em` / `atualizado_em` | timestamptz | | |
 
-**Índices:** `unique (gateway, gateway_id)`, `index (pedido_id)`, `index (situacao, expira_em)`
+**Índices:** `unique (gateway, gateway_order_id)`, `index (pedido_id)`,
+`unique (pedido_id) where situacao = 'PENDENTE'`,
+`unique (pedido_id) where situacao in ('APROVADO', 'ESTORNADO_PARCIAL')`. O pagamento que chega
+depois de outro (Pix pago com o pedido já cancelado, ou em duplicidade) é estornado sozinho e
+gravado como `ESTORNADO`, fora do índice.
 
 ## `estorno`
 
-`id`, `pagamento_id`, `valor_centavos`, `motivo`, `gateway_id`, `situacao`
-(`SOLICITADO`, `CONCLUIDO`, `FALHOU`), `usuario_id` (o admin), `criado_em`,
-`atualizado_em`. A soma dos estornos nunca passa do valor pago.
+| Campo | Tipo | Nulo | Descrição |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `pagamento_id` | uuid | não | FK → `pagamento` |
+| `valor_centavos` | bigint | não | `> 0` |
+| `inclui_frete` | boolean | não | RN-088 |
+| `motivo` | text | não | |
+| `origem` | text | não | `ADMIN`, `CLIENTE` (cancelamento, RN-087), `SISTEMA` (Pix pago com o pedido já cancelado) |
+| `usuario_id` | uuid | sim | Quem pediu |
+| `situacao` | text | não | `SOLICITADO`, `CONCLUIDO`, `FALHOU`, `MANUAL` |
+| `gateway_id` | text | sim | Id do reembolso no Mercado Pago |
+| `taxa_devolvida_centavos` | bigint | sim | Se o gateway devolver parte da taxa (PT-065) |
+| `comprovante` | text | sim | Estorno manual: como foi feito |
+| `chave_idempotencia` | uuid | não | |
+| `criado_em` / `atualizado_em` | timestamptz | | |
+
+A soma dos estornos `SOLICITADO`, `CONCLUIDO` e `MANUAL` nunca passa do valor pago: conferida com a
+linha do pagamento travada (RN-083).
 
 ## `evento_pagamento`
 
-Só de inclusão: `id`, `gateway`, `evento_id` (único por gateway), `tipo`, `payload` (jsonb,
-sem dado de cartão, RN-084), `processado_em`, `erro`, `criado_em`.
+Só de inclusão, a não ser pelos campos do processamento: `id`, `gateway`, `evento_id` (único por
+gateway), `tipo` (ex.: `order`, `chargebacks`), `recurso_id` (a order ou a contestação),
+`payload` (jsonb, sem dado de cartão, RN-084), `processado_em`, `tentativas`, `erro`, `criado_em`.
+
+A contestação (RN-089) entra como evento e como linha no `pedido_historico`, com origem `WEBHOOK`.

@@ -281,7 +281,7 @@ entre si, e toda a conferência é do servidor.
 **RN-067** — Desconto percentual e de valor fixo incidem sobre os **itens**, nunca sobre o
 frete nem sobre o embrulho de presente. O desconto nunca deixa item com valor negativo. O
 arredondamento é por item, para baixo, em centavos. O cupom **acumula com o desconto do Pix**,
-que é condição do pagamento à vista e não cupom (RN-080).
+que é condição do pagamento à vista e não cupom (RN-086).
 
 **RN-068** — Kit pode ou não aceitar cupom, por marcador no cadastro do cupom. Padrão:
 não aceita, porque já tem desconto.
@@ -346,7 +346,7 @@ concorrência. O id interno é UUID.
 
 | De | Para |
 |---|---|
-| `AGUARDANDO_PAGAMENTO` | `PAGO`, `CANCELADO` |
+| `AGUARDANDO_PAGAMENTO` | `PAGO`, `CANCELADO` (expirado, RN-082, ou pelo cliente, RN-087) |
 | `PAGO` | `NA_FILA`, `CANCELADO` (com estorno) |
 | `NA_FILA` | `IMPRIMINDO`, `CANCELADO` (com estorno) |
 | `IMPRIMINDO` | `AGUARDANDO_POSTAGEM` (entrega), `AGUARDANDO_RETIRADA` (retirada) |
@@ -380,20 +380,72 @@ Pago, todo pedido vai direto para a fila; a correção continua possível até a
 
 ## Pagamento
 
-**RN-080** — Formas: Pix, cartão de crédito e boleto. `[DEFINIR · PN-060]` gateway,
-parcelamento e desconto do Pix.
+**RN-080** — Formas: **Pix e cartão de crédito**, pelo **Mercado Pago** (Checkout Transparente,
+API de Orders). Não há boleto. O pagamento acontece todo na loja: o Pix mostra o QR e o copia e
+cola na página do pedido, e o cartão é digitado no formulário do gateway dentro da página (RN-084).
+A forma de pagamento é escolhida no checkout e **não muda depois de criado o pedido**: o total
+depende dela (RN-086). Quem quiser outra forma faz um pedido novo.
 
 **RN-081** — Só o **webhook do gateway**, com assinatura conferida, muda o pedido para
 `PAGO`. A volta do cliente para a loja não confirma nada. O mesmo evento recebido duas
-vezes é processado uma vez.
+vezes é processado uma vez. O webhook só avisa; a situação é sempre lida no gateway antes de
+mudar o pedido. Aprovado o pagamento, o uso do cupom é confirmado (RN-069) e o pedido vai para a
+fila (RN-165).
 
-**RN-082** — Pix e boleto não pagos expiram (`[DEFINIR · PN-061]` prazos), e o pedido vira
-`CANCELADO`, liberando cupom (RN-069).
+**RN-082** — **Pedido não pago expira.** O Pix vale **15 minutos**. O pedido no cartão fica aberto
+**1 hora** sem pagamento aprovado; nesse tempo, cartão recusado pode ser tentado de novo, com o
+mesmo ou outro cartão. Vencido o prazo, o pedido vira `CANCELADO` e a reserva do cupom é liberada
+(RN-069).
 
-**RN-083** — Estorno é feito pelo admin, total ou parcial, e registrado no pedido.
+**RN-083** — **Estorno sempre pelo gateway**, total ou parcial, pelo admin ou pelo cancelamento do
+cliente (RN-087), com motivo, registro no pedido, auditoria (RN-140) e e-mail ao cliente. No Pix,
+o valor volta para a conta que pagou; no cartão, para a fatura. A **soma dos estornos nunca passa
+do valor pago**. No estorno parcial, a tela sugere o valor pago por item (preço menos a parte do
+cupom e do desconto do Pix, pelo arredondamento da RN-067); o admin pode estornar menos, nunca
+mais. Estorno recusado pelo gateway fica como falho, e o admin o resolve por fora e registra como
+estorno manual, com o comprovante. O estorno não muda o status do pedido, a não ser no
+cancelamento (RN-077).
 
 **RN-084** — Nenhum dado de cartão passa pelo servidor da loja: o cartão é tokenizado no
 navegador pelo componente do gateway.
+
+**RN-085** — **Parcelas no cartão**, contadas sobre o total do pedido:
+
+| Total | Sem juros (a loja paga) | Com juros (o cliente paga) |
+|---|---|---|
+| Abaixo de R$ 100,00 | 1x | 2x a 5x |
+| De R$ 100,00 a R$ 149,99 | 1x e 2x | 3x a 5x |
+| A partir de R$ 150,00 | 1x a 3x | 4x e 5x |
+
+O sem juros é a parcela mínima de R$ 50,00, até 3x. **O máximo é 5x.** Os juros do cliente são os
+do gateway, mostrados pelo formulário antes de pagar. Parcela acima do máximo é recusada pelo
+servidor. Os limites do sem juros são configurados também na conta do gateway, que é quem os
+aplica no pagamento; a loja os repete para anunciar ("até 3x sem juros") e confere a cobrança.
+
+**RN-086** — **Desconto do Pix: 3%** sobre os itens, já com o desconto do cupom, nunca sobre o
+frete nem sobre o embrulho, com arredondamento por item para baixo, em centavos (RN-067). Acumula
+com o cupom. O **preço no Pix** vem da API e aparece em destaque na página do produto, no carrinho e
+no checkout.
+
+**RN-087** — **Cancelamento pelo cliente**, na página do pedido, com confirmação:
+
+- `AGUARDANDO_PAGAMENTO`: cancela, sem estorno.
+- `PAGO` e `NA_FILA`: cancela com **estorno total automático** pelo gateway.
+- A partir de `IMPRIMINDO`, não há botão: o cliente abre um chamado (RN-100), e o admin decide o
+  estorno.
+
+O pedido é travado na transação, para que o cancelamento e o início da impressão pelo admin nunca
+passem os dois.
+
+**RN-088** — **O que o estorno devolve:**
+
+- **Cupom:** o uso volta só quando o pedido é **cancelado** (RN-069). Estorno sem cancelamento
+  (peça danificada, atraso) mantém o cupom usado.
+- **Frete:** volta inteiro quando o pedido é cancelado antes da postagem. Depois de postado, o
+  estorno cobre os itens, e o frete só volta se o admin o incluir (extravio, por exemplo).
+
+**RN-089** — **Contestação (chargeback)** avisada pelo gateway é registrada no pedido e aparece
+para o admin. O tratamento (prova de entrega, resposta ao gateway) fica para depois (PT-068).
 
 ## Produção e fila
 

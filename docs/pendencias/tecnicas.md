@@ -39,7 +39,10 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
   por minuto por IP (`RATE_LIMIT_CEP_PER_MINUTE`, 17/11/2026). Faltam os de
   `/carrinho/calcular` e dos formulários.
 - [ ] **PT-013 · Cabeçalhos de segurança** no Caddy: CSP, HSTS, `X-Content-Type-Options`,
-  `Referrer-Policy`. A CSP precisa liberar o script do gateway de pagamento (módulo 8).
+  `Referrer-Policy`. A CSP precisa liberar o Mercado Pago (módulo 8): script de
+  `https://sdk.mercadopago.com`, iframes e chamadas de `https://*.mercadopago.com` e
+  `https://*.mercadolibre.com`, e imagem `data:` (o QR do Pix vem em base64). Conferir a lista
+  atual na documentação do Card Payment Brick antes de fechar.
 - [ ] **PT-014 · Verificação de dependências** (`govulncheck`, `npm audit`) no pipeline.
 - [ ] **PT-015 · Zona `hb3d.com.br` no Cloudflare**: nameservers trocados no registro.br,
   HTTPS, DNSSEC, CAA ([`../infra/cloudflare.md`](../infra/cloudflare.md) §4).
@@ -128,6 +131,24 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
   Conferir na documentação do Melhor Envio o que a consulta de rastreio traz (situação resumida ou
   evento por evento) e se ele avisa a mudança por webhook. Com webhook, a rotina de consulta
   periódica do worker vira só a rede de segurança.
+
+## PT-06x · Pagamento
+
+- [ ] **PT-065 · Estorno do Pix no Mercado Pago** (módulo 8, RN-083). No cartão, conferido no
+  sandbox em 22/11: a taxa volta na proporção do estorno (parcial e total), e a API grava o que
+  voltou em `estorno.taxa_devolvida_centavos`. Falta o Pix, que o sandbox não deixa aprovar sem
+  pagamento real: conferir no primeiro Pix de produção se a taxa volta e qual é o prazo máximo para
+  estornar (a documentação fala em 180 dias para o cartão e não traz prazo do Pix).
+- [ ] **PT-066 · Credenciais de produção do Mercado Pago**, perto do lançamento: ativar a
+  aplicação (dados do negócio, URL do site, termos), trocar as quatro variáveis `MERCADOPAGO_*`,
+  configurar na conta real os planos sem juros (2x a partir de R$ 100, 3x a partir de R$ 150,
+  RN-085) e o prazo de recebimento.
+- [ ] **PT-067 · Webhook do Mercado Pago em produção** (RN-081): URL de produção no painel,
+  `POST /api/v1/webhooks/pagamentos` liberado nas regras do Cloudflare (sem desafio do WAF nem
+  Turnstile) e fora do teto por IP, que barraria as rajadas de notificação.
+- [ ] **PT-068 · Tratamento de contestação (chargeback)** (módulo 9, RN-089): mostrar a
+  contestação no detalhe do pedido, juntar a prova de entrega e responder ao Mercado Pago no
+  prazo dele.
 
 ## Dívida técnica assumida
 

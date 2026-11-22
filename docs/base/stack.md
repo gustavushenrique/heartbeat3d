@@ -120,7 +120,7 @@ A loja tem trabalho sem autor humano:
 | Rotina | Regra | O que acontece sem ela |
 |---|---|---|
 | Enviar a fila de e-mails | RN-156 | Nenhum e-mail sai: nem código de cadastro, nem confirmação de pedido |
-| Expirar Pix e boleto não pagos | RN-082 | Pedido fica "aguardando pagamento" para sempre e o cupom continua reservado |
+| Expirar pedido não pago (Pix 15 min, cartão 1 h) | RN-082 | Pedido fica "aguardando pagamento" para sempre e o cupom continua reservado |
 | Liberar reserva de cupom | RN-069 | O limite de usos esgota com pedidos que nunca foram pagos |
 | Avisar a lista de espera | RN-121 | O "me avise" não avisa |
 | Gerar arquivo de impressão | RN-093 | O admin espera a geração na requisição |

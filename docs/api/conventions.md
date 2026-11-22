@@ -144,8 +144,14 @@ descobre que aquele e-mail comprou na loja).
 | 422 | `ERR_PRODUTO_NAO_EM_BREVE` | "Me avise" de produto que já está à venda | RN-120 |
 | 422 | `ERR_CONSENTIMENTO_OBRIGATORIO` | Newsletter sem consentimento | RN-122 |
 | 422 | `ERR_ARQUIVO_INVALIDO` | Tipo, tamanho ou quantidade de anexos | RN-100 |
-| 422 | `ERR_ESTORNO_ACIMA_DO_PAGO` | | RN-083 |
-| 409 | `ERR_PAGAMENTO_JA_INICIADO` | Segunda cobrança para pedido com cobrança pendente | RN-080 |
+| 422 | `ERR_ESTORNO_ACIMA_DO_PAGO` | A soma dos estornos passaria do valor pago; a `message` diz quanto ainda cabe | RN-083 |
+| 409 | `ERR_PAGAMENTO_JA_INICIADO` | Nova cobrança com outra pendente: Pix já gerado (devolve o mesmo) ou cartão em análise | RN-082 |
+| 409 | `ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO` | Cobrar pedido já pago, cancelado ou com o prazo vencido | RN-082 |
+| 422 | `ERR_PARCELAS_INVALIDAS` | Parcelas fora de 1 a 5, ou parcelas no Pix | RN-085 |
+| 422 | `ERR_CARTAO_INVALIDO` | O gateway recusou os dados do formulário do cartão (token vencido ou já usado); o formulário gera outro | RN-084 |
+| 409 | `ERR_CANCELAMENTO_NAO_PERMITIDO` | Cancelar pedido a partir de `IMPRIMINDO` | RN-087 |
+| 422 | `ERR_SEM_PAGAMENTO_APROVADO` | Estorno em pedido sem pagamento aprovado | RN-083 |
+| 401 | `ERR_ASSINATURA_INVALIDA` | Webhook sem assinatura ou com assinatura que não confere | RN-081 |
 | 422 | `ERR_VALIDACAO` | Falha de binding: **único erro que traz `data`** (§5) | |
 
 **404 cobre "de outro cliente".** Responder 403 confirmaria que o id existe.
