@@ -99,6 +99,8 @@ func executar() error {
 	rotinas := []rotina{
 		// RN-082: o Pix vence em 15 minutos; a rodada de 1 minuto cancela o pedido logo depois.
 		{"cancelar pedidos com o prazo de pagamento vencido", "@every 1m", contando("pedidos vencidos cancelados", servicoDePagamentos.ExpirarVencidos)},
+		// RN-081: a rede de segurança; a cobrança sem aviso há 2 minutos é conferida no gateway.
+		{"conferir no gateway cobranças sem aviso", "@every 1m", contando("cobranças conferidas no gateway", servicoDePagamentos.ConferirSemAviso)},
 		// RN-081: o aviso que falhou (o gateway fora do ar, a cobrança ainda não gravada) é tratado de novo.
 		{"tratar de novo avisos do gateway", "@every 1m", contando("avisos do gateway tratados de novo", servicoDePagamentos.ReprocessarAvisos)},
 		{"enviar e-mails pendentes", "@every 10s", despachante.EnviarPendentes},

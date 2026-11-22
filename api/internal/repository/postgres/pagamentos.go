@@ -216,6 +216,32 @@ func (r *PagamentosRepo) AvisosParaReprocessar(ctx context.Context, maximoTentat
 	return avisos, nil
 }
 
+// CobrancasParaConferir devolve as cobranças que a rede de segurança consulta no gateway (RN-081).
+func (r *PagamentosRepo) CobrancasParaConferir(ctx context.Context, gateway string, limite int32) ([]domain.CobrancaAConferir, error) {
+	linhas, err := r.q.CobrancasParaConferir(ctx, sqlc.CobrancasParaConferirParams{Gateway: gateway, Limite: limite})
+	if err != nil {
+		return nil, fmt.Errorf("listar cobranças para conferir: %w", traduzir(err))
+	}
+	cobrancas := make([]domain.CobrancaAConferir, 0, len(linhas))
+	for _, l := range linhas {
+		cobrancas = append(cobrancas, domain.CobrancaAConferir{PedidoID: l.PedidoID, OrderID: l.GatewayOrderID})
+	}
+	return cobrancas, nil
+}
+
+// CobrancasDePedidosVencidos devolve as cobranças dos pedidos que vão ser cancelados (RN-082).
+func (r *PagamentosRepo) CobrancasDePedidosVencidos(ctx context.Context, gateway string, limite int32) ([]domain.CobrancaAConferir, error) {
+	linhas, err := r.q.CobrancasDePedidosVencidos(ctx, sqlc.CobrancasDePedidosVencidosParams{Gateway: gateway, Limite: limite})
+	if err != nil {
+		return nil, fmt.Errorf("listar cobranças de pedidos vencidos: %w", traduzir(err))
+	}
+	cobrancas := make([]domain.CobrancaAConferir, 0, len(linhas))
+	for _, l := range linhas {
+		cobrancas = append(cobrancas, domain.CobrancaAConferir{PedidoID: l.PedidoID, OrderID: l.GatewayOrderID})
+	}
+	return cobrancas, nil
+}
+
 // MarcarPedidoPago leva o pedido a PAGO (RN-081).
 func (r *PagamentosRepo) MarcarPedidoPago(ctx context.Context, pedidoID uuid.UUID) error {
 	if err := r.q.MarcarPedidoPago(ctx, pedidoID); err != nil {

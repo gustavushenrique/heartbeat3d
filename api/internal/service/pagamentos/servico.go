@@ -53,6 +53,9 @@ type Repositorio interface {
 	MarcarAvisoComErro(ctx context.Context, id uuid.UUID, motivo string) error
 	AvisosParaReprocessar(ctx context.Context, maximoTentativas, limite int32) ([]domain.AvisoDoGateway, error)
 
+	CobrancasParaConferir(ctx context.Context, gateway string, limite int32) ([]domain.CobrancaAConferir, error)
+	CobrancasDePedidosVencidos(ctx context.Context, gateway string, limite int32) ([]domain.CobrancaAConferir, error)
+
 	MarcarPedidoPago(ctx context.Context, pedidoID uuid.UUID) error
 	MudarStatus(ctx context.Context, pedidoID uuid.UUID, status domain.StatusPedido) error
 	PedidosVencidos(ctx context.Context, limite int32) ([]uuid.UUID, error)
@@ -405,6 +408,8 @@ func (s *Servico) devolverPagamentoTardio(ctx context.Context, r Repositorio, p 
 		ID: domain.NovoID(), PagamentoID: pag.ID, ValorCentavos: pag.ValorCentavos, IncluiFrete: true,
 		Motivo: motivo, Origem: domain.EstornoPeloSistema, Situacao: feito.Situacao, GatewayID: feito.ID, Chave: chave,
 	}
+	// A taxa que voltou entra no custo de transação do painel financeiro, como nos outros estornos.
+	estorno.TaxaDevolvidaCentavos = s.taxaDevolvidaAgora(ctx, r, pag)
 	if err := r.CriarEstorno(ctx, estorno); err != nil {
 		return err
 	}
@@ -449,16 +454,50 @@ func (s *Servico) tratarContestacao(ctx context.Context, contestacaoID string) e
 
 // ---------- Expiração ----------
 
+// ConferirSemAviso é a rede de segurança de RN-081: consulta no gateway as cobranças que ficaram
+// sem confirmação (o aviso se perdeu, o servidor estava fora do ar) e aplica o que o gateway diz,
+// exatamente como o aviso faria: pago vai para a fila; pago com o pedido já cancelado é devolvido.
+// Roda no worker, a cada minuto.
+func (s *Servico) ConferirSemAviso(ctx context.Context) (int, error) {
+	cobrancas, err := s.leitura.CobrancasParaConferir(ctx, domain.GatewayMercadoPago, lotePorRodada)
+	if err != nil {
+		return 0, err
+	}
+	for _, c := range cobrancas {
+		if err := s.tratarOrder(ctx, c.OrderID); err != nil {
+			slog.WarnContext(ctx, "cobrança não conferida no gateway; tenta na próxima rodada", "pedido", c.PedidoID, "order", c.OrderID, "erro", err)
+		}
+	}
+	return len(cobrancas), nil
+}
+
 // ExpirarVencidos cancela os pedidos cujo prazo para pagar passou (RN-082): a cobrança pendente
-// vence, o cupom volta e o cliente é avisado. Roda no worker.
+// vence, o cupom volta e o cliente é avisado. Antes, a cobrança de cada um é conferida no gateway
+// (RN-081): paga, o pedido vai para a fila em vez de ser cancelado. Sem conseguir conferir (gateway
+// fora do ar), o pedido fica para a próxima rodada: cancelar um pedido que talvez esteja pago
+// cobraria o cliente sem entregar nada. Roda no worker.
 func (s *Servico) ExpirarVencidos(ctx context.Context) (int, error) {
+	cobrancas, err := s.leitura.CobrancasDePedidosVencidos(ctx, domain.GatewayMercadoPago, lotePorRodada)
+	if err != nil {
+		return 0, err
+	}
+	naoConferidos := map[uuid.UUID]bool{}
+	for _, c := range cobrancas {
+		if err := s.tratarOrder(ctx, c.OrderID); err != nil {
+			naoConferidos[c.PedidoID] = true
+			slog.WarnContext(ctx, "pedido vencido não cancelado: a cobrança não foi conferida no gateway", "pedido", c.PedidoID, "erro", err)
+		}
+	}
 	var total int
-	err := s.transacao(ctx, func(r Repositorio) error {
+	err = s.transacao(ctx, func(r Repositorio) error {
 		ids, err := r.PedidosVencidos(ctx, lotePorRodada)
 		if err != nil {
 			return err
 		}
 		for _, id := range ids {
+			if naoConferidos[id] {
+				continue
+			}
 			p, err := r.BuscarPedidoParaAlterar(ctx, id)
 			if err != nil {
 				return err

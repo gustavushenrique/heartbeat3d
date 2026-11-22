@@ -298,6 +298,12 @@ func ValorPagoPorItem(itens []ItemDoPedido) map[uuid.UUID]int64 {
 	return valores
 }
 
+// CobrancaAConferir é a cobrança que a rede de segurança consulta no gateway (RN-081).
+type CobrancaAConferir struct {
+	PedidoID uuid.UUID
+	OrderID  string
+}
+
 // ---------- O aviso do gateway ----------
 
 // Tipos de aviso que a loja trata (RN-081, RN-089). Os outros são gravados e ignorados.

@@ -127,3 +127,29 @@ WHERE pedido_id = @pedido_id AND situacao = 'RESERVADO';
 -- RN-088: o pedido cancelado devolve a vaga, reservada ou já confirmada.
 UPDATE cupom_uso SET situacao = 'LIBERADO', atualizado_em = now()
 WHERE pedido_id = @pedido_id AND situacao IN ('RESERVADO', 'CONFIRMADO');
+
+-- name: CobrancasParaConferir :many
+-- RN-081, rede de segurança: cobranças sem confirmação do gateway há mais de 2 minutos. A pendente
+-- ou aprovada de pedido que ainda espera (o aviso pode ter se perdido) e a aprovada de pedido já
+-- cancelado (precisa ser devolvida). Cada leitura atualiza a cobrança, e a próxima consulta da
+-- mesma só vem 2 minutos depois.
+SELECT p.pedido_id, p.gateway_order_id
+FROM pagamento p
+JOIN pedido d ON d.id = p.pedido_id
+WHERE p.gateway = @gateway
+  AND p.atualizado_em < now() - interval '2 minutes'
+  AND ((p.situacao IN ('PENDENTE', 'APROVADO') AND d.status = 'AGUARDANDO_PAGAMENTO')
+       OR (p.situacao = 'APROVADO' AND d.status = 'CANCELADO'))
+ORDER BY p.atualizado_em
+LIMIT @limite;
+
+-- name: CobrancasDePedidosVencidos :many
+-- RN-082: antes de cancelar o pedido vencido, a cobrança dele é conferida no gateway; paga, o pedido
+-- não é cancelado.
+SELECT p.pedido_id, p.gateway_order_id
+FROM pagamento p
+JOIN pedido d ON d.id = p.pedido_id
+WHERE p.gateway = @gateway
+  AND d.status = 'AGUARDANDO_PAGAMENTO' AND d.pagamento_expira_em <= now()
+  AND p.situacao IN ('PENDENTE', 'APROVADO')
+LIMIT @limite;

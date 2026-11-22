@@ -241,6 +241,94 @@ func (q *Queries) BuscarPagamentoPorOrder(ctx context.Context, arg BuscarPagamen
 	return i, err
 }
 
+const cobrancasDePedidosVencidos = `-- name: CobrancasDePedidosVencidos :many
+SELECT p.pedido_id, p.gateway_order_id
+FROM pagamento p
+JOIN pedido d ON d.id = p.pedido_id
+WHERE p.gateway = $1
+  AND d.status = 'AGUARDANDO_PAGAMENTO' AND d.pagamento_expira_em <= now()
+  AND p.situacao IN ('PENDENTE', 'APROVADO')
+LIMIT $2
+`
+
+type CobrancasDePedidosVencidosParams struct {
+	Gateway string
+	Limite  int32
+}
+
+type CobrancasDePedidosVencidosRow struct {
+	PedidoID       uuid.UUID
+	GatewayOrderID string
+}
+
+// RN-082: antes de cancelar o pedido vencido, a cobrança dele é conferida no gateway; paga, o pedido
+// não é cancelado.
+func (q *Queries) CobrancasDePedidosVencidos(ctx context.Context, arg CobrancasDePedidosVencidosParams) ([]CobrancasDePedidosVencidosRow, error) {
+	rows, err := q.db.Query(ctx, cobrancasDePedidosVencidos, arg.Gateway, arg.Limite)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CobrancasDePedidosVencidosRow{}
+	for rows.Next() {
+		var i CobrancasDePedidosVencidosRow
+		if err := rows.Scan(&i.PedidoID, &i.GatewayOrderID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const cobrancasParaConferir = `-- name: CobrancasParaConferir :many
+SELECT p.pedido_id, p.gateway_order_id
+FROM pagamento p
+JOIN pedido d ON d.id = p.pedido_id
+WHERE p.gateway = $1
+  AND p.atualizado_em < now() - interval '2 minutes'
+  AND ((p.situacao IN ('PENDENTE', 'APROVADO') AND d.status = 'AGUARDANDO_PAGAMENTO')
+       OR (p.situacao = 'APROVADO' AND d.status = 'CANCELADO'))
+ORDER BY p.atualizado_em
+LIMIT $2
+`
+
+type CobrancasParaConferirParams struct {
+	Gateway string
+	Limite  int32
+}
+
+type CobrancasParaConferirRow struct {
+	PedidoID       uuid.UUID
+	GatewayOrderID string
+}
+
+// RN-081, rede de segurança: cobranças sem confirmação do gateway há mais de 2 minutos. A pendente
+// ou aprovada de pedido que ainda espera (o aviso pode ter se perdido) e a aprovada de pedido já
+// cancelado (precisa ser devolvida). Cada leitura atualiza a cobrança, e a próxima consulta da
+// mesma só vem 2 minutos depois.
+func (q *Queries) CobrancasParaConferir(ctx context.Context, arg CobrancasParaConferirParams) ([]CobrancasParaConferirRow, error) {
+	rows, err := q.db.Query(ctx, cobrancasParaConferir, arg.Gateway, arg.Limite)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CobrancasParaConferirRow{}
+	for rows.Next() {
+		var i CobrancasParaConferirRow
+		if err := rows.Scan(&i.PedidoID, &i.GatewayOrderID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const confirmarUsoDoCupom = `-- name: ConfirmarUsoDoCupom :exec
 UPDATE cupom_uso SET situacao = 'CONFIRMADO', reservado_ate = NULL, atualizado_em = now()
 WHERE pedido_id = $1 AND situacao = 'RESERVADO'

@@ -32,7 +32,9 @@ type gatewayFalso struct {
 	estornos []estornoPedido
 	// estornoFalha faz o próximo estorno ser recusado pelo gateway.
 	estornoFalha bool
-	contador     int
+	// foraDoAr faz toda consulta falhar, como o gateway indisponível.
+	foraDoAr bool
+	contador int
 }
 
 type estornoPedido struct {
@@ -87,6 +89,9 @@ func (g *gatewayFalso) CobrarCartao(_ context.Context, c pagamento.Cobranca, car
 func (g *gatewayFalso) Consultar(_ context.Context, orderID string) (pagamento.Situacao, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.foraDoAr {
+		return pagamento.Situacao{}, fmt.Errorf("%w: gateway fora do ar", domain.ErrServicoIndisponivel)
+	}
 	s, ok := g.orders[orderID]
 	if !ok {
 		return pagamento.Situacao{}, fmt.Errorf("%w: order %s", domain.ErrServicoIndisponivel, orderID)
@@ -483,23 +488,72 @@ func TestEstornoPeloAdmin(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, n.pedir(http.MethodGet, "/api/v1/admin/pedidos/"+p.ID+"/pagamentos", nil).status)
 }
 
-// RN-082: o cartão aprovado na hora cujo aviso só chega depois do prazo encontra o pedido
-// cancelado, e o dinheiro volta sozinho.
-func TestCartaoAprovadoComAvisoAtrasado(t *testing.T) {
+// RN-081, rede de segurança: sem o aviso do gateway, a cobrança aprovada é conferida pelo worker
+// depois de 2 minutos e o pedido vai para a fila, com o e-mail e o cupom, como faria o aviso.
+func TestRedeDeSegurancaConfirmaSemAviso(t *testing.T) {
 	l, n := novaLojaDePedidos(t)
 	p, link := pedidoPronto(t, l, n, "CARTAO", "")
 	aprovado := dado[pagamentoRecebido](t, n.pagar(p.ID, link, gin.H{"token_cartao": "tok", "meio": "master", "parcelas": 1}))
 	require.Equal(t, "APROVADO", aprovado.Situacao)
 
-	l.executar(`UPDATE pedido SET pagamento_expira_em = now() - interval '1 second' WHERE id = $1`, p.ID)
-	_, err := l.pagamentos.ExpirarVencidos(context.Background())
+	// Antes dos 2 minutos, nada é consultado.
+	_, err := l.pagamentos.ConferirSemAviso(context.Background())
 	require.NoError(t, err)
-	require.Equal(t, "CANCELADO", l.statusDoPedido(p.ID))
+	assert.Equal(t, "AGUARDANDO_PAGAMENTO", l.statusDoPedido(p.ID))
 
+	l.executar(`UPDATE pagamento SET atualizado_em = now() - interval '3 minutes' WHERE id = $1`, aprovado.ID)
+	conferidas, err := l.pagamentos.ConferirSemAviso(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, 1, conferidas)
+	assert.Equal(t, "NA_FILA", l.statusDoPedido(p.ID))
+	assert.Equal(t, 1, l.emails("ana@exemplo.com", "PAGAMENTO_APROVADO"))
+
+	// O aviso atrasado que chegar depois não faz nada de novo.
 	require.Equal(t, http.StatusOK, l.avisar("order", l.orderDoPedido(p.ID), uuid.NewString(), assinaturaDeTeste))
-	var situacao string
+	assert.Equal(t, 1, l.emails("ana@exemplo.com", "PAGAMENTO_APROVADO"))
+}
+
+// RN-081 e RN-082: o pedido vencido com o cartão aprovado e sem aviso não é cancelado; a conferência
+// antes de cancelar o leva para a fila. Com o gateway fora do ar, ele fica para a próxima rodada.
+func TestPedidoVencidoComCartaoAprovado(t *testing.T) {
+	l, n := novaLojaDePedidos(t)
+	p, link := pedidoPronto(t, l, n, "CARTAO", "")
+	require.Equal(t, "APROVADO", dado[pagamentoRecebido](t, n.pagar(p.ID, link, gin.H{"token_cartao": "tok", "meio": "master", "parcelas": 1})).Situacao)
+	l.executar(`UPDATE pedido SET pagamento_expira_em = now() - interval '1 second' WHERE id = $1`, p.ID)
+
+	l.gateway.foraDoAr = true
+	cancelados, err := l.pagamentos.ExpirarVencidos(context.Background())
+	require.NoError(t, err)
+	assert.Zero(t, cancelados)
+	assert.Equal(t, "AGUARDANDO_PAGAMENTO", l.statusDoPedido(p.ID), "sem conferir, não cancela")
+
+	l.gateway.foraDoAr = false
+	cancelados, err = l.pagamentos.ExpirarVencidos(context.Background())
+	require.NoError(t, err)
+	assert.Zero(t, cancelados)
+	assert.Equal(t, "NA_FILA", l.statusDoPedido(p.ID))
+}
+
+// RN-082: o cartão aprovado num pedido já cancelado (o aviso nunca chegou, como no pedido #0011 do
+// sandbox) é devolvido pela rede de segurança, sem esperar o aviso.
+func TestRedeDeSegurancaDevolvePagoEmPedidoCancelado(t *testing.T) {
+	l, n := novaLojaDePedidos(t)
+	p, link := pedidoPronto(t, l, n, "CARTAO", "")
+	aprovado := dado[pagamentoRecebido](t, n.pagar(p.ID, link, gin.H{"token_cartao": "tok", "meio": "master", "parcelas": 1}))
+	l.executar(`UPDATE pedido SET status = 'CANCELADO' WHERE id = $1`, p.ID)
+	l.executar(`UPDATE pagamento SET atualizado_em = now() - interval '3 minutes' WHERE id = $1`, aprovado.ID)
+
+	_, err := l.pagamentos.ConferirSemAviso(context.Background())
+	require.NoError(t, err)
+	var situacao, origem string
 	require.NoError(t, l.consultar(`SELECT situacao FROM pagamento WHERE id = $1`, aprovado.ID).Scan(&situacao))
+	require.NoError(t, l.consultar(`SELECT origem FROM estorno WHERE pagamento_id = $1`, aprovado.ID).Scan(&origem))
 	assert.Equal(t, "ESTORNADO", situacao)
-	assert.Len(t, l.gateway.estornos, 1)
+	assert.Equal(t, "SISTEMA", origem)
 	assert.Equal(t, "CANCELADO", l.statusDoPedido(p.ID))
+	require.Len(t, l.gateway.estornos, 1)
+	var devolvida *int64
+	require.NoError(t, l.consultar(`SELECT taxa_devolvida_centavos FROM estorno WHERE pagamento_id = $1`, aprovado.ID).Scan(&devolvida))
+	require.NotNil(t, devolvida, "a taxa que voltou fica gravada para o financeiro")
+	assert.Equal(t, p.TotalCentavos*498/10000, *devolvida)
 }
