@@ -48,14 +48,20 @@ Para conferir depois de `docker compose up -d --build` (com a migração 000013 
 
 ## 4. Pagar com cartão
 
-- [ ] O bloco "Pague com cartão" mostra o formulário do Mercado Pago dentro da página, com as
-      parcelas até 5x. Num pedido de R$ 120, 2x aparece sem juros e 3x com juros; num de R$ 200, até
-      3x sem juros.
-- [ ] Titular `OTHE`: a mensagem de recusa aparece acima do formulário, que volta limpo; dá para
-      tentar de novo. Titular `FUND`: "O cartão não tem limite para esta compra."
-- [ ] Titular `APRO`: "Pagamento aprovado. Confirmando com o Mercado Pago…". **Com o túnel ligado**,
-      em poucos segundos a página vira "Na fila" sozinha, e chega o e-mail de pagamento confirmado.
-      Sem o túnel, o pedido fica aguardando: só o aviso do gateway muda o pedido (RN-081).
+- [ ] No checkout, marcando "Cartão de crédito", o formulário do Mercado Pago aparece logo abaixo,
+      compacto, nas cores da loja, sem título nem botão próprios e sem pedir o e-mail de novo. As
+      parcelas aparecem depois de digitar o número do cartão: num pedido de R$ 120, 2x sem juros e
+      3x com juros; num de R$ 200, até 3x sem juros; nunca mais de 5x.
+- [ ] Campo do cartão em branco ou errado: "Finalizar compra" marca o campo e diz "Confira os dados
+      do cartão", e nenhum pedido é criado.
+- [ ] Titular `OTHE` ou `FUND`: o checkout continua na tela, com o motivo acima do formulário, que
+      volta limpo. Outra tentativa com `APRO` paga o mesmo pedido, sem criar outro.
+- [ ] Titular `APRO`: vai para a página do pedido, com "Pagamento aprovado. Confirmando com o
+      Mercado Pago…" e sem a contagem do prazo. **Com o túnel ligado**, em poucos segundos a página
+      vira "Na fila" sozinha, e chega o e-mail de pagamento confirmado. Sem o túnel, o pedido fica
+      aguardando: só o aviso do gateway muda o pedido (RN-081).
+- [ ] Pelo link do e-mail de um pedido no cartão ainda não pago, a página do pedido mostra o mesmo
+      formulário, com o botão de pagar dele.
 - [ ] No painel do Mercado Pago (conta Vendedor de teste), a venda aparece com o mesmo valor.
 
 ## 5. Cancelamento pelo cliente

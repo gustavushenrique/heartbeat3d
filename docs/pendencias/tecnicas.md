@@ -146,6 +146,12 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-067 · Webhook do Mercado Pago em produção** (RN-081): URL de produção no painel,
   `POST /api/v1/webhooks/pagamentos` liberado nas regras do Cloudflare (sem desafio do WAF nem
   Turnstile) e fora do teto por IP, que barraria as rajadas de notificação.
+- [ ] **PT-069 · Campos próprios no cartão** (módulo 8, RN-084). O formulário do Mercado Pago (Card
+  Payment Brick) mostra a seta do navegador junto com a dele no seletor "CPF" do documento do
+  titular, e o texto encavala; acontece em todos os temas e não há variável de estilo que corrija.
+  Também não oferece o desenho do cartão sendo preenchido. As duas coisas pedem trocar o Brick pelos
+  Secure Fields do Mercado Pago (campos em iframe, montados pela loja, com o mesmo token e sem
+  passar dado do cartão pela API). Conferir antes se uma versão nova do SDK corrige o seletor.
 - [ ] **PT-068 · Tratamento de contestação (chargeback)** (módulo 9, RN-089): mostrar a
   contestação no detalhe do pedido, juntar a prova de entrega e responder ao Mercado Pago no
   prazo dele.
