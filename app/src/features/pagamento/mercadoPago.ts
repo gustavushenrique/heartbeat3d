@@ -56,7 +56,8 @@ export function visualDoCartao({ comBotao = false }: { comBotao?: boolean } = {}
         borderRadiusSmall: '6px',
         borderRadiusMedium: '8px',
         borderRadiusLarge: '8px',
-        formPadding: '0px',
+        // Sem mexer no espaço interno do formulário: zerá-lo colava o botão de opção no texto na
+        // lista de parcelas.
       },
     },
   };

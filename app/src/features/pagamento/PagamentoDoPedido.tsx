@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CardPayment } from '@mercadopago/sdk-react';
 import { ApiError } from '@/api/client';
@@ -165,7 +165,14 @@ function PagarComCartao({ pedido, token, ultimo }: { pedido: Pedido; token?: str
   const qc = useQueryClient();
   const [tentativa, setTentativa] = useState(0);
   const [disponivel] = useState(iniciarMercadoPago);
-  const [visual] = useState(() => visualDoCartao({ comBotao: true }));
+  // O componente do Mercado Pago recria o formulário (e apaga o que foi digitado) sempre que recebe
+  // configuração ou função novas, e esta página se redesenha a cada consulta da situação: tudo o
+  // que vai para ele fica fixo. O total do pedido não muda depois de criado (RN-075).
+  const [inicializacao] = useState(() => ({ amount: pedido.total_centavos / 100, payer: { email: pedido.cliente.email } }));
+  const [personalizacao] = useState(() => ({
+    paymentMethods: { maxInstallments: pedido.parcelas.maximo, types: { included: ['credit_card' as const] } },
+    visual: visualDoCartao({ comBotao: true }),
+  }));
   const cobrar = useMutation({
     // Cada envio do formulário é uma tentativa nova, com chave própria.
     mutationFn: (corpo: Cobranca) => cobrarPedido(pedido.id, corpo, crypto.randomUUID(), token),
@@ -175,6 +182,14 @@ function PagarComCartao({ pedido, token, ultimo }: { pedido: Pedido; token?: str
     },
   });
   const atual = cobrar.data ?? ultimo;
+  const { mutateAsync } = cobrar;
+  const aoEnviar = useCallback(
+    async (dados: { token: string; payment_method_id: string; installments: number }) => {
+      // O erro fica na mutação e aparece acima do formulário; o Brick só precisa saber que acabou.
+      await mutateAsync({ token_cartao: dados.token, meio: dados.payment_method_id, parcelas: dados.installments }).catch(() => undefined);
+    },
+    [mutateAsync],
+  );
 
   if (atual?.situacao === 'APROVADO' || atual?.situacao === 'PENDENTE') {
     return (
@@ -204,13 +219,10 @@ function PagarComCartao({ pedido, token, ultimo }: { pedido: Pedido; token?: str
         key={tentativa}
         // O formulário do gateway recebe o valor em reais só para mostrar as parcelas; quem cobra é
         // o servidor, em centavos, pelo total do pedido (RN-070).
-        initialization={{ amount: pedido.total_centavos / 100, payer: { email: pedido.cliente.email } }}
-        customization={{ paymentMethods: { maxInstallments: pedido.parcelas.maximo, types: { included: ['credit_card'] } }, visual }}
+        initialization={inicializacao}
+        customization={personalizacao}
         locale="pt-BR"
-        onSubmit={async (dados) => {
-          // O erro fica na mutação e aparece acima do formulário; o Brick só precisa saber que acabou.
-          await cobrar.mutateAsync({ token_cartao: dados.token, meio: dados.payment_method_id, parcelas: dados.installments }).catch(() => undefined);
-        }}
+        onSubmit={aoEnviar}
       />
       <p className={styles.nota}>
         {pedido.parcelas.sem_juros_ate > 1 ? `Até ${pedido.parcelas.sem_juros_ate}x sem juros. ` : 'À vista sem juros. '}
