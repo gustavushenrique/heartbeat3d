@@ -29,6 +29,8 @@ Para conferir depois de `docker compose up -d --build` (com a migração 000013 
 
 ## 2. Checkout
 
+- [ ] Antes de calcular o frete e escolher a entrega, a seção "Pagamento" diz só "Calcule o frete e
+      escolha a entrega para ver as formas de pagamento"; escolhida a entrega, as formas aparecem.
 - [ ] Só duas formas: Pix ("3% de desconto · R$ …") e Cartão de crédito ("Até Nx sem juros · até
       5x", ou "À vista · até 5x com juros" abaixo de R$ 100). Sem boleto.
 - [ ] Escolhido o Pix, o resumo ganha a linha "Desconto do Pix" e o total cai; no cartão, a linha

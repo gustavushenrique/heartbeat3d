@@ -99,6 +99,12 @@ describe('pagamento (módulo 8)', () => {
       productionDays: 5,
     });
     renderApp('/checkout');
+    // Sem frete, as formas de pagamento ainda não aparecem: o total depende dele.
+    expect(await screen.findByText(/Calcule o frete e escolha a entrega para ver as formas de pagamento/)).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Pix/ })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('CEP'), '38400000');
+    await user.click(screen.getByRole('button', { name: 'Calcular frete' }));
+    await user.click(await screen.findByRole('radio', { name: /Retirar/ }));
     // O detalhe vem do cálculo do servidor; antes dele, a opção só diz "Com desconto".
     const pix = await screen.findByRole('radio', { name: /Pix.*3% de desconto/ });
     expect(screen.getByRole('radio', { name: /Cartão de crédito/ })).toBeInTheDocument();

@@ -429,30 +429,38 @@ export function CheckoutPage() {
           <h2 id="pagamento" className={styles.h2}>
             Pagamento
           </h2>
-          <Controller
-            control={control}
-            name="paymentMethod"
-            render={({ field }) => (
-              <OptionGroup
-                legend="Forma de pagamento"
-                hideLegend
-                variant="card"
-                layout="grid"
-                value={field.value}
-                onChange={field.onChange}
-                error={errors.paymentMethod?.message}
-                options={PAYMENTS}
+          {/* O pagamento depende do total com frete (as parcelas, o desconto do Pix): as formas só
+              aparecem com o frete escolhido, e o formulário do cartão já nasce com o valor certo. */}
+          {selected ? (
+            <>
+              <Controller
+                control={control}
+                name="paymentMethod"
+                render={({ field }) => (
+                  <OptionGroup
+                    legend="Forma de pagamento"
+                    hideLegend
+                    variant="card"
+                    layout="grid"
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={errors.paymentMethod?.message}
+                    options={PAYMENTS}
+                  />
+                )}
               />
-            )}
-          />
-          {formaEscolhida === 'cartao' && (
-            <CartaoDoCheckout
-              totalCentavos={totalSemPix}
-              maxParcelas={calculo?.pagamento.parcelas.maximo ?? 5}
-              tentativa={tentativaDoCartao}
-              erro={erroDoCartao}
-              email={getValues('email')}
-            />
+              {formaEscolhida === 'cartao' && (
+                <CartaoDoCheckout
+                  totalCentavos={totalSemPix}
+                  maxParcelas={calculo?.pagamento.parcelas.maximo ?? 5}
+                  tentativa={tentativaDoCartao}
+                  erro={erroDoCartao}
+                  email={getValues('email')}
+                />
+              )}
+            </>
+          ) : (
+            <p className={styles.muted}>Calcule o frete e escolha a entrega para ver as formas de pagamento.</p>
           )}
         </section>
 
