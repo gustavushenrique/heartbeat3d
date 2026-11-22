@@ -111,6 +111,7 @@ descobre que aquele e-mail comprou na loja).
 | 404 | `ERR_CHAMADO_NAO_ENCONTRADO` | Inexistente ou de outro cliente | RN-016 |
 | 404 | `ERR_CUPOM_NAO_ENCONTRADO` | Só no admin | |
 | 404 | `ERR_BANNER_NAO_ENCONTRADO` | Só no admin | |
+| 404 | `ERR_IMAGEM_NAO_ENCONTRADA` | Imagem de banner inexistente; na rota pública, também a de banner fora do ar | RN-172 |
 | 404 | `ERR_REGISTRO_NAO_ENCONTRADO` | Cor, formato, acabamento, profissão, orçamento… (admin) | |
 | 409 | `ERR_CPF_EM_USO` | CPF já usado em outra conta. `data.campos.cpf` traz a mensagem | RN-020 |
 | 409 | `ERR_SLUG_EM_USO` | Nome que gera um slug já usado. `data.campos.nome` traz a mensagem; no produto, `data.campos.slug`; no kit, `data.campos.titulo` | RN-034, RN-048 |
@@ -159,7 +160,7 @@ o cupom recusado é 422, porque ali o cliente pediu explicitamente para pagar co
 | HTTP | `error` | Quando |
 |---|---|---|
 | 429 | `ERR_LIMITE_DE_REQUISICOES` | Teto por IP. Header `Retry-After` em segundos (RN-154) |
-| 413 | `ERR_CORPO_GRANDE_DEMAIS` | Acima do limite da rota (1 MB em JSON; 30 MB em multipart) |
+| 413 | `ERR_CORPO_GRANDE_DEMAIS` | Acima do limite da rota (1 MB em JSON; 2 MB na imagem de banner; 30 MB nos demais multipart) |
 | 404 | `ERR_ROTA_NAO_ENCONTRADA` | Caminho ou método que a API não tem |
 | 503 | `ERR_SERVICO_INDISPONIVEL` | Gateway, frete ou e-mail fora do ar, quando a operação depende deles |
 | 500 | `ERR_INTERNO` | Qualquer erro não mapeado |

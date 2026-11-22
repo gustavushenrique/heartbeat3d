@@ -115,7 +115,8 @@ RN-054. Públicas.
 | GET | `/montador` | `GET /builder` | Formatos, acabamentos, materiais e frases disponíveis, `frase_propria`, `preco_base_centavos` e `padroes` ajustados ao disponível. As cores vêm de `/cores` |
 | GET | `/kits` | `GET /kits` | Kits à venda (RN-051), com `preco_centavos`, `preco_avulso_centavos`, `economia_centavos` |
 | GET | `/kits/:slug` | `GET /kits/:slug` | Oculto responde; kit com peça fora de venda é 404 |
-| GET | `/banners` | — (novo, entrega 7.3) | Banners no ar da home, na ordem (RN-170 a RN-173). Cada um com `botoes[]` (`rotulo`, `href` já montado), `produto` (card, ou `null`), `linhas_previa`, `legenda` e `cupom` (`codigo`, `tipo`, `percentual`, `valor_centavos`, `desconto_maximo_centavos`, ou `null`). Banner cujo produto, destino ou cupom saiu de cena não vem |
+| GET | `/banners` | — (novo, entrega 7.3) | Banners no ar da home, na ordem (RN-170 a RN-173). Cada um com `botoes[]` (`rotulo`, `href` já montado), `produto` (card, ou `null`), `linhas_previa`, `legenda` e `cupom` (`codigo`, `tipo`, `percentual`, `valor_centavos`, `desconto_maximo_centavos`, ou `null`) e `imagem` (`url`, `largura`, `altura`, ou `null`). Banner cujo produto, destino ou cupom saiu de cena não vem |
+| GET | `/banners/imagens/:id` | — (novo, RN-172) | O arquivo da imagem de fundo, só de banner no ar (senão 404 `ERR_IMAGEM_NAO_ENCONTRADA`). `Cache-Control: public, max-age=31536000, immutable`: o id muda a cada envio |
 
 Card de produto (item de `GET /produtos`):
 
@@ -304,10 +305,12 @@ Entrega 7.3 · feature [`banners.md`](../features/banners.md) · RN-170 a RN-175
 | PUT | `/admin/banners/:id` | A edição inteira, inclusive `ativo` |
 | PUT | `/admin/banners/ordem` | `{ ids: [...] }` com todos os banners, na nova ordem |
 | DELETE | `/admin/banners/:id` | Exclusão lógica |
+| POST | `/admin/banners/imagens` | **`multipart/form-data`**, campo `arquivo`. JPEG, PNG ou WebP, até 2 MB, no mínimo 1600×600, conferidos no conteúdo (RN-172) → **201** `{ id, largura, altura }`. Recusa em `campos.arquivo` |
+| GET | `/admin/banners/imagens/:id` | O arquivo, de qualquer banner: a prévia do editor |
 
-Corpo do cadastro: `titulo`, `chamada?`, `texto?`, `fundo`, `botao` (`rotulo`, `destino`, `ref?`),
+Corpo do cadastro: `titulo`, `chamada?`, `texto?`, `fundo`, `imagem_id?`, `botao` (`rotulo`, `destino`, `ref?`),
 `botao2?`, `produto_id?`, `linhas_previa[]`, `legenda?`, `cupom_id?`, `valido_de`, `valido_ate?`,
-`ativo`. `destino`: `CATALOGO`, `CATEGORIA`, `PRODUTO`, `KITS`, `KIT`, `MONTADOR`; `ref` é o
+`ativo`. `fundo`: `CLARO`, `MARINHO`, `VERDE`, `ESCURO` ou `IMAGEM`, que exige `imagem_id`. `destino`: `CATALOGO`, `CATEGORIA`, `PRODUTO`, `KITS`, `KIT`, `MONTADOR`; `ref` é o
 slug, obrigatório em `CATEGORIA`, `PRODUTO` e `KIT` (RN-171).
 
 ---

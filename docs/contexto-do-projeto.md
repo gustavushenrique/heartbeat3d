@@ -452,7 +452,8 @@ banners cadastrados em `/admin/banners`, inclusive o hero de sempre.
 Decisões desta etapa:
 
 - **Destino só interno, como tipo e slug** (RN-171): o banner nunca guarda URL.
-- **Sem foto por enquanto:** o visual é a prévia renderizada do produto; o upload fica na PT-037.
+- **Sem foto por enquanto:** o visual é a prévia renderizada do produto; o upload fica na PT-037
+  (feito na mesma data, ver adiante).
 - **No máximo 6 ativos, passagem a cada 6 segundos** com pausa, e parado com movimento reduzido
   (RN-170, RN-174).
 - **O primeiro slide leva o `h1` da home**; os outros, `h2`.
@@ -502,6 +503,33 @@ fora dos commits, só o `.claude/settings.json`, com mudanças do dono.
 **Para o módulo 9**, já combinado: o detalhe do pedido no admin (hoje não existe; o número na lista
 vira link), e decidir se o CSV da lista de pedidos continua. O "Gerar SVG" é o arquivo de impressão
 (RN-093, PT-023) e ainda roda sobre mock.
+
+**Controles do carrossel e imagem de fundo dos banners, 21/11/2026.** Pedidos do dono durante a
+validação da 7.3, antes da Black Friday.
+
+- Carrossel: sem botão de pausa na web; setas nas laterais, numa faixa que o texto do banner respeita;
+  tracinhos no centro de baixo, que enchem em 6 s e congelam com o mouse em cima ou o foco (RN-174
+  reescrita). O jeito de parar no celular ficou na PT-040.
+- Imagem de fundo (RN-172 ampliada, PT-037 resolvida): fundo `IMAGEM`, sozinha ou com o produto por
+  cima, com véu marinho. Migração `000012_imagem_de_banner`; upload em `POST /admin/banners/imagens`
+  (JPEG, PNG ou WebP, até 2 MB, mínimo 1600×600, conferidos no conteúdo; SVG recusado), o banner
+  guarda o `imagem_id`. A API entrega o arquivo: em público só com o banner no ar (cache imutável,
+  `nosniff`), no admin pela rota com token. Rotina nova no worker apaga a imagem órfã depois de 24 h.
+- Fora do comum: o limite de corpo passou a aceitar exceção por rota; o armazenamento ganhou `Abrir`;
+  a `golang.org/x/image` entrou para ler o cabeçalho do WebP; o cliente HTTP do front aceita
+  `FormData` e resposta em `Blob`.
+- Testes: 244 no front; `make verificar` passando na API.
+
+**Armadilhas desta rodada:**
+
+- No jsdom, o `FormData` e o `File` não passam pelo `fetch` nem pelo `formData()` do Node: o
+  `setup.ts` monta o multipart à mão, e o simulador lê o arquivo pelo texto do corpo.
+- A imagem é decorativa (`alt=""`): título e texto do banner precisam dizer tudo sozinhos.
+- Trocar o fundo de "Imagem" para uma cor solta a imagem ao salvar; a faxina apaga o arquivo no dia
+  seguinte. Imagem de banner excluído fica, para a auditoria.
+
+**Falta conferir no navegador** o checklist da [7.3](./validacao/modulo-07c-banners.md), agora com a
+seção da imagem de fundo, e os dos módulos 0 a 7.2.
 
 **Próximo passo:** terminar a validação no navegador (7.3 e depois 0 a 7.2) e decidir a PN-060
 (gateway, parcelamento e desconto do Pix) e a PN-061 (prazos do Pix e do boleto). Com as duas

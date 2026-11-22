@@ -241,8 +241,10 @@ Black Friday é em 27/11. Feature [`banners.md`](features/banners.md), regras RN
 - [x] `GET /banners` com os banners no ar já resolvidos: preço "a partir de" do servidor, cupom
   vigente, e sem os banners cujo produto, destino ou cupom saiu de cena.
 - [x] O hero de hoje como primeiro banner, criado pelo seed.
-- [x] Carrossel no DS: passagem a cada 6 s com pausa, teclado, arraste no celular e movimento
-  reduzido.
+- [x] Carrossel no DS: passagem a cada 6 s, pausa com o ponteiro ou o foco (sem botão na web,
+  RN-174), setas e tracinhos dentro do banner, teclado, arraste no celular e movimento reduzido.
+- [x] Imagem de fundo (RN-172), acrescentada em 21/11/2026: upload conferido no servidor, entrega
+  pela API só com o banner no ar, faxina da imagem órfã no worker.
 
 **Pronto quando:** cadastrar um banner de Black Friday com cupom e vê-lo na home no período,
 desativar o cupom e o banner sair sozinho, e o sétimo banner ativo ser recusado.

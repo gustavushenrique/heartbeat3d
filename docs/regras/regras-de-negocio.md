@@ -557,6 +557,12 @@ aparecer** sozinho, sem esperar o admin.
 **RN-172** — O banner pode mostrar a **prévia de um produto** da vitrine, com linhas próprias
 opcionais e uma legenda. O preço exibido é o "a partir de" calculado pelo servidor (RN-054),
 nunca digitado no banner. Produto que sai da vitrine tira o banner do ar (RN-171).
+O banner também pode ter uma **imagem de fundo** (fundo `IMAGEM`), sozinha ou com o produto por
+cima. A imagem é **JPEG, PNG ou WebP**, com até **2 MB** e no mínimo **1600×600 px**, conferidos
+pelo servidor no conteúdo do arquivo (não pelo nome nem pelo tipo declarado). SVG não é aceito:
+pode levar script. A imagem é decorativa: o título e o texto do banner dizem tudo, e um véu sobre
+ela garante o contraste do texto. Ela só é entregue em público enquanto o banner está no ar; fora
+disso, só o admin a vê. Decidido em 21/11/2026.
 
 **RN-173** — O banner pode anunciar um **cupom por código**. O código e o desconto mostrados
 vêm do cadastro do cupom, nunca de texto digitado no banner, e o banner sai do ar quando o cupom
