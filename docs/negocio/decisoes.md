@@ -185,6 +185,21 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
   (3,98% recebendo em 30 dias); parcelado vendedor 2,99% mais 4,52% no 2x e 6,61% no 3x. Servem de
   referência; o valor que conta é o que o Mercado Pago informa em cada pagamento.
 
+## Decisões de 22/11/2026 (módulo 9, pedidos e produção)
+
+- **Fato (PN-056):** o pedido nasce em "aguardando pagamento" no Pix e no cartão. **O cliente vê
+  "Atrasado"** na página do pedido, com a nova previsão de envio que o admin informa (RN-077).
+- **Fato (PN-052):** a fila pública **mostra a cidade** de quem comprou, nunca nome, e-mail ou
+  endereço (RN-092).
+- **Fato (PN-013):** **o lote é por item**: cada peça entra no lote das suas cores e acabamento,
+  e o pedido fica pronto quando todos os itens forem impressos (RN-090).
+- **Fato:** **sem CSV** na lista de pedidos do admin: tudo em tela.
+- **Fato (PN-002, provisório):** capacidade de **6 peças por dia**, editável no admin, até o número
+  real.
+- **Fato:** o **SVG de impressão fica fora do módulo 9**: o script ainda não está pronto (PT-023).
+- **Fato:** o **rastreio é consultado de 3 em 3 horas** (RN-163); o webhook do Melhor Envio exige
+  um aplicativo OAuth e fica para depois (PT-064).
+
 ## Design
 
 - **Opção de cor A: marinho + verde.** A marca é feita das cores do filamento.

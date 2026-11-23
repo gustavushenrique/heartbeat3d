@@ -222,9 +222,11 @@ Módulo 9 · feature [`producao.md`](../features/producao.md) · RN-077, RN-090 
 
 | Método | Rota | Mock | Descrição |
 |---|---|---|---|
-| GET | `/admin/pedidos` | `GET /admin/orders` | Paginada. Filtros `status`, `busca` (número, nome, e-mail), `atrasado` |
-| GET | `/admin/pedidos/:id` | `GET /admin/orders/:id` | Com dados de produção (cores, acabamento, texto, gramas) |
-| PATCH | `/admin/pedidos/:id/status` | `PATCH /admin/orders/:id/status` | `{ status, rastreio_codigo?, observacao? }` |
+| GET | `/admin/pedidos` | — (9.1) | Paginada. Filtros `status`, `busca` (número, nome, e-mail, texto personalizado), `atrasado=true`. Cada linha: número, cliente, primeiro item e quantos mais, cores e acabamento, texto, status, `atrasado`, previsão de envio, total, forma de pagamento. Traz `contagens` por status e de atrasados, para os chips e os indicadores |
+| GET | `/admin/pedidos/:id` | — (9.1) | O pedido inteiro, com CPF e telefone, os itens (cópia), o histórico, `acoes` (as transições que o admin pode fazer agora, RN-077), `atrasado`, as previsões de envio, os pagamentos e os estornos |
+| PATCH | `/admin/pedidos/:id/status` | — (9.1) | `{ status, observacao? }`. Só as transições manuais da RN-077: `NA_FILA → IMPRIMINDO`, `AGUARDANDO_RETIRADA → ENTREGUE` e `CANCELADO` (de `PAGO` ou `NA_FILA`, com estorno total automático e o cupom de volta, RN-087 e RN-088). As do envio entram na 9.2. Erros: `ERR_TRANSICAO_INVALIDA`, `ERR_SERVICO_INDISPONIVEL` (o estorno não saiu) |
+| PUT | `/admin/pedidos/:id/previsao` | — (9.1) | `{ data, motivo? }`, a nova previsão de envio (RN-077): no histórico e por e-mail ao cliente. Só para pedido ainda não enviado; data a partir de hoje |
+| GET | `/admin/contadores` | — (9.1) | `{ a_produzir, atrasados }`, para o menu do admin (PT-038) |
 | GET | `/admin/producao/lotes` | `GET /admin/production/batches` | Lotes derivados (RN-090) |
 | POST | `/admin/pedidos/:id/arquivos-impressao` | `POST /admin/orders/:id/svg` | → **202** `{ id, situacao }` |
 | GET | `/admin/arquivos-impressao/:id` | — (novo) | Situação e link assinado de download quando pronto |

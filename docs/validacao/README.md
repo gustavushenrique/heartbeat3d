@@ -34,3 +34,4 @@ Padrão trazido do adois.
 | 7.2 Cupons | [`modulo-07b-cupons.md`](./modulo-07b-cupons.md) |
 | 7.3 Banners da home | [`modulo-07c-banners.md`](./modulo-07c-banners.md) |
 | 8 Pagamento | [`modulo-08-pagamento.md`](./modulo-08-pagamento.md) |
+| 9.1 Pedidos no admin | [`modulo-09a-pedidos-admin.md`](./modulo-09a-pedidos-admin.md) |

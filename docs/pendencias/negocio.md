@@ -63,8 +63,6 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 - [ ] **PN-012 · Revisão do texto personalizado** (RN-047). **Em vigor desde 20/11: livre**, sem
   aprovação obrigatória; o admin vê o texto antes de imprimir: revisar antes de imprimir
   (palavrão, marca, personagem)? Pode recusar o pedido por isso?
-- [ ] **PN-013 · Pedido com cores ou acabamentos diferentes** (RN-090): hoje entra no lote
-  pelo primeiro item.
 - [ ] **PN-014 · Origem e licença do modelo 3D** de cada produto, marcadas no cronograma
   e no `ORIGEM.md` da pasta do produto em [`modelos-3d/`](../../modelos-3d/README.md), antes
   de vender.
@@ -114,15 +112,11 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 
 - [ ] **PN-050 · Presente**: a caixa vai sem preço? A nota fiscal vai junto ou só por
   e-mail? Cartão impresso ou escrito à mão?
-- [ ] **PN-052 · Na fila agora**: pode mostrar a cidade de quem comprou (sem nome), ou só o
-  tipo de peça?
 - [ ] **PN-053 · Lista de espera**: o e-mail "saiu!" vai sozinho ao liberar o produto ou o
   dono dispara?
 - [ ] **PN-054 · Pedidos para empresas**: pedido mínimo, prova antes de imprimir, nota para
   CNPJ, prazo de resposta.
 - [ ] **PN-055 · Newsletter**: frequência dos e-mails.
-- [ ] **PN-056 · Status do pedido**: com que status nasce em cada forma de pagamento, e onde
-  "aguardando pagamento", "atrasado" e "cancelado" aparecem para o cliente.
 
 ## PN-06x · Pagamento e frete
 

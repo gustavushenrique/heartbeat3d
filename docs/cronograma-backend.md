@@ -276,18 +276,35 @@ o cupom.
 
 ## 9. Admin: pedidos e produção
 
-**Telas:** `/admin/pedidos`, faixa "Na fila agora", rastreio em `/pedido/:id`. **Regras:** RN-077,
-RN-090 a RN-094, RN-162 a RN-164.
+**Telas:** `/admin/pedidos`, `/admin/pedidos/:id`, faixa "Na fila agora", rastreio em
+`/pedido/:id`. **Regras:** RN-077, RN-090 a RN-094, RN-162 a RN-164. Em três entregas (22/11):
+**9.1** pedidos no admin, **9.2** envio e **9.3** produção.
 
-- [ ] Lista, detalhe, mudança de status com histórico e e-mail; status `AGUARDANDO_POSTAGEM` e
-  `AGUARDANDO_RETIRADA` (RN-077), com o e-mail de pronto para retirada (RN-164).
-- [ ] Gerar a etiqueta pelo Melhor Envio depois da impressão, gravando o rastreio (RN-162,
-  PT-063).
-- [ ] Rastreio pelo Melhor Envio: eventos gravados no pedido, histórico na tela do cliente e
-  status que anda sozinho na postagem e na entrega (RN-163, PT-064).
-- [ ] Lotes derivados; arquivo de impressão gerado pelo worker (PT-023).
-- [ ] Fila pública sem dado pessoal, com cache.
+**9.1 Pedidos no admin** (concluída em 22/11/2026)
+
+- [x] Lista com filtros na URL, busca, contagens e paginação; detalhe com CPF, WhatsApp, pagamento,
+  estornos e histórico; contadores no menu (PT-038).
+- [x] Mudanças de status do admin com histórico e auditoria (RN-077); cancelamento pela loja com
+  estorno, cupom de volta e e-mail com o motivo (RN-087, RN-088); estorno com tela (RN-083).
+- [x] Atraso derivado da data prevista (pagamento + dias de produção em dias úteis), nova previsão
+  com histórico e e-mail, e o cliente vendo os dois (RN-077, PN-056).
+- [x] Mock da lista, do detalhe, do status e do SVG do admin apagado.
+
+**9.2 Envio**
+
+- [ ] Status `AGUARDANDO_POSTAGEM` e `AGUARDANDO_RETIRADA` (RN-077), com o e-mail de pronto para
+  retirada (RN-164).
+- [ ] Gerar a etiqueta pelo Melhor Envio depois da impressão, gravando o rastreio (RN-162).
+- [ ] Rastreio pelo worker de 3 em 3 horas: eventos gravados no pedido, histórico na tela do
+  cliente e status que anda sozinho na postagem e na entrega (RN-163; webhook depois, PT-064).
 - [ ] Custo real da etiqueta gravado no pedido, para o resultado do módulo 11.
+
+**9.3 Produção**
+
+- [ ] Lotes derivados, cada item no seu lote (RN-090), com andamento por item.
+- [ ] Fila pública sem dado pessoal, com a cidade (RN-092) e cache.
+- [ ] Capacidade de 6 por dia, editável pelo admin (PN-002).
+- [ ] Arquivo de impressão gerado pelo worker: adiado até o script ficar pronto (PT-023).
 - [ ] Contestação no detalhe do pedido (RN-089, PT-068).
 
 ---

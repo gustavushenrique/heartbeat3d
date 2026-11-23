@@ -12,9 +12,10 @@ demanda (Bambu Lab A1 com AMS Lite, PLA e PETG, sem pintura manual), em Uberlân
 abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 - **Front** (`app/`): React 18 + Vite + TypeScript, ~30 telas da loja, da conta e do admin.
-  Módulos 1 a 8 já falam com a API; o resto ainda roda sobre mock (MSW). 250 testes, axe-core
-  em todas as rotas.
-- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 8 prontos.
+  Módulos 1 a 8 e os pedidos do admin (9.1) já falam com a API; o resto ainda roda sobre mock
+  (MSW). 254 testes, axe-core em todas as rotas.
+- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 8 e a entrega 9.1
+  prontos.
 - **Documentação** (`docs/`): padrão AGIIT (base, features, regras numeradas, api) com o que o
   adois tem de melhor (este contexto, checklists de validação, outbox, OpenAPI).
 
@@ -592,3 +593,46 @@ Decisões desta etapa:
 
 **Próximo passo:** validar no navegador (módulo 8, com o túnel, e depois 0 a 7.3) e começar a
 etapa A10, módulo 9 (admin de pedidos e produção), pelo plano do módulo.
+
+**Etapa A10, entrega 9.1 (pedidos no admin), concluída em 22/11/2026.** O módulo 9 foi dividido em
+três entregas: **9.1** pedidos no admin, **9.2** envio (etiqueta, retirada, rastreio) e **9.3**
+produção (lotes, fila pública, capacidade).
+
+- API: `GET /admin/pedidos` (filtros de status, busca e atrasados, paginada, com as contagens),
+  `GET /admin/pedidos/:id`, `PATCH /admin/pedidos/:id/status`, `PUT /admin/pedidos/:id/previsao` e
+  `GET /admin/contadores`. Migração 000014: data prevista e nova previsão de envio no pedido, com a
+  data prevista dos pedidos já pagos preenchida.
+- O admin faz à mão só o que o pagamento e o envio não fazem: na fila → imprimindo, pronto para
+  retirada → entregue, e o cancelamento, que devolve o dinheiro pelo serviço de pagamentos e manda
+  o e-mail "Precisamos cancelar…" com o motivo.
+- Front: `/admin/pedidos` (indicadores, chips, busca, filtros na URL) e `/admin/pedidos/:id` (itens,
+  cliente, entrega, pagamento com estorno, histórico, nova previsão); contadores ao lado de
+  "Pedidos" no menu (PT-038); "Atrasado" e a previsão de envio na página do cliente.
+- Mock apagado: a lista, o detalhe, o status e o SVG do admin (`AdminOrdersPage`,
+  `features/admin/mutations.ts`, as rotas em `mocks/handlers/producao.ts`). Os lotes e a fila
+  pública ficam no mock até a 9.3; o painel "Por cores e acabamento" saiu da tela de pedidos e volta
+  com os lotes de verdade.
+- Testes: 254 no front; `make verificar` passando na API.
+
+**Falta conferir no navegador** o checklist da
+[9.1](./validacao/modulo-09a-pedidos-admin.md), o do [módulo 8](./validacao/modulo-08-pagamento.md)
+e os dos módulos 0 a 7.3.
+
+Decisões desta etapa (22/11):
+
+- **Atrasado não é status** (RN-077): a data prevista é o pagamento mais os dias de produção, em
+  dias úteis no fuso de Brasília; o admin informa a nova previsão, que vai por e-mail, e o cliente
+  vê o atraso e a nova data (PN-056).
+- **Cada item no seu lote** (RN-090, PN-013), **a fila pública mostra a cidade** (RN-092, PN-052),
+  **capacidade de 6 por dia editável pelo admin**: para a 9.3.
+- **Rastreio por consulta do worker de 3 em 3 horas** (RN-163); o webhook do Melhor Envio exige
+  aplicativo OAuth e fica para depois (PT-064). O token atual já tem as permissões de etiqueta e
+  rastreio. Tudo em tela, sem CSV; o arquivo de impressão espera o script (PT-023).
+
+**Armadilhas desta etapa:**
+
+- A data sem hora (`AAAA-MM-DD`) não passa por `new Date()` no front: vira meia-noite em UTC e
+  aparece como o dia anterior no Brasil. Use `src/lib/datas.ts`.
+- O `formatMoney` põe espaço não separável depois do "R$": nos testes, procure o valor com `\s`.
+
+**Próximo passo:** validar a 9.1 no navegador e começar a entrega 9.2 (envio), pelo plano.

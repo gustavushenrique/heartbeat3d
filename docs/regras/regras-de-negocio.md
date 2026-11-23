@@ -354,9 +354,16 @@ concorrência. O id interno é UUID.
 | `AGUARDANDO_RETIRADA` | `ENTREGUE` |
 | `ENVIADO` | `ENTREGUE` |
 
-Depois de `IMPRIMINDO` não há cancelamento: a peça personalizada já existe. `ATRASADO` não é
-status: é marcação derivada, quando a data prevista de envio passou e o pedido ainda não foi
-enviado (`AGUARDANDO_POSTAGEM` conta como não enviado). Transição fora da tabela é recusada.
+Depois de `IMPRIMINDO` não há cancelamento: a peça personalizada já existe. Transição fora da
+tabela é recusada.
+
+**Atrasado** não é status: é marcação derivada. A **data prevista de envio** é calculada quando o
+pagamento é confirmado: a data do pagamento mais os dias de produção do pedido, em dias úteis
+(segunda a sexta, no fuso de Brasília). Passou dela e o pedido ainda não foi enviado
+(`AGUARDANDO_POSTAGEM` conta como não enviado), ele está atrasado. O admin informa uma **nova
+previsão**, com motivo opcional, que fica no histórico e vai por e-mail ao cliente; a marcação
+passa a contar a partir dela. **O cliente vê** "Atrasado" e a nova previsão na página do pedido
+(PN-056).
 
 **RN-078** — O cliente acompanha o pedido logado ou pelo link com token enviado no e-mail de
 confirmação. Sem um dos dois, o pedido responde 404.
@@ -453,16 +460,17 @@ para o admin. O tratamento (prova de entrega, resposta ao gateway) fica para dep
 
 ## Produção e fila
 
-**RN-090** — Pedido pago entra em `NA_FILA` e é agrupado em **lotes** por cores e
-acabamento (uma placa de impressão por lote). Pedido com itens diferentes entra no lote do
-primeiro item. `[DEFINIR · PN-013]`
+**RN-090** — Pedido pago entra em `NA_FILA`, e **cada item** é agrupado em **lotes** por cores
+e acabamento (uma placa de impressão por lote). Um pedido com itens de cores ou acabamentos
+diferentes tem itens em lotes diferentes, e só fica pronto quando todos estiverem impressos; o
+detalhe do pedido no admin mostra quantos faltam (PN-013).
 
 **RN-091** — Prazo exibido = dias de produção + prazo do frete. O "prazo atual" da fila é o
 prazo base mais as peças na fila divididas pela capacidade por dia. `[DEFINIR · PN-002]`
 capacidade.
 
 **RN-092** — A fila pública ("Na fila agora") mostra só tipo de peça, cores e cidade, nunca
-nome, e-mail ou endereço. `[DEFINIR · PN-052]` se a cidade pode aparecer.
+nome, e-mail ou endereço (PN-052).
 
 **RN-093** — O arquivo de impressão é gerado de forma assíncrona e fica disponível só para o
 admin.
@@ -481,11 +489,13 @@ leva de `IMPRIMINDO` a `AGUARDANDO_RETIRADA`. A diferença entre o frete cotado 
 preço da etiqueta, dias depois, fica com a loja.
 
 **RN-163** — **O andamento da entrega vem do Melhor Envio**, sem integração com cada
-transportadora. Uma rotina do worker consulta os pedidos em `AGUARDANDO_POSTAGEM` e `ENVIADO`;
-cada mudança vira um evento de rastreio do pedido, com data e hora, que o cliente vê na tela
-do pedido, junto do link para a página de rastreio. O status anda sozinho: postado leva a
-`ENVIADO` (com o e-mail de RN-094), entregue leva a `ENTREGUE`. `[DEFINIR · PT-064]` consulta
-periódica ou webhook, conforme o que o Melhor Envio oferece.
+transportadora. Uma rotina do worker consulta, de 3 em 3 horas, os pedidos em
+`AGUARDANDO_POSTAGEM` e `ENVIADO`. A consulta devolve a situação e as datas (geração, postagem,
+entrega), sem as movimentações: cada data nova vira um evento de rastreio do pedido, que o
+cliente vê na tela do pedido, junto do link para a página de rastreio do Melhor Envio, que tem o
+caminho completo. O status anda sozinho: postado leva a `ENVIADO` (com o e-mail de RN-094),
+entregue leva a `ENTREGUE`. O webhook do Melhor Envio exige um aplicativo OAuth e fica para
+depois (PT-064).
 
 **RN-164** — Ao entrar em `AGUARDANDO_RETIRADA`, o cliente recebe e-mail avisando que a peça
 está pronta para retirada em Uberlândia/MG (RN-161), com o combinado do local pelo WhatsApp.

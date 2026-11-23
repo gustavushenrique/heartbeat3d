@@ -79,7 +79,9 @@ Melhor Envio. Os valores do seed são provisórios até a PN-025.
 | `total_centavos` | bigint | não | `CHECK` = subtotal − descontos + frete + embrulho |
 | `forma_pagamento` | text | não | `PIX`, `CARTAO` (RN-080) |
 | `pagamento_expira_em` | timestamptz | não | Prazo para pagar: 15 min no Pix, 1 h no cartão (RN-082) |
-| `pago_em` | timestamptz | sim | Quando o webhook confirmou o pagamento (RN-081) |
+| `pago_em` | timestamptz | sim | Quando o gateway confirmou o pagamento (RN-081) |
+| `envio_previsto_em` | date | sim | Pago em + dias de produção, em dias úteis (RN-077). Nulo antes do pagamento |
+| `nova_previsao_envio_em` | date | sim | A nova previsão informada pelo admin no atraso (RN-077) |
 | `presente` | boolean | não | RN-074 |
 | `presente_mensagem` | text | sim | Até 200 caracteres |
 | `presente_embrulho` | boolean | não | |

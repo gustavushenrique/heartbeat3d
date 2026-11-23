@@ -77,10 +77,10 @@ Para conferir depois de `docker compose up -d --build` (com a migração 000013 
 - [ ] Em pedido imprimindo (`UPDATE pedido SET status = 'IMPRIMINDO' WHERE numero = N;`), o botão
       não aparece.
 
-## 6. Estorno pelo admin (sem tela ainda)
+## 6. Estorno pelo admin pela API
 
-A tela de detalhe do pedido no admin é do módulo 9. Até lá, o estorno é conferido pela API, com o
-token de admin:
+Desde a entrega 9.1, o estorno tem tela no detalhe do pedido do admin, conferida no
+[checklist da 9.1](./modulo-09a-pedidos-admin.md). Pela API, com o token de admin:
 
 - [ ] `GET /api/v1/admin/pedidos/:id/pagamentos` mostra a cobrança com a taxa e o líquido, quanto
       ainda pode voltar e o valor pago por item.
