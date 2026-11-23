@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
 import { corrigirTexto, type ItemDoPedido, type Pedido, type StatusDoPedido } from '@/api/endpoints';
@@ -85,7 +85,7 @@ function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
     <main className={`container ${styles.page}`}>
       <section className={styles.hero}>
         <span className={styles.check}>
-          <Icon name={cancelado ? 'x' : 'check'} size={32} strokeWidth={2.5} />
+          <Icon name={cancelado ? 'x' : 'check'} size={24} strokeWidth={2.5} />
         </span>
         <code className={styles.code}>{cancelado ? 'HTTP/1.1 410 Gone' : 'HTTP/1.1 201 Created'}</code>
         <h1 className={styles.title}>{cancelado ? 'Pedido cancelado' : 'Pedido confirmado!'}</h1>
@@ -94,6 +94,10 @@ function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
           <strong className={styles.strong}>{pedido.cliente.email}</strong> e avisamos por WhatsApp a cada etapa.
         </p>
         <StatusDoPedidoBadge status={pedido.status} />
+        {/* A volta para a loja fica na confirmação: é ao ver que deu certo que o cliente decide seguir comprando. */}
+        <Link to="/" className={styles.continuar}>
+          Continuar comprando →
+        </Link>
         {!sessao && (
           <div className={styles.accountNote}>
             <Icon name="user" size={18} />
@@ -152,84 +156,81 @@ function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
         </section>
 
         <section className={styles.side}>
-          <dl className={styles.panel}>
-            <div className={styles.line}>
-              <dt>Pagamento</dt>
-              <dd>
-                {NOME_DO_PAGAMENTO[pedido.forma_pagamento]} · {situacaoDoPagamento(pedido)}
-              </dd>
-            </div>
-            <div className={styles.line}>
-              <dt>Entrega</dt>
-              <dd>
-                {pedido.frete.transportadora ? `${pedido.frete.nome} · ${pedido.frete.transportadora}` : pedido.frete.nome}
-                {pedido.frete.prazo_dias !== null && ` · ${plural(pedido.frete.prazo_dias, 'dia útil', 'dias úteis')} após a produção`}
-              </dd>
-            </div>
-            {entrega && (
+          <div className={styles.panel}>
+            <dl className={styles.resumo}>
               <div className={styles.line}>
-                <dt>Endereço</dt>
+                <dt>Pagamento</dt>
                 <dd>
-                  {entrega.logradouro}, {entrega.numero}
-                  {entrega.complemento ? ` · ${entrega.complemento}` : ''} · {entrega.bairro} · {entrega.cidade}/{entrega.uf}
+                  {NOME_DO_PAGAMENTO[pedido.forma_pagamento]} · {situacaoDoPagamento(pedido)}
                 </dd>
               </div>
-            )}
-            <div className={styles.line}>
-              <dt>Produção</dt>
-              <dd>
-                {plural(pedido.dias_producao, 'dia útil', 'dias úteis')} depois do pagamento
-                <PrevisaoDeEnvio pedido={pedido} />
-              </dd>
-            </div>
-            <div className={styles.line}>
-              <dt>Subtotal</dt>
-              <dd>{formatMoney(pedido.subtotal_centavos)}</dd>
-            </div>
-            <div className={styles.line}>
-              <dt>Frete</dt>
-              <dd>{pedido.frete_centavos === 0 ? 'grátis' : formatMoney(pedido.frete_centavos)}</dd>
-            </div>
-            {pedido.presente && (
               <div className={styles.line}>
-                <dt>Presente</dt>
+                <dt>Entrega</dt>
                 <dd>
-                  {pedido.presente.embrulho ? `com embrulho · ${formatMoney(pedido.embrulho_centavos)}` : 'sem embrulho'}
-                  {pedido.presente.mensagem && <span className={styles.giftMsg}>“{pedido.presente.mensagem}”</span>}
+                  {pedido.frete.transportadora ? `${pedido.frete.nome} · ${pedido.frete.transportadora}` : pedido.frete.nome}
+                  {pedido.frete.prazo_dias !== null && ` · ${plural(pedido.frete.prazo_dias, 'dia útil', 'dias úteis')} após a produção`}
                 </dd>
               </div>
-            )}
-            {pedido.desconto_centavos > 0 && (
+              {entrega && (
+                <div className={styles.line}>
+                  <dt>Endereço</dt>
+                  <dd>
+                    {entrega.logradouro}, {entrega.numero}
+                    {entrega.complemento ? ` · ${entrega.complemento}` : ''} · {entrega.bairro} · {entrega.cidade}/{entrega.uf}
+                  </dd>
+                </div>
+              )}
               <div className={styles.line}>
-                <dt>Desconto</dt>
-                <dd>− {formatMoney(pedido.desconto_centavos)}</dd>
+                <dt>Produção</dt>
+                <dd>
+                  {plural(pedido.dias_producao, 'dia útil', 'dias úteis')} depois do pagamento
+                  <PrevisaoDeEnvio pedido={pedido} />
+                </dd>
               </div>
-            )}
-            {pedido.desconto_pagamento_centavos > 0 && (
               <div className={styles.line}>
-                <dt>Desconto do Pix</dt>
-                <dd>− {formatMoney(pedido.desconto_pagamento_centavos)}</dd>
+                <dt>Subtotal</dt>
+                <dd>{formatMoney(pedido.subtotal_centavos)}</dd>
               </div>
-            )}
-            <div className={styles.total}>
-              <dt>Total</dt>
-              <dd>{formatMoney(pedido.total_centavos)}</dd>
-            </div>
-          </dl>
+              <div className={styles.line}>
+                <dt>Frete</dt>
+                <dd>{pedido.frete_centavos === 0 ? 'grátis' : formatMoney(pedido.frete_centavos)}</dd>
+              </div>
+              {pedido.presente && (
+                <div className={styles.line}>
+                  <dt>Presente</dt>
+                  <dd>
+                    {pedido.presente.embrulho ? `com embrulho · ${formatMoney(pedido.embrulho_centavos)}` : 'sem embrulho'}
+                    {pedido.presente.mensagem && <span className={styles.giftMsg}>“{pedido.presente.mensagem}”</span>}
+                  </dd>
+                </div>
+              )}
+              {pedido.desconto_centavos > 0 && (
+                <div className={styles.line}>
+                  <dt>Desconto</dt>
+                  <dd>− {formatMoney(pedido.desconto_centavos)}</dd>
+                </div>
+              )}
+              {pedido.desconto_pagamento_centavos > 0 && (
+                <div className={styles.line}>
+                  <dt>Desconto do Pix</dt>
+                  <dd>− {formatMoney(pedido.desconto_pagamento_centavos)}</dd>
+                </div>
+              )}
+              <div className={styles.total}>
+                <dt>Total</dt>
+                <dd>{formatMoney(pedido.total_centavos)}</dd>
+              </div>
+            </dl>
+            {/* O cancelamento fica junto do valor que ele devolve, sem destaque (RN-087). */}
+            <CancelarPedido pedido={pedido} token={token} />
+          </div>
           {pedido.texto_corrigivel && pedido.itens.some((i) => i.regra_do_texto) && (
             <div className={styles.warn}>
-              <strong>Errou o texto?</strong> Corrija no item, aqui na página, até a impressão começar.
+              <strong>Quer mudar o texto?</strong> Corrija ou personalize no item, aqui na página, até a impressão começar.
             </div>
           )}
         </section>
       </div>
-
-      <div className={styles.actions}>
-        <ButtonLink to="/" variant="secondary">
-          Voltar para a loja
-        </ButtonLink>
-      </div>
-      <CancelarPedido pedido={pedido} token={token} />
     </main>
   );
 }
@@ -316,19 +317,20 @@ function ItemDoPedidoView({ pedido, item, token }: { pedido: Pedido; item: ItemD
             </Button>
           </form>
         ) : (
-          item.texto_personalizado && (
-            <span className={styles.itemCustom}>
-              texto: &quot;{item.texto_personalizado.replaceAll('\n', ' / ')}&quot;
+          // Sem texto digitado na compra, o item que aceita texto ainda pode ganhar um até a impressão (RN-075).
+          (item.texto_personalizado || corrigivel) && (
+            <>
+              <span className={styles.itemCustom}>
+                {item.texto_personalizado ? <>texto: &quot;{item.texto_personalizado.replaceAll('\n', ' / ')}&quot;</> : 'texto: padrão da placa'}
+              </span>
+              {/* Ação secundária do item: um link pequeno abaixo do texto, e não um botão que disputa com o pedido. */}
               {corrigivel && (
-                <>
-                  {' '}
-                  <button type="button" className={styles.copyBtn} onClick={() => setEditando(true)}>
-                    <Icon name="pencil" size={14} />
-                    Corrigir<span className="visually-hidden"> texto de {item.titulo}</span>
-                  </button>
-                </>
+                <button type="button" className={styles.editarTexto} onClick={() => setEditando(true)}>
+                  <Icon name="pencil" size={14} />
+                  {item.texto_personalizado ? 'Corrigir' : 'Personalizar'} texto<span className="visually-hidden"> de {item.titulo}</span>
+                </button>
               )}
-            </span>
+            </>
           )
         )}
       </div>

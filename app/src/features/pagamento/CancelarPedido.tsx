@@ -15,12 +15,14 @@ export function CancelarPedido({ pedido, token }: { pedido: Pedido; token?: stri
   const [aberto, setAberto] = useState(false);
   if (!pedido.pode_cancelar) return null;
   return (
-    <div className={styles.cancelar}>
-      <Button variant="ghost" onClick={() => setAberto(true)}>
-        <span className={styles.perigo}>Cancelar pedido</span>
-      </Button>
+    // Um link discreto no fim do resumo: o cancelamento existe, mas não compete com o pedido.
+    <p className={styles.cancelar}>
+      Mudou de ideia?{' '}
+      <button type="button" className={styles.linkPerigo} onClick={() => setAberto(true)}>
+        Cancelar pedido
+      </button>
       {aberto && <DialogoDeCancelamento pedido={pedido} token={token} onClose={() => setAberto(false)} />}
-    </div>
+    </p>
   );
 }
 

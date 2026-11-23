@@ -338,6 +338,8 @@ muda o pedido. O cliente pode **corrigir o texto personalizado até a impressão
 `AGUARDANDO_PAGAMENTO`, `PAGO` e `NA_FILA`, pela página do pedido ou pelo link do e-mail de
 confirmação. Em `IMPRIMINDO`
 a correção trava (`ERR_TEXTO_TRAVADO`). A correção segue RN-044 e fica no histórico do pedido.
+Vale também para o item que aceita texto e foi comprado sem ele, com o padrão da placa: o cliente
+pode incluir um texto no mesmo prazo (decidido em 22/11/2026).
 
 **RN-076** — Número do pedido sequencial e legível (`#0014`), sem buracos por
 concorrência. O id interno é UUID.

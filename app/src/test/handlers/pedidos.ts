@@ -48,6 +48,12 @@ function doAdmin(g: Guardado): PedidoDoAdmin {
   return { ...g.pedido, cliente_cpf: '52998224725', cliente_telefone: '34991234567', cpf_em_outra_conta: false, acoes: ACOES[g.pedido.status] ?? [] };
 }
 
+/** Tira o texto digitado dos itens, como se o cliente tivesse deixado o padrão da placa (RN-075). */
+export function semTextoDeTeste(id: string) {
+  const g = pedidos.find((p) => p.pedido.id === id);
+  if (g) g.pedido = { ...g.pedido, itens: g.pedido.itens.map((i) => ({ ...i, texto_personalizado: null })) };
+}
+
 /** Marca o pedido como atrasado, como se a previsão tivesse passado (RN-077). */
 export function atrasarPedidoDeTeste(id: string) {
   const g = pedidos.find((p) => p.pedido.id === id);

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { useCart } from '@/features/cart/store';
 import { produtoDeTeste } from './handlers/catalogo';
-import { atrasarPedidoDeTeste, mudarStatusDeTeste, PEDIDO_DA_ANA, pedidosCriados } from './handlers/pedidos';
+import { atrasarPedidoDeTeste, mudarStatusDeTeste, PEDIDO_DA_ANA, pedidosCriados, semTextoDeTeste } from './handlers/pedidos';
 import { renderApp } from './renderApp';
 
 const linkDaAna = `/pedido/${PEDIDO_DA_ANA.id}?token=${PEDIDO_DA_ANA.token}`;
@@ -21,6 +21,17 @@ describe('pedido (módulo 7.1)', () => {
     await user.type(campo, 'Location: /escritorio');
     await user.click(screen.getByRole('button', { name: 'Salvar texto' }));
     expect(await screen.findByText(/Location: \/escritorio/, { selector: 'span' })).toBeInTheDocument();
+  });
+
+  it('sem texto digitado, o cliente personaliza o item até a impressão (RN-075)', async () => {
+    const user = userEvent.setup();
+    semTextoDeTeste(PEDIDO_DA_ANA.id);
+    renderApp(linkDaAna);
+    expect(await screen.findByText(/texto: padrão da placa/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Personalizar texto de HTTP\/1.1 200 OK/ }));
+    await user.type(screen.getByLabelText('Texto da placa'), 'Location: /quarto');
+    await user.click(screen.getByRole('button', { name: 'Salvar texto' }));
+    expect(await screen.findByText(/Location: \/quarto/, { selector: 'span' })).toBeInTheDocument();
   });
 
   it('em impressão, a correção some (RN-075)', async () => {
