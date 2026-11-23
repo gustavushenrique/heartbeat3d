@@ -5,7 +5,8 @@
   position: fixed;
   top: calc(var(--altura-do-cabecalho, 0px) + var(--space-3));
   right: var(--space-6);
-  z-index: 50;
+  /* Acima do modal (60): o aviso costuma ser a resposta da ação feita dentro dele. */
+  z-index: 70;
   width: min(382px, calc(100vw - 32px));
   pointer-events: none;
 }
