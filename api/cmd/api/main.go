@@ -31,6 +31,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/cupons"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pagamentos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidosadmin"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/produtos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
@@ -146,18 +147,30 @@ func executar() error {
 		Pedidos: servicoDePedidos,
 	})
 
+	servicoDePedidosDoAdmin := pedidosadmin.New(pedidosadmin.Dependencias{
+		Transacao: func(ctx context.Context, operacao func(pedidosadmin.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+				return operacao(postgres.NewPedidosAdminRepo(tx))
+			})
+		},
+		Leitura:      postgres.NewPedidosAdminRepo(pool),
+		Cancelamento: servicoDePagamentos,
+		Links:        servicoDePedidos,
+	})
+
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude: handler.NewSaudeHandler(
 			handler.Dependencia{Nome: "banco", Verificador: postgres.NewSaude(pool)},
 			handler.Dependencia{Nome: "armazenamento", Verificador: arquivos},
 		),
-		acesso:     handler.NewAcessoHandler(servicoDeAcesso, cookies),
-		clientes:   handler.NewClientesHandler(servicoDeClientes),
-		cep:        handler.NewCEPHandler(consultaDeCEP),
-		catalogo:   handler.NewCatalogoHandler(servicoDeCatalogo),
-		carrinho:   handler.NewCarrinhoHandler(servicoDeCarrinho),
-		pedidos:    handler.NewPedidosHandler(servicoDePedidos),
-		pagamentos: handler.NewPagamentosHandler(servicoDePagamentos),
+		acesso:       handler.NewAcessoHandler(servicoDeAcesso, cookies),
+		clientes:     handler.NewClientesHandler(servicoDeClientes),
+		cep:          handler.NewCEPHandler(consultaDeCEP),
+		catalogo:     handler.NewCatalogoHandler(servicoDeCatalogo),
+		carrinho:     handler.NewCarrinhoHandler(servicoDeCarrinho),
+		pedidos:      handler.NewPedidosHandler(servicoDePedidos),
+		pagamentos:   handler.NewPagamentosHandler(servicoDePagamentos),
+		pedidosAdmin: handler.NewPedidosDoAdminHandler(servicoDePedidosDoAdmin),
 		cupons: handler.NewCuponsHandler(cupons.New(
 			func(ctx context.Context, operacao func(cupons.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {

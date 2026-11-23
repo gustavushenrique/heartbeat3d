@@ -1,7 +1,6 @@
 import { request } from './client';
 import type { components } from './v1.gerado';
 import type {
-  AdminOrderRow,
   ChangelogEntry,
   NewsletterRequest,
   NewsletterResponse,
@@ -22,26 +21,12 @@ import type {
   StockAdjustment,
   StockAdjustmentInput,
   StockReport,
-  OrderDetail,
-  OrderStatus,
   ProductionBatch,
 } from './types';
 
-// Admin (sem autenticação por enquanto)
-export const getAdminOrders = (status?: OrderStatus, signal?: AbortSignal) =>
-  request<AdminOrderRow[]>('/admin/orders', { query: { status }, signal });
-
-export const getAdminOrder = (id: string, signal?: AbortSignal) =>
-  request<OrderDetail>(`/admin/orders/${encodeURIComponent(id)}`, { signal });
-
-export const patchOrderStatus = (id: string, status: OrderStatus) =>
-  request<void>(`/admin/orders/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } });
-
+// Admin · produção: os lotes ainda são do mock, até a entrega 9.3.
 export const getProductionBatches = (signal?: AbortSignal) =>
   request<ProductionBatch[]>('/admin/production/batches', { signal });
-
-export const requestSvg = (id: string) =>
-  request<{ jobId: string }>(`/admin/orders/${encodeURIComponent(id)}/svg`, { method: 'POST' });
 
 // Admin · financeiro (v0.5)
 export const getSalesReport = (from: string, to: string, signal?: AbortSignal) =>
@@ -180,6 +165,41 @@ export const cobrarPedido = (pedidoId: string, body: Cobranca, chave: string, to
   request<PagamentoDoPedido>(`/v1/pedidos/${encodeURIComponent(pedidoId)}/pagamento`, { method: 'POST', body, query: { token }, headers: { 'Idempotency-Key': chave } });
 export const situacaoDoPagamento = (pedidoId: string, token?: string, signal?: AbortSignal) =>
   request<SituacaoDoPagamento>(`/v1/pedidos/${encodeURIComponent(pedidoId)}/pagamento`, { query: { token }, signal });
+// Admin de pedidos (módulo 9.1). As ações de status vêm do servidor (RN-077), e a tela só oferece
+// as que ele devolve.
+export type ListaDePedidosDoAdmin = Esquemas['ListaDePedidosDoAdmin'];
+export type PedidoNaListaDoAdmin = ListaDePedidosDoAdmin['itens'][number];
+export type PedidoDoAdmin = Esquemas['PedidoDoAdmin'];
+export type ResumoDosPagamentos = Esquemas['ResumoDosPagamentos'];
+export type Estorno = Esquemas['Estorno'];
+export interface FiltroDePedidosDoAdmin {
+  status?: StatusDoPedido;
+  busca?: string;
+  atrasado?: boolean;
+  pagina?: number;
+}
+
+export const listarPedidosDoAdmin = (f: FiltroDePedidosDoAdmin, signal?: AbortSignal) =>
+  request<ListaDePedidosDoAdmin>('/v1/admin/pedidos', {
+    query: { status: f.status, busca: f.busca || undefined, atrasado: f.atrasado ? 'true' : undefined, pagina: f.pagina ? String(f.pagina) : undefined },
+    signal,
+  });
+export const obterPedidoDoAdmin = (id: string, signal?: AbortSignal) => request<PedidoDoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(id)}`, { signal });
+export const mudarStatusDoPedido = (id: string, status: StatusDoPedido, observacao: string) =>
+  request<PedidoDoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status, observacao } });
+export const definirNovaPrevisao = (id: string, data: string, motivo: string) =>
+  request<PedidoDoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(id)}/previsao`, { method: 'PUT', body: { data, motivo } });
+export const contadoresDoAdmin = (signal?: AbortSignal) => request<{ a_produzir: number; atrasados: number }>('/v1/admin/contadores', { signal });
+export const resumoDosPagamentos = (id: string, signal?: AbortSignal) =>
+  request<ResumoDosPagamentos>(`/v1/admin/pedidos/${encodeURIComponent(id)}/pagamentos`, { signal });
+/** RN-083: a chave de idempotência evita estornar duas vezes no clique repetido. */
+export const estornarPedido = (id: string, corpo: { valor_centavos: number; inclui_frete: boolean; motivo: string; comprovante?: string }, chave: string) =>
+  request<Estorno>(`/v1/admin/pedidos/${encodeURIComponent(id)}/estornos${corpo.comprovante ? '/manual' : ''}`, {
+    method: 'POST',
+    body: corpo,
+    headers: { 'Idempotency-Key': chave },
+  });
+
 /** RN-087: até a fila; pago, o estorno total é do servidor. */
 export const cancelarPedido = (pedidoId: string, motivo: string, token?: string) =>
   request<Pedido>(`/v1/pedidos/${encodeURIComponent(pedidoId)}/cancelamento`, { method: 'POST', body: { motivo }, query: { token } });

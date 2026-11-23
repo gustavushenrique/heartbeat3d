@@ -14,7 +14,7 @@ import (
 )
 
 const buscarPedido = `-- name: BuscarPedido :one
-SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo, pagamento_expira_em, pago_em FROM pedido WHERE id = $1
+SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo, pagamento_expira_em, pago_em, envio_previsto_em, nova_previsao_envio_em FROM pedido WHERE id = $1
 `
 
 func (q *Queries) BuscarPedido(ctx context.Context, id uuid.UUID) (Pedido, error) {
@@ -63,12 +63,14 @@ func (q *Queries) BuscarPedido(ctx context.Context, id uuid.UUID) (Pedido, error
 		&i.CupomCodigo,
 		&i.PagamentoExpiraEm,
 		&i.PagoEm,
+		&i.EnvioPrevistoEm,
+		&i.NovaPrevisaoEnvioEm,
 	)
 	return i, err
 }
 
 const buscarPedidoParaAlterar = `-- name: BuscarPedidoParaAlterar :one
-SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo, pagamento_expira_em, pago_em FROM pedido WHERE id = $1 FOR UPDATE
+SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo, pagamento_expira_em, pago_em, envio_previsto_em, nova_previsao_envio_em FROM pedido WHERE id = $1 FOR UPDATE
 `
 
 // A correção do texto trava o pedido: a mudança para IMPRIMINDO espera, e vice-versa (RN-075).
@@ -118,6 +120,8 @@ func (q *Queries) BuscarPedidoParaAlterar(ctx context.Context, id uuid.UUID) (Pe
 		&i.CupomCodigo,
 		&i.PagamentoExpiraEm,
 		&i.PagoEm,
+		&i.EnvioPrevistoEm,
+		&i.NovaPrevisaoEnvioEm,
 	)
 	return i, err
 }
@@ -523,7 +527,7 @@ func (q *Queries) ListarItensDosPedidos(ctx context.Context, pedidoIds []uuid.UU
 }
 
 const listarPedidosDoUsuario = `-- name: ListarPedidosDoUsuario :many
-SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo, pagamento_expira_em, pago_em FROM pedido WHERE usuario_id = $1
+SELECT id, numero, usuario_id, status, cliente_nome, cliente_email, cliente_cpf, cliente_telefone, cpf_em_outra_conta, entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, cotacao_id, frete_opcao_id, frete_servico, frete_transportadora, frete_nome, frete_prazo_dias, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, dias_producao, presente, presente_mensagem, presente_embrulho, texto_conferido_em, chave_idempotencia, requisicao_hash, criado_em, atualizado_em, cupom_codigo, pagamento_expira_em, pago_em, envio_previsto_em, nova_previsao_envio_em FROM pedido WHERE usuario_id = $1
 ORDER BY criado_em DESC, id DESC
 LIMIT $3 OFFSET $2
 `
@@ -586,6 +590,8 @@ func (q *Queries) ListarPedidosDoUsuario(ctx context.Context, arg ListarPedidosD
 			&i.CupomCodigo,
 			&i.PagamentoExpiraEm,
 			&i.PagoEm,
+			&i.EnvioPrevistoEm,
+			&i.NovaPrevisaoEnvioEm,
 		); err != nil {
 			return nil, err
 		}

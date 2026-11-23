@@ -32,6 +32,7 @@ type dependencias struct {
 	carrinho     *handler.CarrinhoHandler
 	pedidos      *handler.PedidosHandler
 	pagamentos   *handler.PagamentosHandler
+	pedidosAdmin *handler.PedidosDoAdminHandler
 	cupons       *handler.CuponsHandler
 	banners      *handler.BannersHandler
 	autenticador middleware.Autenticador
@@ -179,7 +180,13 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	admin.DELETE("/kits/:id", deps.produtos.ExcluirKit)
 	// Cadastro de cupons (módulo 7.2). Desativar é rota própria: é o caminho do cupom já usado
 	// (RN-069), que não se exclui.
-	// RN-083: o estorno do pedido. A tela de detalhe completa é do módulo 9.
+	// Módulo 9.1: a lista, o detalhe, o status e a previsão de envio (RN-077), e os contadores do menu.
+	admin.GET("/pedidos", deps.pedidosAdmin.Listar)
+	admin.GET("/pedidos/:id", deps.pedidosAdmin.Obter)
+	admin.PATCH("/pedidos/:id/status", deps.pedidosAdmin.MudarStatus)
+	admin.PUT("/pedidos/:id/previsao", deps.pedidosAdmin.DefinirPrevisao)
+	admin.GET("/contadores", deps.pedidosAdmin.Contadores)
+	// RN-083: o estorno do pedido.
 	admin.GET("/pedidos/:id/pagamentos", deps.pagamentos.Resumo)
 	admin.POST("/pedidos/:id/estornos", deps.pagamentos.Estornar)
 	admin.POST("/pedidos/:id/estornos/manual", deps.pagamentos.EstornoManual)

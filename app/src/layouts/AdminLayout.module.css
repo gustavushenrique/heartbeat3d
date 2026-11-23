@@ -94,6 +94,24 @@
     margin-left: 0;
     border-color: currentColor;
   }
+
+  /* Recolhido, os contadores viram uma pílula pequena no canto do ícone. */
+  .recolhido .contadores {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+  }
+
+  .recolhido .contador {
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 16px;
+  }
+
+  .recolhido .contador + .contador {
+    display: none;
+  }
 }
 
 /* As iniciais da conta, no canto da barra do celular. */
@@ -311,6 +329,27 @@ a.item[aria-current='page'] {
 
 .label {
   display: contents;
+}
+
+.contadores {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.contador {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--verde);
+  color: var(--on-verde);
+  font: 700 11px/20px var(--font-mono);
+  text-align: center;
+}
+
+.contadorAtrasado {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .soon {

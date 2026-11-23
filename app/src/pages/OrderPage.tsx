@@ -4,13 +4,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
 import { corrigirTexto, type ItemDoPedido, type Pedido, type StatusDoPedido } from '@/api/endpoints';
 import { queryKeys, usePedido } from '@/api/queries';
-import { Button, ButtonLink, Icon, ProductVisual, TextField } from '@/components/ds';
+import { Badge, Button, ButtonLink, Icon, ProductVisual, TextField } from '@/components/ds';
 import { notify } from '@/components/Toast';
 import { useSession } from '@/features/account/session';
 import { CancelarPedido } from '@/features/pagamento/CancelarPedido';
 import { PagamentoDoPedido } from '@/features/pagamento/PagamentoDoPedido';
 import { nomeDoStatus } from '@/features/pedidos/nomes';
 import { StatusDoPedidoBadge } from '@/features/pedidos/status';
+import { diaPorExtenso } from '@/lib/datas';
 import { formatMoney, plural } from '@/lib/format';
 import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
 import { NotFoundPage } from './NotFoundPage';
@@ -176,7 +177,10 @@ function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
             )}
             <div className={styles.line}>
               <dt>Produção</dt>
-              <dd>{plural(pedido.dias_producao, 'dia útil', 'dias úteis')} depois do pagamento</dd>
+              <dd>
+                {plural(pedido.dias_producao, 'dia útil', 'dias úteis')} depois do pagamento
+                <PrevisaoDeEnvio pedido={pedido} />
+              </dd>
             </div>
             <div className={styles.line}>
               <dt>Subtotal</dt>
@@ -329,5 +333,27 @@ function ItemDoPedidoView({ pedido, item, token }: { pedido: Pedido; item: ItemD
         )}
       </div>
     </li>
+  );
+}
+
+/** Enquanto o pedido não sai, o cliente vê até quando ele deve ser enviado (RN-077). */
+const AINDA_NAO_ENVIADO: StatusDoPedido[] = ['PAGO', 'NA_FILA', 'IMPRIMINDO', 'AGUARDANDO_POSTAGEM'];
+
+/**
+ * A previsão de envio do pedido pago. Atrasado, o cliente vê a marcação e, se a loja já informou, a
+ * nova data (RN-077, PN-056): ele não fica sem saber por que o pedido não andou.
+ */
+function PrevisaoDeEnvio({ pedido }: { pedido: Pedido }) {
+  if (!AINDA_NAO_ENVIADO.includes(pedido.status) || !pedido.envio_previsto_em) return null;
+  const nova = pedido.nova_previsao_envio_em;
+  return (
+    <span className={styles.previsao}>
+      {pedido.atrasado && (
+        <Badge tone="danger" icon="alert">
+          Atrasado
+        </Badge>
+      )}
+      {nova ? `Nova previsão de envio: ${diaPorExtenso(nova)}` : `Envio previsto até ${diaPorExtenso(pedido.envio_previsto_em)}`}
+    </span>
   );
 }

@@ -56,7 +56,7 @@ type Repositorio interface {
 	CobrancasParaConferir(ctx context.Context, gateway string, limite int32) ([]domain.CobrancaAConferir, error)
 	CobrancasDePedidosVencidos(ctx context.Context, gateway string, limite int32) ([]domain.CobrancaAConferir, error)
 
-	MarcarPedidoPago(ctx context.Context, pedidoID uuid.UUID) error
+	MarcarPedidoPago(ctx context.Context, pedidoID uuid.UUID, envioPrevisto time.Time) error
 	MudarStatus(ctx context.Context, pedidoID uuid.UUID, status domain.StatusPedido) error
 	PedidosVencidos(ctx context.Context, limite int32) ([]uuid.UUID, error)
 	ConfirmarUsoDoCupom(ctx context.Context, pedidoID uuid.UUID) error
@@ -356,7 +356,8 @@ func (s *Servico) tratarOrder(ctx context.Context, orderID string) error {
 // confirmarPagamento leva o pedido a PAGO e daí à fila (RN-081, RN-165), confirma o cupom
 // (RN-069) e avisa o cliente.
 func (s *Servico) confirmarPagamento(ctx context.Context, r Repositorio, p domain.Pedido, pag domain.Pagamento) error {
-	if err := r.MarcarPedidoPago(ctx, p.ID); err != nil {
+	// RN-077: a previsão de envio conta a partir da confirmação do pagamento.
+	if err := r.MarcarPedidoPago(ctx, p.ID, domain.DataPrevistaDeEnvio(time.Now(), p.DiasProducao)); err != nil {
 		return err
 	}
 	detalhe := "Pix"
@@ -560,46 +561,86 @@ func (s *Servico) Cancelar(ctx context.Context, pedidoID uuid.UUID, atual *sessa
 		if m := strings.TrimSpace(motivo); m != "" {
 			observacao += ": " + limitar(m, 300)
 		}
-		var devolvido int64
-		var forma = p.FormaPagamento
-		if domain.CancelamentoComEstorno(p.Status) {
-			pag, err := r.BuscarPagamentoParaEstornar(ctx, p.ID)
-			if err != nil {
-				return err
-			}
-			estornos, err := r.ListarEstornos(ctx, pag.ID)
-			if err != nil {
-				return err
-			}
-			// RN-088: cancelado antes da postagem, tudo volta, frete inclusive.
-			devolvido = domain.ValorEstornavel(pag, estornos)
-			if devolvido > 0 {
-				if err := s.estornarNoGateway(ctx, r, pag, estornos, devolvido, true, observacao, domain.EstornoPeloCliente, &p.UsuarioID, chaveDerivada("cancelamento", p.ID)); err != nil {
-					// Sem o dinheiro de volta, o pedido não é cancelado: a tela pede para tentar
-					// de novo, e o suporte resolve se continuar.
-					if !errors.Is(err, domain.ErrServicoIndisponivel) {
-						err = fmt.Errorf("%w: %w", domain.ErrServicoIndisponivel, err)
-					}
-					return err
-				}
-			}
-			forma = pag.Forma
-		}
-		if err := s.cancelar(ctx, r, p, domain.PagamentoCancelado, domain.EventoDoPedido{
-			StatusAnterior: p.Status, StatusNovo: domain.PedidoCancelado, Origem: domain.OrigemHistoricoCliente, Observacao: observacao,
-		}, &p.UsuarioID); err != nil {
-			return err
-		}
-		e, err := email.PedidoCancelado(p.Cliente.Nome, p.Cliente.Email, s.dadosDoEmail(p, devolvido, forma))
-		if err != nil {
-			return err
-		}
-		return r.EnfileirarEmail(ctx, comReferencia(e, p.ID))
+		return s.cancelarComDevolucao(ctx, r, p, observacao, "", domain.OrigemHistoricoCliente, domain.EstornoPeloCliente, &p.UsuarioID)
 	})
 	if err != nil {
 		return domain.Pedido{}, err
 	}
 	return s.leitura.BuscarPedido(ctx, pedidoID)
+}
+
+// CancelarPeloAdmin cancela o pedido pago ou na fila pela loja (RN-077), com o estorno total
+// automático e o cupom de volta, como o cancelamento do cliente (RN-087, RN-088). O motivo vai
+// para o histórico e para o e-mail.
+func (s *Servico) CancelarPeloAdmin(ctx context.Context, pedidoID uuid.UUID, motivo string, autor domain.AutorDaEscrita) (domain.Pedido, error) {
+	err := s.transacao(ctx, func(r Repositorio) error {
+		p, err := r.BuscarPedidoParaAlterar(ctx, pedidoID)
+		if err != nil {
+			return err
+		}
+		if !domain.AdminPodeMudar(p.Status, domain.PedidoCancelado) {
+			return domain.ErrTransicaoInvalida
+		}
+		motivo = limitar(strings.TrimSpace(motivo), domain.MotivoMax)
+		observacao := "Cancelado pela loja"
+		if motivo != "" {
+			observacao += ": " + motivo
+		}
+		usuario := autor.UsuarioID
+		if err := s.cancelarComDevolucao(ctx, r, p, observacao, motivo, domain.OrigemHistoricoAdmin, domain.EstornoPeloAdmin, &usuario); err != nil {
+			return err
+		}
+		return r.RegistrarAuditoria(ctx, autor.Evento("pedido", p.ID, domain.AuditoriaStatus, map[string]domain.Alteracao{
+			"status": {De: string(p.Status), Para: string(domain.PedidoCancelado)},
+		}))
+	})
+	if err != nil {
+		return domain.Pedido{}, err
+	}
+	return s.leitura.BuscarPedido(ctx, pedidoID)
+}
+
+// cancelarComDevolucao devolve tudo o que foi pago (RN-088: antes da postagem, frete inclusive),
+// cancela o pedido, devolve o cupom e avisa o cliente. Sem o dinheiro de volta, o pedido não é
+// cancelado. motivoDaLoja vai no e-mail quando quem cancela é a loja.
+func (s *Servico) cancelarComDevolucao(ctx context.Context, r Repositorio, p domain.Pedido, observacao, motivoDaLoja, origemHistorico, origemEstorno string, quem *uuid.UUID) error {
+	var devolvido int64
+	var forma = p.FormaPagamento
+	if domain.CancelamentoComEstorno(p.Status) {
+		pag, err := r.BuscarPagamentoParaEstornar(ctx, p.ID)
+		if err != nil {
+			return err
+		}
+		estornos, err := r.ListarEstornos(ctx, pag.ID)
+		if err != nil {
+			return err
+		}
+		// RN-088: cancelado antes da postagem, tudo volta, frete inclusive.
+		devolvido = domain.ValorEstornavel(pag, estornos)
+		if devolvido > 0 {
+			if err := s.estornarNoGateway(ctx, r, pag, estornos, devolvido, true, observacao, origemEstorno, quem, chaveDerivada("cancelamento", p.ID)); err != nil {
+				// Sem o dinheiro de volta, o pedido não é cancelado: a tela pede para tentar
+				// de novo, e o suporte resolve se continuar.
+				if !errors.Is(err, domain.ErrServicoIndisponivel) {
+					err = fmt.Errorf("%w: %w", domain.ErrServicoIndisponivel, err)
+				}
+				return err
+			}
+		}
+		forma = pag.Forma
+	}
+	if err := s.cancelar(ctx, r, p, domain.PagamentoCancelado, domain.EventoDoPedido{
+		StatusAnterior: p.Status, StatusNovo: domain.PedidoCancelado, Origem: origemHistorico, Observacao: observacao,
+	}, quem); err != nil {
+		return err
+	}
+	dados := s.dadosDoEmail(p, devolvido, forma)
+	dados.PelaLoja, dados.Motivo = origemHistorico == domain.OrigemHistoricoAdmin, motivoDaLoja
+	e, err := email.PedidoCancelado(p.Cliente.Nome, p.Cliente.Email, dados)
+	if err != nil {
+		return err
+	}
+	return r.EnfileirarEmail(ctx, comReferencia(e, p.ID))
 }
 
 // estornarNoGateway pede o estorno, grava a devolução com a taxa que voltou e atualiza a

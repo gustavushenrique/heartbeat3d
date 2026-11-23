@@ -1112,6 +1112,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista de pedidos do admin
+         * @description Paginada, do mais novo ao mais antigo, com as contagens por status e de atrasados (RN-077).
+         */
+        get: operations["listarPedidosDoAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pedidos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detalhe do pedido no admin
+         * @description O pedido inteiro, com o CPF e o telefone, e as mudanças de status que o admin pode fazer agora.
+         */
+        get: operations["obterPedidoDoAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pedidos/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Muda o status do pedido
+         * @description Só as ações do admin (RN-077): NA_FILA para IMPRIMINDO, AGUARDANDO_RETIRADA para ENTREGUE e CANCELADO de PAGO ou NA_FILA, com estorno total e o cupom de volta (RN-087, RN-088).
+         */
+        patch: operations["mudarStatusDoPedido"];
+        trace?: never;
+    };
+    "/api/v1/admin/pedidos/{id}/previsao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Nova previsão de envio
+         * @description Para o pedido pago ainda não enviado, a partir de hoje (RN-077). Vai para o histórico e por e-mail ao cliente.
+         */
+        put: operations["definirNovaPrevisaoDeEnvio"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contadores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contadores do menu do admin */
+        get: operations["contadoresDoAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/pedidos/{id}/pagamentos": {
         parameters: {
             query?: never;
@@ -2591,6 +2688,18 @@ export interface components {
             parcelas: components["schemas"]["Parcelas"];
             /** @description O cliente ainda cancela sozinho (RN-087). */
             pode_cancelar: boolean;
+            /**
+             * Format: date
+             * @description Pago em + dias de produção, em dias úteis (RN-077).
+             */
+            envio_previsto_em: string | null;
+            /**
+             * Format: date
+             * @description A nova previsão do admin, no atraso (RN-077).
+             */
+            nova_previsao_envio_em: string | null;
+            /** @description A previsão que vale passou e o pedido não foi enviado (RN-077). */
+            atrasado: boolean;
             itens: components["schemas"]["ItemDoPedido"][];
             historico: {
                 status_anterior: string | null;
@@ -2711,6 +2820,61 @@ export interface components {
                 /** Format: int64 */
                 valor_pago_centavos: number;
             }[];
+        };
+        PedidoDoAdmin: components["schemas"]["Pedido"] & {
+            cliente_cpf: string;
+            cliente_telefone: string;
+            cpf_em_outra_conta: boolean;
+            /** @description As mudanças de status que o admin pode fazer agora (RN-077). */
+            acoes: components["schemas"]["StatusDoPedido"][];
+        };
+        ListaDePedidosDoAdmin: {
+            itens: {
+                /** Format: uuid */
+                id: string;
+                /** Format: int64 */
+                numero: number;
+                numero_exibido: string;
+                status: components["schemas"]["StatusDoPedido"];
+                /** Format: date-time */
+                criado_em: string;
+                cliente_nome: string;
+                primeiro_item: string;
+                outros_itens: number;
+                paleta: string | null;
+                /** @description As cores da placa montada, quando o primeiro item é uma. */
+                placa: {
+                    formato: string;
+                    material: string;
+                    acabamento: string;
+                    cor_base: string;
+                    cor_texto: string;
+                    cor_destaque: string;
+                    frase: string | null;
+                    linhas: string[];
+                } | null;
+                acabamento: string;
+                texto: string | null;
+                atrasado: boolean;
+                /** Format: date */
+                previsao_de_envio: string | null;
+                /** Format: int64 */
+                total_centavos: number;
+                /** @enum {string} */
+                forma_pagamento: "PIX" | "CARTAO";
+                presente: boolean;
+                retirada: boolean;
+            }[];
+            total: number;
+            pagina: number;
+            por_pagina: number;
+            contagens: {
+                por_status: {
+                    [key: string]: number;
+                };
+                atrasados: number;
+                total: number;
+            };
         };
         PedidoCriado: components["schemas"]["Pedido"] & {
             /** @description Vai no ?token= do link de acompanhamento (RN-078). */
@@ -2911,7 +3075,7 @@ export interface components {
          * @description Código técnico do erro. Cada módulo acrescenta os dele.
          * @enum {string}
          */
-        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO" | "ERR_PRODUTO_INCOMPLETO" | "ERR_PAGAMENTO_JA_INICIADO" | "ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO" | "ERR_PARCELAS_INVALIDAS" | "ERR_CARTAO_INVALIDO" | "ERR_CANCELAMENTO_NAO_PERMITIDO" | "ERR_SEM_PAGAMENTO_APROVADO" | "ERR_ESTORNO_ACIMA_DO_PAGO" | "ERR_ASSINATURA_INVALIDA";
+        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO" | "ERR_PRODUTO_INCOMPLETO" | "ERR_PAGAMENTO_JA_INICIADO" | "ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO" | "ERR_PARCELAS_INVALIDAS" | "ERR_CARTAO_INVALIDO" | "ERR_CANCELAMENTO_NAO_PERMITIDO" | "ERR_SEM_PAGAMENTO_APROVADO" | "ERR_ESTORNO_ACIMA_DO_PAGO" | "ERR_ASSINATURA_INVALIDA" | "ERR_TRANSICAO_INVALIDA";
     };
     responses: {
         /** @description Árvore de categorias, com a contagem de produtos à venda. */
@@ -5283,6 +5447,188 @@ export interface operations {
             403: components["responses"]["Recusada"];
             404: components["responses"]["Recusada"];
             429: components["responses"]["Recusada"];
+        };
+    };
+    listarPedidosDoAdmin: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["StatusDoPedido"];
+                /** @description Número, nome, e-mail ou texto personalizado. */
+                busca?: string;
+                atrasado?: boolean;
+                pagina?: number;
+                por_pagina?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A página. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ListaDePedidosDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+        };
+    };
+    obterPedidoDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O pedido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PedidoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+        };
+    };
+    mudarStatusDoPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    status: components["schemas"]["StatusDoPedido"];
+                    observacao?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description O pedido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PedidoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    definirNovaPrevisaoDeEnvio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    data: string;
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description O pedido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PedidoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+        };
+    };
+    contadoresDoAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os contadores. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            a_produzir: number;
+                            atrasados: number;
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
         };
     };
     pagamentosDoPedido: {

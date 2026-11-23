@@ -367,3 +367,12 @@
   font: 600 13px/18px var(--font-sans);
   color: var(--danger);
 }
+
+/* A previsão de envio fica numa linha própria, abaixo dos dias de produção. */
+.previsao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}

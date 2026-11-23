@@ -423,6 +423,8 @@ type Pedido struct {
 	CupomCodigo               pgtype.Text
 	PagamentoExpiraEm         time.Time
 	PagoEm                    pgtype.Timestamptz
+	EnvioPrevistoEm           pgtype.Date
+	NovaPrevisaoEnvioEm       pgtype.Date
 }
 
 type PedidoContador struct {

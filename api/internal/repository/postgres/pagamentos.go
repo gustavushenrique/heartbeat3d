@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -242,9 +243,10 @@ func (r *PagamentosRepo) CobrancasDePedidosVencidos(ctx context.Context, gateway
 	return cobrancas, nil
 }
 
-// MarcarPedidoPago leva o pedido a PAGO (RN-081).
-func (r *PagamentosRepo) MarcarPedidoPago(ctx context.Context, pedidoID uuid.UUID) error {
-	if err := r.q.MarcarPedidoPago(ctx, pedidoID); err != nil {
+// MarcarPedidoPago leva o pedido a PAGO, com a data prevista de envio (RN-077, RN-081).
+func (r *PagamentosRepo) MarcarPedidoPago(ctx context.Context, pedidoID uuid.UUID, envioPrevisto time.Time) error {
+	err := r.q.MarcarPedidoPago(ctx, sqlc.MarcarPedidoPagoParams{ID: pedidoID, EnvioPrevistoEm: pgtype.Date{Time: envioPrevisto, Valid: true}})
+	if err != nil {
 		return fmt.Errorf("marcar pedido pago: %w", traduzir(err))
 	}
 	return nil

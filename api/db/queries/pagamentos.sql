@@ -102,8 +102,8 @@ WHERE processado_em IS NULL AND tentativas < @maximo_tentativas AND criado_em < 
 ORDER BY criado_em LIMIT @limite;
 
 -- name: MarcarPedidoPago :exec
--- RN-081: só o aviso do gateway chega aqui.
-UPDATE pedido SET status = 'PAGO', pago_em = now(), atualizado_em = now()
+-- RN-081: só o que o gateway confirma chega aqui. A previsão de envio nasce junto (RN-077).
+UPDATE pedido SET status = 'PAGO', pago_em = now(), envio_previsto_em = @envio_previsto_em, atualizado_em = now()
 WHERE id = @id AND status = 'AGUARDANDO_PAGAMENTO';
 
 -- name: MudarStatusDoPedido :exec

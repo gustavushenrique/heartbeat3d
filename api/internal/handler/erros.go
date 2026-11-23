@@ -82,7 +82,9 @@ const (
 	CodigoSemPagamentoAprovado      = "ERR_SEM_PAGAMENTO_APROVADO"
 	CodigoEstornoAcimaDoPago        = "ERR_ESTORNO_ACIMA_DO_PAGO"
 	CodigoAssinaturaInvalida        = "ERR_ASSINATURA_INVALIDA"
-	CodigoCPFTravado                = "ERR_CPF_TRAVADO"
+	// Admin de pedidos (módulo 9.1).
+	CodigoTransicaoInvalida = "ERR_TRANSICAO_INVALIDA"
+	CodigoCPFTravado        = "ERR_CPF_TRAVADO"
 )
 
 // Códigos do cupom (módulo 7.2).
@@ -195,6 +197,8 @@ var traducoes = []traducao{
 	{erro: domain.ErrIdempotenciaConflito, status: http.StatusUnprocessableEntity, codigo: CodigoIdempotenciaConflito, mensagem: "O carrinho mudou desde o último envio. Confira e finalize de novo"},
 	// RN-075: a peça já está sendo impressa.
 	{erro: domain.ErrTextoTravado, status: http.StatusConflict, codigo: CodigoTextoTravado, mensagem: "A impressão já começou: o texto não pode mais ser corrigido. Fale com o suporte", campo: "texto"},
+	// RN-077: a mudança não está na tabela, ou não é das que o admin faz à mão.
+	{erro: domain.ErrTransicaoInvalida, status: http.StatusUnprocessableEntity, codigo: CodigoTransicaoInvalida, mensagem: "Essa mudança de status não é possível agora. Recarregue o pedido"},
 	// RN-082: o Pix já gerado volta igual; o cartão em análise espera a resposta do emissor.
 	{erro: domain.ErrPagamentoJaIniciado, status: http.StatusConflict, codigo: CodigoPagamentoJaIniciado, mensagem: "O pagamento deste pedido já está em andamento. Aguarde a confirmação"},
 	// RN-082: pago, cancelado ou com o prazo vencido.

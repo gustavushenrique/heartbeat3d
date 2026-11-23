@@ -2,7 +2,20 @@
 // forma simples, só para as telas reagirem: as de verdade são testadas na API, contra o banco
 // (api/cmd/api/pedidos_test.go), inclusive os cliques simultâneos.
 import { http, HttpResponse } from 'msw';
-import type { Cobranca, ItemDoCarrinho, ItemDoPedido, NovoPedido, PagamentoDoPedido, Pedido, PedidoCriado, StatusDoPedido } from '@/api/endpoints';
+import type {
+  Cobranca,
+  Estorno,
+  ItemDoCarrinho,
+  ItemDoPedido,
+  ListaDePedidosDoAdmin,
+  NovoPedido,
+  PagamentoDoPedido,
+  Pedido,
+  PedidoCriado,
+  PedidoDoAdmin,
+  ResumoDosPagamentos,
+  StatusDoPedido,
+} from '@/api/endpoints';
 import { contaDoToken } from './acesso';
 import { calcularDeTeste, cotacaoDeTeste } from './carrinho';
 import { aplicarCupomDeTeste } from './cupons';
@@ -20,6 +33,25 @@ interface Guardado {
   cotacaoId: string;
   /** As cobranças do pedido, da primeira à última (módulo 8). */
   pagamentos: PagamentoDoPedido[];
+  /** Os estornos do admin (módulo 9.1). */
+  estornos?: Estorno[];
+}
+
+/** RN-077: as mudanças que o admin faz à mão em cada status (as do envio entram na 9.2). */
+const ACOES: Partial<Record<StatusDoPedido, StatusDoPedido[]>> = {
+  PAGO: ['CANCELADO'],
+  NA_FILA: ['IMPRIMINDO', 'CANCELADO'],
+  AGUARDANDO_RETIRADA: ['ENTREGUE'],
+};
+
+function doAdmin(g: Guardado): PedidoDoAdmin {
+  return { ...g.pedido, cliente_cpf: '52998224725', cliente_telefone: '34991234567', cpf_em_outra_conta: false, acoes: ACOES[g.pedido.status] ?? [] };
+}
+
+/** Marca o pedido como atrasado, como se a previsão tivesse passado (RN-077). */
+export function atrasarPedidoDeTeste(id: string) {
+  const g = pedidos.find((p) => p.pedido.id === id);
+  if (g) g.pedido = { ...g.pedido, atrasado: true };
 }
 
 const CANCELAVEIS: StatusDoPedido[] = ['AGUARDANDO_PAGAMENTO', 'PAGO', 'NA_FILA'];
@@ -53,6 +85,9 @@ function exemplo(id: string, numero: number, nome: string, email: string, token:
     pago_em: '2026-11-11T14:05:00Z',
     parcelas: parcelasDeTeste(12280),
     pode_cancelar: true,
+    envio_previsto_em: '2026-11-18',
+    nova_previsao_envio_em: null,
+    atrasado: false,
     itens: [
       {
         id: `${id.slice(0, -4)}0001`,
@@ -255,6 +290,9 @@ export const pedidosDeTeste = [
       pago_em: null,
       parcelas: parcelasDeTeste(total),
       pode_cancelar: true,
+      envio_previsto_em: null,
+      nova_previsao_envio_em: null,
+      atrasado: false,
       itens,
       historico: [{ status_anterior: null, status_novo: 'AGUARDANDO_PAGAMENTO', observacao: 'Pedido criado', criado_em: new Date().toISOString() }],
     };
@@ -331,6 +369,115 @@ export const pedidosDeTeste = [
     }
     mudarStatusDeTeste(g.pedido.id, 'CANCELADO');
     return ok(g.pedido);
+  }),
+
+  // Módulo 9.1: o admin de pedidos.
+  http.get(`${V1}/admin/pedidos`, ({ request }) => {
+    const url = new URL(request.url);
+    const status = url.searchParams.get('status');
+    const busca = (url.searchParams.get('busca') ?? '').toLowerCase();
+    const atrasado = url.searchParams.get('atrasado') === 'true';
+    const todos = [...pedidos].reverse();
+    const itens = todos.filter(
+      ({ pedido: p }) =>
+        (!status || p.status === status) &&
+        (!atrasado || p.atrasado) &&
+        (!busca || [p.numero_exibido, p.cliente.nome, p.cliente.email].some((v) => v.toLowerCase().includes(busca))),
+    );
+    const porStatus: Record<string, number> = {};
+    for (const { pedido: p } of todos) porStatus[p.status] = (porStatus[p.status] ?? 0) + 1;
+    return ok({
+      itens: itens.map(({ pedido: p }) => ({
+        id: p.id,
+        numero: p.numero,
+        numero_exibido: p.numero_exibido,
+        status: p.status,
+        criado_em: p.criado_em,
+        cliente_nome: p.cliente.nome,
+        primeiro_item: p.itens[0]?.titulo ?? '',
+        outros_itens: Math.max(p.itens.length - 1, 0),
+        paleta: p.itens[0]?.paleta ?? null,
+        placa: null,
+        acabamento: p.itens[0]?.acabamento ?? '',
+        texto: p.itens[0]?.texto_personalizado ?? null,
+        atrasado: p.atrasado,
+        previsao_de_envio: p.nova_previsao_envio_em ?? p.envio_previsto_em,
+        total_centavos: p.total_centavos,
+        forma_pagamento: p.forma_pagamento,
+        presente: !!p.presente,
+        retirada: p.frete.servico === 'RETIRADA',
+      })),
+      total: itens.length,
+      pagina: 1,
+      por_pagina: 20,
+      contagens: { por_status: porStatus, atrasados: todos.filter((g) => g.pedido.atrasado).length, total: todos.length },
+    } satisfies ListaDePedidosDoAdmin);
+  }),
+
+  http.get(`${V1}/admin/pedidos/:id`, ({ params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    return g ? ok(doAdmin(g)) : falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+  }),
+
+  http.patch(`${V1}/admin/pedidos/:id/status`, async ({ request, params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+    const { status } = (await request.json()) as { status: StatusDoPedido };
+    if (!(ACOES[g.pedido.status] ?? []).includes(status)) return falha(422, 'ERR_TRANSICAO_INVALIDA', 'Essa mudança de status não é possível agora. Recarregue o pedido');
+    mudarStatusDeTeste(g.pedido.id, status);
+    return ok(doAdmin(g));
+  }),
+
+  http.put(`${V1}/admin/pedidos/:id/previsao`, async ({ request, params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+    const { data } = (await request.json()) as { data: string };
+    if (!data) return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos: { data: 'Escolha uma data válida' } });
+    g.pedido = { ...g.pedido, nova_previsao_envio_em: data, atrasado: false };
+    return ok(doAdmin(g));
+  }),
+
+  http.get(`${V1}/admin/contadores`, () =>
+    ok({ a_produzir: pedidos.filter((g) => g.pedido.status === 'PAGO' || g.pedido.status === 'NA_FILA').length, atrasados: pedidos.filter((g) => g.pedido.atrasado).length }),
+  ),
+
+  http.get(`${V1}/admin/pedidos/:id/pagamentos`, ({ params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+    const estornos = g.estornos ?? [];
+    const pago = g.pedido.status !== 'AGUARDANDO_PAGAMENTO' && g.pedido.status !== 'CANCELADO' ? g.pedido.total_centavos : 0;
+    return ok({
+      pagamentos: g.pagamentos.map((x) => ({ ...x, gateway: 'MERCADOPAGO', gateway_order_id: 'ORD-TESTE', taxa_centavos: 611, liquido_centavos: x.valor_centavos - 611, aprovado_em: null })),
+      estornos,
+      valor_estornavel_centavos: pago - estornos.filter((e) => e.situacao !== 'FALHOU').reduce((s, e) => s + e.valor_centavos, 0),
+      sugestao_por_item: g.pedido.itens.map((i) => ({ item_id: i.id, titulo: i.titulo, valor_pago_centavos: i.total_centavos - i.desconto_centavos - i.desconto_pagamento_centavos })),
+    } satisfies ResumoDosPagamentos);
+  }),
+
+  http.post(`${V1}/admin/pedidos/:id/estornos`, async ({ request, params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+    const corpo = (await request.json()) as { valor_centavos: number; inclui_frete: boolean; motivo: string };
+    const ja = (g.estornos ?? []).reduce((s, e) => s + e.valor_centavos, 0);
+    const cabe = g.pedido.total_centavos - ja;
+    if (corpo.valor_centavos > cabe) {
+      const msg = `O estorno passa do que foi pago. Ainda cabe devolver R$ ${(cabe / 100).toFixed(2).replace('.', ',')}`;
+      return falha(422, 'ERR_ESTORNO_ACIMA_DO_PAGO', msg, { campos: { valor_centavos: msg } });
+    }
+    const e: Estorno = {
+      id: `019f1000-0000-7000-8000-${String((g.estornos?.length ?? 0) + 1).padStart(12, '0')}`,
+      pagamento_id: g.pagamentos[0]?.id ?? 'sem',
+      valor_centavos: corpo.valor_centavos,
+      inclui_frete: corpo.inclui_frete,
+      motivo: corpo.motivo,
+      origem: 'ADMIN',
+      situacao: 'CONCLUIDO',
+      taxa_devolvida_centavos: 0,
+      comprovante: null,
+      criado_em: new Date().toISOString(),
+    };
+    g.estornos = [...(g.estornos ?? []), e];
+    return ok(e, 201);
   }),
 
   http.get(`${V1}/sessao/pedidos`, ({ request }) => {

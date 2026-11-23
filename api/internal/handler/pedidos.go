@@ -226,10 +226,15 @@ type pedidoResposta struct {
 	Historico                 []eventoResposta       `json:"historico"`
 	// O pagamento (RN-082, RN-085, RN-087): o prazo, quando foi pago, as parcelas sobre o total
 	// e se o cliente ainda cancela sozinho. Tudo decidido aqui, para a tela só mostrar.
-	PagamentoExpiraEm time.Time        `json:"pagamento_expira_em"`
-	PagoEm            *time.Time       `json:"pago_em"`
-	Parcelas          parcelasResposta `json:"parcelas"`
-	PodeCancelar      bool             `json:"pode_cancelar"`
+	PagamentoExpiraEm time.Time  `json:"pagamento_expira_em"`
+	PagoEm            *time.Time `json:"pago_em"`
+	// A previsão de envio (RN-077): a calculada no pagamento, a nova do admin, se houver, e a
+	// marcação de atrasado, que o cliente também vê (PN-056). Datas no formato AAAA-MM-DD.
+	EnvioPrevistoEm     *string          `json:"envio_previsto_em"`
+	NovaPrevisaoEnvioEm *string          `json:"nova_previsao_envio_em"`
+	Atrasado            bool             `json:"atrasado"`
+	Parcelas            parcelasResposta `json:"parcelas"`
+	PodeCancelar        bool             `json:"pode_cancelar"`
 }
 
 // clienteResposta não leva o CPF nem o telefone: o link do e-mail abre o pedido sem login, e
@@ -242,6 +247,16 @@ type clienteResposta struct {
 type pedidoCriadoResposta struct {
 	pedidoResposta
 	TokenAcompanhamento string `json:"token_acompanhamento"`
+}
+
+// diaEmTexto escreve um dia como AAAA-MM-DD, sem hora nem fuso: a tela não converte a data e não
+// arrisca mostrar o dia anterior.
+func diaEmTexto(d *time.Time) *string {
+	if d == nil {
+		return nil
+	}
+	texto := d.Format(time.DateOnly)
+	return &texto
 }
 
 func opcional(valor string) *string {
@@ -264,6 +279,8 @@ func paraPedidoResposta(p domain.Pedido) pedidoResposta {
 		Itens: make([]itemDoPedidoResposta, 0, len(p.Itens)), Historico: make([]eventoResposta, 0, len(p.Historico)),
 		PagamentoExpiraEm: p.PagamentoExpiraEm.UTC(), PagoEm: emUTC(p.PagoEm),
 		Parcelas: parcelasDoTotal(p.TotalCentavos()), PodeCancelar: domain.ClientePodeCancelar(p.Status),
+		EnvioPrevistoEm: diaEmTexto(p.EnvioPrevistoEm), NovaPrevisaoEnvioEm: diaEmTexto(p.NovaPrevisaoEnvioEm),
+		Atrasado: p.Atrasado(domain.HojeNaLoja(time.Now())),
 	}
 	if e := p.Entrega; e != nil {
 		r.Entrega = &entregaResposta{

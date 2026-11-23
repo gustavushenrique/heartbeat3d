@@ -10,20 +10,21 @@ import (
 type TipoEmail string
 
 const (
-	EmailCodigoCadastro    TipoEmail = "CODIGO_CADASTRO"
-	EmailCodigoAcesso      TipoEmail = "CODIGO_ACESSO"
-	EmailContaExistente    TipoEmail = "CONTA_EXISTENTE"
-	EmailSessaoSuspeita    TipoEmail = "SESSAO_SUSPEITA"
-	EmailPedidoConfirmado  TipoEmail = "PEDIDO_CONFIRMADO"
-	EmailPedidoEnviado     TipoEmail = "PEDIDO_ENVIADO"
-	EmailPagamentoExpirado TipoEmail = "PAGAMENTO_EXPIRADO"
-	EmailPagamentoAprovado TipoEmail = "PAGAMENTO_APROVADO"
-	EmailPedidoCancelado   TipoEmail = "PEDIDO_CANCELADO"
-	EmailEstornoFeito      TipoEmail = "ESTORNO_FEITO"
-	EmailChamadoRespondido TipoEmail = "CHAMADO_RESPONDIDO"
-	EmailProdutoDisponivel TipoEmail = "PRODUTO_DISPONIVEL"
-	EmailOrcamentoNovo     TipoEmail = "ORCAMENTO_NOVO"
-	EmailOrcamentoRecebido TipoEmail = "ORCAMENTO_RECEBIDO"
+	EmailCodigoCadastro     TipoEmail = "CODIGO_CADASTRO"
+	EmailCodigoAcesso       TipoEmail = "CODIGO_ACESSO"
+	EmailContaExistente     TipoEmail = "CONTA_EXISTENTE"
+	EmailSessaoSuspeita     TipoEmail = "SESSAO_SUSPEITA"
+	EmailPedidoConfirmado   TipoEmail = "PEDIDO_CONFIRMADO"
+	EmailPedidoEnviado      TipoEmail = "PEDIDO_ENVIADO"
+	EmailPagamentoExpirado  TipoEmail = "PAGAMENTO_EXPIRADO"
+	EmailPagamentoAprovado  TipoEmail = "PAGAMENTO_APROVADO"
+	EmailPedidoCancelado    TipoEmail = "PEDIDO_CANCELADO"
+	EmailEstornoFeito       TipoEmail = "ESTORNO_FEITO"
+	EmailPrevisaoAtualizada TipoEmail = "PREVISAO_ATUALIZADA"
+	EmailChamadoRespondido  TipoEmail = "CHAMADO_RESPONDIDO"
+	EmailProdutoDisponivel  TipoEmail = "PRODUTO_DISPONIVEL"
+	EmailOrcamentoNovo      TipoEmail = "ORCAMENTO_NOVO"
+	EmailOrcamentoRecebido  TipoEmail = "ORCAMENTO_RECEBIDO"
 )
 
 // SituacaoEmail é o estado do e-mail na fila. Os valores são os do CHECK de

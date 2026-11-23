@@ -185,6 +185,9 @@ type DadosDoPagamento struct {
 	ValorCentavos int64
 	// Forma é "PIX" ou "CARTAO": o prazo de devolução depende dela (RN-083).
 	Forma string
+	// PelaLoja diz que quem cancelou foi a loja, e Motivo é o que ela informou (RN-077).
+	PelaLoja bool
+	Motivo   string
 }
 
 // PagamentoAprovado é o aviso de que o pagamento entrou e o pedido foi para a fila (RN-081).
@@ -216,13 +219,39 @@ func PagamentoExpirado(nome, destinatario string, d DadosDoPagamento) (domain.Em
 // dinheiro volta e por onde.
 func PedidoCancelado(nome, destinatario string, d DadosDoPagamento) (domain.Email, error) {
 	paragrafos := []string{"O pedido " + d.Numero + " foi cancelado, como você pediu."}
+	if d.PelaLoja {
+		paragrafos = []string{"Precisamos cancelar o pedido " + d.Numero + "."}
+		if d.Motivo != "" {
+			paragrafos = append(paragrafos, "Motivo: "+d.Motivo+".")
+		}
+	}
 	if d.ValorCentavos > 0 {
 		paragrafos = append(paragrafos, devolucao(d))
 	}
 	paragrafos = append(paragrafos, "Detalhes do pedido: "+d.Link)
 	return montar(domain.EmailPedidoCancelado, destinatario, "Pedido "+d.Numero+" cancelado", conteudo{
 		Saudacao: saudacao(nome), Paragrafos: paragrafos,
-		Rodape: "Não pediu o cancelamento? Responda este e-mail.",
+		Rodape: rodapeDoCancelamento(d.PelaLoja),
+	})
+}
+
+func rodapeDoCancelamento(pelaLoja bool) string {
+	if pelaLoja {
+		return "Ficou alguma dúvida? Responda este e-mail."
+	}
+	return "Não pediu o cancelamento? Responda este e-mail."
+}
+
+// PrevisaoAtualizada avisa da nova previsão de envio do pedido atrasado (RN-077).
+func PrevisaoAtualizada(nome, destinatario, numero, link, novaData, motivo string) (domain.Email, error) {
+	paragrafos := []string{"O pedido " + numero + " vai sair um pouco depois do previsto. A nova previsão de envio é " + novaData + "."}
+	if motivo != "" {
+		paragrafos = append(paragrafos, "Motivo: "+motivo+".")
+	}
+	paragrafos = append(paragrafos, "Desculpe pela espera. Acompanhe o pedido por aqui: "+link)
+	return montar(domain.EmailPrevisaoAtualizada, destinatario, "Nova previsão de envio do pedido "+numero, conteudo{
+		Saudacao: saudacao(nome), Paragrafos: paragrafos,
+		Rodape: "Ficou alguma dúvida? Responda este e-mail.",
 	})
 }
 

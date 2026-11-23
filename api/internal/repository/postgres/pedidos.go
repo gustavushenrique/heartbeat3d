@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -328,6 +329,7 @@ func pedidoDoBanco(l sqlc.Pedido) domain.Pedido {
 		TextoConferidoEm: ponteiroDeMomento(l.TextoConferidoEm), Chave: l.ChaveIdempotencia,
 		RequisicaoHash: l.RequisicaoHash, CriadoEm: l.CriadoEm, CupomCodigo: l.CupomCodigo.String,
 		PagamentoExpiraEm: l.PagamentoExpiraEm, PagoEm: ponteiroDeMomento(l.PagoEm),
+		EnvioPrevistoEm: diaOuNada(l.EnvioPrevistoEm), NovaPrevisaoEnvioEm: diaOuNada(l.NovaPrevisaoEnvioEm),
 	}
 	if l.FretePrazoDias.Valid {
 		prazo := l.FretePrazoDias.Int32
@@ -359,6 +361,15 @@ func itemDoBanco(l sqlc.PedidoItem) (domain.ItemDoPedido, error) {
 		DescontoPagamentoCentavos: l.DescontoPagamentoCentavos,
 		DiasProducao:              l.DiasProducao, TextoCorrigidoEm: ponteiroDeMomento(l.TextoCorrigidoEm),
 	}, nil
+}
+
+// diaOuNada lê uma coluna date anulável como o dia à meia-noite em UTC.
+func diaOuNada(d pgtype.Date) *time.Time {
+	if !d.Valid {
+		return nil
+	}
+	dia := time.Date(d.Time.Year(), d.Time.Month(), d.Time.Day(), 0, 0, 0, 0, time.UTC)
+	return &dia
 }
 
 func idOpcional(id uuid.UUID) uuid.NullUUID {

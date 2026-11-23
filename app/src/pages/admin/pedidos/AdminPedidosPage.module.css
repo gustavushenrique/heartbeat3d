@@ -1,0 +1,88 @@
+/* Lista de pedidos do admin (módulo 9.1). O resto do desenho vem do CSS comum do admin. */
+
+.kpis {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.kpiHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kpiValue {
+  font: 700 28px/34px var(--font-mono);
+}
+
+.kpiHint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+}
+
+.kInk {
+  color: var(--ink);
+}
+
+.kWarn {
+  color: var(--warn);
+}
+
+.kDanger {
+  color: var(--danger);
+}
+
+.kVerde {
+  color: var(--verde);
+}
+
+.busca {
+  max-width: 480px;
+}
+
+.count {
+  font: 500 12px/16px var(--font-mono);
+  color: var(--ink-muted);
+}
+
+.numero {
+  font-family: var(--font-mono);
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.selos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.direita {
+  text-align: right;
+}
+
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}

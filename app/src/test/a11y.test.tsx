@@ -39,6 +39,7 @@ const ROUTES: [string, string | RegExp][] = [
   ['/conta/esqueci', 'Esqueci minha senha'],
   ['/conta/codigo?email=ana@exemplo.com', 'Digite o código'],
   ['/admin/pedidos', 'Pedidos'],
+  ['/admin/pedidos/019e0000-0000-7000-8000-000000009013', 'Pedido #0013'],
   ['/admin/suporte?id=tkt_1', 'Suporte'],
   ['/admin/faturamento', 'Faturamento'],
   ['/admin/estoque', 'Estoque e compras'],

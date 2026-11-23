@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { useCart } from '@/features/cart/store';
 import { produtoDeTeste } from './handlers/catalogo';
-import { mudarStatusDeTeste, PEDIDO_DA_ANA, pedidosCriados } from './handlers/pedidos';
+import { atrasarPedidoDeTeste, mudarStatusDeTeste, PEDIDO_DA_ANA, pedidosCriados } from './handlers/pedidos';
 import { renderApp } from './renderApp';
 
 const linkDaAna = `/pedido/${PEDIDO_DA_ANA.id}?token=${PEDIDO_DA_ANA.token}`;
@@ -30,6 +30,17 @@ describe('pedido (módulo 7.1)', () => {
     expect(screen.queryByRole('button', { name: /Corrigir texto/ })).not.toBeInTheDocument();
     const andamento = screen.getByRole('heading', { name: 'O que acontece agora' }).parentElement!;
     expect(within(andamento).getByText('Imprimindo').closest('li')).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('o cliente vê a previsão de envio e, atrasado, a marcação (RN-077, PN-056)', async () => {
+    const { unmount } = renderApp(linkDaAna);
+    expect(await screen.findByText('Envio previsto até 18/11/2026')).toBeInTheDocument();
+    expect(screen.queryByText('Atrasado')).not.toBeInTheDocument();
+    unmount();
+
+    atrasarPedidoDeTeste(PEDIDO_DA_ANA.id);
+    renderApp(linkDaAna);
+    expect(await screen.findByText('Atrasado')).toBeInTheDocument();
   });
 
   it('sem o token, o pedido não existe (RN-078)', async () => {

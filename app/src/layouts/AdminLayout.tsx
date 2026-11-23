@@ -7,6 +7,7 @@ import { brand } from '@/config/brand';
 import { Icon, MenuDeAcoes, type IconName } from '@/components/ds';
 import { useSession } from '@/features/account/session';
 import { useMenuDoAdmin } from '@/features/admin/menu';
+import { useContadoresDoAdmin } from '@/features/admin/pedidos/consultas';
 import { useSair } from '@/features/account/useSair';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import styles from './AdminLayout.module.css';
@@ -17,6 +18,8 @@ interface ItemDoMenu {
   label: string;
   icon: IconName;
   ready: boolean;
+  /** O item mostra os contadores do que espera o admin (PT-038). */
+  contadores?: boolean;
 }
 
 /**
@@ -55,7 +58,7 @@ const GRUPOS: { titulo: string; itens: ItemDoMenu[] }[] = [
   {
     titulo: 'Vendas',
     itens: [
-      { to: '/admin/pedidos', label: 'Pedidos', icon: 'file', ready: true },
+      { to: '/admin/pedidos', label: 'Pedidos', icon: 'file', ready: true, contadores: true },
       {
         to: '/admin/orcamentos',
         label: 'Orçamentos e espera',
@@ -277,6 +280,7 @@ export function AdminLayout() {
                       <NavLink to={n.to} className={styles.item} data-dica={n.label}>
                         <Icon name={n.icon} size={18} />
                         <span className={styles.label}>{n.label}</span>
+                        {n.contadores && <ContadoresDosPedidos />}
                       </NavLink>
                     ) : (
                       <span className={`${styles.item} ${styles.soon}`} aria-disabled="true" tabIndex={recolhido ? 0 : undefined} data-dica={`${n.label} · em breve`}>
@@ -328,5 +332,30 @@ export function AdminLayout() {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Os números ao lado de "Pedidos" (PT-038): quantos esperam produção e, à parte, quantos passaram da
+ * previsão de envio. O número fica no nome do link, para o leitor de tela também ouvir.
+ */
+function ContadoresDosPedidos() {
+  const { data } = useContadoresDoAdmin();
+  if (!data || (data.a_produzir === 0 && data.atrasados === 0)) return null;
+  return (
+    <span className={styles.contadores}>
+      {data.a_produzir > 0 && (
+        <span className={styles.contador}>
+          {data.a_produzir}
+          <span className="visually-hidden"> a produzir</span>
+        </span>
+      )}
+      {data.atrasados > 0 && (
+        <span className={`${styles.contador} ${styles.contadorAtrasado}`}>
+          {data.atrasados}
+          <span className="visually-hidden">{data.atrasados === 1 ? ' atrasado' : ' atrasados'}</span>
+        </span>
+      )}
+    </span>
   );
 }

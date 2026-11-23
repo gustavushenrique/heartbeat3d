@@ -40,7 +40,9 @@ describe('client HTTP', () => {
   });
 
   it('204 devolve undefined', async () => {
-    await expect(api.patchOrderStatus('ord_0013', 'fila')).resolves.toBeUndefined();
+    // O financeiro ainda é mock (módulo 11): excluir uma compra responde 204, sem corpo.
+    const [compra] = await api.getPurchases();
+    await expect(api.deletePurchase(compra!.id)).resolves.toBeUndefined();
   });
 });
 
@@ -91,8 +93,9 @@ describe('client HTTP com o envelope da API real', () => {
   });
 
   it('resposta do mock (problem+json) continua sem code', async () => {
-    const err = (await api.getAdminOrder('nao-existe').catch((e: unknown) => e)) as ApiError;
-    expect(err.status).toBe(404);
+    // O suporte ainda é mock (módulo 10): sem login, ele responde no formato problem+json.
+    const err = (await api.getMyTicket('nao-existe').catch((e: unknown) => e)) as ApiError;
+    expect(err.status).toBe(401);
     expect(err.code).toBeUndefined();
   });
 });

@@ -37,6 +37,8 @@ tags:
       compra e acompanha pelo link do e-mail; com sessão, ela é conferida.
   - name: Pagamentos
     description: Cobrança, aviso do gateway e cancelamento (módulo 8).
+  - name: Admin · Pedidos
+    description: Lista, detalhe, status e previsão de envio (módulo 9.1).
   - name: Admin · Pagamentos
     description: Estornos (módulo 8).
   - name: Admin · Cupons
@@ -2630,6 +2632,263 @@ paths:
         "404":
           $ref: "#/components/responses/Recusada"
         "429":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/pedidos:
+    get:
+      tags: [Admin · Pedidos]
+      operationId: listarPedidosDoAdmin
+      summary: Lista de pedidos do admin
+      description: Paginada, do mais novo ao mais antigo, com as contagens por status e de atrasados (RN-077).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/StatusDoPedido"
+        - name: busca
+          in: query
+          required: false
+          description: Número, nome, e-mail ou texto personalizado.
+          schema:
+            type: string
+        - name: atrasado
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: por_pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: A página.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ListaDePedidosDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/pedidos/{id}:
+    get:
+      tags: [Admin · Pedidos]
+      operationId: obterPedidoDoAdmin
+      summary: Detalhe do pedido no admin
+      description: O pedido inteiro, com o CPF e o telefone, e as mudanças de status que o admin pode fazer agora.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: O pedido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PedidoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/pedidos/{id}/status:
+    patch:
+      tags: [Admin · Pedidos]
+      operationId: mudarStatusDoPedido
+      summary: Muda o status do pedido
+      description: >-
+        Só as ações do admin (RN-077): NA_FILA para IMPRIMINDO, AGUARDANDO_RETIRADA para ENTREGUE e
+        CANCELADO de PAGO ou NA_FILA, com estorno total e o cupom de volta (RN-087, RN-088).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: "#/components/schemas/StatusDoPedido"
+                observacao:
+                  type: string
+                  maxLength: 300
+      responses:
+        "200":
+          description: O pedido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PedidoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/pedidos/{id}/previsao:
+    put:
+      tags: [Admin · Pedidos]
+      operationId: definirNovaPrevisaoDeEnvio
+      summary: Nova previsão de envio
+      description: Para o pedido pago ainda não enviado, a partir de hoje (RN-077). Vai para o histórico e por e-mail ao cliente.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: string
+                  format: date
+                motivo:
+                  type: string
+                  maxLength: 300
+      responses:
+        "200":
+          description: O pedido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PedidoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/contadores:
+    get:
+      tags: [Admin · Pedidos]
+      operationId: contadoresDoAdmin
+      summary: Contadores do menu do admin
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: Os contadores.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [a_produzir, atrasados]
+                    properties:
+                      a_produzir:
+                        type: integer
+                      atrasados:
+                        type: integer
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
           $ref: "#/components/responses/Recusada"
   /api/v1/admin/pedidos/{id}/pagamentos:
     get:
@@ -6404,7 +6663,7 @@ components:
       enum: [AGUARDANDO_PAGAMENTO, PAGO, NA_FILA, IMPRIMINDO, AGUARDANDO_POSTAGEM, AGUARDANDO_RETIRADA, ENVIADO, ENTREGUE, CANCELADO]
     Pedido:
       type: object
-      required: [id, numero, numero_exibido, status, criado_em, cliente, entrega, frete, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, cupom_codigo, dias_producao, presente, texto_corrigivel, itens, historico, pagamento_expira_em, pago_em, parcelas, pode_cancelar]
+      required: [id, numero, numero_exibido, status, criado_em, cliente, entrega, frete, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, cupom_codigo, dias_producao, presente, texto_corrigivel, itens, historico, pagamento_expira_em, pago_em, parcelas, pode_cancelar, envio_previsto_em, nova_previsao_envio_em, atrasado]
       properties:
         id:
           type: string
@@ -6487,6 +6746,19 @@ components:
         pode_cancelar:
           type: boolean
           description: O cliente ainda cancela sozinho (RN-087).
+        envio_previsto_em:
+          type: string
+          format: date
+          nullable: true
+          description: Pago em + dias de produção, em dias úteis (RN-077).
+        nova_previsao_envio_em:
+          type: string
+          format: date
+          nullable: true
+          description: A nova previsão do admin, no atraso (RN-077).
+        atrasado:
+          type: boolean
+          description: A previsão que vale passou e o pedido não foi enviado (RN-077).
         itens:
           type: array
           items:
@@ -6716,6 +6988,119 @@ components:
               valor_pago_centavos:
                 type: integer
                 format: int64
+    PedidoDoAdmin:
+      allOf:
+        - $ref: "#/components/schemas/Pedido"
+        - type: object
+          required: [cliente_cpf, cliente_telefone, cpf_em_outra_conta, acoes]
+          properties:
+            cliente_cpf:
+              type: string
+            cliente_telefone:
+              type: string
+            cpf_em_outra_conta:
+              type: boolean
+            acoes:
+              type: array
+              description: As mudanças de status que o admin pode fazer agora (RN-077).
+              items:
+                $ref: "#/components/schemas/StatusDoPedido"
+    ListaDePedidosDoAdmin:
+      type: object
+      required: [itens, total, pagina, por_pagina, contagens]
+      properties:
+        itens:
+          type: array
+          items:
+            type: object
+            required: [id, numero, numero_exibido, status, criado_em, cliente_nome, primeiro_item, outros_itens, paleta, placa, acabamento, texto, atrasado, previsao_de_envio, total_centavos, forma_pagamento, presente, retirada]
+            properties:
+              id:
+                type: string
+                format: uuid
+              numero:
+                type: integer
+                format: int64
+              numero_exibido:
+                type: string
+              status:
+                $ref: "#/components/schemas/StatusDoPedido"
+              criado_em:
+                type: string
+                format: date-time
+              cliente_nome:
+                type: string
+              primeiro_item:
+                type: string
+              outros_itens:
+                type: integer
+              paleta:
+                type: string
+                nullable: true
+              placa:
+                type: object
+                nullable: true
+                description: As cores da placa montada, quando o primeiro item é uma.
+                required: [formato, material, acabamento, cor_base, cor_texto, cor_destaque, frase, linhas]
+                properties:
+                  formato:
+                    type: string
+                  material:
+                    type: string
+                  acabamento:
+                    type: string
+                  cor_base:
+                    type: string
+                  cor_texto:
+                    type: string
+                  cor_destaque:
+                    type: string
+                  frase:
+                    type: string
+                    nullable: true
+                  linhas:
+                    type: array
+                    items:
+                      type: string
+              acabamento:
+                type: string
+              texto:
+                type: string
+                nullable: true
+              atrasado:
+                type: boolean
+              previsao_de_envio:
+                type: string
+                format: date
+                nullable: true
+              total_centavos:
+                type: integer
+                format: int64
+              forma_pagamento:
+                type: string
+                enum: [PIX, CARTAO]
+              presente:
+                type: boolean
+              retirada:
+                type: boolean
+        total:
+          type: integer
+        pagina:
+          type: integer
+        por_pagina:
+          type: integer
+        contagens:
+          type: object
+          required: [por_status, atrasados, total]
+          properties:
+            por_status:
+              type: object
+              additionalProperties:
+                type: integer
+            atrasados:
+              type: integer
+            total:
+              type: integer
     PedidoCriado:
       allOf:
         - $ref: "#/components/schemas/Pedido"
@@ -7123,3 +7508,4 @@ components:
         - ERR_SEM_PAGAMENTO_APROVADO
         - ERR_ESTORNO_ACIMA_DO_PAGO
         - ERR_ASSINATURA_INVALIDA
+        - ERR_TRANSICAO_INVALIDA

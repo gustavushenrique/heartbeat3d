@@ -688,13 +688,18 @@ func (q *Queries) MarcarEventoProcessado(ctx context.Context, id uuid.UUID) erro
 }
 
 const marcarPedidoPago = `-- name: MarcarPedidoPago :exec
-UPDATE pedido SET status = 'PAGO', pago_em = now(), atualizado_em = now()
-WHERE id = $1 AND status = 'AGUARDANDO_PAGAMENTO'
+UPDATE pedido SET status = 'PAGO', pago_em = now(), envio_previsto_em = $1, atualizado_em = now()
+WHERE id = $2 AND status = 'AGUARDANDO_PAGAMENTO'
 `
 
-// RN-081: só o aviso do gateway chega aqui.
-func (q *Queries) MarcarPedidoPago(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, marcarPedidoPago, id)
+type MarcarPedidoPagoParams struct {
+	EnvioPrevistoEm pgtype.Date
+	ID              uuid.UUID
+}
+
+// RN-081: só o que o gateway confirma chega aqui. A previsão de envio nasce junto (RN-077).
+func (q *Queries) MarcarPedidoPago(ctx context.Context, arg MarcarPedidoPagoParams) error {
+	_, err := q.db.Exec(ctx, marcarPedidoPago, arg.EnvioPrevistoEm, arg.ID)
 	return err
 }
 

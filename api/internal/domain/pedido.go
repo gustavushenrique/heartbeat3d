@@ -69,6 +69,8 @@ var (
 	ErrIdempotenciaConflito = errors.New("idempotency key reused with another request")
 	// RN-075: a impressão já começou.
 	ErrTextoTravado = errors.New("custom text is locked")
+	// RN-077: a mudança de status não está na tabela, ou não é do admin.
+	ErrTransicaoInvalida = errors.New("status transition not allowed")
 )
 
 // ErroPedidoDuplicado é a segunda compra com a mesma cotação de frete (RN-079). Leva o pedido
@@ -311,7 +313,11 @@ type Pedido struct {
 	// PagamentoExpiraEm é o prazo para pagar (RN-082); PagoEm, quando o webhook confirmou.
 	PagamentoExpiraEm time.Time
 	PagoEm            *time.Time
-	CriadoEm          time.Time
+	// EnvioPrevistoEm é calculada no pagamento; NovaPrevisaoEnvioEm, informada pelo admin no
+	// atraso (RN-077). Dias inteiros, à meia-noite em UTC.
+	EnvioPrevistoEm     *time.Time
+	NovaPrevisaoEnvioEm *time.Time
+	CriadoEm            time.Time
 }
 
 // TotalCentavos segue o CHECK da tabela: subtotal menos os descontos, mais frete e embrulho.

@@ -1,7 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import * as api from './endpoints';
 import type { FiltroDaVitrine, FiltroDoAdmin } from './endpoints';
-import type { OrderStatus } from './types';
 
 /**
  * O catálogo muda pouco: a vitrine considera o dado fresco por um minuto dentro da mesma aba,
@@ -31,7 +30,6 @@ export const queryKeys = {
   profissoesDoAdmin: ['admin', 'profissoes'] as const,
   order: (id: string) => ['order', id] as const,
   pagamento: (id: string) => ['order', id, 'pagamento'] as const,
-  adminOrders: (status?: OrderStatus) => ['admin', 'orders', status ?? 'todos'] as const,
   batches: ['admin', 'batches'] as const,
 };
 
@@ -79,9 +77,6 @@ export const useSituacaoDoPagamento = (id: string, token: string | undefined, es
     refetchInterval: esperando ? 5_000 : false,
     retry: false,
   });
-
-export const useAdminOrders = (status?: OrderStatus) =>
-  useQuery({ queryKey: queryKeys.adminOrders(status), queryFn: ({ signal }) => api.getAdminOrders(status, signal) });
 
 export const useProductionBatches = () =>
   useQuery({ queryKey: queryKeys.batches, queryFn: ({ signal }) => api.getProductionBatches(signal) });
