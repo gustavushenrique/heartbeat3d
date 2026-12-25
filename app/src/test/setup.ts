@@ -117,7 +117,7 @@ afterEach(() => {
   resetDb();
   resetAccounts();
   resetExtras();
-  useCart.setState({ items: [] });
+  useCart.setState({ items: [], cupom: '' });
   useMenuDoAdmin.setState({ recolhido: false });
   resetAvisos();
   try {

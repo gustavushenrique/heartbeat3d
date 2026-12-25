@@ -52,6 +52,63 @@ describe('cupom de desconto (módulo 7.2)', () => {
     expect(await screen.findByText('Cupom não encontrado. Confira o código')).toBeInTheDocument();
   });
 
+  it('apagar o código recusado tira o cupom do carrinho, e editar o texto não esconde a recusa (RN-066)', async () => {
+    const user = userEvent.setup();
+    useCart.getState().add(porta());
+    renderApp('/carrinho');
+    const campo = await screen.findByLabelText('Cupom de desconto');
+    await user.type(campo, 'NAOEXISTE');
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(await screen.findByText('Cupom não encontrado. Confira o código')).toBeInTheDocument();
+
+    // Mexendo no texto sem aplicar, o código recusado continua no carrinho e aparece com o motivo.
+    await user.type(campo, 'X');
+    expect(await screen.findByText(/não vale/, { selector: 'p > span' })).toHaveTextContent('O cupom NAOEXISTE não vale: Cupom não encontrado. Confira o código.');
+    expect(useCart.getState().cupom).toBe('NAOEXISTE');
+
+    // Campo vazio é cupom nenhum.
+    await user.clear(campo);
+    expect(useCart.getState().cupom).toBe('');
+    expect(screen.queryByText(/O cupom NAOEXISTE/)).not.toBeInTheDocument();
+  });
+
+  it('o código recusado tem como sair pelo Remover (RN-066)', async () => {
+    const user = userEvent.setup();
+    useCart.getState().add(porta());
+    useCart.getState().setCupom('NAOEXISTE');
+    renderApp('/carrinho');
+    await user.click(await screen.findByRole('button', { name: /Remover o cupom NAOEXISTE/ }));
+    expect(useCart.getState().cupom).toBe('');
+    expect(screen.getByLabelText('Cupom de desconto')).toHaveValue('');
+  });
+
+  it('no checkout, o código recusado e apagado não vai no pedido (RN-066)', async () => {
+    const user = userEvent.setup();
+    useCart.getState().add(porta());
+    renderApp('/checkout');
+    const campo = await screen.findByLabelText('Cupom de desconto');
+    await user.type(campo, 'NAOEXISTE');
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(await screen.findByText('Cupom não encontrado. Confira o código')).toBeInTheDocument();
+    await user.clear(campo);
+
+    await user.type(screen.getByLabelText('Nome completo'), 'Ana Souza');
+    await user.type(screen.getByLabelText('E-mail'), 'ana@exemplo.com');
+    await user.type(screen.getByLabelText('CPF (para a nota fiscal)'), '52998224725');
+    await user.type(screen.getByLabelText('WhatsApp'), '34991234567');
+    await user.type(screen.getByLabelText('CEP'), '38400000');
+    await user.click(screen.getByRole('button', { name: 'Calcular frete' }));
+    expect(await screen.findByRole('radio', { name: /PAC/ })).toBeChecked();
+    await user.type(screen.getByLabelText('Rua'), 'Rua dos Testes');
+    await user.type(screen.getByLabelText('Número'), '42');
+    await user.type(screen.getByLabelText('Bairro'), 'Centro');
+    await user.type(screen.getByLabelText('Cidade'), 'Uberlândia');
+    await user.selectOptions(screen.getByLabelText('Estado'), 'MG');
+    await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pedido confirmado!' })).toBeInTheDocument();
+  });
+
   it('primeira compra: o visitante vê o aviso no carrinho e o desconto no checkout, com o CPF (RN-064)', async () => {
     const user = userEvent.setup();
     criarCupomDeTeste({ codigo: 'PRIMEIRA', aplicacao: 'AUTOMATICA', so_primeira_compra: true, percentual: '20' });
