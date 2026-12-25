@@ -20,6 +20,10 @@ app/coverage/
 # API
 api/tmp/
 api/bin/
+# Executáveis de um "go build" rodado na raiz do módulo ou em cmd/: o lugar deles é bin/.
+/api/api
+/api/worker
+/api/create-admin
 
 # Infra
 *.tfstate*
