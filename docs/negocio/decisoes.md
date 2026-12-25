@@ -208,6 +208,18 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
 - **Fato:** **sem saldo no Melhor Envio, a tela avisa** para incluir saldo no painel deles; a loja
   não paga etiqueta de outro jeito (RN-178).
 
+## Decisões de 25/12/2026 (entrega 9.3, produção)
+
+- **Fato:** a fila de impressão é **uma tela própria do admin**, "Fila de impressão", com os lotes;
+  a lista de pedidos ganha o atalho "Próximo lote".
+- **Fato:** **o status anda pelos itens**: a primeira peça marcada como impressa leva o pedido a
+  "Imprimindo", e a etiqueta e a retirada só aparecem com tudo impresso. O botão "Iniciar
+  impressão" deixou de existir (RN-179).
+- **Fato:** **o lote é cores + acabamento + material**: PLA e PETG não saem na mesma placa de
+  impressão (RN-090).
+- **Fato (PN-002, provisório):** o **prazo base também é editável** na configuração, começando em 3
+  dias úteis, ao lado das 6 peças por dia; é o "[N] dias úteis" da home (RN-091).
+
 ## Design
 
 - **Opção de cor A: marinho + verde.** A marca é feita das cores do filamento.

@@ -1,24 +1,31 @@
 # Produção: fila, lotes e arquivos de impressão
 
-> **Regras:** RN-077, RN-090 a RN-094, RN-162 a RN-164, RN-176 a RN-178.
+> **Regras:** RN-077, RN-089 a RN-094, RN-162 a RN-164, RN-176 a RN-179.
 >
-> **Telas:** `/admin/pedidos` (lista, detalhe, mudança de status, "Próximo lote"), faixa "Na
-> fila agora" na home, linha da fila na página de produto. A tela **Fila de impressão** do
-> admin está marcada "em breve".
+> **Telas:** `/admin/pedidos` (lista com o atalho "Próximo lote", detalhe com o andamento por
+> item), `/admin/producao` (**Fila de impressão**, os lotes), o bloco "Produção" de
+> `/admin/configuracao`, a faixa "Na fila agora" na home e a linha da fila na página de produto.
 >
 > **Rotas:** grupo [`/admin/pedidos` e `/admin/producao`](../api/endpoints.md#admin-pedidos-e-produção)
 > e `GET /fila`. Módulo 9 do [cronograma](../cronograma-backend.md).
 
 ## Decisões de modelagem
 
-**Lote é derivado, não tabela.** "Próximo lote" agrupa os pedidos `NA_FILA` por cores e
-acabamento no momento da consulta (RN-090). Gravar lote exigiria manter o agrupamento
-sincronizado a cada pedido pago e cancelado, para uma informação que só serve na hora de
-imprimir.
+**Lote é derivado, não tabela.** A fila de impressão agrupa os **itens** ainda não impressos dos
+pedidos `NA_FILA` e `IMPRIMINDO` por cores, acabamento e material no momento da consulta (RN-090).
+Gravar lote exigiria manter o agrupamento sincronizado a cada pedido pago, item impresso e
+cancelamento, para uma informação que só serve na hora de imprimir. As cores e o acabamento saem
+da cópia do item (RN-075); os nomes das cores são resolvidos pela tabela de cores, com o slug de
+reserva.
 
-**A fila pública é uma visão sem dado pessoal** (RN-092): tipo de peça, cores e cidade dos
-pedidos `IMPRIMINDO`, mais a contagem dos `PAGO` e `NA_FILA` e o prazo atual. Ela é
-calculada no servidor e guardada em cache por 60 segundos, porque a home inteira a consulta.
+**O andamento é do item, e o status do pedido segue os itens** (RN-179). O item guarda quando saiu
+da impressora e quem marcou; a primeira peça leva o pedido a `IMPRIMINDO`, e a etiqueta e a
+retirada só existem com todos os itens impressos. Não há mais troca manual `NA_FILA → IMPRIMINDO`.
+
+**A fila pública é uma visão sem dado pessoal** (RN-092): tipo de peça, cores e cidade dos itens
+dos pedidos `IMPRIMINDO`, mais as peças por imprimir e o prazo atual (RN-091). Ela é calculada no
+servidor e guardada em memória por 60 segundos, porque a home inteira a consulta; marcar um item
+ou mudar a capacidade a recalcula na hora.
 
 **O arquivo de impressão é gerado fora da requisição** (RN-093). O admin pede, recebe o id
 da tarefa, e o worker gera o SVG com o script de texto (fontTools + Shapely), guardando o
@@ -39,10 +46,21 @@ resultado no armazenamento.
 | `solicitado_por` | uuid | não | FK → `usuario` (admin) |
 | `criado_em` / `atualizado_em` | timestamptz | | |
 
-## `producao_configuracao`
+## Colunas de produção em `pedido_item` (entrega 9.3)
 
-Uma linha: `prazo_base_dias`, `pecas_por_dia` (`[DEFINIR · PN-002]`), `mostrar_cidade_na_fila`
-(`[DEFINIR · PN-052]`).
+| Campo | Tipo | Nulo | Descrição |
+|---|---|---|---|
+| `impresso_em` | timestamptz | sim | Quando o item saiu da impressora (RN-179) |
+| `impresso_por` | uuid | sim | FK → `usuario` (admin); nulo junto com `impresso_em` |
+
+Índice parcial nos itens ainda não impressos, que são os que a fila e os lotes leem.
+
+## `contestacao`
+
+O chargeback avisado pelo gateway (RN-089), só de inclusão: `id`, `pedido_id`, `pagamento_id`,
+`gateway` (`MERCADOPAGO`), `contestacao_id` (o id no gateway), `aberta_em`. Único por
+`(gateway, contestacao_id)`: o aviso repetido não duplica nem repete o histórico. O tratamento
+fica para a PT-068.
 
 ---
 
@@ -63,8 +81,9 @@ sandbox demorou a refletir a geração (22/11/2026).
 Uma linha só (`id = 1`). Remetente (RN-176): `remetente_nome`, `remetente_cpf`,
 `remetente_telefone`, `remetente_email`, `remetente_cep`, `remetente_logradouro`,
 `remetente_numero`, `remetente_complemento`, `remetente_bairro`, `remetente_cidade`,
-`remetente_uf`, todos texto e nulos até a primeira configuração; `atualizado_em`. A capacidade por
-dia da 9.3 entra aqui.
+`remetente_uf`, todos texto e nulos até a primeira configuração; `atualizado_em`. Produção
+(RN-091, entrega 9.3): `pecas_por_dia` (integer, padrão 6, de 1 a 500) e `prazo_base_dias`
+(integer, padrão 3, de 1 a 60), provisórios até a PN-002.
 
 ## `embalagem`
 

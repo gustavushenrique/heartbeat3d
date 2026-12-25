@@ -21,8 +21,9 @@
 - [ ] **PN-001 · Parâmetros de custo**: tarifa de energia, consumo medido da A1, desgaste da
   máquina, valor da hora, minutos de mão de obra por peça, embalagem, perda %, taxas %,
   impostos %, margem %. Hoje são valores de exemplo na calculadora.
-- [ ] **PN-002 · Capacidade de produção**: peças por dia (hoje 6) e prazo base em dias úteis
-  ("[N] dias úteis" na home e nos produtos).
+- [ ] **PN-002 · Capacidade de produção**: peças por dia e prazo base em dias úteis
+  ("[N] dias úteis" na home e nos produtos). Provisório desde a 9.3: 6 peças por dia e 3 dias
+  úteis, editáveis em "Configurações da loja" (RN-091); falta o número real.
 - [ ] **PN-003 · Preços reais** de todos os produtos e opções (hoje são de teste).
 - [ ] **PN-004 · Acréscimos do montador**: formatos, acabamentos, PETG.
 - [ ] **PN-005 · Embrulho de presente**: valor (hoje R$ 5,00 de teste).

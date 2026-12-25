@@ -12,10 +12,10 @@ demanda (Bambu Lab A1 com AMS Lite, PLA e PETG, sem pintura manual), em Uberlân
 abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 - **Front** (`app/`): React 18 + Vite + TypeScript, ~30 telas da loja, da conta e do admin.
-  Módulos 1 a 8 e as entregas 9.1 e 9.2 já falam com a API; o resto ainda roda sobre mock
-  (MSW). 261 testes, axe-core em todas as rotas.
-- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 8 e as entregas
-  9.1 e 9.2 prontos.
+  Módulos 1 a 9 já falam com a API; o resto ainda roda sobre mock (MSW). 268 testes, axe-core
+  em todas as rotas.
+- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 9 prontos (o
+  arquivo de impressão espera o script, PT-023).
 - **Documentação** (`docs/`): padrão AGIIT (base, features, regras numeradas, api) com o que o
   adois tem de melhor (este contexto, checklists de validação, outbox, OpenAPI).
 
@@ -682,5 +682,43 @@ cartões (sem juros, com o 1x dentro, e com juros), começando em 1x. O back-end
 a exceção à regra de logo (`docs/front/orientacoes.md`). Nos testes, o SDK falso imita os campos
 (`src/test/pagamento.test.tsx`).
 
-**Próximo passo:** validar a 9.2 no navegador e planejar a entrega 9.3 (produção: lotes por item,
-fila pública com a cidade, capacidade editável).
+**Próximo passo (de 23/11):** validar a 9.2 no navegador e planejar a entrega 9.3.
+
+**Entrega 9.3 (produção) concluída em 25/12/2026; o módulo 9 está fechado**, menos o arquivo de
+impressão, que espera o script (PT-023).
+
+- API: `GET /admin/producao/lotes` (lotes por cores, acabamento e material, RN-090),
+  `PUT`/`DELETE /admin/pedidos/:id/itens/:item_id/impressao` (andamento por item, RN-179),
+  `GET`/`PUT /admin/configuracao/producao` (capacidade e prazo base, RN-091) e `GET /fila` (fila
+  pública com 60 segundos de cache, RN-092). O detalhe do admin traz o andamento e as
+  contestações. Migração 000017: `impresso_em`/`impresso_por` no item, `pecas_por_dia` e
+  `prazo_base_dias` em `configuracao_loja` e a tabela `contestacao` (RN-089).
+- O status anda pelos itens: a primeira peça impressa leva o pedido a `IMPRIMINDO`, e a etiqueta e
+  a retirada são recusadas com peça por imprimir (`ERR_PECAS_POR_IMPRIMIR`). A troca manual
+  `NA_FILA → IMPRIMINDO` saiu.
+- Front: `/admin/producao` ("Fila de impressão", ativa no menu) e o atalho "Próximo lote" na lista;
+  no detalhe, a caixa "Impressa" por item, "faltam N peças" e o alerta de contestação; o bloco
+  "Produção" na configuração; a faixa "Na fila agora", a linha da página de produto e o "[N] dias
+  úteis" da home lendo `GET /fila`.
+- Mock apagado: `mocks/handlers/producao.ts`, a fila pública de `mocks/extras.ts` e os tipos
+  `ProductionBatch` e `PublicQueue`.
+- Testes: 268 no front; `make verificar` passando na API.
+
+**Falta conferir no navegador** o checklist da [9.3](./validacao/modulo-09c-producao.md), os da
+[9.2](./validacao/modulo-09b-envio.md) e da [9.1](./validacao/modulo-09a-pedidos-admin.md), o do
+[módulo 8](./validacao/modulo-08-pagamento.md) e os dos módulos 0 a 7.3.
+
+Decisões desta etapa (25/12): tela própria para a fila; status pelos itens, sem botão de iniciar
+(RN-179); lote com o material na chave (RN-090); prazo base editável ao lado da capacidade, 3 dias
+e 6 peças por enquanto (RN-091, PN-002). Detalhe em [`negocio/decisoes.md`](./negocio/decisoes.md).
+
+**Armadilhas desta etapa:**
+
+- A cópia do item guarda **slugs** de paleta, material e cores da placa; o nome que o admin e a
+  vitrine mostram sai da consulta (tabelas `paleta` e `cor_filamento`) ou do `detalhe` do item
+  (`acabamento`, `material_nome`). Não mostre o slug.
+- O pedido com texto pede `texto_conferido` também nos testes de integração, senão volta 422.
+- A fila pública fica em memória no processo da API: com mais de uma réplica, cada uma teria o
+  seu cache de 60 segundos. Hoje há uma só.
+
+**Próximo passo:** validar a 9.3 no navegador e começar o módulo 10 (suporte), pelo plano.

@@ -34,10 +34,10 @@ pelo checkout do módulo 8. Para pagar sem esperar o aviso do gateway, o túnel 
 
 ## 3. Status (RN-077)
 
-- [ ] Pedido na fila: botões "Iniciar impressão" e "Cancelar pedido…". "Iniciar impressão" muda o
-      status para Imprimindo, entra no histórico e o botão some. Na página do cliente, o pedido
-      aparece imprimindo e a correção do texto some.
-- [ ] Pedido imprimindo: nenhum botão de status (o envio é da entrega 9.2).
+- [ ] Pedido na fila: só o botão "Cancelar pedido…". Desde a 9.3, a impressão começa ao marcar a
+      primeira peça como impressa (RN-179), conferido em
+      [`modulo-09c-producao.md`](./modulo-09c-producao.md).
+- [ ] Pedido imprimindo com peça por imprimir: nenhum botão de status.
 - [ ] Pedido aguardando pagamento: nenhum botão de status.
 - [ ] Na auditoria (`SELECT * FROM evento_auditoria WHERE entidade = 'pedido' ORDER BY criado_em DESC
       LIMIT 3;`), a mudança aparece com o admin como autor.

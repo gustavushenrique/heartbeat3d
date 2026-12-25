@@ -29,7 +29,7 @@
 | A7 | Carrinho e frete (módulo 6) | Back, front, negócio | ✅ 20/11/2026 |
 | A8 | Pedidos e cupons (módulo 7) | Back, front, negócio | ✅ 21/11/2026 |
 | A9 | Pagamento (módulo 8) | Back, front, negócio | ✅ 22/11/2026 |
-| A10 | Produção (módulo 9) | Back, front, impressão | 🟨 9.1 (pedidos no admin) 22/11/2026, 9.2 (envio) 23/11/2026; falta a 9.3 |
+| A10 | Produção (módulo 9) | Back, front, impressão | ✅ 9.1 (pedidos no admin) 22/11/2026, 9.2 (envio) 23/11/2026, 9.3 (produção) 25/12/2026; o arquivo de impressão espera o script (PT-023) |
 | A11 | Suporte (módulo 10) | Back, front | ⬜ |
 | A12 | Financeiro (módulo 11) | Back, front, negócio | ⬜ |
 | A13 | Comunidade (módulo 12) | Back, front | ⬜ |

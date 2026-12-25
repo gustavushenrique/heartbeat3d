@@ -304,13 +304,18 @@ o cupom.
   paga que demora a ser gerada é terminada por uma rotina de 2 em 2 minutos.
 - [x] Custo real da etiqueta gravado, para o resultado do módulo 11.
 
-**9.3 Produção**
+**9.3 Produção** (concluída em 25/12/2026, menos o arquivo de impressão)
 
-- [ ] Lotes derivados, cada item no seu lote (RN-090), com andamento por item.
-- [ ] Fila pública sem dado pessoal, com a cidade (RN-092) e cache.
-- [ ] Capacidade de 6 por dia, editável pelo admin (PN-002).
+- [x] Lotes derivados por cores, acabamento e material, cada item no seu lote (RN-090), com
+  andamento por item: a primeira peça impressa leva o pedido a `IMPRIMINDO`, e a etiqueta e a
+  retirada esperam tudo impresso (RN-179). Tela "Fila de impressão" no admin.
+- [x] Fila pública sem dado pessoal, com a cidade (RN-092) e cache de 60 segundos.
+- [x] Capacidade de 6 por dia e prazo base de 3 dias úteis, editáveis pelo admin (RN-091, PN-002
+  provisório); o prazo base é o "[N] dias úteis" da home.
 - [ ] Arquivo de impressão gerado pelo worker: adiado até o script ficar pronto (PT-023).
-- [ ] Contestação no detalhe do pedido (RN-089, PT-068).
+- [x] Contestação registrada e em destaque no detalhe do pedido (RN-089); o tratamento fica na
+  PT-068.
+- [x] Mock dos lotes e da fila pública apagado.
 
 ---
 

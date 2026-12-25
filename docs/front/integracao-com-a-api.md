@@ -100,10 +100,10 @@ passa a ser a fonte; quem ainda é mock lê do mock até migrar.**
 
 | Situação | O que fazer |
 |---|---|
-| Catálogo (3) migrou; pedidos (7), frete (6), produção (9) e comunidade (12) ainda são mock | Quem migra passa a ser a fonte: esses mocks **consultam o catálogo na rota v1** (`src/mocks/catalogoDaApi.ts`) para validar o item e calcular o preço, em vez de aceitar o que o carrinho manda. É um `fetch` comum para `/api/v1`: no navegador ele chega à API real, porque nenhum handler do MSW responde `/api/v1`; nos testes, ao simulador. Limitação até o módulo 7: o mock acha o produto pela vitrine, então **produto oculto não fecha pedido** no mock. O `produtos.json` fica só para os pedidos de exemplo do admin, o financeiro, a fila pública e a lista de espera |
+| Catálogo (3) migrou; pedidos (7), frete (6), produção (9) e comunidade (12) ainda eram mock (até a 9.3) | Quem migra passa a ser a fonte: esses mocks **consultam o catálogo na rota v1** (`src/mocks/catalogoDaApi.ts`) para validar o item e calcular o preço, em vez de aceitar o que o carrinho manda. É um `fetch` comum para `/api/v1`: no navegador ele chega à API real, porque nenhum handler do MSW responde `/api/v1`; nos testes, ao simulador. Limitação até o módulo 7: o mock acha o produto pela vitrine, então **produto oculto não fecha pedido** no mock. O `produtos.json` fica só para os pedidos de exemplo do admin, o financeiro, a fila pública e a lista de espera |
 | Acesso (1) e clientes (2) migraram; pedidos (7) e suporte (10) ainda são mock | O mock aceita qualquer `Authorization` e acha a conta mock pelo **e-mail de quem está logado** (lido da store da sessão, porque os handlers do MSW rodam na própria página); se não existir, cria uma vazia. É `accountFromRequest`, em `src/mocks/accounts.ts`, e sai com o último mock que usa conta |
 | Pedido (7.1) migrou; suporte (10) ainda é mock | O mock do suporte liga o chamado ao pedido **lendo o pedido na rota v1** (`pedidoDaApi`), com a sessão de quem abriu o chamado: a API só devolve o pedido ao dono |
-| Pedidos do admin (9.1) migraram; lotes e fila pública (9.3) ainda são mock | A lista e o detalhe do admin leem a API. Os lotes ("Por cores e acabamento", que saiu da tela de pedidos) e a fila pública continuam lendo os exemplos do `pedidos.json` até a 9.3, e não veem os pedidos de verdade |
+| Pedidos do admin (9.1) migraram; lotes e fila pública (9.3) eram mock até 25/12/2026 | Resolvido na 9.3: os lotes e a fila pública leem a API, com os pedidos de verdade |
 | Frete (6) migrou; pedidos (7) ainda é mock (até 21/11) | O checkout manda ao mock o `quoteId` (o `cotacao_id` da API) e o id da opção. O mock **lê a cotação na rota v1** (`cotacaoDaApi`, em `src/mocks/catalogoDaApi.ts`) e cobra o valor cotado; cotação vencida volta como erro do campo de frete. A conferência dos itens pela assinatura da cotação fica para o pedido de verdade (módulo 7). O embrulho do mock continua com o valor provisório, igual ao da API (PN-050) |
 
 ## Sessão e chamadas autenticadas (desde o módulo 1)
@@ -183,7 +183,7 @@ Preencher ao concluir cada módulo.
 | 7.2 Cupons | `/admin/cupons` (com `/:id`, `/desativar`, `/usos`); cupom em `POST /carrinho/calcular` e `POST /pedidos`; `cupons_destaque` em `GET /produtos/:slug` | — (novo) | 21/11/2026 |
 | 7.3 Banners da home | `GET /banners`, `/admin/banners` (com `/:id` e `/ordem`) | — (novo; o hero fixo da home saiu do código e virou o primeiro banner do seed) | 21/11/2026 |
 | 8 Pagamento | | — (novo) | |
-| 9 Produção | | `handlers/producao.ts` | |
+| 9 Produção | 9.1: `/admin/pedidos` (com `/:id`, `/status`, `/previsao`, `/pagamentos`, `/estornos`), `/admin/contadores`; 9.2: `/admin/pedidos/:id/etiqueta` (com `/impressao`), `/admin/configuracao`, `/admin/embalagens`; 9.3: `/admin/producao/lotes`, `/admin/pedidos/:id/itens/:item_id/impressao`, `/admin/configuracao/producao`, `GET /fila` | 9.1: a lista, o detalhe, o status e o SVG do admin; 9.3: `handlers/producao.ts` inteiro (lotes e fila), a fila pública de `src/mocks/extras.ts` e os tipos `ProductionBatch` e `PublicQueue` | 22/11, 23/11 e 25/12/2026 |
 | 10 Suporte | | `handlers/suporte.ts`, chamados de `accounts.ts` | |
 | 11 Financeiro | | `handlers/financeiro.ts`, `src/mocks/finance.ts` | |
 | 12 Comunidade | | `handlers/comunidade.ts`, `changelog.json` | |

@@ -36,3 +36,4 @@ Padrão trazido do adois.
 | 8 Pagamento | [`modulo-08-pagamento.md`](./modulo-08-pagamento.md) |
 | 9.1 Pedidos no admin | [`modulo-09a-pedidos-admin.md`](./modulo-09a-pedidos-admin.md) |
 | 9.2 Envio | [`modulo-09b-envio.md`](./modulo-09b-envio.md) |
+| 9.3 Produção | [`modulo-09c-producao.md`](./modulo-09c-producao.md) |

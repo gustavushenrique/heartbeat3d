@@ -354,8 +354,8 @@ concorrência. O id interno é UUID.
 |---|---|
 | `AGUARDANDO_PAGAMENTO` | `PAGO`, `CANCELADO` (expirado, RN-082, ou pelo cliente, RN-087) |
 | `PAGO` | `NA_FILA`, `CANCELADO` (com estorno) |
-| `NA_FILA` | `IMPRIMINDO`, `CANCELADO` (com estorno) |
-| `IMPRIMINDO` | `AGUARDANDO_POSTAGEM` (entrega), `AGUARDANDO_RETIRADA` (retirada) |
+| `NA_FILA` | `IMPRIMINDO` (pela primeira peça impressa, RN-179), `CANCELADO` (com estorno) |
+| `IMPRIMINDO` | `AGUARDANDO_POSTAGEM` (entrega), `AGUARDANDO_RETIRADA` (retirada), as duas só com tudo impresso (RN-179) |
 | `AGUARDANDO_POSTAGEM` | `ENVIADO` |
 | `AGUARDANDO_RETIRADA` | `ENTREGUE` |
 | `ENVIADO` | `ENTREGUE` |
@@ -464,22 +464,30 @@ passem os dois.
 - **Frete:** volta inteiro quando o pedido é cancelado antes da postagem. Depois de postado, o
   estorno cobre os itens, e o frete só volta se o admin o incluir (extravio, por exemplo).
 
-**RN-089** — **Contestação (chargeback)** avisada pelo gateway é registrada no pedido e aparece
-para o admin. O tratamento (prova de entrega, resposta ao gateway) fica para depois (PT-068).
+**RN-089** — **Contestação (chargeback)** avisada pelo gateway é registrada no pedido, uma vez
+por contestação, e aparece em destaque no detalhe do pedido no admin, com a data e o identificador
+dela no gateway. O tratamento (prova de entrega, resposta ao gateway) fica para depois (PT-068).
 
 ## Produção e fila
 
-**RN-090** — Pedido pago entra em `NA_FILA`, e **cada item** é agrupado em **lotes** por cores
-e acabamento (uma placa de impressão por lote). Um pedido com itens de cores ou acabamentos
-diferentes tem itens em lotes diferentes, e só fica pronto quando todos estiverem impressos; o
-detalhe do pedido no admin mostra quantos faltam (PN-013).
+**RN-090** — Pedido pago entra em `NA_FILA`, e **cada item** é agrupado em **lotes** por cores,
+acabamento e material (uma placa de impressão por lote: PLA e PETG não saem juntos). Um pedido com
+itens de cores, acabamentos ou materiais diferentes tem itens em lotes diferentes, e só fica pronto
+quando todos estiverem impressos; o detalhe do pedido no admin mostra quantos faltam (PN-013). O kit
+entra como um item só, nas cores do kit. Um item com quantidade 3 conta 3 peças. O lote é derivado
+na hora da consulta, a partir dos itens ainda não impressos dos pedidos `NA_FILA` e `IMPRIMINDO`, e
+os lotes saem na ordem do pagamento mais antigo.
 
-**RN-091** — Prazo exibido = dias de produção + prazo do frete. O "prazo atual" da fila é o
-prazo base mais as peças na fila divididas pela capacidade por dia. `[DEFINIR · PN-002]`
-capacidade.
+**RN-091** — Prazo exibido = dias de produção + prazo do frete. O **prazo atual** da fila é o
+prazo base mais as peças na fila divididas pela capacidade por dia, arredondado para cima. Peças na
+fila são as dos itens ainda não impressos de pedidos `PAGO`, `NA_FILA` e `IMPRIMINDO`. O **prazo
+base** (em dias úteis) e a **capacidade** (peças por dia) são editáveis na configuração da loja;
+começam em 3 dias e 6 peças, provisórios até os números reais (PN-002). O prazo base é o "[N] dias
+úteis" da home.
 
 **RN-092** — A fila pública ("Na fila agora") mostra só tipo de peça, cores e cidade, nunca
-nome, e-mail ou endereço (PN-052).
+nome, e-mail ou endereço (PN-052). Ela lista os itens dos pedidos `IMPRIMINDO` e traz as peças na
+fila e o prazo atual (RN-091); o servidor a guarda por 60 segundos, porque a home inteira a lê.
 
 **RN-093** — O arquivo de impressão é gerado de forma assíncrona e fica disponível só para o
 admin.
@@ -529,6 +537,13 @@ informado mais o da caixa vazia. A etiqueta guarda cópia da caixa e do peso usa
 **RN-178** — **Sem saldo no Melhor Envio, a etiqueta não é comprada.** O pedido continua em
 `IMPRIMINDO`, e a tela avisa para incluir saldo no painel do Melhor Envio e gerar de novo. A loja
 não paga etiqueta por outro meio.
+
+**RN-179** — **O andamento da impressão é por item.** O admin marca cada item como impresso na
+fila de impressão. A primeira peça impressa leva o pedido de `NA_FILA` a `IMPRIMINDO`, com
+histórico; a mudança manual de `NA_FILA` para `IMPRIMINDO` não existe. "Gerar etiqueta" (RN-162) e
+"Pronto para retirada" (RN-164) só ficam disponíveis com todos os itens impressos. Enquanto o
+pedido estiver em `IMPRIMINDO` e sem etiqueta, um item pode ser desmarcado; desmarcar todos não
+volta o pedido para `NA_FILA`, porque a impressão já começou (RN-077).
 
 ## Suporte
 

@@ -223,20 +223,22 @@ Módulo 9 · feature [`producao.md`](../features/producao.md) · RN-077, RN-090 
 | Método | Rota | Mock | Descrição |
 |---|---|---|---|
 | GET | `/admin/pedidos` | — (9.1) | Paginada. Filtros `status`, `busca` (número, nome, e-mail, texto personalizado), `atrasado=true`. Cada linha: número, cliente, primeiro item e quantos mais, cores e acabamento, texto, status, `atrasado`, previsão de envio, total, forma de pagamento. Traz `contagens` por status e de atrasados, para os chips e os indicadores |
-| GET | `/admin/pedidos/:id` | — (9.1) | O pedido inteiro, com CPF e telefone, os itens (cópia), o histórico, `acoes` (as transições que o admin pode fazer agora, RN-077), `atrasado`, as previsões de envio, os pagamentos e os estornos |
-| PATCH | `/admin/pedidos/:id/status` | — (9.1) | `{ status, observacao? }`. Só as transições manuais da RN-077: `NA_FILA → IMPRIMINDO`, `IMPRIMINDO → AGUARDANDO_RETIRADA` no pedido de retirada (com o e-mail de RN-164, 9.2), `AGUARDANDO_RETIRADA → ENTREGUE` e `CANCELADO` (de `PAGO` ou `NA_FILA`, com estorno total automático e o cupom de volta, RN-087 e RN-088). `AGUARDANDO_POSTAGEM` só pela etiqueta. Erros: `ERR_TRANSICAO_INVALIDA`, `ERR_SERVICO_INDISPONIVEL` (o estorno não saiu) |
+| GET | `/admin/pedidos/:id` | — (9.1) | O pedido inteiro, com CPF e telefone, os itens (cópia), o histórico, `acoes` (as transições que o admin pode fazer agora, RN-077), `atrasado`, as previsões de envio, os pagamentos e os estornos. Desde a 9.3: `impressao[{ item_id, impresso_em }]`, `pecas_por_imprimir`, `impressao_aberta` (RN-179) e `contestacoes[{ contestacao_id, aberta_em }]` (RN-089) |
+| PATCH | `/admin/pedidos/:id/status` | — (9.1) | `{ status, observacao? }`. Só as transições manuais da RN-077: `IMPRIMINDO → AGUARDANDO_RETIRADA` no pedido de retirada com tudo impresso (com o e-mail de RN-164, 9.2), `AGUARDANDO_RETIRADA → ENTREGUE` e `CANCELADO` (de `PAGO` ou `NA_FILA`, com estorno total automático e o cupom de volta, RN-087 e RN-088). `IMPRIMINDO` só pelo item impresso (RN-179, 9.3); `AGUARDANDO_POSTAGEM` só pela etiqueta. Erros: `ERR_TRANSICAO_INVALIDA`, `ERR_PECAS_POR_IMPRIMIR` (422), `ERR_SERVICO_INDISPONIVEL` (o estorno não saiu) |
 | PUT | `/admin/pedidos/:id/previsao` | — (9.1) | `{ data, motivo? }`, a nova previsão de envio (RN-077): no histórico e por e-mail ao cliente. Só para pedido ainda não enviado; data a partir de hoje |
 | GET | `/admin/contadores` | — (9.1) | `{ a_produzir, atrasados }`, para o menu do admin (PT-038) |
-| POST | `/admin/pedidos/:id/etiqueta` | — (9.2) | `{ embalagem_id, peso_conteudo_g }`. Compra e gera a etiqueta no Melhor Envio (RN-162, RN-177) e leva a `AGUARDANDO_POSTAGEM`; de novo, continua do passo que falhou. Erros: `ERR_TRANSICAO_INVALIDA`, `ERR_REMETENTE_INCOMPLETO` (422), `ERR_SALDO_INSUFICIENTE` (422, RN-178), `ERR_ETIQUETA_EM_GERACAO` (409: paga, e o código chega pelo worker em minutos), `ERR_SERVICO_INDISPONIVEL` |
+| POST | `/admin/pedidos/:id/etiqueta` | — (9.2) | `{ embalagem_id, peso_conteudo_g }`. Compra e gera a etiqueta no Melhor Envio (RN-162, RN-177) e leva a `AGUARDANDO_POSTAGEM`; de novo, continua do passo que falhou. Erros: `ERR_TRANSICAO_INVALIDA`, `ERR_PECAS_POR_IMPRIMIR` (422, desde a 9.3), `ERR_REMETENTE_INCOMPLETO` (422), `ERR_SALDO_INSUFICIENTE` (422, RN-178), `ERR_ETIQUETA_EM_GERACAO` (409: paga, e o código chega pelo worker em minutos), `ERR_SERVICO_INDISPONIVEL` |
 | GET | `/admin/pedidos/:id/etiqueta` | — (9.2) | A etiqueta (ou `null`), com a situação, o rastreio, o custo e a cópia da caixa e do peso, e `peso_dos_itens_g`, a soma dos pesos cadastrados como referência (RN-177) |
 | GET | `/admin/pedidos/:id/etiqueta/impressao` | — (9.2) | `{ url }` do PDF no Melhor Envio. `ERR_ETIQUETA_EM_GERACAO` enquanto não há código |
 | GET · PUT | `/admin/configuracao` | — (9.2) | O remetente da etiqueta (RN-176), salvo inteiro |
 | GET · POST | `/admin/embalagens` | — (9.2) | As caixas do envio (RN-177) |
 | PUT · DELETE | `/admin/embalagens/:id` | — (9.2) | Exclusão lógica |
-| GET | `/admin/producao/lotes` | `GET /admin/production/batches` | Lotes derivados (RN-090) |
-| POST | `/admin/pedidos/:id/arquivos-impressao` | `POST /admin/orders/:id/svg` | → **202** `{ id, situacao }` |
-| GET | `/admin/arquivos-impressao/:id` | — (novo) | Situação e link assinado de download quando pronto |
-| GET | `/fila` | `GET /queue/public` | **Público.** Fila sem dado pessoal (RN-092) |
+| GET | `/admin/producao/lotes` | — (9.3) | Os lotes dos itens não impressos de `NA_FILA` e `IMPRIMINDO`, do pagamento mais antigo ao mais novo (RN-090): `[{ cores{ paleta, base, texto, destaque, rotulo }, acabamento, material, pecas, itens[{ pedido_id, numero_exibido, status_pedido, item_id, tipo, titulo, opcao_nome, texto_personalizado, linhas_previa, placa, quantidade, pago_em }] }]` |
+| PUT · DELETE | `/admin/pedidos/:id/itens/:item_id/impressao` | — (9.3) | Marca ou desmarca o item como impresso (RN-179) e devolve o pedido do admin. Marcar vale em `NA_FILA` e `IMPRIMINDO`, é idempotente e leva `NA_FILA` a `IMPRIMINDO`; desmarcar só em `IMPRIMINDO` sem etiqueta. Erros: `ERR_PEDIDO_NAO_ENCONTRADO`, `ERR_ITEM_NAO_ENCONTRADO` (404), `ERR_IMPRESSAO_FECHADA` (409) |
+| GET · PUT | `/admin/configuracao/producao` | — (9.3) | `{ pecas_por_dia, prazo_base_dias }` (RN-091): de 1 a 500 e de 1 a 60. `ERR_VALIDACAO` |
+| POST | `/admin/pedidos/:id/arquivos-impressao` | `POST /admin/orders/:id/svg` (apagado na 9.1) | → **202** `{ id, situacao }`. Adiado até o script de impressão (PT-023) |
+| GET | `/admin/arquivos-impressao/:id` | — (novo) | Situação e link assinado de download quando pronto. Adiado (PT-023) |
+| GET | `/fila` | — (9.3) | **Público.** Fila sem dado pessoal (RN-092): `{ imprimindo[{ peca, cores, cidade }], pecas_na_fila, prazo_atual_dias, prazo_base_dias, atualizada_em }`, em cache de 60 segundos (`Cache-Control: public, max-age=60`) |
 
 ---
 

@@ -30,8 +30,8 @@ RN-077, RN-094, RN-162 a RN-164, RN-176 a RN-178.
 
 ## 2. Etiqueta (RN-162, RN-177)
 
-- [ ] No pedido de entrega na fila, "Iniciar impressão"; imprimindo, o botão vira "Gerar
-      etiqueta…".
+- [ ] No pedido de entrega na fila, marcar todas as peças como impressas (RN-179, desde a 9.3); o
+      botão "Gerar etiqueta…" aparece.
 - [ ] O diálogo mostra a soma dos pesos cadastrados dos itens, a lista de caixas e a conta:
       conteúdo + caixa vazia = peso da etiqueta.
 - [ ] Sem embalagem cadastrada, o diálogo manda para a configuração. Sem remetente, o erro aponta
@@ -60,7 +60,7 @@ e gerar de novo continua a compra. Conferir na conta de produção, perto do lan
 
 ## 5. Retirada (RN-164)
 
-- [ ] No pedido de retirada imprimindo, o botão é "Pronto para retirada", sem etiqueta.
+- [ ] No pedido de retirada com todas as peças impressas, o botão é "Pronto para retirada", sem etiqueta.
 - [ ] Clicar: aviso de que o cliente recebeu o e-mail, e no Mailpit o e-mail "está pronto para
       retirada" com o combinado pelo WhatsApp. O botão vira "Marcar como entregue".
 
