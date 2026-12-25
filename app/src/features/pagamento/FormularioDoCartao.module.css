@@ -1,0 +1,437 @@
+/* O formulário do cartão montado pela loja (RN-084), em três linhas: número, validade e CVV; nome
+   e documento; parcelas. Só tokens do design system. */
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Duas colunas: a prévia e o resumo à esquerda, os campos à direita. */
+.colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.lado,
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.parDeCampos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* Em tela estreita, a prévia sai (ocuparia meia tela antes dos campos) e o resumo vai para baixo. */
+@media (max-width: 720px) {
+  .colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lado {
+    order: 2;
+  }
+
+  .previa {
+    display: none;
+  }
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.rotulo {
+  font: 600 14px/20px var(--font-sans);
+  color: var(--ink);
+  padding: 0;
+}
+
+/* A caixa da loja em volta do iframe do Mercado Pago: a borda, o fundo e o foco são nossos. */
+.caixa,
+.entrada,
+.documento {
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.caixa {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-3);
+}
+
+/* O container que o SDK cria ocupa a caixa inteira, e o iframe dentro dele também. */
+.caixa > div {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+}
+
+.caixa iframe {
+  width: 100%;
+  height: 100%;
+}
+
+.caixa:focus-within,
+.documento:focus-within,
+.entrada:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.caixaComErro,
+.entrada[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.entrada {
+  width: 100%;
+  padding: 0 var(--space-3);
+  font: 400 15px/20px var(--font-sans);
+  color: var(--ink);
+}
+
+.entrada::placeholder,
+.entradaDoDocumento::placeholder {
+  color: var(--ink-muted);
+}
+
+.bandeira {
+  flex: none;
+  height: 22px;
+  width: auto;
+  margin-left: var(--space-2);
+}
+
+.iconeGenerico {
+  flex: none;
+  margin-left: var(--space-2);
+  color: var(--ink-muted);
+}
+
+/* O documento é um campo só, com o tipo à esquerda num fundo mais escuro. */
+.documento {
+  display: flex;
+  overflow: hidden;
+}
+
+.tipoDoDocumento {
+  flex: none;
+  border: 0;
+  border-right: 1px solid var(--line-strong);
+  background: var(--surface-sunken);
+  padding: 0 var(--space-3);
+  font: 600 15px/20px var(--font-sans);
+  color: var(--ink);
+}
+
+.entradaDoDocumento {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0 var(--space-3);
+  font: 400 15px/20px var(--font-sans);
+  color: var(--ink);
+}
+
+.entradaDoDocumento:focus,
+.tipoDoDocumento:focus {
+  outline: none;
+}
+
+.parcelas {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.grupos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.opcao > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.opcaoTitulo {
+  font: 600 15px/20px var(--font-sans);
+  color: var(--ink);
+}
+
+.opcaoDetalhe {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+.marcada {
+  border: 2px solid var(--ink);
+  background: var(--surface-sunken);
+}
+
+.opcao.marcada {
+  padding: calc(var(--space-3) - 1px) calc(var(--space-4) - 1px);
+}
+
+.opcao input,
+.subopcao input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+/* A lista do grupo escolhido, num painel mais claro abaixo dos três cartões. */
+.sublista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.subopcao {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.subopcao.marcada {
+  background: var(--surface);
+}
+
+.subopcaoTexto {
+  flex: 1;
+  font: 600 15px/20px var(--font-sans);
+  color: var(--ink);
+}
+
+.total {
+  font: 500 13px/18px var(--font-mono);
+  color: var(--ink-muted);
+}
+
+.nota {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.erro {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--danger);
+}
+
+.erroGeral {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.seguranca {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+/* A prévia do cartão. Branco sobre marinho-fill é a exceção permitida de cor (docs/front/orientacoes.md). */
+.previa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cartaoVisual {
+  --no-cartao: #ffffff; /* exceção permitida: branco sobre marinho-fill */
+  aspect-ratio: 1.586;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 70% at 0% 100%, color-mix(in srgb, var(--no-cartao) 8%, transparent), transparent 60%),
+    var(--marinho-fill);
+  color: var(--no-cartao);
+  box-shadow: var(--shadow-card);
+}
+
+.topoDoCartao,
+.rodapeDoCartao {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.rodapeDoCartao > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.chip {
+  width: 44px;
+  height: 32px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--no-cartao) 70%, transparent);
+}
+
+.bandeiraNoCartao {
+  height: 28px;
+  width: auto;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--no-cartao);
+}
+
+.numeroNoCartao {
+  font: 600 18px/24px var(--font-mono);
+  letter-spacing: 0.12em;
+}
+
+.rotuloNoCartao {
+  font: 700 10px/14px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--no-cartao) 70%, transparent);
+}
+
+.valorNoCartao {
+  font: 600 14px/20px var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.direita {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.legenda {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+.resumo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.resumoRotulo {
+  font: 700 12px/16px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.resumoValor {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font: 700 18px/24px var(--font-sans);
+  color: var(--ink);
+}
+
+.resumoDetalhe {
+  font: 400 14px/20px var(--font-sans);
+  color: var(--ink-muted);
+}
+
+.resumo > div:empty {
+  display: none;
+}
+
+/* Frase corrida: em flex, cada pedaço virava um item, com espaço sobrando antes da pontuação. */
+.resumoLinha {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.resumoLinha strong {
+  color: var(--ink);
+}
+
+.resumoIcone {
+  vertical-align: -3px;
+  margin-right: var(--space-1);
+  color: var(--verde);
+}
+
+.linkDoPix {
+  white-space: nowrap;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--verde);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

@@ -455,7 +455,16 @@ export function CheckoutPage() {
                   maxParcelas={calculo?.pagamento.parcelas.maximo ?? 5}
                   tentativa={tentativaDoCartao}
                   erro={erroDoCartao}
-                  email={getValues('email')}
+                  // RN-086: o resumo do cartão lembra o valor no Pix, que vem do cálculo do servidor.
+                  pix={
+                    calculo
+                      ? {
+                          totalCentavos: totalSemPix - calculo.pagamento.pix_desconto_centavos,
+                          percentual: calculo.pagamento.pix_desconto_percentual,
+                          aoEscolher: () => setValue('paymentMethod', 'pix', { shouldValidate: true }),
+                        }
+                      : undefined
+                  }
                 />
               )}
             </>

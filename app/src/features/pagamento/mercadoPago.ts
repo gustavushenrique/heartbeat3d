@@ -22,45 +22,15 @@ export function iniciarMercadoPago(): boolean {
 }
 
 /**
- * O visual do formulário do cartão, compacto e com as cores da loja. O formulário roda num iframe do
- * Mercado Pago, que não enxerga as variáveis CSS da página: as cores são lidas dos tokens na hora,
- * já resolvidas para o tema ativo, e nenhuma cor fica escrita no código (docs/front/orientacoes.md).
+ * O estilo do texto dentro dos campos do Mercado Pago (número, validade e CVV). Eles rodam em iframe
+ * e não enxergam as variáveis CSS da página: as cores são lidas dos tokens na hora, já resolvidas
+ * para o tema ativo, e nenhuma cor fica escrita no código (docs/front/orientacoes.md). A borda e o
+ * fundo são da caixa da loja em volta do iframe.
  */
-export function visualDoCartao({ comBotao = false }: { comBotao?: boolean } = {}) {
+export function estiloDosCampos() {
   const estilo = getComputedStyle(document.documentElement);
   const token = (nome: string) => estilo.getPropertyValue(nome).trim() || undefined;
-  return {
-    hideFormTitle: true,
-    // No checkout quem cobra é o "Finalizar compra"; na página do pedido o formulário está sozinho
-    // e usa o próprio botão.
-    hidePaymentButton: !comBotao,
-    style: {
-      theme: 'default' as const,
-      customVariables: {
-        textPrimaryColor: token('--ink'),
-        textSecondaryColor: token('--ink-muted'),
-        inputBackgroundColor: token('--surface'),
-        formBackgroundColor: token('--surface'),
-        baseColor: token('--verde'),
-        buttonTextColor: token('--on-verde'),
-        errorColor: token('--danger'),
-        outlinePrimaryColor: token('--line-strong'),
-        outlineSecondaryColor: token('--line'),
-        fontSizeExtraSmall: '12px',
-        fontSizeSmall: '13px',
-        fontSizeMedium: '14px',
-        fontSizeLarge: '15px',
-        fontSizeExtraLarge: '16px',
-        inputVerticalPadding: '9px',
-        inputHorizontalPadding: '12px',
-        borderRadiusSmall: '6px',
-        borderRadiusMedium: '8px',
-        borderRadiusLarge: '8px',
-        // Sem mexer no espaço interno do formulário: zerá-lo colava o botão de opção no texto na
-        // lista de parcelas.
-      },
-    },
-  };
+  return { color: token('--ink'), placeholderColor: token('--ink-muted'), fontSize: '15px', height: '100%', padding: '0' };
 }
 
 /** O que o formulário do cartão entrega: o token de uso único, a bandeira e as parcelas (RN-084). */
@@ -70,27 +40,25 @@ export interface DadosDoCartao {
   installments: number;
 }
 
-declare global {
-  interface Window {
-    /** O controlador que o SDK deixa na página quando o formulário do cartão está montado. */
-    cardPaymentBrickController?: { getFormData: () => Promise<unknown> };
-  }
+let leitorDoCartao: (() => Promise<DadosDoCartao | null>) | null = null;
+
+/**
+ * O formulário do cartão montado no checkout se registra aqui, e o "Finalizar compra" lê por ele.
+ * Devolve a função que desfaz o registro, para quando o formulário sai da tela.
+ */
+export function registrarLeitorDoCartao(leitor: () => Promise<DadosDoCartao | null>) {
+  leitorDoCartao = leitor;
+  return () => {
+    if (leitorDoCartao === leitor) leitorDoCartao = null;
+  };
 }
 
 /**
- * Lê o cartão do formulário sem o botão dele: o "Finalizar compra" do checkout é quem cobra. Com
- * algum campo inválido, o próprio formulário marca o erro, e a leitura volta vazia.
+ * Lê o cartão do formulário montado, sem o botão dele: o "Finalizar compra" do checkout é quem
+ * cobra. Com algum campo inválido, o próprio formulário marca o erro, e a leitura volta vazia.
  */
 export async function lerCartaoDoFormulario(): Promise<DadosDoCartao | null> {
-  const controlador = window.cardPaymentBrickController;
-  if (!controlador) return null;
-  try {
-    const lido = (await controlador.getFormData()) as { formData?: DadosDoCartao } | DadosDoCartao | null;
-    const dados = lido && 'formData' in lido ? lido.formData : (lido as DadosDoCartao | null);
-    return dados?.token ? dados : null;
-  } catch {
-    return null;
-  }
+  return leitorDoCartao ? leitorDoCartao() : null;
 }
 
 /**

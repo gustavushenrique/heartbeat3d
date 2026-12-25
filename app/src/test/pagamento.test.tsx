@@ -6,28 +6,61 @@ import { produtoDeTeste } from './handlers/catalogo';
 import { aprovarPagamentoDeTeste, mudarStatusDeTeste, PEDIDO_DA_ANA, pedidoAguardandoDeTeste, pedidosCriados, recusarProximoCartaoDeTeste } from './handlers/pedidos';
 import { renderApp } from './renderApp';
 
-// O formulário do Mercado Pago roda num iframe deles e não existe no jsdom. No lugar, um botão que
-// devolve o que o Brick devolveria: um token de uso único, a bandeira e as parcelas (RN-084).
-// No checkout, sem o botão do formulário, o "Finalizar compra" lê o cartão pelo controlador que o
-// SDK deixa na página; o falso deixa um controlador que devolve o mesmo cartão.
-const cartaoDeTeste = { token: 'tok-teste', payment_method_id: 'master', installments: 2, issuer_id: '1' };
-vi.mock('@mercadopago/sdk-react', () => ({
-  initMercadoPago: () => undefined,
-  useCardPaymentBrick: () => ({ update: () => undefined }),
-  CardPayment: ({ onSubmit, customization }: { onSubmit: (d: unknown) => Promise<void>; customization?: { paymentMethods?: { maxInstallments?: number }; visual?: { hidePaymentButton?: boolean } } }) => {
-    window.cardPaymentBrickController = { getFormData: async () => ({ formData: cartaoDeTeste }) };
-    if (customization?.visual?.hidePaymentButton) return <p>Formulário do cartão (até {customization.paymentMethods?.maxInstallments}x)</p>;
+// Os campos do Mercado Pago (número, validade e CVV) são iframes deles e não existem no jsdom. No
+// lugar, inputs comuns que avisam o que os campos de verdade avisam: o BIN do número e a validade
+// de cada um. A bandeira, as parcelas pela escada da RN-085 e o token vêm de funções falsas.
+type Aviso = { onBinChange?: (a: { bin?: string }) => void; onValidityChange?: (a: { errorMessages: { message: string }[] }) => void; placeholder?: string };
+// O vi.mock sobe para o topo do arquivo: o campo falso sobe junto, pelo vi.hoisted.
+const { campoFalso } = vi.hoisted(() => ({
+  campoFalso: (rotulo: string) =>
+  function CampoFalso({ onBinChange, onValidityChange, placeholder }: Aviso) {
     return (
-      <button type="button" onClick={() => void onSubmit(cartaoDeTeste)}>
-        Pagar no formulário do cartão (até {customization?.paymentMethods?.maxInstallments}x)
-      </button>
+      <input
+        aria-label={rotulo}
+        placeholder={placeholder}
+        onChange={(e) => {
+          const d = e.target.value.replace(/\D/g, '');
+          onBinChange?.({ bin: d.length >= 8 ? d.slice(0, 8) : undefined });
+          onValidityChange?.({ errorMessages: d.length >= (rotulo === 'Número do cartão' ? 16 : 3) ? [] : [{ message: 'invalid_length' }] });
+        }}
+      />
     );
   },
+}));
+vi.mock('@mercadopago/sdk-react', () => ({
+  initMercadoPago: () => undefined,
+  CardNumber: campoFalso('Número do cartão'),
+  ExpirationDate: campoFalso('Validade'),
+  SecurityCode: campoFalso('CVV'),
+  getPaymentMethods: async () => ({
+    results: [{ id: 'master', name: 'Mastercard', secure_thumbnail: 'https://http2.mlstatic.com/master.svg', settings: [{ security_code: { length: 3 } }] }],
+  }),
+  // RN-085: parcela mínima de R$ 50 sem juros, até 3x; com juros do cliente até 12x, que a loja corta em 5x.
+  getInstallments: async ({ amount }: { amount: string }) => {
+    const total = Number(amount);
+    const custos = Array.from({ length: 12 }, (_, i) => {
+      const vezes = i + 1;
+      const semJuros = vezes === 1 || (vezes <= 3 && total / vezes >= 50);
+      const comJuros = semJuros ? total : Math.round(total * (1 + 0.03 * vezes) * 100) / 100;
+      return { installments: vezes, installment_rate: semJuros ? 0 : 3 * vezes, installment_amount: Math.round((comJuros / vezes) * 100) / 100, total_amount: comJuros };
+    });
+    return [{ payer_costs: custos }];
+  },
+  createCardToken: async () => ({ id: 'tok-teste' }),
 }));
 vi.mock('@/features/pagamento/mercadoPago', async (original) => ({
   ...(await original<typeof import('@/features/pagamento/mercadoPago')>()),
   iniciarMercadoPago: () => true,
 }));
+
+/** Preenche o cartão como o cliente faria: os campos do Mercado Pago, o nome e o CPF do titular. */
+async function preencherCartao(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(await screen.findByRole('textbox', { name: 'Número do cartão' }), '5480832801033311');
+  await user.type(screen.getByRole('textbox', { name: 'Validade' }), '1130');
+  await user.type(screen.getByRole('textbox', { name: 'CVV' }), '123');
+  await user.type(screen.getByLabelText('Nome impresso no cartão'), 'Ana Souza');
+  await user.type(screen.getByLabelText('Documento do titular'), '52998224725');
+}
 
 describe('pagamento (módulo 8)', () => {
   it('no Pix, a página mostra o QR e o copia e cola, com o prazo, e vira "na fila" com o aviso do gateway (RN-081, RN-082)', async () => {
@@ -52,14 +85,42 @@ describe('pagamento (módulo 8)', () => {
     const { link } = pedidoAguardandoDeTeste('CARTAO');
     renderApp(link);
     expect(await screen.findByRole('heading', { name: 'Pague com cartão' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /até 5x/ })).toBeInTheDocument();
-    expect(screen.getByText(/Até 2x sem juros/)).toBeInTheDocument();
+    expect(await screen.findByText('Digite o número do cartão para ver as parcelas.')).toBeInTheDocument();
+
+    // Sem os dados, nada é cobrado: cada campo diz o que falta.
+    await user.click(screen.getByRole('button', { name: /^Pagar R\$\s122,80$/ }));
+    expect(await screen.findByText('Informe o nome como está no cartão')).toBeInTheDocument();
+    expect(screen.getByText('CPF incompleto')).toBeInTheDocument();
+
+    await preencherCartao(user);
+    // A bandeira aparece pelos primeiros dígitos, com o ícone que o Mercado Pago devolve.
+    expect(await screen.findByRole('img', { name: 'Mastercard' })).toHaveAttribute('src', 'https://http2.mlstatic.com/master.svg');
+    // R$ 122,80: até 2x sem juros (1x e 2x, num grupo só) e 3x a 5x com juros; começa no 1x.
+    expect(screen.getByRole('radio', { name: /Até 2x sem juros/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^1x de/ })).toBeChecked();
+    // No 1x, o resumo do cartão não repete o total, que já está no resumo do pedido.
+    const resumo = screen.getByRole('region', { name: 'Resumo do pagamento' });
+    expect(resumo).not.toHaveTextContent(/Você paga/);
+    expect(screen.getByRole('radio', { name: /^2x de/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^1x à vista/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /3x a 5x/ }));
+    expect(screen.getByRole('radio', { name: /^3x de/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^5x de/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^6x de/ })).not.toBeInTheDocument();
+    // Parcelado, o resumo mostra a parcela e, com juros, o total e quanto é de juros.
+    expect(resumo).toHaveTextContent(/Você paga\s*3x de .*Total .*de juros do cartão/);
+    // A prévia mostra só o BIN e o nome; o resto do número nunca sai do iframe do Mercado Pago.
+    expect(screen.getByText('5480 8328 •••• ••••')).toBeInTheDocument();
+    expect(screen.getByText('ANA SOUZA')).toBeInTheDocument();
 
     recusarProximoCartaoDeTeste('cc_rejected_insufficient_amount');
-    await user.click(screen.getByRole('button', { name: /Pagar no formulário do cartão/ }));
+    await user.click(screen.getByRole('button', { name: /^Pagar R\$\s122,80$/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('O cartão não tem limite para esta compra.');
+    // O formulário volta limpo para outra tentativa.
+    expect(screen.getByLabelText('Nome impresso no cartão')).toHaveValue('');
 
-    await user.click(screen.getByRole('button', { name: /Pagar no formulário do cartão/ }));
+    await preencherCartao(user);
+    await user.click(screen.getByRole('button', { name: /^Pagar R\$\s122,80$/ }));
     expect(await screen.findByText(/Pagamento aprovado\. Confirmando com o Mercado Pago/)).toBeInTheDocument();
   });
 
@@ -138,7 +199,16 @@ describe('pagamento (módulo 8)', () => {
     await user.click(screen.getByRole('button', { name: 'Calcular frete' }));
     await user.click(await screen.findByRole('radio', { name: /Retirar/ }));
     await user.click(await screen.findByRole('radio', { name: /Cartão de crédito/ }));
-    expect(await screen.findByText(/Formulário do cartão \(até 5x\)/)).toBeInTheDocument();
+    // O resumo do cartão lembra o valor no Pix numa frase só, e o link troca a forma de pagamento (RN-086).
+    expect(await screen.findByText(/No Pix sai por/)).toHaveTextContent(/^No Pix sai por R\$\s[\d.,]+ \(\d+% de desconto\) · Pagar com Pix$/);
+    await user.click(await screen.findByRole('button', { name: 'Pagar com Pix' }));
+    expect(screen.getByRole('radio', { name: /Pix/ })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: /Cartão de crédito/ }));
+    // Sem o cartão preenchido, o "Finalizar compra" não cria o pedido.
+    await user.click(await screen.findByRole('button', { name: 'Finalizar compra' }));
+    expect(await screen.findByText('Confira os dados do cartão.')).toBeInTheDocument();
+    expect(pedidosCriados()).toBe(0);
+    await preencherCartao(user);
 
     recusarProximoCartaoDeTeste('cc_rejected_insufficient_amount');
     await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
@@ -147,6 +217,7 @@ describe('pagamento (módulo 8)', () => {
     expect(motivos.some((m) => m.getAttribute('role') === 'alert')).toBe(true);
     expect(screen.getByRole('button', { name: 'Finalizar compra' })).toBeInTheDocument();
 
+    await preencherCartao(user);
     await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
     expect(await screen.findByText(/Pagamento aprovado\. Confirmando com o Mercado Pago/)).toBeInTheDocument();
     expect(screen.queryByText(/para pagar/)).not.toBeInTheDocument();

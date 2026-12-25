@@ -171,16 +171,17 @@
   color: var(--danger);
 }
 
-/* O formulário do cartão dentro da seção "Pagamento" do checkout: logo abaixo das opções, na
-   largura de um formulário de cartão, e não da página inteira. */
+/* O formulário do cartão dentro da seção "Pagamento" do checkout, logo abaixo das opções. Ocupa a
+   largura da seção: a prévia e o resumo ficam ao lado dos campos. */
 .cartaoNoCheckout {
   margin-top: var(--space-4);
-  max-width: 480px;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 .cartao {
-  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }

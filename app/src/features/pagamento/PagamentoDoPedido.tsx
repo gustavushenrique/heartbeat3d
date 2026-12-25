@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CardPayment } from '@mercadopago/sdk-react';
 import { ApiError } from '@/api/client';
 import { cobrarPedido, type Cobranca, type PagamentoDoPedido as Pagamento, type Pedido, type SituacaoDoPagamento } from '@/api/endpoints';
 import { queryKeys, useSituacaoDoPagamento } from '@/api/queries';
 import { Button, Icon } from '@/components/ds';
 import { notify } from '@/components/Toast';
 import { formatMoney } from '@/lib/format';
-import { iniciarMercadoPago, motivoDaRecusa, visualDoCartao } from './mercadoPago';
+import { FormularioDoCartao } from './FormularioDoCartao';
+import { iniciarMercadoPago, motivoDaRecusa } from './mercadoPago';
 import styles from './pagamento.module.css';
 
 /**
@@ -165,14 +165,6 @@ function PagarComCartao({ pedido, token, ultimo }: { pedido: Pedido; token?: str
   const qc = useQueryClient();
   const [tentativa, setTentativa] = useState(0);
   const [disponivel] = useState(iniciarMercadoPago);
-  // O componente do Mercado Pago recria o formulário (e apaga o que foi digitado) sempre que recebe
-  // configuração ou função novas, e esta página se redesenha a cada consulta da situação: tudo o
-  // que vai para ele fica fixo. O total do pedido não muda depois de criado (RN-075).
-  const [inicializacao] = useState(() => ({ amount: pedido.total_centavos / 100, payer: { email: pedido.cliente.email } }));
-  const [personalizacao] = useState(() => ({
-    paymentMethods: { maxInstallments: pedido.parcelas.maximo, types: { included: ['credit_card' as const] } },
-    visual: visualDoCartao({ comBotao: true }),
-  }));
   const cobrar = useMutation({
     // Cada envio do formulário é uma tentativa nova, com chave própria.
     mutationFn: (corpo: Cobranca) => cobrarPedido(pedido.id, corpo, crypto.randomUUID(), token),
@@ -182,14 +174,6 @@ function PagarComCartao({ pedido, token, ultimo }: { pedido: Pedido; token?: str
     },
   });
   const atual = cobrar.data ?? ultimo;
-  const { mutateAsync } = cobrar;
-  const aoEnviar = useCallback(
-    async (dados: { token: string; payment_method_id: string; installments: number }) => {
-      // O erro fica na mutação e aparece acima do formulário; o Brick só precisa saber que acabou.
-      await mutateAsync({ token_cartao: dados.token, meio: dados.payment_method_id, parcelas: dados.installments }).catch(() => undefined);
-    },
-    [mutateAsync],
-  );
 
   if (atual?.situacao === 'APROVADO' || atual?.situacao === 'PENDENTE') {
     return (
@@ -215,19 +199,18 @@ function PagarComCartao({ pedido, token, ultimo }: { pedido: Pedido; token?: str
           {recusa ?? erro}
         </p>
       )}
-      <CardPayment
+      {/* O total do pedido não muda depois de criado (RN-075); cada recusa recria o formulário limpo. */}
+      <FormularioDoCartao
         key={tentativa}
-        // O formulário do gateway recebe o valor em reais só para mostrar as parcelas; quem cobra é
-        // o servidor, em centavos, pelo total do pedido (RN-070).
-        initialization={inicializacao}
-        customization={personalizacao}
-        locale="pt-BR"
-        onSubmit={aoEnviar}
+        totalCentavos={pedido.total_centavos}
+        maxParcelas={pedido.parcelas.maximo}
+        botao={{
+          rotulo: `Pagar ${formatMoney(pedido.total_centavos)}`,
+          carregando: cobrar.isPending,
+          // O erro fica na mutação e aparece acima do formulário.
+          aoPagar: (d) => cobrar.mutate({ token_cartao: d.token, meio: d.payment_method_id, parcelas: d.installments }),
+        }}
       />
-      <p className={styles.nota}>
-        {pedido.parcelas.sem_juros_ate > 1 ? `Até ${pedido.parcelas.sem_juros_ate}x sem juros. ` : 'À vista sem juros. '}
-        Os dados do cartão vão direto para o Mercado Pago: a loja não os recebe.
-      </p>
     </div>
   );
 }
