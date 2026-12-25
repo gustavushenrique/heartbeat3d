@@ -96,6 +96,8 @@ const GRUPOS: { titulo: string; itens: ItemDoMenu[] }[] = [
         icon: 'calculator',
         ready: true,
       },
+      // Módulo 9.2: o remetente das etiquetas e as embalagens.
+      { to: '/admin/configuracao', label: 'Configurações da loja', icon: 'sliders', ready: true },
     ],
   },
 ];

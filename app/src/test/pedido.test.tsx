@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { useCart } from '@/features/cart/store';
 import { produtoDeTeste } from './handlers/catalogo';
-import { atrasarPedidoDeTeste, mudarStatusDeTeste, PEDIDO_DA_ANA, pedidosCriados, semTextoDeTeste } from './handlers/pedidos';
+import { atrasarPedidoDeTeste, mudarStatusDeTeste, PEDIDO_DA_ANA, pedidosCriados, postarPedidoDeTeste, semTextoDeTeste } from './handlers/pedidos';
 import { renderApp } from './renderApp';
 
 const linkDaAna = `/pedido/${PEDIDO_DA_ANA.id}?token=${PEDIDO_DA_ANA.token}`;
@@ -52,6 +52,13 @@ describe('pedido (módulo 7.1)', () => {
     atrasarPedidoDeTeste(PEDIDO_DA_ANA.id);
     renderApp(linkDaAna);
     expect(await screen.findByText('Atrasado')).toBeInTheDocument();
+  });
+
+  it('postado, o cliente vê o código de rastreio com o link e os eventos (RN-163)', async () => {
+    postarPedidoDeTeste(PEDIDO_DA_ANA.id);
+    renderApp(linkDaAna);
+    expect(await screen.findByRole('link', { name: 'PY65024198BR' })).toHaveAttribute('href', 'https://www.melhorrastreio.com.br/rastreio/PY65024198BR');
+    expect(screen.getByText(/Postado · 24\/11/)).toBeInTheDocument();
   });
 
   it('sem o token, o pedido não existe (RN-078)', async () => {

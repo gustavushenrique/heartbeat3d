@@ -408,3 +408,12 @@
   gap: var(--space-2);
   margin-top: var(--space-1);
 }
+
+/* Os eventos do rastreio, abaixo do código, em letra menor. */
+.eventosDoRastreio {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-muted);
+}

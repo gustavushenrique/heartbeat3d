@@ -43,7 +43,6 @@ x-ambiente-da-api: &ambiente-da-api
   MELHORENVIO_TOKEN: ${MELHORENVIO_TOKEN:-}
   MELHORENVIO_USER_AGENT: ${MELHORENVIO_USER_AGENT:-}
   MELHORENVIO_SERVICOS: ${MELHORENVIO_SERVICOS:-1,2,3}
-  FRETE_CEP_ORIGEM: ${FRETE_CEP_ORIGEM:-38400100}
   # Pagamento no Mercado Pago, com as credenciais de teste do .env (RN-080). Sem token, a API sobe
   # e a cobrança responde indisponível; sem a assinatura secreta, nenhum aviso é aceito (RN-081).
   MERCADOPAGO_URL: ${MERCADOPAGO_URL:-https://api.mercadopago.com}

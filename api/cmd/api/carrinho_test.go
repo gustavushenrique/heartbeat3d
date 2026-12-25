@@ -21,14 +21,15 @@ type cotadorFalso struct {
 	mu       sync.Mutex
 	erro     error
 	sem      bool
+	origem   string
 	cep      string
 	recebido []domain.Pacote
 }
 
-func (c *cotadorFalso) Cotar(_ context.Context, cep string, pacotes []domain.Pacote) ([]domain.OpcaoDeFrete, error) {
+func (c *cotadorFalso) Cotar(_ context.Context, origem, cep string, pacotes []domain.Pacote) ([]domain.OpcaoDeFrete, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.cep, c.recebido = cep, pacotes
+	c.origem, c.cep, c.recebido = origem, cep, pacotes
 	if c.erro != nil {
 		return nil, c.erro
 	}

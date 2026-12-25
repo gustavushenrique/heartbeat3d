@@ -29,7 +29,7 @@ func novoCliente(t *testing.T, responder func(w http.ResponseWriter, r *http.Req
 	t.Cleanup(servidor.Close)
 	return NewMelhorEnvio(ConfigMelhorEnvio{
 		Endereco: servidor.URL + "/", Token: "token-de-teste", UserAgent: "Heartbeat 3D (contato@exemplo.com.br)",
-		CEPOrigem: "38400000", Servicos: []int{1, 2, 3},
+		Servicos: []int{1, 2, 3},
 	})
 }
 
@@ -47,7 +47,7 @@ func TestCotarMontaOPedidoDoMelhorEnvio(t *testing.T) {
 		assert.Contains(t, string(bruto), `"insurance_value":99.90`)
 		_, _ = w.Write([]byte(`[]`))
 	})
-	_, err := cliente.Cotar(context.Background(), "01310100", []domain.Pacote{pacote()})
+	_, err := cliente.Cotar(context.Background(), "38400000", "01310100", []domain.Pacote{pacote()})
 	require.NoError(t, err)
 
 	assert.Equal(t, "Bearer token-de-teste", cabecalho.Get("Authorization"))
@@ -71,7 +71,7 @@ func TestCotarLeAsOpcoes(t *testing.T) {
 			{"id": 3, "name": ".Package", "error": "Transportadora não atende este trecho.", "company": {"name": "Jadlog"}}
 		]`))
 	})
-	opcoes, err := cliente.Cotar(context.Background(), "01310100", []domain.Pacote{pacote()})
+	opcoes, err := cliente.Cotar(context.Background(), "38400000", "01310100", []domain.Pacote{pacote()})
 	require.NoError(t, err)
 	require.Len(t, opcoes, 2)
 	assert.Equal(t, "me-1", opcoes[0].ID)
@@ -99,7 +99,7 @@ func TestCotarTraduzAsFalhas(t *testing.T) {
 				w.WriteHeader(c.status)
 				_, _ = w.Write([]byte(c.corpo))
 			})
-			_, err := cliente.Cotar(context.Background(), "01310100", []domain.Pacote{pacote()})
+			_, err := cliente.Cotar(context.Background(), "38400000", "01310100", []domain.Pacote{pacote()})
 			assert.True(t, errors.Is(err, c.erro), "%v", err)
 		})
 	}
@@ -108,7 +108,7 @@ func TestCotarTraduzAsFalhas(t *testing.T) {
 // Sem token a API sobe, e a cotação responde indisponível sem sair para a rede.
 func TestCotarSemToken(t *testing.T) {
 	cliente := NewMelhorEnvio(ConfigMelhorEnvio{Endereco: "http://127.0.0.1:1"})
-	_, err := cliente.Cotar(context.Background(), "01310100", []domain.Pacote{pacote()})
+	_, err := cliente.Cotar(context.Background(), "38400000", "01310100", []domain.Pacote{pacote()})
 	assert.ErrorIs(t, err, domain.ErrServicoIndisponivel)
 }
 

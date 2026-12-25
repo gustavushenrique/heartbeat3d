@@ -249,6 +249,9 @@ func (r *PedidosRepo) completar(ctx context.Context, l sqlc.Pedido, err error) (
 			Origem: h.Origem, Observacao: h.Observacao.String, CriadoEm: h.CriadoEm,
 		})
 	}
+	if p.Rastreio, err = r.rastreio(ctx, p.ID); err != nil {
+		return domain.Pedido{}, err
+	}
 	return p, nil
 }
 
@@ -445,4 +448,28 @@ func (g detalheDoItem) paraDominio() domain.DetalheDoItem {
 		d.Pecas = append(d.Pecas, domain.PecaDoKit(peca))
 	}
 	return d
+}
+
+// rastreio lê o código da etiqueta gerada e os eventos da entrega (RN-163). Sem etiqueta gerada, o
+// pedido não tem rastreio.
+func (r *PedidosRepo) rastreio(ctx context.Context, pedidoID uuid.UUID) (*domain.RastreioDoPedido, error) {
+	e, err := r.q.BuscarEtiqueta(ctx, pedidoID)
+	if err != nil {
+		if errors.Is(traduzir(err), domain.ErrRegistroNaoEncontrado) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("buscar etiqueta: %w", traduzir(err))
+	}
+	if !e.CodigoRastreio.Valid {
+		return nil, nil
+	}
+	eventos, err := r.q.EventosDoRastreio(ctx, pedidoID)
+	if err != nil {
+		return nil, fmt.Errorf("listar eventos do rastreio: %w", traduzir(err))
+	}
+	rastreio := &domain.RastreioDoPedido{Codigo: e.CodigoRastreio.String}
+	for _, ev := range eventos {
+		rastreio.Eventos = append(rastreio.Eventos, domain.EventoDoRastreio{Evento: domain.EventoDeRastreio(ev.Evento), OcorridoEm: ev.OcorridoEm})
+	}
+	return rastreio, nil
 }

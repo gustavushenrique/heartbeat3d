@@ -52,6 +52,8 @@ var tabelasSoDeInclusao = map[string]bool{
 	"evento_auditoria": true,
 	// A linha do tempo do pedido (migração 000009).
 	"pedido_historico": true,
+	// Os eventos do rastreio, que a consulta repetida não duplica (migração 000015, RN-163).
+	"pedido_rastreio": true,
 }
 
 // PT-022: o teste falha se alguém conceder ao papel da aplicação mais do que o combinado.

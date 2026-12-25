@@ -29,6 +29,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/cupons"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/envio"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pagamentos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidosadmin"
@@ -85,6 +86,10 @@ type loja struct {
 	// gateway é o Mercado Pago falso; pagamentos é o serviço, para chamar as rotinas do worker.
 	gateway    *gatewayFalso
 	pagamentos *pagamentos.Servico
+	// etiquetador é o Melhor Envio falso da etiqueta; envio é o serviço, para chamar o rastreio do
+	// worker.
+	etiquetador *etiquetadorFalso
+	envio       *envio.Servico
 }
 
 func novaLoja(t *testing.T) *loja {
@@ -102,7 +107,13 @@ func novaLojaComLimite(t *testing.T, limiteAuth int) *loja {
 func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	banco.Limpar(t, "usuario", "email_saida", "evento_auditoria", "cupom", "evento_pagamento")
+	banco.Limpar(t, "usuario", "email_saida", "evento_auditoria", "cupom", "evento_pagamento", "embalagem")
+	// A configuração é uma linha só: volta ao estado de antes da primeira configuração.
+	if _, err := banco.Dono.Exec(context.Background(), `UPDATE configuracao_loja SET remetente_nome = NULL, remetente_cpf = NULL,
+		remetente_telefone = NULL, remetente_email = NULL, remetente_cep = NULL, remetente_logradouro = NULL, remetente_numero = NULL,
+		remetente_complemento = NULL, remetente_bairro = NULL, remetente_cidade = NULL, remetente_uf = NULL`); err != nil {
+		t.Fatalf("limpar a configuração da loja: %v", err)
+	}
 	ctx, cancelar := context.WithCancel(context.Background())
 	t.Cleanup(cancelar)
 
@@ -176,6 +187,18 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		Links:        servicoDePedidos,
 		Agora:        relogio.Agora,
 	})
+	etiquetador := novoEtiquetadorFalso()
+	servicoDeEnvio := envio.New(envio.Dependencias{
+		Transacao: func(ctx context.Context, operacao func(envio.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
+				return operacao(postgres.NewEnvioRepo(tx))
+			})
+		},
+		Leitura:     postgres.NewEnvioRepo(banco.App),
+		Consultas:   postgres.NewEnvioRepo(banco.App),
+		Etiquetador: etiquetador,
+		Links:       servicoDePedidos,
+	})
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude:        handler.NewSaudeHandler(),
 		acesso:       handler.NewAcessoHandler(servico, cookies),
@@ -186,6 +209,7 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 		pedidos:      handler.NewPedidosHandler(servicoDePedidos),
 		pagamentos:   handler.NewPagamentosHandler(servicoDePagamentos),
 		pedidosAdmin: handler.NewPedidosDoAdminHandler(servicoDePedidosDoAdmin),
+		envio:        handler.NewEnvioHandler(servicoDeEnvio),
 		cupons: handler.NewCuponsHandler(cupons.New(
 			func(ctx context.Context, operacao func(cupons.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, banco.App, func(tx pgx.Tx) error {
@@ -226,7 +250,7 @@ func novaLojaComConfig(t *testing.T, cfg config.Config) *loja {
 	require.NoError(t, err)
 	return &loja{
 		t: t, roteador: roteador, servico: servico, relogio: relogio, cep: consultaDeCEP, cotador: cotador, arquivos: arquivos,
-		gateway: gateway, pagamentos: servicoDePagamentos,
+		gateway: gateway, pagamentos: servicoDePagamentos, etiquetador: etiquetador, envio: servicoDeEnvio,
 	}
 }
 

@@ -39,6 +39,8 @@ tags:
     description: Cobrança, aviso do gateway e cancelamento (módulo 8).
   - name: Admin · Pedidos
     description: Lista, detalhe, status e previsão de envio (módulo 9.1).
+  - name: Admin · Envio
+    description: Etiqueta, configuração da loja e embalagens (módulo 9.2).
   - name: Admin · Pagamentos
     description: Estornos (módulo 8).
   - name: Admin · Cupons
@@ -2889,6 +2891,387 @@ paths:
         "401":
           $ref: "#/components/responses/Recusada"
         "403":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/pedidos/{id}/etiqueta:
+    get:
+      tags: [Admin · Envio]
+      operationId: etiquetaDoPedido
+      summary: Etiqueta do pedido
+      description: A etiqueta, se já existe, e a soma dos pesos embalados dos itens, como referência para pesar (RN-177).
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: A etiqueta e o peso de referência.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/DadosDaEtiqueta"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+    post:
+      tags: [Admin · Envio]
+      operationId: gerarEtiqueta
+      summary: Gerar a etiqueta
+      description: 'Compra e gera a etiqueta no Melhor Envio com a caixa e o peso informados, e leva o pedido de IMPRIMINDO a AGUARDANDO_POSTAGEM (RN-162, RN-177). De novo, continua do passo que falhou sem comprar outra. Erros: ERR_TRANSICAO_INVALIDA, ERR_REMETENTE_INCOMPLETO, ERR_SALDO_INSUFICIENTE (RN-178), ERR_ETIQUETA_EM_GERACAO, ERR_SERVICO_INDISPONIVEL.'
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PedidoDeEtiqueta"
+      responses:
+        "200":
+          description: O pedido, aguardando a postagem.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PedidoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/pedidos/{id}/etiqueta/impressao:
+    get:
+      tags: [Admin · Envio]
+      operationId: impressaoDaEtiqueta
+      summary: Link do PDF da etiqueta
+      description: O endereço do PDF no Melhor Envio, que abre sem login.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: O link.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [url]
+                    properties:
+                      url:
+                        type: string
+                        format: uri
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "503":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/configuracao:
+    get:
+      tags: [Admin · Envio]
+      operationId: configuracaoDaLoja
+      summary: Configuração da loja
+      description: O remetente da etiqueta (RN-176).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: A configuração.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ConfiguracaoDaLoja"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+    put:
+      tags: [Admin · Envio]
+      operationId: salvarConfiguracaoDaLoja
+      summary: Salvar a configuração da loja
+      description: O remetente, salvo inteiro e conferido (RN-176). O CEP dele vira a origem da cotação.
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfiguracaoDaLojaEntrada"
+      responses:
+        "200":
+          description: A configuração salva.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ConfiguracaoDaLoja"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/embalagens:
+    get:
+      tags: [Admin · Envio]
+      operationId: listarEmbalagens
+      summary: Embalagens
+      description: As caixas da loja, da menor para a maior (RN-177).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: As embalagens.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Embalagem"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+    post:
+      tags: [Admin · Envio]
+      operationId: criarEmbalagem
+      summary: Cadastrar embalagem
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmbalagemEntrada"
+      responses:
+        "201":
+          description: A embalagem cadastrada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Embalagem"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/embalagens/{id}:
+    put:
+      tags: [Admin · Envio]
+      operationId: atualizarEmbalagem
+      summary: Salvar embalagem
+      description: A etiqueta já comprada guarda cópia da caixa e não muda.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmbalagemEntrada"
+      responses:
+        "200":
+          description: A embalagem salva.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Embalagem"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+        "422":
+          $ref: "#/components/responses/Recusada"
+    delete:
+      tags: [Admin · Envio]
+      operationId: excluirEmbalagem
+      summary: Excluir embalagem
+      description: Exclusão lógica, e a caixa some da escolha na etiqueta.
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Excluída.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    enum: [null]
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
           $ref: "#/components/responses/Recusada"
   /api/v1/admin/pedidos/{id}/pagamentos:
     get:
@@ -6661,9 +7044,177 @@ components:
     StatusDoPedido:
       type: string
       enum: [AGUARDANDO_PAGAMENTO, PAGO, NA_FILA, IMPRIMINDO, AGUARDANDO_POSTAGEM, AGUARDANDO_RETIRADA, ENVIADO, ENTREGUE, CANCELADO]
+    Remetente:
+      type: object
+      description: Quem envia os pacotes (RN-176). Antes da primeira configuração, os campos vêm vazios.
+      required: [nome, cpf, telefone, email, cep, logradouro, numero, complemento, bairro, cidade, uf]
+      properties:
+        nome:
+          type: string
+          maxLength: 100
+        cpf:
+          type: string
+          description: Só os dígitos.
+        telefone:
+          type: string
+          description: DDD e número, só os dígitos.
+        email:
+          type: string
+        cep:
+          type: string
+        logradouro:
+          type: string
+        numero:
+          type: string
+        complemento:
+          type: string
+        bairro:
+          type: string
+        cidade:
+          type: string
+        uf:
+          type: string
+    ConfiguracaoDaLoja:
+      type: object
+      required: [remetente, remetente_completo]
+      properties:
+        remetente:
+          $ref: "#/components/schemas/Remetente"
+        remetente_completo:
+          type: boolean
+          description: A etiqueta já pode sair com este remetente.
+    ConfiguracaoDaLojaEntrada:
+      type: object
+      required: [remetente]
+      properties:
+        remetente:
+          $ref: "#/components/schemas/Remetente"
+    Embalagem:
+      type: object
+      required: [id, nome, largura_mm, altura_mm, profundidade_mm, peso_g, atualizado_em]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        largura_mm:
+          type: integer
+        altura_mm:
+          type: integer
+        profundidade_mm:
+          type: integer
+        peso_g:
+          type: integer
+          description: Peso da caixa vazia.
+        atualizado_em:
+          type: string
+          format: date-time
+    EmbalagemEntrada:
+      type: object
+      required: [nome, largura_mm, altura_mm, profundidade_mm, peso_g]
+      properties:
+        nome:
+          type: string
+          minLength: 2
+          maxLength: 60
+        largura_mm:
+          type: integer
+          minimum: 1
+          maximum: 2000
+        altura_mm:
+          type: integer
+          minimum: 1
+          maximum: 2000
+        profundidade_mm:
+          type: integer
+          minimum: 1
+          maximum: 2000
+        peso_g:
+          type: integer
+          minimum: 0
+          maximum: 30000
+    PedidoDeEtiqueta:
+      type: object
+      required: [embalagem_id, peso_conteudo_g]
+      properties:
+        embalagem_id:
+          type: string
+          format: uuid
+        peso_conteudo_g:
+          type: integer
+          minimum: 1
+          description: O conteúdo pesado pelo admin, com plástico bolha e brindes. A etiqueta soma o peso da caixa vazia (RN-177).
+    Etiqueta:
+      type: object
+      required: [situacao, protocolo, codigo_rastreio, link_rastreio, custo_centavos, embalagem_nome, largura_mm, altura_mm, profundidade_mm, peso_conteudo_g, peso_total_g]
+      properties:
+        situacao:
+          type: string
+          enum: [NO_CARRINHO, PAGA, GERADA]
+          description: O passo da compra no Melhor Envio (RN-162).
+        protocolo:
+          type: string
+          nullable: true
+        codigo_rastreio:
+          type: string
+          nullable: true
+        link_rastreio:
+          type: string
+          nullable: true
+        custo_centavos:
+          type: integer
+          format: int64
+          nullable: true
+          description: O preço pago pela etiqueta, para o resultado do pedido (módulo 11).
+        embalagem_nome:
+          type: string
+        largura_mm:
+          type: integer
+        altura_mm:
+          type: integer
+        profundidade_mm:
+          type: integer
+        peso_conteudo_g:
+          type: integer
+        peso_total_g:
+          type: integer
+    DadosDaEtiqueta:
+      type: object
+      required: [etiqueta, peso_dos_itens_g]
+      properties:
+        etiqueta:
+          allOf:
+            - $ref: "#/components/schemas/Etiqueta"
+          nullable: true
+        peso_dos_itens_g:
+          type: integer
+          description: A soma dos pesos embalados cadastrados dos itens, só como referência (RN-177).
+    Rastreio:
+      type: object
+      required: [codigo, link, eventos]
+      properties:
+        codigo:
+          type: string
+        link:
+          type: string
+          format: uri
+          description: A página pública de rastreio, com o caminho completo do pacote.
+        eventos:
+          type: array
+          items:
+            type: object
+            required: [evento, ocorrido_em]
+            properties:
+              evento:
+                type: string
+                enum: [GERADA, POSTADA, ENTREGUE]
+              ocorrido_em:
+                type: string
+                format: date-time
     Pedido:
       type: object
-      required: [id, numero, numero_exibido, status, criado_em, cliente, entrega, frete, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, cupom_codigo, dias_producao, presente, texto_corrigivel, itens, historico, pagamento_expira_em, pago_em, parcelas, pode_cancelar, envio_previsto_em, nova_previsao_envio_em, atrasado]
+      required: [id, numero, numero_exibido, status, criado_em, cliente, entrega, frete, subtotal_centavos, desconto_centavos, desconto_pagamento_centavos, frete_centavos, embrulho_centavos, total_centavos, forma_pagamento, cupom_codigo, dias_producao, presente, texto_corrigivel, itens, historico, pagamento_expira_em, pago_em, parcelas, pode_cancelar, envio_previsto_em, nova_previsao_envio_em, atrasado, rastreio]
       properties:
         id:
           type: string
@@ -6759,6 +7310,11 @@ components:
         atrasado:
           type: boolean
           description: A previsão que vale passou e o pedido não foi enviado (RN-077).
+        rastreio:
+          allOf:
+            - $ref: "#/components/schemas/Rastreio"
+          nullable: true
+          description: Depois da etiqueta gerada (RN-163).
         itens:
           type: array
           items:
@@ -7509,3 +8065,8 @@ components:
         - ERR_ESTORNO_ACIMA_DO_PAGO
         - ERR_ASSINATURA_INVALIDA
         - ERR_TRANSICAO_INVALIDA
+        - ERR_REMETENTE_INCOMPLETO
+        - ERR_SALDO_INSUFICIENTE
+        - ERR_ETIQUETA_EM_GERACAO
+        - ERR_EMBALAGEM_NAO_ENCONTRADA
+        - ERR_NOME_EM_USO

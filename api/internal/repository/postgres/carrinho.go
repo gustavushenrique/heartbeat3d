@@ -142,3 +142,8 @@ func (r *CarrinhoRepo) CPFDoUsuario(ctx context.Context, id uuid.UUID) (string, 
 	}
 	return u.Cpf.String, nil
 }
+
+// RemetenteDaLoja lê o remetente da configuração, de onde a cotação parte (RN-176).
+func (r *CarrinhoRepo) RemetenteDaLoja(ctx context.Context) (domain.RemetenteDaLoja, error) {
+	return remetenteDaLoja(ctx, r.q)
+}

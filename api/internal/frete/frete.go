@@ -18,10 +18,11 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/domain"
 )
 
-// Cotador cota os pacotes de um carrinho para um CEP de destino. Devolve só as entregas: a
-// retirada e o frete grátis são regra da loja, aplicada por quem chama (RN-159, RN-161).
+// Cotador cota os pacotes de um carrinho de um CEP de origem para um de destino. Devolve só as
+// entregas: a retirada e o frete grátis são regra da loja, aplicada por quem chama (RN-159,
+// RN-161). A origem é o CEP do remetente da configuração (RN-176).
 type Cotador interface {
-	Cotar(ctx context.Context, cepDestino string, pacotes []domain.Pacote) ([]domain.OpcaoDeFrete, error)
+	Cotar(ctx context.Context, cepOrigem, cepDestino string, pacotes []domain.Pacote) ([]domain.OpcaoDeFrete, error)
 }
 
 const (
@@ -41,13 +42,13 @@ type ConfigMelhorEnvio struct {
 	Token string
 	// UserAgent é exigido pelo Melhor Envio: nome da aplicação e e-mail de contato técnico.
 	UserAgent string
-	// CEPOrigem é de onde o pacote sai.
-	CEPOrigem string
 	// Servicos são os ids dos serviços oferecidos (PAC 1, SEDEX 2, Jadlog .Package 3, ...).
 	Servicos []int
 }
 
-// MelhorEnvio é o cliente da cotação por produtos (POST /api/v2/me/shipment/calculate).
+// MelhorEnvio é o cliente da cotação por produtos (POST /api/v2/me/shipment/calculate) e da
+// etiqueta (etiqueta.go). O prazo é de cada chamada: quem cota é uma pessoa no carrinho, e quem
+// gera a etiqueta pode esperar mais.
 type MelhorEnvio struct {
 	cfg     ConfigMelhorEnvio
 	cliente *http.Client
@@ -56,7 +57,44 @@ type MelhorEnvio struct {
 // NewMelhorEnvio recebe a configuração já validada.
 func NewMelhorEnvio(cfg ConfigMelhorEnvio) *MelhorEnvio {
 	cfg.Endereco = strings.TrimRight(cfg.Endereco, "/")
-	return &MelhorEnvio{cfg: cfg, cliente: &http.Client{Timeout: prazoDaCotacao}}
+	return &MelhorEnvio{cfg: cfg, cliente: &http.Client{}}
+}
+
+// chamar faz uma requisição autenticada e devolve o status e o corpo, limitado. Falha de rede ou
+// de leitura vira ErrServicoIndisponivel; o status fica para quem chama interpretar.
+func (m *MelhorEnvio) chamar(ctx context.Context, prazo time.Duration, metodo, caminho string, corpo any) (int, []byte, error) {
+	if m.cfg.Token == "" {
+		return 0, nil, fmt.Errorf("%w: MELHORENVIO_TOKEN não configurado", domain.ErrServicoIndisponivel)
+	}
+	ctx, cancelar := context.WithTimeout(ctx, prazo)
+	defer cancelar()
+	var leitor io.Reader
+	if corpo != nil {
+		bruto, err := json.Marshal(corpo)
+		if err != nil {
+			return 0, nil, fmt.Errorf("montar a chamada ao melhor envio: %w", err)
+		}
+		leitor = bytes.NewReader(bruto)
+	}
+	requisicao, err := http.NewRequestWithContext(ctx, metodo, m.cfg.Endereco+caminho, leitor)
+	if err != nil {
+		return 0, nil, fmt.Errorf("montar a chamada ao melhor envio: %w", err)
+	}
+	requisicao.Header.Set("Accept", "application/json")
+	requisicao.Header.Set("Content-Type", "application/json")
+	requisicao.Header.Set("Authorization", "Bearer "+m.cfg.Token)
+	requisicao.Header.Set("User-Agent", m.cfg.UserAgent)
+
+	resposta, err := m.cliente.Do(requisicao)
+	if err != nil {
+		return 0, nil, fmt.Errorf("%w: melhor envio: %w", domain.ErrServicoIndisponivel, err)
+	}
+	defer resposta.Body.Close()
+	bruto, err := io.ReadAll(io.LimitReader(resposta.Body, tamanhoMaximoDaResposta))
+	if err != nil {
+		return 0, nil, fmt.Errorf("%w: ler a resposta do melhor envio: %w", domain.ErrServicoIndisponivel, err)
+	}
+	return resposta.StatusCode, bruto, nil
 }
 
 // decimal é um número que vai no JSON sem passar por float: dinheiro e peso nunca são float no
@@ -105,39 +143,17 @@ type servicoCotado struct {
 
 // Cotar pede a cotação ao Melhor Envio. Serviço que não atende o trecho volta com "error" e é
 // deixado de fora; sem nenhum, a lista sai vazia e a loja oferece só a retirada.
-func (m *MelhorEnvio) Cotar(ctx context.Context, cepDestino string, pacotes []domain.Pacote) ([]domain.OpcaoDeFrete, error) {
-	if m.cfg.Token == "" {
-		return nil, fmt.Errorf("%w: MELHORENVIO_TOKEN não configurado", domain.ErrServicoIndisponivel)
-	}
-	corpo, err := json.Marshal(m.montarPedido(cepDestino, pacotes))
+func (m *MelhorEnvio) Cotar(ctx context.Context, cepOrigem, cepDestino string, pacotes []domain.Pacote) ([]domain.OpcaoDeFrete, error) {
+	status, bruto, err := m.chamar(ctx, prazoDaCotacao, http.MethodPost, "/api/v2/me/shipment/calculate", m.montarPedido(cepOrigem, cepDestino, pacotes))
 	if err != nil {
-		return nil, fmt.Errorf("montar a cotação: %w", err)
+		return nil, err
 	}
-	requisicao, err := http.NewRequestWithContext(ctx, http.MethodPost, m.cfg.Endereco+"/api/v2/me/shipment/calculate", bytes.NewReader(corpo))
-	if err != nil {
-		return nil, fmt.Errorf("montar a cotação: %w", err)
-	}
-	requisicao.Header.Set("Accept", "application/json")
-	requisicao.Header.Set("Content-Type", "application/json")
-	requisicao.Header.Set("Authorization", "Bearer "+m.cfg.Token)
-	requisicao.Header.Set("User-Agent", m.cfg.UserAgent)
-
-	resposta, err := m.cliente.Do(requisicao)
-	if err != nil {
-		return nil, fmt.Errorf("%w: melhor envio: %w", domain.ErrServicoIndisponivel, err)
-	}
-	defer resposta.Body.Close()
-	bruto, err := io.ReadAll(io.LimitReader(resposta.Body, tamanhoMaximoDaResposta))
-	if err != nil {
-		return nil, fmt.Errorf("%w: ler a resposta do melhor envio: %w", domain.ErrServicoIndisponivel, err)
-	}
-
 	switch {
-	case resposta.StatusCode == http.StatusUnprocessableEntity && strings.Contains(string(bruto), "to.postal_code"):
+	case status == http.StatusUnprocessableEntity && strings.Contains(string(bruto), "to.postal_code"):
 		// O destino é o único dado que vem do cliente; o resto é nosso e já foi conferido.
 		return nil, domain.ErrCEPInvalido
-	case resposta.StatusCode != http.StatusOK:
-		return nil, fmt.Errorf("%w: melhor envio respondeu %d: %s", domain.ErrServicoIndisponivel, resposta.StatusCode, resumo(bruto))
+	case status != http.StatusOK:
+		return nil, fmt.Errorf("%w: melhor envio respondeu %d: %s", domain.ErrServicoIndisponivel, status, resumo(bruto))
 	}
 
 	var servicos []servicoCotado
@@ -164,18 +180,18 @@ func (m *MelhorEnvio) Cotar(ctx context.Context, cepDestino string, pacotes []do
 	if len(opcoes) == 0 && len(servicos) > 0 {
 		// Nenhum serviço atende: a loja oferece só a retirada. Se acontece com todo CEP, o mais
 		// provável é a origem (CEP geral de cidade é recusado pelas transportadoras).
-		slog.WarnContext(ctx, "nenhum serviço de frete atende o trecho", "origem", m.cfg.CEPOrigem, "destino", cepDestino)
+		slog.WarnContext(ctx, "nenhum serviço de frete atende o trecho", "origem", cepOrigem, "destino", cepDestino)
 	}
 	return opcoes, nil
 }
 
-func (m *MelhorEnvio) montarPedido(cepDestino string, pacotes []domain.Pacote) pedidoDeCotacao {
+func (m *MelhorEnvio) montarPedido(cepOrigem, cepDestino string, pacotes []domain.Pacote) pedidoDeCotacao {
 	servicos := make([]string, 0, len(m.cfg.Servicos))
 	for _, s := range m.cfg.Servicos {
 		servicos = append(servicos, strconv.Itoa(s))
 	}
 	pedido := pedidoDeCotacao{
-		De: cepDoPedido{CEP: m.cfg.CEPOrigem}, Para: cepDoPedido{CEP: cepDestino},
+		De: cepDoPedido{CEP: cepOrigem}, Para: cepDoPedido{CEP: cepDestino},
 		Servicos: strings.Join(servicos, ","),
 	}
 	for _, p := range pacotes {
@@ -184,8 +200,8 @@ func (m *MelhorEnvio) montarPedido(cepDestino string, pacotes []domain.Pacote) p
 			ID: p.Ref,
 			// A API recebe centímetros inteiros: arredonda para cima, porque a caixa não encolhe.
 			Largura: cm(e.LarguraMm), Altura: cm(e.AlturaMm), Comprimento: cm(e.ProfundidadeMm),
-			Peso:           decimal(fmt.Sprintf("%d.%03d", e.PesoG/1000, e.PesoG%1000)),
-			ValorDeclarado: decimal(fmt.Sprintf("%d.%02d", p.ValorDeclaradoCentavos/100, p.ValorDeclaradoCentavos%100)),
+			Peso:           quilos(e.PesoG),
+			ValorDeclarado: reais(p.ValorDeclaradoCentavos),
 			Quantidade:     p.Quantidade,
 		})
 	}
@@ -193,6 +209,12 @@ func (m *MelhorEnvio) montarPedido(cepDestino string, pacotes []domain.Pacote) p
 }
 
 func cm(mm int32) int32 { return (mm + 9) / 10 }
+
+// quilos escreve gramas como quilos com três casas ("0.250"), sem float.
+func quilos(g int32) decimal { return decimal(fmt.Sprintf("%d.%03d", g/1000, g%1000)) }
+
+// reais escreve centavos como reais com duas casas ("99.90"), sem float.
+func reais(c int64) decimal { return decimal(fmt.Sprintf("%d.%02d", c/100, c%100)) }
 
 // centavos lê um valor em reais ("37.79", "37.7" ou 37.79) sem passar por float.
 func centavos(bruto json.RawMessage) (int64, bool) {

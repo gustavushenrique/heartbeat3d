@@ -192,6 +192,25 @@ export const definirNovaPrevisao = (id: string, data: string, motivo: string) =>
 export const contadoresDoAdmin = (signal?: AbortSignal) => request<{ a_produzir: number; atrasados: number }>('/v1/admin/contadores', { signal });
 export const resumoDosPagamentos = (id: string, signal?: AbortSignal) =>
   request<ResumoDosPagamentos>(`/v1/admin/pedidos/${encodeURIComponent(id)}/pagamentos`, { signal });
+// Módulo 9.2: a etiqueta, a configuração da loja e as embalagens.
+export type Remetente = Esquemas['Remetente'];
+export type ConfiguracaoDaLoja = Esquemas['ConfiguracaoDaLoja'];
+export type Embalagem = Esquemas['Embalagem'];
+export type EmbalagemEntrada = Esquemas['EmbalagemEntrada'];
+export type Etiqueta = Esquemas['Etiqueta'];
+export type DadosDaEtiqueta = Esquemas['DadosDaEtiqueta'];
+export type Rastreio = Esquemas['Rastreio'];
+export const configuracaoDaLoja = (signal?: AbortSignal) => request<ConfiguracaoDaLoja>('/v1/admin/configuracao', { signal });
+export const salvarConfiguracaoDaLoja = (remetente: Remetente) => request<ConfiguracaoDaLoja>('/v1/admin/configuracao', { method: 'PUT', body: { remetente } });
+export const listarEmbalagens = (signal?: AbortSignal) => request<Embalagem[]>('/v1/admin/embalagens', { signal });
+export const criarEmbalagem = (corpo: EmbalagemEntrada) => request<Embalagem>('/v1/admin/embalagens', { method: 'POST', body: corpo });
+export const atualizarEmbalagem = (id: string, corpo: EmbalagemEntrada) =>
+  request<Embalagem>(`/v1/admin/embalagens/${encodeURIComponent(id)}`, { method: 'PUT', body: corpo });
+export const excluirEmbalagem = (id: string) => request<null>(`/v1/admin/embalagens/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const etiquetaDoPedido = (id: string, signal?: AbortSignal) => request<DadosDaEtiqueta>(`/v1/admin/pedidos/${encodeURIComponent(id)}/etiqueta`, { signal });
+export const gerarEtiqueta = (id: string, corpo: { embalagem_id: string; peso_conteudo_g: number }) =>
+  request<PedidoDoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(id)}/etiqueta`, { method: 'POST', body: corpo });
+export const linkDaEtiqueta = (id: string) => request<{ url: string }>(`/v1/admin/pedidos/${encodeURIComponent(id)}/etiqueta/impressao`);
 /** RN-083: a chave de idempotência evita estornar duas vezes no clique repetido. */
 export const estornarPedido = (id: string, corpo: { valor_centavos: number; inclui_frete: boolean; motivo: string; comprovante?: string }, chave: string) =>
   request<Estorno>(`/v1/admin/pedidos/${encodeURIComponent(id)}/estornos${corpo.comprovante ? '/manual' : ''}`, {

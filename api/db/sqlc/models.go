@@ -79,6 +79,22 @@ type CodigoVerificacao struct {
 	CriadoEm     time.Time
 }
 
+type ConfiguracaoLoja struct {
+	ID                   int16
+	RemetenteNome        pgtype.Text
+	RemetenteCpf         pgtype.Text
+	RemetenteTelefone    pgtype.Text
+	RemetenteEmail       pgtype.Text
+	RemetenteCep         pgtype.Text
+	RemetenteLogradouro  pgtype.Text
+	RemetenteNumero      pgtype.Text
+	RemetenteComplemento pgtype.Text
+	RemetenteBairro      pgtype.Text
+	RemetenteCidade      pgtype.Text
+	RemetenteUf          pgtype.Text
+	AtualizadoEm         time.Time
+}
+
 type CorFilamento struct {
 	ID           uuid.UUID
 	Slug         string
@@ -172,6 +188,18 @@ type EmailSaida struct {
 	AtualizadoEm       time.Time
 }
 
+type Embalagem struct {
+	ID             uuid.UUID
+	Nome           string
+	LarguraMm      int32
+	AlturaMm       int32
+	ProfundidadeMm int32
+	PesoG          int32
+	CriadoEm       time.Time
+	AtualizadoEm   time.Time
+	ExcluidoEm     pgtype.Timestamptz
+}
+
 type Endereco struct {
 	ID           uuid.UUID
 	UsuarioID    uuid.UUID
@@ -205,6 +233,25 @@ type Estorno struct {
 	ChaveIdempotencia     uuid.UUID
 	CriadoEm              time.Time
 	AtualizadoEm          time.Time
+}
+
+type Etiquetum struct {
+	ID             uuid.UUID
+	PedidoID       uuid.UUID
+	Situacao       string
+	EnvioID        string
+	Protocolo      pgtype.Text
+	CodigoRastreio pgtype.Text
+	CustoCentavos  pgtype.Int8
+	EmbalagemNome  string
+	LarguraMm      int32
+	AlturaMm       int32
+	ProfundidadeMm int32
+	PesoConteudoG  int32
+	PesoTotalG     int32
+	CriadoPor      uuid.UUID
+	CriadoEm       time.Time
+	AtualizadoEm   time.Time
 }
 
 type EventoAuditorium struct {
@@ -465,6 +512,14 @@ type PedidoItem struct {
 	CriadoEm                  time.Time
 	AtualizadoEm              time.Time
 	DescontoPagamentoCentavos int64
+}
+
+type PedidoRastreio struct {
+	ID         uuid.UUID
+	PedidoID   uuid.UUID
+	Evento     string
+	OcorridoEm time.Time
+	CriadoEm   time.Time
 }
 
 type Produto struct {

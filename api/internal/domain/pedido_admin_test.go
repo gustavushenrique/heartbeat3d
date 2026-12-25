@@ -38,12 +38,21 @@ func TestAtrasado(t *testing.T) {
 }
 
 func TestAcoesDoAdmin(t *testing.T) {
-	assert.True(t, AdminPodeMudar(PedidoNaFila, PedidoImprimindo))
-	assert.True(t, AdminPodeMudar(PedidoPago, PedidoCancelado))
-	assert.True(t, AdminPodeMudar(PedidoAguardandoRetirada, PedidoEntregue))
-	assert.False(t, AdminPodeMudar(PedidoAguardandoPagamento, PedidoPago), "pago é do gateway")
-	assert.False(t, AdminPodeMudar(PedidoImprimindo, PedidoCancelado), "impresso não cancela")
-	assert.False(t, AdminPodeMudar(PedidoImprimindo, PedidoEnviado), "envio é da 9.2")
+	em := func(s StatusPedido, servico string) Pedido {
+		return Pedido{Status: s, Frete: OpcaoDeFrete{Servico: servico}}
+	}
+	assert.True(t, em(PedidoNaFila, "ENTREGA").AdminPodeMudarPara(PedidoImprimindo))
+	assert.True(t, em(PedidoPago, "ENTREGA").AdminPodeMudarPara(PedidoCancelado))
+	assert.True(t, em(PedidoAguardandoRetirada, ServicoRetirada).AdminPodeMudarPara(PedidoEntregue))
+	assert.False(t, em(PedidoAguardandoPagamento, "ENTREGA").AdminPodeMudarPara(PedidoPago), "pago é do gateway")
+	assert.False(t, em(PedidoImprimindo, "ENTREGA").AdminPodeMudarPara(PedidoCancelado), "impresso não cancela")
+	assert.False(t, em(PedidoImprimindo, "ENTREGA").AdminPodeMudarPara(PedidoEnviado), "a postagem é do rastreio")
+
+	// RN-162, RN-164: impresso, a entrega pede a etiqueta e a retirada fica pronta.
+	assert.Equal(t, []StatusPedido{PedidoAguardandoPostagem}, em(PedidoImprimindo, "ENTREGA").AcoesDoAdmin())
+	assert.False(t, em(PedidoImprimindo, "ENTREGA").AdminPodeMudarPara(PedidoAguardandoPostagem), "só com a etiqueta")
+	assert.True(t, em(PedidoImprimindo, ServicoRetirada).AdminPodeMudarPara(PedidoAguardandoRetirada))
+	assert.False(t, em(PedidoImprimindo, ServicoRetirada).AdminPodeMudarPara(PedidoAguardandoPostagem))
 }
 
 func TestConferirNovaPrevisao(t *testing.T) {

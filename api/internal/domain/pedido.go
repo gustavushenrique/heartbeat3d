@@ -317,7 +317,9 @@ type Pedido struct {
 	// atraso (RN-077). Dias inteiros, à meia-noite em UTC.
 	EnvioPrevistoEm     *time.Time
 	NovaPrevisaoEnvioEm *time.Time
-	CriadoEm            time.Time
+	// Rastreio é o código e os eventos da entrega, depois da etiqueta gerada (RN-163).
+	Rastreio *RastreioDoPedido
+	CriadoEm time.Time
 }
 
 // TotalCentavos segue o CHECK da tabela: subtotal menos os descontos, mais frete e embrulho.

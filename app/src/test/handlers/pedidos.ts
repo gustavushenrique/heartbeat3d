@@ -13,6 +13,10 @@ import type {
   Pedido,
   PedidoCriado,
   PedidoDoAdmin,
+  ConfiguracaoDaLoja,
+  Embalagem,
+  Etiqueta,
+  Remetente,
   ResumoDosPagamentos,
   StatusDoPedido,
 } from '@/api/endpoints';
@@ -37,15 +41,67 @@ interface Guardado {
   estornos?: Estorno[];
 }
 
-/** RN-077: as mudanças que o admin faz à mão em cada status (as do envio entram na 9.2). */
-const ACOES: Partial<Record<StatusDoPedido, StatusDoPedido[]>> = {
-  PAGO: ['CANCELADO'],
-  NA_FILA: ['IMPRIMINDO', 'CANCELADO'],
-  AGUARDANDO_RETIRADA: ['ENTREGUE'],
-};
+/** RN-077: as mudanças que o admin faz em cada status. Impresso, a entrega pede a etiqueta e a retirada fica pronta (RN-162, RN-164). */
+function acoesDe(p: Pedido): StatusDoPedido[] {
+  switch (p.status) {
+    case 'PAGO':
+      return ['CANCELADO'];
+    case 'NA_FILA':
+      return ['IMPRIMINDO', 'CANCELADO'];
+    case 'IMPRIMINDO':
+      return [p.frete.servico === 'RETIRADA' ? 'AGUARDANDO_RETIRADA' : 'AGUARDANDO_POSTAGEM'];
+    case 'AGUARDANDO_RETIRADA':
+      return ['ENTREGUE'];
+    default:
+      return [];
+  }
+}
 
 function doAdmin(g: Guardado): PedidoDoAdmin {
-  return { ...g.pedido, cliente_cpf: '52998224725', cliente_telefone: '34991234567', cpf_em_outra_conta: false, acoes: ACOES[g.pedido.status] ?? [] };
+  return { ...g.pedido, cliente_cpf: '52998224725', cliente_telefone: '34991234567', cpf_em_outra_conta: false, acoes: acoesDe(g.pedido) };
+}
+
+// Módulo 9.2: a configuração da loja, as embalagens e as etiquetas, em memória.
+const REMETENTE_VAZIO: Remetente = { nome: '', cpf: '', telefone: '', email: '', cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
+let remetente: Remetente = REMETENTE_VAZIO;
+let embalagens: Embalagem[] = [];
+let etiquetas = new Map<string, Etiqueta>();
+let semSaldo = false;
+const remetenteCompleto = (r: Remetente) => Object.entries(r).every(([k, v]) => k === 'complemento' || v !== '');
+
+/** O admin já configurou o remetente e cadastrou a Caixa P (RN-176, RN-177). */
+export function envioConfiguradoDeTeste() {
+  remetente = { ...REMETENTE_VAZIO, nome: 'Rafael Lima', cpf: '52998224725', telefone: '34991234567', email: 'rafael@exemplo.com', cep: '38400100', logradouro: 'Avenida Afonso Pena', numero: '100', bairro: 'Centro', cidade: 'Uberlândia', uf: 'MG' };
+  embalagens = [{ id: '019f2000-0000-7000-8000-000000000001', nome: 'Caixa P', largura_mm: 251, altura_mm: 50, profundidade_mm: 160, peso_g: 120, atualizado_em: '2026-11-22T12:00:00Z' }];
+}
+
+/** O pedido vira retirada em Uberlândia, sem endereço (RN-161). */
+export function retiradaDeTeste(id: string) {
+  const g = pedidos.find((p) => p.pedido.id === id);
+  if (g) g.pedido = { ...g.pedido, entrega: null, frete: { ...g.pedido.frete, id: 'retirada', servico: 'RETIRADA', transportadora: '', nome: 'Retirada em Uberlândia', prazo_dias: null } };
+}
+
+/** A próxima compra de etiqueta esbarra na falta de saldo (RN-178). */
+export const semSaldoNoMelhorEnvioDeTeste = (sem = true) => {
+  semSaldo = sem;
+};
+
+/** O pacote foi postado: o rastreio leva o pedido a ENVIADO (RN-163). */
+export function postarPedidoDeTeste(id: string) {
+  const g = pedidos.find((p) => p.pedido.id === id);
+  if (!g) return;
+  g.pedido = {
+    ...g.pedido,
+    status: 'ENVIADO',
+    rastreio: {
+      codigo: 'PY65024198BR',
+      link: 'https://www.melhorrastreio.com.br/rastreio/PY65024198BR',
+      eventos: [
+        { evento: 'GERADA', ocorrido_em: '2026-11-23T01:03:37Z' },
+        { evento: 'POSTADA', ocorrido_em: '2026-11-24T14:00:00Z' },
+      ],
+    },
+  };
 }
 
 /** Tira o texto digitado dos itens, como se o cliente tivesse deixado o padrão da placa (RN-075). */
@@ -94,6 +150,7 @@ function exemplo(id: string, numero: number, nome: string, email: string, token:
     envio_previsto_em: '2026-11-18',
     nova_previsao_envio_em: null,
     atrasado: false,
+    rastreio: null,
     itens: [
       {
         id: `${id.slice(0, -4)}0001`,
@@ -134,6 +191,10 @@ export function resetPedidosDeTeste() {
   ];
   numero = 0;
   recusarProximo = null;
+  remetente = REMETENTE_VAZIO;
+  embalagens = [];
+  etiquetas = new Map();
+  semSaldo = false;
 }
 resetPedidosDeTeste();
 
@@ -299,6 +360,7 @@ export const pedidosDeTeste = [
       envio_previsto_em: null,
       nova_previsao_envio_em: null,
       atrasado: false,
+      rastreio: null,
       itens,
       historico: [{ status_anterior: null, status_novo: 'AGUARDANDO_PAGAMENTO', observacao: 'Pedido criado', criado_em: new Date().toISOString() }],
     };
@@ -429,7 +491,7 @@ export const pedidosDeTeste = [
     const g = pedidos.find((p) => p.pedido.id === params.id);
     if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
     const { status } = (await request.json()) as { status: StatusDoPedido };
-    if (!(ACOES[g.pedido.status] ?? []).includes(status)) return falha(422, 'ERR_TRANSICAO_INVALIDA', 'Essa mudança de status não é possível agora. Recarregue o pedido');
+    if (status === 'AGUARDANDO_POSTAGEM' || !acoesDe(g.pedido).includes(status)) return falha(422, 'ERR_TRANSICAO_INVALIDA', 'Essa mudança de status não é possível agora. Recarregue o pedido');
     mudarStatusDeTeste(g.pedido.id, status);
     return ok(doAdmin(g));
   }),
@@ -441,6 +503,78 @@ export const pedidosDeTeste = [
     if (!data) return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos: { data: 'Escolha uma data válida' } });
     g.pedido = { ...g.pedido, nova_previsao_envio_em: data, atrasado: false };
     return ok(doAdmin(g));
+  }),
+
+  // Módulo 9.2: a etiqueta, a configuração e as embalagens.
+  http.get(`${V1}/admin/pedidos/:id/etiqueta`, ({ params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+    return ok({ etiqueta: etiquetas.get(g.pedido.id) ?? null, peso_dos_itens_g: 460 });
+  }),
+
+  http.post(`${V1}/admin/pedidos/:id/etiqueta`, async ({ request, params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+    if (g.pedido.status !== 'IMPRIMINDO' || g.pedido.frete.servico === 'RETIRADA') return falha(422, 'ERR_TRANSICAO_INVALIDA', 'Essa mudança de status não é possível agora. Recarregue o pedido');
+    if (!remetenteCompleto(remetente)) return falha(422, 'ERR_REMETENTE_INCOMPLETO', 'Preencha o remetente na configuração da loja antes de gerar a etiqueta');
+    const { embalagem_id, peso_conteudo_g } = (await request.json()) as { embalagem_id: string; peso_conteudo_g: number };
+    const caixa = embalagens.find((e) => e.id === embalagem_id);
+    if (!caixa) return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos: { embalagem_id: 'Escolha uma das embalagens cadastradas' } });
+    if (!peso_conteudo_g || peso_conteudo_g < 1) return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos: { peso_conteudo_g: 'Informe o peso do conteúdo, em gramas' } });
+    const base: Etiqueta = {
+      situacao: 'NO_CARRINHO', protocolo: 'ORD-1', codigo_rastreio: null, link_rastreio: null, custo_centavos: 1874, embalagem_nome: caixa.nome,
+      largura_mm: caixa.largura_mm, altura_mm: caixa.altura_mm, profundidade_mm: caixa.profundidade_mm, peso_conteudo_g, peso_total_g: peso_conteudo_g + caixa.peso_g,
+    };
+    if (semSaldo) {
+      etiquetas.set(g.pedido.id, base);
+      return falha(422, 'ERR_SALDO_INSUFICIENTE', 'Sem saldo no Melhor Envio. Inclua saldo no painel do Melhor Envio e gere a etiqueta de novo');
+    }
+    etiquetas.set(g.pedido.id, { ...base, situacao: 'GERADA', codigo_rastreio: 'PY65024198BR', link_rastreio: 'https://www.melhorrastreio.com.br/rastreio/PY65024198BR' });
+    g.pedido = { ...g.pedido, status: 'AGUARDANDO_POSTAGEM', texto_corrigivel: false, pode_cancelar: false };
+    return ok(doAdmin(g));
+  }),
+
+  http.get(`${V1}/admin/pedidos/:id/etiqueta/impressao`, ({ params }) =>
+    etiquetas.get(String(params.id))?.situacao === 'GERADA'
+      ? ok({ url: 'https://sandbox.melhorenvio.com.br/imprimir/teste' })
+      : falha(409, 'ERR_ETIQUETA_EM_GERACAO', 'A etiqueta está paga, e o Melhor Envio ainda está gerando'),
+  ),
+
+  http.get(`${V1}/admin/configuracao`, () => ok({ remetente, remetente_completo: remetenteCompleto(remetente) } satisfies ConfiguracaoDaLoja)),
+
+  http.put(`${V1}/admin/configuracao`, async ({ request }) => {
+    const { remetente: novo } = (await request.json()) as { remetente: Remetente };
+    const campos: Record<string, string> = {};
+    if (novo.cpf.replace(/\D/g, '').length !== 11) campos.cpf = 'CPF inválido';
+    for (const k of ['nome', 'logradouro', 'numero', 'bairro', 'cidade'] as const) if (!novo[k].trim()) campos[k] = 'Obrigatório';
+    if (Object.keys(campos).length) return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos });
+    remetente = { ...novo, cpf: novo.cpf.replace(/\D/g, ''), cep: novo.cep.replace(/\D/g, ''), telefone: novo.telefone.replace(/\D/g, ''), uf: novo.uf.toUpperCase() };
+    return ok({ remetente, remetente_completo: remetenteCompleto(remetente) } satisfies ConfiguracaoDaLoja);
+  }),
+
+  http.get(`${V1}/admin/embalagens`, () => ok(embalagens)),
+
+  http.post(`${V1}/admin/embalagens`, async ({ request }) => {
+    const corpo = (await request.json()) as Omit<Embalagem, 'id' | 'atualizado_em'>;
+    if (embalagens.some((e) => e.nome.toLowerCase() === corpo.nome.trim().toLowerCase())) return falha(409, 'ERR_NOME_EM_USO', 'Já existe uma embalagem com esse nome', { campos: { nome: 'Já existe uma embalagem com esse nome' } });
+    const nova: Embalagem = { ...corpo, nome: corpo.nome.trim(), id: `019f2000-0000-7000-8000-${String(embalagens.length + 2).padStart(12, '0')}`, atualizado_em: new Date().toISOString() };
+    embalagens = [...embalagens, nova];
+    return ok(nova, 201);
+  }),
+
+  http.put(`${V1}/admin/embalagens/:id`, async ({ request, params }) => {
+    const corpo = (await request.json()) as Omit<Embalagem, 'id' | 'atualizado_em'>;
+    const i = embalagens.findIndex((e) => e.id === params.id);
+    if (i < 0) return falha(404, 'ERR_EMBALAGEM_NAO_ENCONTRADA', 'Embalagem não encontrada');
+    const salva: Embalagem = { ...embalagens[i]!, ...corpo, atualizado_em: new Date().toISOString() };
+    embalagens = embalagens.map((e, j) => (j === i ? salva : e));
+    return ok(salva);
+  }),
+
+  http.delete(`${V1}/admin/embalagens/:id`, ({ params }) => {
+    if (!embalagens.some((e) => e.id === params.id)) return falha(404, 'ERR_EMBALAGEM_NAO_ENCONTRADA', 'Embalagem não encontrada');
+    embalagens = embalagens.filter((e) => e.id !== params.id);
+    return ok(null);
   }),
 
   http.get(`${V1}/admin/contadores`, () =>

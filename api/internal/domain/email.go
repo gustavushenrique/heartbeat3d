@@ -21,6 +21,7 @@ const (
 	EmailPedidoCancelado    TipoEmail = "PEDIDO_CANCELADO"
 	EmailEstornoFeito       TipoEmail = "ESTORNO_FEITO"
 	EmailPrevisaoAtualizada TipoEmail = "PREVISAO_ATUALIZADA"
+	EmailProntoParaRetirada TipoEmail = "PRONTO_PARA_RETIRADA"
 	EmailChamadoRespondido  TipoEmail = "CHAMADO_RESPONDIDO"
 	EmailProdutoDisponivel  TipoEmail = "PRODUTO_DISPONIVEL"
 	EmailOrcamentoNovo      TipoEmail = "ORCAMENTO_NOVO"

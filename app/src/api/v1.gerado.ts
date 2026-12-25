@@ -1209,6 +1209,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/pedidos/{id}/etiqueta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Etiqueta do pedido
+         * @description A etiqueta, se já existe, e a soma dos pesos embalados dos itens, como referência para pesar (RN-177).
+         */
+        get: operations["etiquetaDoPedido"];
+        put?: never;
+        /**
+         * Gerar a etiqueta
+         * @description Compra e gera a etiqueta no Melhor Envio com a caixa e o peso informados, e leva o pedido de IMPRIMINDO a AGUARDANDO_POSTAGEM (RN-162, RN-177). De novo, continua do passo que falhou sem comprar outra. Erros: ERR_TRANSICAO_INVALIDA, ERR_REMETENTE_INCOMPLETO, ERR_SALDO_INSUFICIENTE (RN-178), ERR_ETIQUETA_EM_GERACAO, ERR_SERVICO_INDISPONIVEL.
+         */
+        post: operations["gerarEtiqueta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pedidos/{id}/etiqueta/impressao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Link do PDF da etiqueta
+         * @description O endereço do PDF no Melhor Envio, que abre sem login.
+         */
+        get: operations["impressaoDaEtiqueta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/configuracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Configuração da loja
+         * @description O remetente da etiqueta (RN-176).
+         */
+        get: operations["configuracaoDaLoja"];
+        /**
+         * Salvar a configuração da loja
+         * @description O remetente, salvo inteiro e conferido (RN-176). O CEP dele vira a origem da cotação.
+         */
+        put: operations["salvarConfiguracaoDaLoja"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/embalagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Embalagens
+         * @description As caixas da loja, da menor para a maior (RN-177).
+         */
+        get: operations["listarEmbalagens"];
+        put?: never;
+        /** Cadastrar embalagem */
+        post: operations["criarEmbalagem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/embalagens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Salvar embalagem
+         * @description A etiqueta já comprada guarda cópia da caixa e não muda.
+         */
+        put: operations["atualizarEmbalagem"];
+        post?: never;
+        /**
+         * Excluir embalagem
+         * @description Exclusão lógica, e a caixa some da escolha na etiqueta.
+         */
+        delete: operations["excluirEmbalagem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/pedidos/{id}/pagamentos": {
         parameters: {
             query?: never;
@@ -2639,6 +2752,95 @@ export interface components {
         };
         /** @enum {string} */
         StatusDoPedido: "AGUARDANDO_PAGAMENTO" | "PAGO" | "NA_FILA" | "IMPRIMINDO" | "AGUARDANDO_POSTAGEM" | "AGUARDANDO_RETIRADA" | "ENVIADO" | "ENTREGUE" | "CANCELADO";
+        /** @description Quem envia os pacotes (RN-176). Antes da primeira configuração, os campos vêm vazios. */
+        Remetente: {
+            nome: string;
+            /** @description Só os dígitos. */
+            cpf: string;
+            /** @description DDD e número, só os dígitos. */
+            telefone: string;
+            email: string;
+            cep: string;
+            logradouro: string;
+            numero: string;
+            complemento: string;
+            bairro: string;
+            cidade: string;
+            uf: string;
+        };
+        ConfiguracaoDaLoja: {
+            remetente: components["schemas"]["Remetente"];
+            /** @description A etiqueta já pode sair com este remetente. */
+            remetente_completo: boolean;
+        };
+        ConfiguracaoDaLojaEntrada: {
+            remetente: components["schemas"]["Remetente"];
+        };
+        Embalagem: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            largura_mm: number;
+            altura_mm: number;
+            profundidade_mm: number;
+            /** @description Peso da caixa vazia. */
+            peso_g: number;
+            /** Format: date-time */
+            atualizado_em: string;
+        };
+        EmbalagemEntrada: {
+            nome: string;
+            largura_mm: number;
+            altura_mm: number;
+            profundidade_mm: number;
+            peso_g: number;
+        };
+        PedidoDeEtiqueta: {
+            /** Format: uuid */
+            embalagem_id: string;
+            /** @description O conteúdo pesado pelo admin, com plástico bolha e brindes. A etiqueta soma o peso da caixa vazia (RN-177). */
+            peso_conteudo_g: number;
+        };
+        Etiqueta: {
+            /**
+             * @description O passo da compra no Melhor Envio (RN-162).
+             * @enum {string}
+             */
+            situacao: "NO_CARRINHO" | "PAGA" | "GERADA";
+            protocolo: string | null;
+            codigo_rastreio: string | null;
+            link_rastreio: string | null;
+            /**
+             * Format: int64
+             * @description O preço pago pela etiqueta, para o resultado do pedido (módulo 11).
+             */
+            custo_centavos: number | null;
+            embalagem_nome: string;
+            largura_mm: number;
+            altura_mm: number;
+            profundidade_mm: number;
+            peso_conteudo_g: number;
+            peso_total_g: number;
+        };
+        DadosDaEtiqueta: {
+            etiqueta: components["schemas"]["Etiqueta"] | null;
+            /** @description A soma dos pesos embalados cadastrados dos itens, só como referência (RN-177). */
+            peso_dos_itens_g: number;
+        };
+        Rastreio: {
+            codigo: string;
+            /**
+             * Format: uri
+             * @description A página pública de rastreio, com o caminho completo do pacote.
+             */
+            link: string;
+            eventos: {
+                /** @enum {string} */
+                evento: "GERADA" | "POSTADA" | "ENTREGUE";
+                /** Format: date-time */
+                ocorrido_em: string;
+            }[];
+        };
         Pedido: {
             /** Format: uuid */
             id: string;
@@ -2700,6 +2902,8 @@ export interface components {
             nova_previsao_envio_em: string | null;
             /** @description A previsão que vale passou e o pedido não foi enviado (RN-077). */
             atrasado: boolean;
+            /** @description Depois da etiqueta gerada (RN-163). */
+            rastreio: components["schemas"]["Rastreio"] | null;
             itens: components["schemas"]["ItemDoPedido"][];
             historico: {
                 status_anterior: string | null;
@@ -3075,7 +3279,7 @@ export interface components {
          * @description Código técnico do erro. Cada módulo acrescenta os dele.
          * @enum {string}
          */
-        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO" | "ERR_PRODUTO_INCOMPLETO" | "ERR_PAGAMENTO_JA_INICIADO" | "ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO" | "ERR_PARCELAS_INVALIDAS" | "ERR_CARTAO_INVALIDO" | "ERR_CANCELAMENTO_NAO_PERMITIDO" | "ERR_SEM_PAGAMENTO_APROVADO" | "ERR_ESTORNO_ACIMA_DO_PAGO" | "ERR_ASSINATURA_INVALIDA" | "ERR_TRANSICAO_INVALIDA";
+        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO" | "ERR_PRODUTO_INCOMPLETO" | "ERR_PAGAMENTO_JA_INICIADO" | "ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO" | "ERR_PARCELAS_INVALIDAS" | "ERR_CARTAO_INVALIDO" | "ERR_CANCELAMENTO_NAO_PERMITIDO" | "ERR_SEM_PAGAMENTO_APROVADO" | "ERR_ESTORNO_ACIMA_DO_PAGO" | "ERR_ASSINATURA_INVALIDA" | "ERR_TRANSICAO_INVALIDA" | "ERR_REMETENTE_INCOMPLETO" | "ERR_SALDO_INSUFICIENTE" | "ERR_ETIQUETA_EM_GERACAO" | "ERR_EMBALAGEM_NAO_ENCONTRADA" | "ERR_NOME_EM_USO";
     };
     responses: {
         /** @description Árvore de categorias, com a contagem de produtos à venda. */
@@ -5629,6 +5833,312 @@ export interface operations {
             };
             401: components["responses"]["Recusada"];
             403: components["responses"]["Recusada"];
+        };
+    };
+    etiquetaDoPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A etiqueta e o peso de referência. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["DadosDaEtiqueta"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+        };
+    };
+    gerarEtiqueta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeEtiqueta"];
+            };
+        };
+        responses: {
+            /** @description O pedido, aguardando a postagem. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PedidoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    impressaoDaEtiqueta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: {
+                            /** Format: uri */
+                            url: string;
+                        };
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            503: components["responses"]["Recusada"];
+        };
+    };
+    configuracaoDaLoja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A configuração. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ConfiguracaoDaLoja"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+        };
+    };
+    salvarConfiguracaoDaLoja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfiguracaoDaLojaEntrada"];
+            };
+        };
+        responses: {
+            /** @description A configuração salva. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ConfiguracaoDaLoja"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+        };
+    };
+    listarEmbalagens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description As embalagens. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["Embalagem"][];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+        };
+    };
+    criarEmbalagem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmbalagemEntrada"];
+            };
+        };
+        responses: {
+            /** @description A embalagem cadastrada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["Embalagem"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+        };
+    };
+    atualizarEmbalagem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmbalagemEntrada"];
+            };
+        };
+        responses: {
+            /** @description A embalagem salva. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["Embalagem"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
+        };
+    };
+    excluirEmbalagem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excluída. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        /** @enum {object|null} */
+                        data: never | null;
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
         };
     };
     pagamentosDoPedido: {

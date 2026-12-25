@@ -1,10 +1,12 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import type { PedidoDoAdmin, ResumoDosPagamentos, StatusDoPedido } from '@/api/endpoints';
 import { Badge, Button, CampoDeData, Icon, Modal, ProductVisual } from '@/components/ds';
 import { notify, notifyFromProblem } from '@/components/Toast';
+import { useEmbalagens, useEtiquetaDoPedido, useGerarEtiqueta, useLinkDaEtiqueta } from '@/features/admin/envio/consultas';
 import { useEstornar, useMudarStatus, useNovaPrevisao, usePagamentosDoPedido, usePedidoDoAdmin } from '@/features/admin/pedidos/consultas';
+import { Alert } from '@/features/admin/produtos/pecas';
 import { dataCurta, diaPorExtenso, hojeEmBrasilia } from '@/lib/datas';
 import { StatusDoPedidoBadge } from '@/features/pedidos/status';
 import { formatMoney } from '@/lib/format';
@@ -16,9 +18,14 @@ import own from './AdminPedidoPage.module.css';
 /** O texto do botão de cada ação do admin (RN-077). O cancelamento abre a confirmação. */
 const ACAO: Partial<Record<StatusDoPedido, string>> = {
   IMPRIMINDO: 'Iniciar impressão',
+  AGUARDANDO_POSTAGEM: 'Gerar etiqueta…',
+  AGUARDANDO_RETIRADA: 'Pronto para retirada',
   ENTREGUE: 'Marcar como entregue',
   CANCELADO: 'Cancelar pedido…',
 };
+/** Os status em que o pedido de entrega tem ou terá etiqueta (RN-162). */
+const COM_ETIQUETA: StatusDoPedido[] = ['IMPRIMINDO', 'AGUARDANDO_POSTAGEM', 'ENVIADO', 'ENTREGUE'];
+const NOME_DO_EVENTO: Record<string, string> = { GERADA: 'Etiqueta gerada', POSTADA: 'Postado', ENTREGUE: 'Entregue' };
 const NAO_ENVIADO: StatusDoPedido[] = ['PAGO', 'NA_FILA', 'IMPRIMINDO', 'AGUARDANDO_POSTAGEM'];
 const formatarCpf = (c: string) => c.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
 const formatarTelefone = (t: string) => t.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
@@ -52,14 +59,21 @@ function Detalhe({ pedido: p, voltar }: { pedido: PedidoDoAdmin; voltar: string 
   const [cancelando, setCancelando] = useState(false);
   const [prevendo, setPrevendo] = useState(false);
   const [estornando, setEstornando] = useState(false);
+  const [etiquetando, setEtiquetando] = useState(false);
   const previsao = p.nova_previsao_envio_em ?? p.envio_previsto_em;
   const entregaEm = p.entrega;
 
   function executar(status: StatusDoPedido) {
     if (status === 'CANCELADO') return setCancelando(true);
+    if (status === 'AGUARDANDO_POSTAGEM') return setEtiquetando(true);
+    // RN-164: pronto para retirada manda o e-mail para o cliente combinar o local.
+    const descricao = status === 'AGUARDANDO_RETIRADA' ? 'O cliente recebeu o e-mail para combinar a retirada pelo WhatsApp.' : undefined;
     mudar.mutate(
       { status, observacao: '' },
-      { onSuccess: (r) => notify.ok('Status atualizado', { description: `${r.numero_exibido} · ${ACAO[status]?.toLowerCase()}` }), onError: (e) => notifyFromProblem(e) },
+      {
+        onSuccess: (r) => notify.ok('Status atualizado', { description: descricao ?? `${r.numero_exibido} · ${ACAO[status]?.toLowerCase()}` }),
+        onError: (e) => notifyFromProblem(e),
+      },
     );
   }
 
@@ -173,6 +187,7 @@ function Detalhe({ pedido: p, voltar }: { pedido: PedidoDoAdmin; voltar: string 
                 {p.nova_previsao_envio_em && p.envio_previsto_em && <span className={styles.help}> (era {diaPorExtenso(p.envio_previsto_em)})</span>}
               </dd>
             </dl>
+            {p.frete.servico !== 'RETIRADA' && COM_ETIQUETA.includes(p.status) && <EtiquetaDoPedido pedido={p} />}
           </section>
 
           <Pagamento pedido={p} resumo={pagamentos.data} carregando={pagamentos.isPending} onEstornar={() => setEstornando(true)} />
@@ -198,7 +213,198 @@ function Detalhe({ pedido: p, voltar }: { pedido: PedidoDoAdmin; voltar: string 
       {cancelando && <DialogoDeCancelamento pedido={p} onClose={() => setCancelando(false)} />}
       {prevendo && <DialogoDePrevisao pedido={p} onClose={() => setPrevendo(false)} />}
       {estornando && pagamentos.data && <DialogoDeEstorno pedido={p} resumo={pagamentos.data} onClose={() => setEstornando(false)} />}
+      {etiquetando && <DialogoDeEtiqueta pedido={p} onClose={() => setEtiquetando(false)} />}
     </main>
+  );
+}
+
+/**
+ * A etiqueta no painel de entrega (RN-162, RN-163): a situação da compra no Melhor Envio, o rastreio,
+ * o custo e o PDF, e os eventos que o worker grava.
+ */
+function EtiquetaDoPedido({ pedido: p }: { pedido: PedidoDoAdmin }) {
+  const dados = useEtiquetaDoPedido(p.id, true);
+  const e = dados.data?.etiqueta;
+  const link = useLinkDaEtiqueta(p.id, e?.situacao === 'GERADA');
+  if (!e) return null;
+  return (
+    <div className={own.etiqueta}>
+      <h3 className={styles.h3}>Etiqueta</h3>
+      {e.situacao === 'NO_CARRINHO' && <Alert tone="warn">No carrinho do Melhor Envio, sem pagamento. Inclua saldo no painel do Melhor Envio e gere de novo.</Alert>}
+      {e.situacao === 'PAGA' && <Alert tone="info">Paga. O Melhor Envio está gerando a etiqueta, e ela aparece aqui sozinha em alguns minutos.</Alert>}
+      <dl className={own.dados}>
+        {e.codigo_rastreio && (
+          <>
+            <dt>Rastreio</dt>
+            <dd className={styles.mono}>
+              {e.link_rastreio ? (
+                <a href={e.link_rastreio} target="_blank" rel="noreferrer">
+                  {e.codigo_rastreio}
+                </a>
+              ) : (
+                e.codigo_rastreio
+              )}
+            </dd>
+          </>
+        )}
+        <dt>Caixa</dt>
+        <dd>
+          {e.embalagem_nome} · {e.largura_mm} × {e.altura_mm} × {e.profundidade_mm} mm · {e.peso_total_g} g
+        </dd>
+        {e.custo_centavos != null && (
+          <>
+            <dt>Custo</dt>
+            <dd className={styles.mono}>{formatMoney(e.custo_centavos)}</dd>
+          </>
+        )}
+      </dl>
+      {link.data && (
+        <a className={own.botaoLink} href={link.data.url} target="_blank" rel="noreferrer">
+          <Icon name="printer" size={18} /> Imprimir etiqueta
+        </a>
+      )}
+      {!!p.rastreio?.eventos.length && (
+        <ol className={own.historico}>
+          {[...p.rastreio.eventos].reverse().map((ev) => (
+            <li key={ev.evento}>
+              <span className={styles.mono}>{dataCurta(ev.ocorrido_em)}</span>
+              <span>{NOME_DO_EVENTO[ev.evento] ?? ev.evento}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Gerar a etiqueta (RN-177): o admin escolhe a caixa e informa o peso do conteúdo, já com plástico
+ * bolha e brindes. A soma dos pesos cadastrados dos itens aparece só como referência, e o peso da
+ * caixa vazia entra na conta.
+ */
+function DialogoDeEtiqueta({ pedido: p, onClose }: { pedido: PedidoDoAdmin; onClose: () => void }) {
+  const uid = useId();
+  const embalagens = useEmbalagens();
+  const dados = useEtiquetaDoPedido(p.id, true);
+  const gerar = useGerarEtiqueta(p.id);
+  const anterior = dados.data?.etiqueta;
+  const [caixaId, setCaixaId] = useState('');
+  const [peso, setPeso] = useState(0);
+  const lista = embalagens.data ?? [];
+  const caixa = lista.find((c) => c.id === caixaId);
+  const codigo = gerar.error instanceof ApiError ? gerar.error.code : undefined;
+  const campos = gerar.error instanceof ApiError ? gerar.error.fieldErrors : {};
+
+  let aviso: ReactNode = null;
+  if (codigo === 'ERR_SALDO_INSUFICIENTE') aviso = <Alert tone="danger" role="alert">Sem saldo no Melhor Envio. Inclua saldo no painel do Melhor Envio e gere de novo: a compra continua de onde parou.</Alert>;
+  else if (codigo === 'ERR_REMETENTE_INCOMPLETO')
+    aviso = (
+      <Alert tone="danger" role="alert">
+        Falta o remetente. Preencha em <Link to="/admin/configuracao">Configurações da loja</Link> e volte aqui.
+      </Alert>
+    );
+  else if (anterior?.situacao === 'NO_CARRINHO') aviso = <Alert tone="warn">A última tentativa ficou no carrinho do Melhor Envio, sem pagamento. Trocar a caixa ou o peso refaz o envio.</Alert>;
+
+  return (
+    <Modal open onClose={onClose} title={`Etiqueta do pedido ${p.numero_exibido}`} description={`${p.frete.nome}${p.frete.transportadora ? ` · ${p.frete.transportadora}` : ''}, comprada com o saldo do Melhor Envio.`}>
+      <form
+        className={own.formularioDoDialogo}
+        noValidate
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          gerar.mutate(
+            { embalagem_id: caixaId, peso_conteudo_g: peso },
+            {
+              onSuccess: (r) => {
+                notify.ok('Etiqueta gerada', { description: `${r.numero_exibido} aguarda a postagem.` });
+                onClose();
+              },
+              onError: (err) => {
+                if (err instanceof ApiError && err.code === 'ERR_ETIQUETA_EM_GERACAO') {
+                  notify.accepted('Etiqueta paga', { description: 'O Melhor Envio está gerando. Ela aparece no pedido em alguns minutos.' });
+                  onClose();
+                } else if (!(err instanceof ApiError && (err.code === 'ERR_SALDO_INSUFICIENTE' || err.code === 'ERR_REMETENTE_INCOMPLETO' || err.code === 'ERR_VALIDACAO'))) {
+                  notifyFromProblem(err, { title: 'Não deu para gerar a etiqueta.' });
+                }
+              },
+            },
+          );
+        }}
+      >
+        {aviso}
+        {embalagens.data && lista.length === 0 ? (
+          <Alert tone="warn">
+            Nenhuma embalagem cadastrada. Cadastre as caixas em <Link to="/admin/configuracao">Configurações da loja</Link>.
+          </Alert>
+        ) : (
+          <div className={styles.field}>
+            <label htmlFor={`${uid}-caixa`} className={styles.label}>
+              Caixa
+            </label>
+            <select
+              id={`${uid}-caixa`}
+              className={styles.input}
+              value={caixaId}
+              onChange={(ev) => setCaixaId(ev.target.value)}
+              aria-invalid={campos.embalagem_id ? true : undefined}
+              aria-describedby={campos.embalagem_id ? `${uid}-caixa-erro` : undefined}
+            >
+              <option value="">Escolha a caixa</option>
+              {lista.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome} · {c.largura_mm} × {c.altura_mm} × {c.profundidade_mm} mm
+                </option>
+              ))}
+            </select>
+            {campos.embalagem_id && (
+              <span id={`${uid}-caixa-erro`} className={styles.err}>
+                {campos.embalagem_id[0]}
+              </span>
+            )}
+          </div>
+        )}
+        <div className={styles.field}>
+          <label htmlFor={`${uid}-peso`} className={styles.label}>
+            Peso do conteúdo
+          </label>
+          <span className={styles.affix}>
+            <input
+              id={`${uid}-peso`}
+              type="number"
+              min={1}
+              step={1}
+              className={`${styles.input} ${styles.mono}`}
+              value={peso || ''}
+              onChange={(ev) => setPeso(ev.target.value === '' ? 0 : Math.max(0, Math.floor(Number(ev.target.value))))}
+              aria-invalid={campos.peso_conteudo_g ? true : undefined}
+              aria-describedby={`${uid}-peso-dica`}
+            />
+            <span>g</span>
+          </span>
+          <span id={`${uid}-peso-dica`} className={campos.peso_conteudo_g ? styles.err : styles.help}>
+            {campos.peso_conteudo_g?.[0] ?? `Pese as peças com o plástico bolha e os brindes. Pelo cadastro, os itens somam ${dados.data ? `${dados.data.peso_dos_itens_g} g` : '…'}.`}
+          </span>
+        </div>
+        <dl className={own.dados}>
+          <dt>Conteúdo</dt>
+          <dd className={styles.mono}>{peso ? `${peso} g` : '—'}</dd>
+          <dt>Caixa vazia</dt>
+          <dd className={styles.mono}>{caixa ? `${caixa.peso_g} g` : '—'}</dd>
+          <dt>Na etiqueta</dt>
+          <dd className={styles.mono}>
+            <strong>{peso && caixa ? `${peso + caixa.peso_g} g` : '—'}</strong>
+          </dd>
+        </dl>
+        <div className={own.acoesDoDialogo}>
+          <Button variant="ghost" onClick={onClose}>
+            Voltar
+          </Button>
+          <Button type="submit" loading={gerar.isPending} disabled={!caixaId || !peso}>
+            Gerar etiqueta
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

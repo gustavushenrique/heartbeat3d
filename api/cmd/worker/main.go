@@ -18,11 +18,13 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/armazenamento"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/config"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/email"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/frete"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/pagamento"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/repository/postgres"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/acesso"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/banners"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/carrinho"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/envio"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pagamentos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 )
@@ -95,6 +97,20 @@ func executar() error {
 		}),
 		Pedidos: links,
 	})
+	// O worker consulta o rastreio e termina a etiqueta que demorou a ser gerada (RN-162, RN-163).
+	servicoDeEnvio := envio.New(envio.Dependencias{
+		Transacao: func(ctx context.Context, operacao func(envio.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+				return operacao(postgres.NewEnvioRepo(tx))
+			})
+		},
+		Leitura:   postgres.NewEnvioRepo(pool),
+		Consultas: postgres.NewEnvioRepo(pool),
+		Etiquetador: frete.NewMelhorEnvio(frete.ConfigMelhorEnvio{
+			Endereco: cfg.Frete.URL, Token: cfg.Frete.Token, UserAgent: cfg.Frete.UserAgent, Servicos: cfg.Frete.Servicos,
+		}),
+		Links: links,
+	})
 
 	rotinas := []rotina{
 		// RN-082: o Pix vence em 15 minutos; a rodada de 1 minuto cancela o pedido logo depois.
@@ -111,6 +127,10 @@ func executar() error {
 		{"apagar cadastros pendentes", "@every 6h", faxina.ApagarCadastrosPendentes},
 		{"limpar cotações de frete vencidas", "@every 6h", faxinaDoFrete.LimparCotacoes},
 		{"apagar imagens de banner órfãs", "@every 6h", faxinaDasImagens.LimparImagensOrfas},
+		// RN-163: o rastreio do Melhor Envio é consultado de 3 em 3 horas; o webhook fica para depois (PT-064).
+		{"consultar o rastreio dos envios", "@every 3h", contando("envios com novidade no rastreio", servicoDeEnvio.ConsultarEnvios)},
+		// RN-162: a etiqueta paga ganha o código quando o Melhor Envio termina a geração, que é uma fila deles.
+		{"terminar etiquetas pagas", "@every 2m", contando("etiquetas terminadas", servicoDeEnvio.TerminarEtiquetas)},
 	}
 
 	// O agendador trabalha em UTC, como o banco (RN-152).

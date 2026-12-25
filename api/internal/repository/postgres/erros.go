@@ -37,6 +37,8 @@ var unicidades = map[string]error{
 	"kit_slug_uq":     domain.ErrSlugDoKitEmUso,
 	// RN-060: o código do cupom é único, sem diferenciar maiúscula.
 	"cupom_codigo_uq": domain.ErrCodigoDeCupomEmUso,
+	// RN-177: o admin escolhe a caixa pelo nome; dois nomes iguais confundiriam a escolha.
+	"embalagem_nome_uq": domain.ErrNomeDeEmbalagemEmUso,
 }
 
 // traduzir é o único lugar onde erro do pgx vira erro de domínio. Sem a tradução, uma

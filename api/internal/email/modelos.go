@@ -261,6 +261,34 @@ func PrevisaoAtualizada(nome, destinatario, numero, link, novaData, motivo strin
 	})
 }
 
+// PedidoEnviado avisa que a caixa foi postada, com o código e o link do rastreio (RN-094). Sai na
+// postagem, e não na etiqueta: antes disso o código ainda não mostra andamento.
+func PedidoEnviado(nome, destinatario, numero, link, codigo, linkDoRastreio string) (domain.Email, error) {
+	return montar(domain.EmailPedidoEnviado, destinatario, "O pedido "+numero+" foi enviado", conteudo{
+		Saudacao: saudacao(nome),
+		Paragrafos: []string{
+			"O pedido " + numero + " saiu daqui e está a caminho. O código de rastreio é " + codigo + ".",
+			"Acompanhe a entrega por aqui: " + linkDoRastreio,
+			"Os detalhes do pedido continuam aqui: " + link,
+		},
+		Rodape: "Ficou alguma dúvida? Responda este e-mail.",
+	})
+}
+
+// ProntoParaRetirada avisa que a peça está pronta para buscar em Uberlândia (RN-164). O local e o
+// horário são combinados pelo WhatsApp do pedido (RN-161).
+func ProntoParaRetirada(nome, destinatario, numero, link string) (domain.Email, error) {
+	return montar(domain.EmailProntoParaRetirada, destinatario, "O pedido "+numero+" está pronto para retirada", conteudo{
+		Saudacao: saudacao(nome),
+		Paragrafos: []string{
+			"O pedido " + numero + " está pronto para ser retirado em Uberlândia/MG.",
+			"Vamos chamar você no WhatsApp informado no pedido para combinar o local e o horário.",
+			"Os detalhes do pedido estão aqui: " + link,
+		},
+		Rodape: "Ficou alguma dúvida? Responda este e-mail.",
+	})
+}
+
 // EstornoFeito avisa da devolução feita pela loja (RN-083).
 func EstornoFeito(nome, destinatario string, d DadosDoPagamento) (domain.Email, error) {
 	return montar(domain.EmailEstornoFeito, destinatario, "Devolução no pedido "+d.Numero, conteudo{

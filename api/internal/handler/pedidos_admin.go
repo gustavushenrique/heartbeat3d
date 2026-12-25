@@ -87,7 +87,7 @@ func paraPedidoDoAdmin(p domain.Pedido) pedidoDoAdminResposta {
 		pedidoResposta: paraPedidoResposta(p), ClienteCPF: p.Cliente.CPF, ClienteTelefone: p.Cliente.Telefone,
 		CPFEmOutraConta: p.CPFEmOutraConta, Acoes: []string{},
 	}
-	for _, s := range domain.AcoesDoAdmin(p.Status) {
+	for _, s := range p.AcoesDoAdmin() {
 		r.Acoes = append(r.Acoes, string(s))
 	}
 	return r

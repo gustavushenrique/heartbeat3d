@@ -109,7 +109,8 @@ func (s *Servico) Contar(ctx context.Context) (Contadores, error) {
 }
 
 // MudarStatus faz uma das mudanças que o admin pode fazer agora (RN-077). O cancelamento devolve
-// o dinheiro e o cupom; as outras só mudam o status, com histórico e auditoria.
+// o dinheiro e o cupom; o pronto para retirada avisa o cliente por e-mail (RN-164); as outras só
+// mudam o status, com histórico e auditoria. A ida a AGUARDANDO_POSTAGEM é da etiqueta (RN-162).
 func (s *Servico) MudarStatus(ctx context.Context, id uuid.UUID, para domain.StatusPedido, observacao string, autor domain.AutorDaEscrita) (domain.Pedido, error) {
 	observacao = strings.TrimSpace(observacao)
 	if len([]rune(observacao)) > domain.MotivoMax {
@@ -123,7 +124,7 @@ func (s *Servico) MudarStatus(ctx context.Context, id uuid.UUID, para domain.Sta
 		if err != nil {
 			return err
 		}
-		if !domain.AdminPodeMudar(p.Status, para) {
+		if !p.AdminPodeMudarPara(para) {
 			return domain.ErrTransicaoInvalida
 		}
 		if err := r.MudarStatus(ctx, p.ID, para); err != nil {
@@ -135,9 +136,21 @@ func (s *Servico) MudarStatus(ctx context.Context, id uuid.UUID, para domain.Sta
 		}, &usuario); err != nil {
 			return err
 		}
-		return r.RegistrarAuditoria(ctx, autor.Evento("pedido", p.ID, domain.AuditoriaStatus, map[string]domain.Alteracao{
+		if err := r.RegistrarAuditoria(ctx, autor.Evento("pedido", p.ID, domain.AuditoriaStatus, map[string]domain.Alteracao{
 			"status": {De: string(p.Status), Para: string(para)},
-		}))
+		})); err != nil {
+			return err
+		}
+		if para != domain.PedidoAguardandoRetirada {
+			return nil
+		}
+		// RN-164: o cliente fica sabendo que pode buscar a peça, e o local se combina pelo WhatsApp.
+		e, err := email.ProntoParaRetirada(p.Cliente.Nome, p.Cliente.Email, p.NumeroExibido(), s.d.Links.Link(p.ID))
+		if err != nil {
+			return err
+		}
+		e.Referencia = &domain.ReferenciaEmail{Tipo: "pedido", ID: p.ID}
+		return r.EnfileirarEmail(ctx, e)
 	})
 	if err != nil {
 		return domain.Pedido{}, err

@@ -93,9 +93,6 @@ type Frete struct {
 	Token string
 	// UserAgent leva o nome da aplicação e o e-mail de contato técnico, como o Melhor Envio exige.
 	UserAgent string
-	// CEPOrigem é de onde os pacotes saem. Provisório: um CEP de rua do Centro de Uberlândia,
-	// porque o CEP geral da cidade (38400-000) é recusado pelas transportadoras.
-	CEPOrigem string
 	// Servicos são os ids dos serviços oferecidos.
 	Servicos []int
 }
@@ -208,7 +205,6 @@ func carregar(ler func(string) string) (Config, error) {
 			URL:       strings.TrimRight(opcional("MELHORENVIO_URL", "https://sandbox.melhorenvio.com.br"), "/"),
 			Token:     strings.TrimSpace(ler("MELHORENVIO_TOKEN")),
 			UserAgent: strings.TrimSpace(ler("MELHORENVIO_USER_AGENT")),
-			CEPOrigem: strings.ReplaceAll(opcional("FRETE_CEP_ORIGEM", "38400100"), "-", ""),
 		},
 		Pagamento: Pagamento{
 			URL:            strings.TrimRight(opcional("MERCADOPAGO_URL", "https://api.mercadopago.com"), "/"),
@@ -258,9 +254,6 @@ func carregar(ler func(string) string) (Config, error) {
 	}
 	if cfg.EmProducao() && (cfg.Pagamento.Token == "" || cfg.Pagamento.SegredoDoAviso == "") {
 		problemas = append(problemas, "MERCADOPAGO_ACCESS_TOKEN e MERCADOPAGO_WEBHOOK_SECRET são obrigatórias em produção")
-	}
-	if !cepValido(cfg.Frete.CEPOrigem) {
-		problemas = append(problemas, "FRETE_CEP_ORIGEM precisa ter 8 dígitos")
 	}
 	// PAC (1), SEDEX (2) e Jadlog .Package (3), os serviços decididos (PN-062).
 	for _, parte := range strings.Split(opcional("MELHORENVIO_SERVICOS", "1,2,3"), ",") {
@@ -325,17 +318,4 @@ func urlHTTP(valor string) bool {
 		return false
 	}
 	return (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && u.Path == "" && u.RawQuery == ""
-}
-
-// cepValido confere os 8 dígitos. A configuração não importa o domínio, e a regra é pequena.
-func cepValido(cep string) bool {
-	if len(cep) != 8 {
-		return false
-	}
-	for _, c := range cep {
-		if c < '0' || c > '9' {
-			return false
-		}
-	}
-	return true
 }

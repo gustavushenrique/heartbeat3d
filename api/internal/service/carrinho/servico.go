@@ -39,6 +39,8 @@ type Repositorio interface {
 	BuscarCotacao(ctx context.Context, id uuid.UUID) (domain.Cotacao, error)
 	// CPFDoUsuario é o CPF da conta da sessão, para o cupom de primeira compra (RN-064).
 	CPFDoUsuario(ctx context.Context, id uuid.UUID) (string, error)
+	// RemetenteDaLoja dá o CEP de origem da cotação (RN-176).
+	RemetenteDaLoja(ctx context.Context) (domain.RemetenteDaLoja, error)
 }
 
 // Servico é o módulo de carrinho e frete. A cotação é a única escrita, de uma linha só: não
@@ -181,7 +183,13 @@ func (s *Servico) Cotar(ctx context.Context, cep string, itens []domain.ItemPedi
 		return domain.Cotacao{}, domain.ErrNadaParaCotar
 	}
 
-	entregas, err := s.cotador.Cotar(ctx, cep, pacotes)
+	// A cotação parte do CEP do remetente, o mesmo da etiqueta, para o frete cobrado e o pago
+	// saírem do mesmo lugar (RN-176).
+	remetente, err := s.repo.RemetenteDaLoja(ctx)
+	if err != nil {
+		return domain.Cotacao{}, err
+	}
+	entregas, err := s.cotador.Cotar(ctx, remetente.CEPDeOrigem(), cep, pacotes)
 	if err := esperar(); err != nil {
 		return domain.Cotacao{}, err
 	}

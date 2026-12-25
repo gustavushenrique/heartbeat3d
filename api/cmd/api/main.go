@@ -29,6 +29,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/catalogo"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/clientes"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/cupons"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/envio"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pagamentos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidosadmin"
@@ -109,7 +110,7 @@ func executar() error {
 	}
 	cotador := frete.NewMelhorEnvio(frete.ConfigMelhorEnvio{
 		Endereco: cfg.Frete.URL, Token: cfg.Frete.Token, UserAgent: cfg.Frete.UserAgent,
-		CEPOrigem: cfg.Frete.CEPOrigem, Servicos: cfg.Frete.Servicos,
+		Servicos: cfg.Frete.Servicos,
 	})
 
 	servicoDeCarrinho := carrinho.New(servicoDeCatalogo, postgres.NewCarrinhoRepo(pool), cotador, consultaDeCEP, postgres.NewCuponsRepo(pool))
@@ -157,6 +158,19 @@ func executar() error {
 		Cancelamento: servicoDePagamentos,
 		Links:        servicoDePedidos,
 	})
+	servicoDeEnvio := envio.New(envio.Dependencias{
+		Transacao: func(ctx context.Context, operacao func(envio.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+				return operacao(postgres.NewEnvioRepo(tx))
+			})
+		},
+		Leitura:     postgres.NewEnvioRepo(pool),
+		Consultas:   postgres.NewEnvioRepo(pool),
+		Etiquetador: cotador,
+		Links:       servicoDePedidos,
+		// O Melhor Envio gerou a etiqueta do sandbox em menos de 10 segundos (22/11/2026).
+		EsperaDaGeracao: 2 * time.Second,
+	})
 
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude: handler.NewSaudeHandler(
@@ -171,6 +185,7 @@ func executar() error {
 		pedidos:      handler.NewPedidosHandler(servicoDePedidos),
 		pagamentos:   handler.NewPagamentosHandler(servicoDePagamentos),
 		pedidosAdmin: handler.NewPedidosDoAdminHandler(servicoDePedidosDoAdmin),
+		envio:        handler.NewEnvioHandler(servicoDeEnvio),
 		cupons: handler.NewCuponsHandler(cupons.New(
 			func(ctx context.Context, operacao func(cupons.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {

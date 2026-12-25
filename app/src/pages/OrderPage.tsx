@@ -11,7 +11,7 @@ import { CancelarPedido } from '@/features/pagamento/CancelarPedido';
 import { PagamentoDoPedido } from '@/features/pagamento/PagamentoDoPedido';
 import { nomeDoStatus } from '@/features/pedidos/nomes';
 import { StatusDoPedidoBadge } from '@/features/pedidos/status';
-import { diaPorExtenso } from '@/lib/datas';
+import { dataCurta, diaPorExtenso } from '@/lib/datas';
 import { formatMoney, plural } from '@/lib/format';
 import { coresDoSlug, usePaletteMap } from '@/lib/palettes';
 import { NotFoundPage } from './NotFoundPage';
@@ -171,6 +171,7 @@ function PedidoView({ pedido, token }: { pedido: Pedido; token?: string }) {
                   {pedido.frete.prazo_dias !== null && ` · ${plural(pedido.frete.prazo_dias, 'dia útil', 'dias úteis')} após a produção`}
                 </dd>
               </div>
+              {pedido.rastreio && <RastreioDoPedido rastreio={pedido.rastreio} />}
               {entrega && (
                 <div className={styles.line}>
                   <dt>Endereço</dt>
@@ -357,5 +358,33 @@ function PrevisaoDeEnvio({ pedido }: { pedido: Pedido }) {
       )}
       {nova ? `Nova previsão de envio: ${diaPorExtenso(nova)}` : `Envio previsto até ${diaPorExtenso(pedido.envio_previsto_em)}`}
     </span>
+  );
+}
+
+const NOME_DO_EVENTO: Record<string, string> = { GERADA: 'Etiqueta gerada', POSTADA: 'Postado', ENTREGUE: 'Entregue' };
+
+/**
+ * O rastreio depois da etiqueta (RN-163): o código, com o link para a página que mostra o caminho
+ * completo do pacote, e os eventos que a loja já conhece.
+ */
+function RastreioDoPedido({ rastreio }: { rastreio: NonNullable<Pedido['rastreio']> }) {
+  return (
+    <div className={styles.line}>
+      <dt>Rastreio</dt>
+      <dd>
+        <a href={rastreio.link} target="_blank" rel="noreferrer">
+          {rastreio.codigo}
+        </a>
+        {rastreio.eventos.length > 0 && (
+          <ul className={styles.eventosDoRastreio}>
+            {rastreio.eventos.map((e) => (
+              <li key={e.evento}>
+                {NOME_DO_EVENTO[e.evento] ?? e.evento} · {dataCurta(e.ocorrido_em)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </dd>
+    </div>
   );
 }

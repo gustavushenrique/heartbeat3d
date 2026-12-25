@@ -1,0 +1,31 @@
+/* Configuração da loja: o formulário do remetente e a lista de embalagens, um painel abaixo do outro. */
+
+.secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cabecalhoDaSecao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.direita {
+  text-align: right;
+}
+
+.acoesDaLinha {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}

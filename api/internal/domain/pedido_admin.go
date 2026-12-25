@@ -41,24 +41,34 @@ func (p Pedido) Atrasado(hoje time.Time) bool {
 	return previsao != nil && NaoEnviado(p.Status) && previsao.Before(hoje)
 }
 
-// AcoesDoAdmin são as mudanças de status que o admin faz à mão agora (RN-077). As do envio
-// (etiqueta, retirada, postagem) entram com a entrega 9.2; a mudança automática do pagamento é do
-// gateway (RN-081).
-func AcoesDoAdmin(s StatusPedido) []StatusPedido {
-	switch s {
+// AcoesDoAdmin são as mudanças de status que o admin faz agora (RN-077). Impresso, o pedido de
+// entrega vai a AGUARDANDO_POSTAGEM gerando a etiqueta (RN-162), e o de retirada a
+// AGUARDANDO_RETIRADA (RN-164). O pagamento é do gateway (RN-081), e a postagem e a entrega, do
+// rastreio (RN-163).
+func (p Pedido) AcoesDoAdmin() []StatusPedido {
+	switch p.Status {
 	case PedidoPago:
 		return []StatusPedido{PedidoCancelado}
 	case PedidoNaFila:
 		return []StatusPedido{PedidoImprimindo, PedidoCancelado}
+	case PedidoImprimindo:
+		if p.Frete.Servico == ServicoRetirada {
+			return []StatusPedido{PedidoAguardandoRetirada}
+		}
+		return []StatusPedido{PedidoAguardandoPostagem}
 	case PedidoAguardandoRetirada:
 		return []StatusPedido{PedidoEntregue}
 	}
 	return nil
 }
 
-// AdminPodeMudar diz se a mudança está entre as ações do admin no status atual.
-func AdminPodeMudar(de, para StatusPedido) bool {
-	for _, s := range AcoesDoAdmin(de) {
+// AdminPodeMudarPara diz se a mudança é uma das ações do admin feitas pela troca de status. A ida a
+// AGUARDANDO_POSTAGEM fica de fora: ela só acontece com a etiqueta comprada (RN-162).
+func (p Pedido) AdminPodeMudarPara(para StatusPedido) bool {
+	if para == PedidoAguardandoPostagem {
+		return false
+	}
+	for _, s := range p.AcoesDoAdmin() {
 		if s == para {
 			return true
 		}

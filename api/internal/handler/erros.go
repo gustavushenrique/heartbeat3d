@@ -84,7 +84,13 @@ const (
 	CodigoAssinaturaInvalida        = "ERR_ASSINATURA_INVALIDA"
 	// Admin de pedidos (módulo 9.1).
 	CodigoTransicaoInvalida = "ERR_TRANSICAO_INVALIDA"
-	CodigoCPFTravado        = "ERR_CPF_TRAVADO"
+	// Envio (módulo 9.2).
+	CodigoRemetenteIncompleto    = "ERR_REMETENTE_INCOMPLETO"
+	CodigoSaldoInsuficiente      = "ERR_SALDO_INSUFICIENTE"
+	CodigoEtiquetaEmGeracao      = "ERR_ETIQUETA_EM_GERACAO"
+	CodigoEmbalagemNaoEncontrada = "ERR_EMBALAGEM_NAO_ENCONTRADA"
+	CodigoNomeEmUso              = "ERR_NOME_EM_USO"
+	CodigoCPFTravado             = "ERR_CPF_TRAVADO"
 )
 
 // Códigos do cupom (módulo 7.2).
@@ -199,6 +205,15 @@ var traducoes = []traducao{
 	{erro: domain.ErrTextoTravado, status: http.StatusConflict, codigo: CodigoTextoTravado, mensagem: "A impressão já começou: o texto não pode mais ser corrigido. Fale com o suporte", campo: "texto"},
 	// RN-077: a mudança não está na tabela, ou não é das que o admin faz à mão.
 	{erro: domain.ErrTransicaoInvalida, status: http.StatusUnprocessableEntity, codigo: CodigoTransicaoInvalida, mensagem: "Essa mudança de status não é possível agora. Recarregue o pedido"},
+	// RN-176: a etiqueta precisa do remetente completo; a tela leva à configuração.
+	{erro: domain.ErrRemetenteIncompleto, status: http.StatusUnprocessableEntity, codigo: CodigoRemetenteIncompleto, mensagem: "Preencha o remetente na configuração da loja antes de gerar a etiqueta"},
+	// RN-178: o pedido continua impresso; depois de incluir saldo, gerar de novo continua a compra.
+	{erro: domain.ErrSaldoInsuficiente, status: http.StatusUnprocessableEntity, codigo: CodigoSaldoInsuficiente, mensagem: "Sem saldo no Melhor Envio. Inclua saldo no painel do Melhor Envio e gere a etiqueta de novo"},
+	// RN-162: paga e pedida, falta só o código; gerar de novo termina sem comprar outra.
+	{erro: domain.ErrEtiquetaEmGeracao, status: http.StatusConflict, codigo: CodigoEtiquetaEmGeracao, mensagem: "A etiqueta está paga, e o Melhor Envio ainda está gerando. Ela aparece aqui sozinha em alguns minutos"},
+	{erro: domain.ErrEmbalagemNaoEncontrada, status: http.StatusNotFound, codigo: CodigoEmbalagemNaoEncontrada, mensagem: "Embalagem não encontrada"},
+	// RN-177: o admin escolhe a caixa pelo nome.
+	{erro: domain.ErrNomeDeEmbalagemEmUso, status: http.StatusConflict, codigo: CodigoNomeEmUso, mensagem: "Já existe uma embalagem com esse nome", campo: "nome"},
 	// RN-082: o Pix já gerado volta igual; o cartão em análise espera a resposta do emissor.
 	{erro: domain.ErrPagamentoJaIniciado, status: http.StatusConflict, codigo: CodigoPagamentoJaIniciado, mensagem: "O pagamento deste pedido já está em andamento. Aguarde a confirmação"},
 	// RN-082: pago, cancelado ou com o prazo vencido.

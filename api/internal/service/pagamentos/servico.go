@@ -578,7 +578,7 @@ func (s *Servico) CancelarPeloAdmin(ctx context.Context, pedidoID uuid.UUID, mot
 		if err != nil {
 			return err
 		}
-		if !domain.AdminPodeMudar(p.Status, domain.PedidoCancelado) {
+		if !p.AdminPodeMudarPara(domain.PedidoCancelado) {
 			return domain.ErrTransicaoInvalida
 		}
 		motivo = limitar(strings.TrimSpace(motivo), domain.MotivoMax)

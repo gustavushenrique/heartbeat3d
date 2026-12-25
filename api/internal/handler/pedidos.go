@@ -235,6 +235,19 @@ type pedidoResposta struct {
 	Atrasado            bool             `json:"atrasado"`
 	Parcelas            parcelasResposta `json:"parcelas"`
 	PodeCancelar        bool             `json:"pode_cancelar"`
+	// Rastreio é o código, o link público e os eventos da entrega, depois da etiqueta (RN-163).
+	Rastreio *rastreioResposta `json:"rastreio"`
+}
+
+type rastreioResposta struct {
+	Codigo  string                     `json:"codigo"`
+	Link    string                     `json:"link"`
+	Eventos []eventoDeRastreioResposta `json:"eventos"`
+}
+
+type eventoDeRastreioResposta struct {
+	Evento     string    `json:"evento"`
+	OcorridoEm time.Time `json:"ocorrido_em"`
 }
 
 // clienteResposta não leva o CPF nem o telefone: o link do e-mail abre o pedido sem login, e
@@ -290,6 +303,12 @@ func paraPedidoResposta(p domain.Pedido) pedidoResposta {
 	}
 	if pr := p.Presente; pr != nil {
 		r.Presente = &presenteResposta{Mensagem: opcional(pr.Mensagem), Embrulho: pr.Embrulho}
+	}
+	if ra := p.Rastreio; ra != nil {
+		r.Rastreio = &rastreioResposta{Codigo: ra.Codigo, Link: domain.LinkDeRastreio(ra.Codigo), Eventos: make([]eventoDeRastreioResposta, 0, len(ra.Eventos))}
+		for _, e := range ra.Eventos {
+			r.Rastreio.Eventos = append(r.Rastreio.Eventos, eventoDeRastreioResposta{Evento: string(e.Evento), OcorridoEm: e.OcorridoEm.UTC()})
+		}
 	}
 	for _, i := range p.Itens {
 		item := itemDoPedidoResposta{

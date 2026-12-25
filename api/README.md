@@ -73,7 +73,6 @@ tudo o que está errado. O Compose já traz valores de desenvolvimento para toda
 | `MERCADOPAGO_URL` | não | `https://api.mercadopago.com` | Base da API do Mercado Pago. Teste e produção usam a mesma; quem decide é o token |
 | `MERCADOPAGO_ACCESS_TOKEN` | em produção | | Access Token da aplicação (API de Orders). Vazio, a API sobe e a cobrança responde `ERR_SERVICO_INDISPONIVEL` |
 | `MERCADOPAGO_WEBHOOK_SECRET` | em produção | | Assinatura secreta da tela de Webhooks. Sem ela, todo aviso é recusado com `ERR_ASSINATURA_INVALIDA` (RN-081) |
-| `FRETE_CEP_ORIGEM` | não | `38400100` | CEP de onde os pacotes saem (provisório). CEP geral de cidade é recusado pelas transportadoras |
 | `APP_ENV` | não | `development` | `production` liga o log em JSON e o modo de produção do Gin |
 | `LOG_LEVEL` | não | `info` | `debug`, `info`, `warn` ou `error` |
 | `PORT` | não | `8080` | |

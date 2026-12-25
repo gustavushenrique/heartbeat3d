@@ -94,7 +94,7 @@ func TestMudarStatusPeloAdmin(t *testing.T) {
 	require.Equal(t, http.StatusOK, r.status, "%s %s", r.codigo(), r.Message)
 	assert.Equal(t, "IMPRIMINDO", l.statusDoPedido(p.ID))
 	d := dado[pedidoDoAdminRecebido](t, r)
-	assert.Empty(t, d.Acoes, "imprimindo: as ações do envio são da 9.2")
+	assert.Equal(t, []string{"AGUARDANDO_POSTAGEM"}, d.Acoes, "imprimindo, a entrega pede a etiqueta (RN-162)")
 	assert.Equal(t, 1, l.eventos("pedido", p.ID, "STATUS"))
 
 	// Impresso, não cancela mais (RN-077).

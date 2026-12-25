@@ -6,6 +6,7 @@ import { NewTicketPage, SupportListPage, TicketPage } from '@/pages/account/Supp
 import { AdminSupportPage } from '@/pages/admin/AdminSupportPage';
 import { AdminPedidoPage } from '@/pages/admin/pedidos/AdminPedidoPage';
 import { AdminPedidosPage } from '@/pages/admin/pedidos/AdminPedidosPage';
+import { AdminConfiguracaoPage } from '@/pages/admin/configuracao/AdminConfiguracaoPage';
 import { AdminPersonalizationPage } from '@/pages/admin/AdminPersonalizationPage';
 import { AdminRevenuePage } from '@/pages/admin/AdminRevenuePage';
 import { AdminStockPage } from '@/pages/admin/AdminStockPage';
@@ -87,6 +88,7 @@ const telas: RouteObject[] = [
       { index: true, element: <Navigate to="/admin/pedidos" replace /> },
       { path: 'pedidos', element: <AdminPedidosPage /> },
       { path: 'pedidos/:id', element: <AdminPedidoPage /> },
+      { path: 'configuracao', element: <AdminConfiguracaoPage /> },
       { path: 'faturamento', element: <AdminRevenuePage /> },
       { path: 'estoque', element: <AdminStockPage /> },
       { path: 'calculadora', element: <AdminCalculatorPage /> },

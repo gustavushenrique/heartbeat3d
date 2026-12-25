@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMenuDoAdmin } from '@/features/admin/menu';
 import { entrarComoAdmin } from './handlers/acesso';
-import { atrasarPedidoDeTeste } from './handlers/pedidos';
+import { atrasarPedidoDeTeste, envioConfiguradoDeTeste, mudarStatusDeTeste, retiradaDeTeste, semSaldoNoMelhorEnvioDeTeste } from './handlers/pedidos';
 import { renderApp } from './renderApp';
 
 const MARINA = '019e0000-0000-7000-8000-000000009012';
@@ -124,6 +124,91 @@ describe('admin de pedidos (módulo 9.1)', () => {
   });
 });
 
+describe('envio no admin (módulo 9.2)', () => {
+  beforeEach(() => {
+    entrarComoAdmin();
+  });
+
+  it('gera a etiqueta escolhendo a caixa e o peso, e mostra o rastreio e o PDF (RN-162, RN-177)', async () => {
+    const user = userEvent.setup();
+    envioConfiguradoDeTeste();
+    mudarStatusDeTeste(MARINA, 'IMPRIMINDO');
+    renderApp(`/admin/pedidos/${MARINA}`);
+    await user.click(await screen.findByRole('button', { name: 'Gerar etiqueta…' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Etiqueta do pedido #0012' });
+    expect(await within(dialogo).findByText(/os itens somam 460 g/)).toBeInTheDocument();
+    await user.selectOptions(await within(dialogo).findByLabelText('Caixa'), 'Caixa P · 251 × 50 × 160 mm');
+    await user.type(within(dialogo).getByLabelText('Peso do conteúdo'), '480');
+    expect(within(dialogo).getByText('600 g')).toBeInTheDocument();
+    await user.click(within(dialogo).getByRole('button', { name: 'Gerar etiqueta' }));
+
+    expect(await screen.findByText('Etiqueta gerada')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'PY65024198BR' })).toHaveAttribute('href', 'https://www.melhorrastreio.com.br/rastreio/PY65024198BR');
+    expect(await screen.findByRole('link', { name: 'Imprimir etiqueta' })).toHaveAttribute('href', 'https://sandbox.melhorenvio.com.br/imprimir/teste');
+    expect(screen.queryByRole('button', { name: 'Gerar etiqueta…' })).not.toBeInTheDocument();
+  });
+
+  it('sem saldo no Melhor Envio, o diálogo explica e o pedido continua impresso (RN-178)', async () => {
+    const user = userEvent.setup();
+    envioConfiguradoDeTeste();
+    semSaldoNoMelhorEnvioDeTeste();
+    mudarStatusDeTeste(MARINA, 'IMPRIMINDO');
+    renderApp(`/admin/pedidos/${MARINA}`);
+    await user.click(await screen.findByRole('button', { name: 'Gerar etiqueta…' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Etiqueta do pedido #0012' });
+    await user.selectOptions(await within(dialogo).findByLabelText('Caixa'), 'Caixa P · 251 × 50 × 160 mm');
+    await user.type(within(dialogo).getByLabelText('Peso do conteúdo'), '480');
+    await user.click(within(dialogo).getByRole('button', { name: 'Gerar etiqueta' }));
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent('Sem saldo no Melhor Envio');
+    expect(screen.getByRole('button', { name: 'Gerar etiqueta…' })).toBeInTheDocument();
+  });
+
+  it('pedido de retirada fica pronto sem etiqueta (RN-164)', async () => {
+    const user = userEvent.setup();
+    retiradaDeTeste(MARINA);
+    mudarStatusDeTeste(MARINA, 'IMPRIMINDO');
+    renderApp(`/admin/pedidos/${MARINA}`);
+    await user.click(await screen.findByRole('button', { name: 'Pronto para retirada' }));
+    expect(await screen.findByText('O cliente recebeu o e-mail para combinar a retirada pelo WhatsApp.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Marcar como entregue' })).toBeInTheDocument();
+  });
+
+  it('salva o remetente e cadastra uma embalagem (RN-176, RN-177)', async () => {
+    const user = userEvent.setup();
+    renderApp('/admin/configuracao');
+    await screen.findByRole('heading', { level: 1, name: 'Configurações da loja' });
+    expect(await screen.findByText(/a etiqueta não é gerada/)).toBeInTheDocument();
+    const remetente = screen.getByRole('region', { name: 'Remetente da etiqueta' });
+    const preencher: [string, string][] = [
+      ['Nome de quem envia', 'Rafael Lima'],
+      ['CPF', '529.982.247-25'],
+      ['Telefone com DDD', '34991234567'],
+      ['E-mail', 'rafael@exemplo.com'],
+      ['CEP', '38400-100'],
+      ['Rua', 'Avenida Afonso Pena'],
+      ['Número', '100'],
+      ['Bairro', 'Centro'],
+      ['Cidade', 'Uberlândia'],
+    ];
+    for (const [rotulo, valor] of preencher) await user.type(within(remetente).getByLabelText(rotulo), valor);
+    await user.selectOptions(within(remetente).getByLabelText('UF'), 'MG');
+    await user.click(within(remetente).getByRole('button', { name: 'Salvar remetente' }));
+    expect(await screen.findByText('Remetente salvo')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/a etiqueta não é gerada/)).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Nova embalagem' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Nova embalagem' });
+    await user.type(within(dialogo).getByLabelText('Nome'), 'Caixa M');
+    await user.type(within(dialogo).getByLabelText('Largura'), '300');
+    await user.type(within(dialogo).getByLabelText('Altura'), '100');
+    await user.type(within(dialogo).getByLabelText('Profundidade'), '200');
+    await user.type(within(dialogo).getByLabelText('Peso da caixa vazia'), '180');
+    await user.click(within(dialogo).getByRole('button', { name: 'Cadastrar' }));
+    expect(await screen.findByRole('cell', { name: 'Caixa M' })).toBeInTheDocument();
+    expect(screen.getByText('300 × 100 × 200 mm')).toBeInTheDocument();
+  });
+});
+
 describe('menu do admin', () => {
   it('agrupa as telas na ordem da dependência: cadastros, vendas e gestão', async () => {
     entrarComoAdmin();
@@ -142,7 +227,7 @@ describe('menu do admin', () => {
     // Dentro dos cadastros, o que vem antes: o produto aponta para cor e profissão; o banner, para produto, kit e cupom.
     expect(nomes('Cadastros')).toEqual(['Cores e materiais', 'Profissões', 'Produtos', 'Kits', 'Cupons', 'Banners da home']);
     expect(nomes('Vendas')).toEqual(['Pedidos', 'Orçamentos e espera', 'Suporte', 'Fila de impressãoem breve']);
-    expect(nomes('Gestão')).toEqual(['Faturamento', 'Estoque e compras', 'Calculadora']);
+    expect(nomes('Gestão')).toEqual(['Faturamento', 'Estoque e compras', 'Calculadora', 'Configurações da loja']);
     expect(within(menu).getByRole('link', { name: 'Produtos' })).toHaveAttribute('aria-current', 'page');
   });
 

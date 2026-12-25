@@ -48,7 +48,6 @@ func TestCarregarComAmbienteValido(t *testing.T) {
 	assert.Equal(t, 60, cfg.LimiteCarrinhoPorMinuto)
 	assert.Equal(t, 20, cfg.LimiteFretePorMinuto)
 	assert.Equal(t, "https://sandbox.melhorenvio.com.br", cfg.Frete.URL, "o desenvolvimento cota no sandbox")
-	assert.Equal(t, "38400100", cfg.Frete.CEPOrigem, "CEP de rua: o geral da cidade é recusado")
 	assert.Equal(t, []int{1, 2, 3}, cfg.Frete.Servicos, "PAC, SEDEX e Jadlog .Package")
 	assert.Empty(t, cfg.Frete.Token, "sem token a API sobe, e a cotação responde indisponível")
 }
@@ -63,18 +62,14 @@ func TestFreteNaConfiguracao(t *testing.T) {
 
 	ambiente["MELHORENVIO_USER_AGENT"] = "Heartbeat 3D (contato@exemplo.com.br)"
 	ambiente["MELHORENVIO_SERVICOS"] = "1, 2,3,31"
-	ambiente["FRETE_CEP_ORIGEM"] = "38400-100"
 	cfg, err := carregar(leitor(ambiente))
 	require.NoError(t, err)
 	assert.Equal(t, []int{1, 2, 3, 31}, cfg.Frete.Servicos)
-	assert.Equal(t, "38400100", cfg.Frete.CEPOrigem, "o hífen sai")
 
 	ambiente["MELHORENVIO_SERVICOS"] = "pac"
-	ambiente["FRETE_CEP_ORIGEM"] = "384"
 	_, err = carregar(leitor(ambiente))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "MELHORENVIO_SERVICOS precisa ser uma lista")
-	assert.Contains(t, err.Error(), "FRETE_CEP_ORIGEM precisa ter 8 dígitos")
 }
 
 // RN-158: na produção o domínio e a ação do token do Turnstile são conferidos.

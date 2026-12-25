@@ -33,6 +33,7 @@ type dependencias struct {
 	pedidos      *handler.PedidosHandler
 	pagamentos   *handler.PagamentosHandler
 	pedidosAdmin *handler.PedidosDoAdminHandler
+	envio        *handler.EnvioHandler
 	cupons       *handler.CuponsHandler
 	banners      *handler.BannersHandler
 	autenticador middleware.Autenticador
@@ -186,6 +187,16 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	admin.PATCH("/pedidos/:id/status", deps.pedidosAdmin.MudarStatus)
 	admin.PUT("/pedidos/:id/previsao", deps.pedidosAdmin.DefinirPrevisao)
 	admin.GET("/contadores", deps.pedidosAdmin.Contadores)
+	// Módulo 9.2: a etiqueta do pedido, a configuração da loja e as embalagens.
+	admin.GET("/pedidos/:id/etiqueta", deps.envio.Etiqueta)
+	admin.POST("/pedidos/:id/etiqueta", deps.envio.GerarEtiqueta)
+	admin.GET("/pedidos/:id/etiqueta/impressao", deps.envio.ImpressaoDaEtiqueta)
+	admin.GET("/configuracao", deps.envio.Configuracao)
+	admin.PUT("/configuracao", deps.envio.SalvarConfiguracao)
+	admin.GET("/embalagens", deps.envio.Embalagens)
+	admin.POST("/embalagens", deps.envio.CriarEmbalagem)
+	admin.PUT("/embalagens/:id", deps.envio.AtualizarEmbalagem)
+	admin.DELETE("/embalagens/:id", deps.envio.ExcluirEmbalagem)
 	// RN-083: o estorno do pedido.
 	admin.GET("/pedidos/:id/pagamentos", deps.pagamentos.Resumo)
 	admin.POST("/pedidos/:id/estornos", deps.pagamentos.Estornar)
