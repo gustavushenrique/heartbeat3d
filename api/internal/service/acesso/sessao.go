@@ -161,7 +161,7 @@ func (s *Servico) Renovar(ctx context.Context, refresh, fingerprint string, orig
 	err := s.transacao(ctx, func(r Repositorio) error {
 		atual, err := r.BuscarSessaoPorRefresh(ctx, refreshHash)
 		if errors.Is(err, domain.ErrRegistroNaoEncontrado) {
-			falha, err = s.tratarRefreshDesconhecido(ctx, r, refreshHash, origem)
+			falha, err = s.tratarRefreshDesconhecido(ctx, r, refreshHash, fingerprint, origem)
 			return err
 		}
 		if err != nil {
@@ -195,7 +195,7 @@ func (s *Servico) Renovar(ctx context.Context, refresh, fingerprint string, orig
 		if err != nil {
 			return err
 		}
-		if err := r.RodarRefresh(ctx, atual.ID, s.cofre.Resumo(novoRefresh), agora.Add(domain.ValidadeDaSessao)); err != nil {
+		if err := r.RodarRefresh(ctx, atual.ID, s.cofre.Resumo(novoRefresh), agora, agora.Add(domain.ValidadeDaSessao)); err != nil {
 			return err
 		}
 		aberta, err = s.montarSessaoAberta(atual, usuario, novoRefresh, fingerprint)
@@ -210,9 +210,10 @@ func (s *Servico) Renovar(ctx context.Context, refresh, fingerprint string, orig
 	return aberta, nil
 }
 
-// tratarRefreshDesconhecido decide entre "cookie que não é de sessão nenhuma" e "refresh já
-// trocado que reapareceu" (RN-012).
-func (s *Servico) tratarRefreshDesconhecido(ctx context.Context, r Repositorio, refreshHash string, origem Origem) (falha, err error) {
+// tratarRefreshDesconhecido decide entre "cookie que não é de sessão nenhuma", "refresh que
+// acabou de ser trocado e voltou do mesmo navegador" e "refresh já trocado que reapareceu"
+// (RN-012).
+func (s *Servico) tratarRefreshDesconhecido(ctx context.Context, r Repositorio, refreshHash, fingerprint string, origem Origem) (falha, err error) {
 	roubada, err := r.BuscarSessaoPorRefreshAnterior(ctx, refreshHash)
 	if errors.Is(err, domain.ErrRegistroNaoEncontrado) {
 		return domain.ErrNaoAutenticado, nil
@@ -222,6 +223,14 @@ func (s *Servico) tratarRefreshDesconhecido(ctx context.Context, r Repositorio, 
 	}
 	if roubada.Revogada() {
 		return domain.ErrSessaoRevogada, nil
+	}
+	// Logo depois da troca e do mesmo navegador, o mais provável é a resposta da troca não ter
+	// chegado: a sessão fica de pé, sem aviso, e só este cookie deixa de valer. A pessoa entra
+	// de novo. Quem copiou o cookie e o fingerprint ganha no máximo esses segundos, e o
+	// refresh atual segue protegido pela detecção de reuso.
+	if s.cofre.ResumoConfere(roubada.FingerprintHash, fingerprint) && roubada.RefreshAnteriorTolerado(s.agora()) {
+		slog.InfoContext(ctx, "refresh anterior dentro da tolerância: sessão mantida", "sessao_id", roubada.ID)
+		return domain.ErrNaoAutenticado, nil
 	}
 
 	if err := r.RevogarSessao(ctx, roubada.ID, domain.RevogadaPorReusoDeRefresh); err != nil {
@@ -236,7 +245,7 @@ func (s *Servico) tratarRefreshDesconhecido(ctx context.Context, r Repositorio, 
 	if err != nil {
 		return nil, err
 	}
-	dados := email.DadosDaSessaoSuspeita{UserAgent: roubada.UserAgent}
+	dados := email.DadosDaSessaoSuspeita{UserAgent: roubada.UserAgent, AbertaEm: roubada.CriadaEm}
 	if roubada.IP != nil {
 		dados.IP = roubada.IP.String()
 	}

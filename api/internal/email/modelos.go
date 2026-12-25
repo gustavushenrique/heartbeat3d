@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html/template"
 	"strings"
+	"time"
 
 	"github.com/gustavushenrique/heartbeat3d/api/internal/domain"
 )
@@ -111,29 +112,34 @@ func ContaExistente(nome, destinatario, appURL string) (domain.Email, error) {
 	})
 }
 
-// DadosDaSessaoSuspeita descreve o navegador da sessão encerrada, para a pessoa reconhecer.
+// DadosDaSessaoSuspeita descreve o acesso encerrado, para a pessoa reconhecer se foi ela.
 type DadosDaSessaoSuspeita struct {
 	IP        string
 	UserAgent string
+	AbertaEm  time.Time
 }
 
-// SessaoSuspeita avisa que uma sessão foi encerrada por reuso de refresh (RN-012).
+// SessaoSuspeita avisa que uma sessão foi encerrada por reuso de refresh (RN-012). O texto
+// evita termo técnico: quem lê precisa reconhecer o acesso e saber o que fazer.
 func SessaoSuspeita(nome, destinatario, appURL string, dados DadosDaSessaoSuspeita) (domain.Email, error) {
 	paragrafos := []string{
-		"Encerramos um acesso à sua conta porque ele se comportou como uma cópia de outro. Isso pode acontecer quando alguém obtém os dados de acesso de um navegador.",
+		"Encerramos um acesso à sua conta porque um dado de entrada antigo dele foi usado de novo. Isso pode indicar que alguém copiou esse dado do navegador.",
 	}
-	if dados.IP != "" || dados.UserAgent != "" {
-		var detalhes []string
-		if dados.IP != "" {
-			detalhes = append(detalhes, "endereço "+dados.IP)
-		}
-		if dados.UserAgent != "" {
-			detalhes = append(detalhes, "navegador "+dados.UserAgent)
-		}
-		paragrafos = append(paragrafos, "O acesso encerrado foi aberto por: "+strings.Join(detalhes, ", ")+".")
+	var detalhes []string
+	if !dados.AbertaEm.IsZero() {
+		detalhes = append(detalhes, "aberto em "+domain.HoraNaLoja(dados.AbertaEm).Format("02/01/2006 às 15h04"))
+	}
+	if navegador := DescreverNavegador(dados.UserAgent); navegador != "" {
+		detalhes = append(detalhes, "pelo "+navegador)
+	}
+	if dados.IP != "" {
+		detalhes = append(detalhes, "no endereço "+dados.IP)
+	}
+	if len(detalhes) > 0 {
+		paragrafos = append(paragrafos, "O acesso encerrado foi "+strings.Join(detalhes, ", ")+".")
 	}
 	paragrafos = append(paragrafos,
-		"Entre de novo e troque a sua senha. Trocar a senha encerra todos os outros acessos: "+appURL+"/conta/entrar")
+		"Se não reconhece esse acesso, entre de novo e troque a sua senha. Trocar a senha encerra todos os outros acessos: "+appURL+"/conta/entrar")
 
 	return montar(domain.EmailSessaoSuspeita, destinatario, "Encerramos um acesso à sua conta", conteudo{
 		Saudacao:   saudacao(nome),

@@ -94,7 +94,7 @@ func (q *Queries) BuscarCodigoMaisRecente(ctx context.Context, arg BuscarCodigoM
 }
 
 const buscarSessaoPorID = `-- name: BuscarSessaoPorID :one
-SELECT id, usuario_id, refresh_hash, refresh_anterior_hash, fingerprint_hash, aberta_por_codigo_em, expira_em, revogada_em, motivo_revogacao, ip, user_agent, criado_em, ultimo_uso_em FROM sessao WHERE id = $1
+SELECT id, usuario_id, refresh_hash, refresh_anterior_hash, fingerprint_hash, aberta_por_codigo_em, expira_em, revogada_em, motivo_revogacao, ip, user_agent, criado_em, ultimo_uso_em, refresh_trocado_em FROM sessao WHERE id = $1
 `
 
 func (q *Queries) BuscarSessaoPorID(ctx context.Context, id uuid.UUID) (Sessao, error) {
@@ -114,12 +114,13 @@ func (q *Queries) BuscarSessaoPorID(ctx context.Context, id uuid.UUID) (Sessao, 
 		&i.UserAgent,
 		&i.CriadoEm,
 		&i.UltimoUsoEm,
+		&i.RefreshTrocadoEm,
 	)
 	return i, err
 }
 
 const buscarSessaoPorRefresh = `-- name: BuscarSessaoPorRefresh :one
-SELECT id, usuario_id, refresh_hash, refresh_anterior_hash, fingerprint_hash, aberta_por_codigo_em, expira_em, revogada_em, motivo_revogacao, ip, user_agent, criado_em, ultimo_uso_em FROM sessao WHERE refresh_hash = $1 FOR UPDATE
+SELECT id, usuario_id, refresh_hash, refresh_anterior_hash, fingerprint_hash, aberta_por_codigo_em, expira_em, revogada_em, motivo_revogacao, ip, user_agent, criado_em, ultimo_uso_em, refresh_trocado_em FROM sessao WHERE refresh_hash = $1 FOR UPDATE
 `
 
 func (q *Queries) BuscarSessaoPorRefresh(ctx context.Context, refreshHash string) (Sessao, error) {
@@ -139,12 +140,13 @@ func (q *Queries) BuscarSessaoPorRefresh(ctx context.Context, refreshHash string
 		&i.UserAgent,
 		&i.CriadoEm,
 		&i.UltimoUsoEm,
+		&i.RefreshTrocadoEm,
 	)
 	return i, err
 }
 
 const buscarSessaoPorRefreshAnterior = `-- name: BuscarSessaoPorRefreshAnterior :one
-SELECT id, usuario_id, refresh_hash, refresh_anterior_hash, fingerprint_hash, aberta_por_codigo_em, expira_em, revogada_em, motivo_revogacao, ip, user_agent, criado_em, ultimo_uso_em FROM sessao WHERE refresh_anterior_hash = $1 FOR UPDATE
+SELECT id, usuario_id, refresh_hash, refresh_anterior_hash, fingerprint_hash, aberta_por_codigo_em, expira_em, revogada_em, motivo_revogacao, ip, user_agent, criado_em, ultimo_uso_em, refresh_trocado_em FROM sessao WHERE refresh_anterior_hash = $1 FOR UPDATE
 `
 
 func (q *Queries) BuscarSessaoPorRefreshAnterior(ctx context.Context, refreshAnteriorHash pgtype.Text) (Sessao, error) {
@@ -164,6 +166,7 @@ func (q *Queries) BuscarSessaoPorRefreshAnterior(ctx context.Context, refreshAnt
 		&i.UserAgent,
 		&i.CriadoEm,
 		&i.UltimoUsoEm,
+		&i.RefreshTrocadoEm,
 	)
 	return i, err
 }
@@ -570,19 +573,27 @@ const rodarRefresh = `-- name: RodarRefresh :exec
 UPDATE sessao
 SET refresh_anterior_hash = refresh_hash,
     refresh_hash = $1,
-    expira_em = $2,
+    refresh_trocado_em = $2,
+    expira_em = $3,
     ultimo_uso_em = now()
-WHERE id = $3
+WHERE id = $4
 `
 
 type RodarRefreshParams struct {
 	RefreshHashNovo string
+	TrocadoEm       pgtype.Timestamptz
 	ExpiraEm        time.Time
 	ID              uuid.UUID
 }
 
-// RN-012: cada renovação troca o refresh e guarda o anterior, para reconhecer o reuso.
+// RN-012: cada renovação troca o refresh e guarda o anterior, para reconhecer o reuso, e a
+// hora da troca, que vem do serviço para a janela de tolerância usar o mesmo relógio.
 func (q *Queries) RodarRefresh(ctx context.Context, arg RodarRefreshParams) error {
-	_, err := q.db.Exec(ctx, rodarRefresh, arg.RefreshHashNovo, arg.ExpiraEm, arg.ID)
+	_, err := q.db.Exec(ctx, rodarRefresh,
+		arg.RefreshHashNovo,
+		arg.TrocadoEm,
+		arg.ExpiraEm,
+		arg.ID,
+	)
 	return err
 }

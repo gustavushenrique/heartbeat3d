@@ -101,7 +101,8 @@ redefinição, e a troca de senha sem a atual vale só nos 15 minutos seguintes.
 | `id` | uuid | não | PK. Vai no token de acesso como `sid` |
 | `usuario_id` | uuid | não | FK → `usuario` |
 | `refresh_hash` | text | não | Credencial de renovação atual |
-| `refresh_anterior_hash` | text | sim | A que acabou de ser trocada; reaparecer é roubo (RN-012) |
+| `refresh_anterior_hash` | text | sim | A que acabou de ser trocada; reaparecer é roubo, salvo na tolerância (RN-012) |
+| `refresh_trocado_em` | timestamptz | sim | Hora da última troca; mede os 30 s de tolerância (RN-012). Nulo junto com `refresh_anterior_hash` |
 | `fingerprint_hash` | text | não | Hash do cookie que amarra o token ao navegador (RN-011) |
 | `aberta_por_codigo_em` | timestamptz | sim | Libera a troca de senha sem a atual por 15 min (RN-009) |
 | `expira_em` | timestamptz | não | 30 dias depois do último uso |

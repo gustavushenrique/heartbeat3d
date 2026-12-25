@@ -111,10 +111,12 @@ SELECT * FROM sessao WHERE refresh_hash = @refresh_hash FOR UPDATE;
 SELECT * FROM sessao WHERE refresh_anterior_hash = @refresh_anterior_hash FOR UPDATE;
 
 -- name: RodarRefresh :exec
--- RN-012: cada renovação troca o refresh e guarda o anterior, para reconhecer o reuso.
+-- RN-012: cada renovação troca o refresh e guarda o anterior, para reconhecer o reuso, e a
+-- hora da troca, que vem do serviço para a janela de tolerância usar o mesmo relógio.
 UPDATE sessao
 SET refresh_anterior_hash = refresh_hash,
     refresh_hash = @refresh_hash_novo,
+    refresh_trocado_em = @trocado_em,
     expira_em = @expira_em,
     ultimo_uso_em = now()
 WHERE id = @id;

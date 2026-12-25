@@ -51,7 +51,7 @@ type Repositorio interface {
 	BuscarSessaoPorID(ctx context.Context, id uuid.UUID) (domain.Sessao, error)
 	BuscarSessaoPorRefresh(ctx context.Context, refreshHash string) (domain.Sessao, error)
 	BuscarSessaoPorRefreshAnterior(ctx context.Context, refreshHash string) (domain.Sessao, error)
-	RodarRefresh(ctx context.Context, id uuid.UUID, refreshHashNovo string, expiraEm time.Time) error
+	RodarRefresh(ctx context.Context, id uuid.UUID, refreshHashNovo string, trocadoEm, expiraEm time.Time) error
 	RevogarSessao(ctx context.Context, id uuid.UUID, motivo domain.MotivoRevogacao) error
 	RevogarOutrasSessoes(ctx context.Context, usuarioID, sessaoAtualID uuid.UUID, motivo domain.MotivoRevogacao) (int64, error)
 	EncerrarJanelaDeCodigo(ctx context.Context, id uuid.UUID) error

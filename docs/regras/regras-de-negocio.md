@@ -86,7 +86,11 @@ nada.
 
 **RN-012** — Renovação por **refresh token rotativo** em cookie `HttpOnly`, com validade de
 **30 dias** a partir do último uso. Cada renovação troca o refresh; o anterior que reaparecer
-indica roubo e encerra a sessão, com aviso por e-mail.
+indica roubo e encerra a sessão, com aviso por e-mail. **Exceção:** o anterior que reaparece
+até **30 segundos** depois da troca, com o fingerprint do mesmo navegador, só é recusado: a
+sessão continua e ninguém é avisado. É o caso da troca cuja resposta não chegou ao navegador
+(recarga, aba fechada, rede que caiu); a pessoa entra de novo. O aviso diz quando o acesso foi
+aberto, o navegador e o sistema em termos legíveis ("Chrome no macOS") e o endereço.
 
 **RN-013** — Uma pessoa pode ter **várias sessões** ao mesmo tempo (celular e computador).
 Sair encerra só a sessão atual. Trocar ou redefinir a senha encerra **todas as outras**.

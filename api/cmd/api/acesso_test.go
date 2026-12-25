@@ -886,6 +886,8 @@ func TestRefreshRotativoEDeteccaoDeReuso(t *testing.T) {
 	assert.NotEqual(t, refreshAntigo, vitima.cookies["hb3d_refresh"].Value, "o refresh é trocado a cada renovação")
 	assert.Equal(t, "Ana Souza", r.sessao(t).Usuario.Nome)
 
+	// Passada a tolerância de RN-012, o refresh anterior só pode ser cópia.
+	l.relogio.Adiantar(domain.ToleranciaDoRefreshAnterior)
 	r = ladrao.pedir(http.MethodPost, "/api/v1/auth/refresh", nil)
 	assert.Equal(t, http.StatusUnauthorized, r.status)
 	assert.Equal(t, "ERR_SESSAO_REVOGADA", r.codigo())
@@ -900,6 +902,57 @@ func TestRefreshRotativoEDeteccaoDeReuso(t *testing.T) {
 	assert.Equal(t, "ERR_SESSAO_REVOGADA", vitima.pedir(http.MethodPut, "/api/v1/sessao/senha", gin.H{"senha_atual": senhaBoa, "nova_senha": outraSenhaBoa}).codigo())
 	assert.Equal(t, "ERR_SESSAO_REVOGADA", vitima.pedir(http.MethodPost, "/api/v1/auth/refresh", nil).codigo())
 	assert.Equal(t, 1, l.emails("ana@exemplo.com", "SESSAO_SUSPEITA"), "um aviso só")
+}
+
+// RN-012: a troca pode acontecer sem a resposta chegar ao navegador (recarga, aba fechada).
+// Ele manda o refresh anterior logo depois: a sessão fica de pé e ninguém é avisado de roubo.
+func TestRefreshAnteriorLogoDepoisDaTrocaETolerado(t *testing.T) {
+	l := novaLoja(t)
+	n := l.cadastrar("Ana Souza", "ana@exemplo.com", senhaBoa)
+
+	// A resposta da renovação se perde: o navegador fica com os cookies antigos.
+	antigos := map[string]http.Cookie{}
+	for nome, cookie := range n.cookies {
+		antigos[nome] = *cookie
+	}
+	require.Equal(t, http.StatusOK, n.pedir(http.MethodPost, "/api/v1/auth/refresh", nil).status)
+	novo := n.cookies["hb3d_refresh"].Value
+	for nome, cookie := range antigos {
+		copia := cookie
+		n.cookies[nome] = &copia
+	}
+
+	l.relogio.Adiantar(domain.ToleranciaDoRefreshAnterior - time.Second)
+	r := n.pedir(http.MethodPost, "/api/v1/auth/refresh", nil)
+	assert.Equal(t, http.StatusUnauthorized, r.status)
+	assert.Equal(t, "ERR_NAO_AUTENTICADO", r.codigo(), "o cookie antigo não vale, mas não é tratado como roubo")
+
+	var revogadas int
+	require.NoError(t, l.consultar(`SELECT count(*) FROM sessao WHERE revogada_em IS NOT NULL`).Scan(&revogadas))
+	assert.Zero(t, revogadas, "a sessão continua de pé")
+	assert.Zero(t, l.emails("ana@exemplo.com", "SESSAO_SUSPEITA"))
+
+	// Quem tem o refresh atual segue renovando.
+	outro := l.navegador()
+	outro.cookies["hb3d_refresh"] = &http.Cookie{Name: "hb3d_refresh", Value: novo, Path: "/api/v1/auth"}
+	fgp := antigos["hb3d_fgp"]
+	outro.cookies["hb3d_fgp"] = &fgp
+	assert.Equal(t, http.StatusOK, outro.pedir(http.MethodPost, "/api/v1/auth/refresh", nil).status)
+}
+
+// RN-012: a tolerância vale só para o mesmo navegador. O refresh anterior com outro
+// fingerprint é roubo mesmo logo depois da troca.
+func TestRefreshAnteriorDeOutroNavegadorNaoETolerado(t *testing.T) {
+	l := novaLoja(t)
+	n := l.cadastrar("Ana Souza", "ana@exemplo.com", senhaBoa)
+	refreshAntigo := n.cookies["hb3d_refresh"].Value
+	require.Equal(t, http.StatusOK, n.pedir(http.MethodPost, "/api/v1/auth/refresh", nil).status)
+
+	ladrao := l.navegador()
+	ladrao.cookies["hb3d_refresh"] = &http.Cookie{Name: "hb3d_refresh", Value: refreshAntigo, Path: "/api/v1/auth"}
+	ladrao.cookies["hb3d_fgp"] = &http.Cookie{Name: "hb3d_fgp", Value: "de-outro-navegador", Path: "/api/v1"}
+	assert.Equal(t, "ERR_SESSAO_REVOGADA", ladrao.pedir(http.MethodPost, "/api/v1/auth/refresh", nil).codigo())
+	assert.Equal(t, 1, l.emails("ana@exemplo.com", "SESSAO_SUSPEITA"))
 }
 
 func TestRefreshSemCookieOuComCookieInventado(t *testing.T) {

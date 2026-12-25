@@ -255,9 +255,15 @@ func (r *AcessoRepo) BuscarSessaoPorRefreshAnterior(ctx context.Context, refresh
 	return sessaoDoBanco(linha), nil
 }
 
-// RodarRefresh troca o refresh, guarda o anterior e renova os 30 dias (RN-012).
-func (r *AcessoRepo) RodarRefresh(ctx context.Context, id uuid.UUID, refreshHashNovo string, expiraEm time.Time) error {
-	err := r.q.RodarRefresh(ctx, sqlc.RodarRefreshParams{ID: id, RefreshHashNovo: refreshHashNovo, ExpiraEm: expiraEm})
+// RodarRefresh troca o refresh, guarda o anterior com a hora da troca e renova os 30 dias
+// (RN-012).
+func (r *AcessoRepo) RodarRefresh(ctx context.Context, id uuid.UUID, refreshHashNovo string, trocadoEm, expiraEm time.Time) error {
+	err := r.q.RodarRefresh(ctx, sqlc.RodarRefreshParams{
+		ID:              id,
+		RefreshHashNovo: refreshHashNovo,
+		TrocadoEm:       momento(&trocadoEm),
+		ExpiraEm:        expiraEm,
+	})
 	if err != nil {
 		return fmt.Errorf("rodar o refresh: %w", traduzir(err))
 	}
@@ -357,12 +363,14 @@ func sessaoDoBanco(l sqlc.Sessao) domain.Sessao {
 		UsuarioID:           l.UsuarioID,
 		RefreshHash:         l.RefreshHash,
 		RefreshAnteriorHash: l.RefreshAnteriorHash.String,
+		RefreshTrocadoEm:    ponteiroDeMomento(l.RefreshTrocadoEm),
 		FingerprintHash:     l.FingerprintHash,
 		AbertaPorCodigoEm:   ponteiroDeMomento(l.AbertaPorCodigoEm),
 		ExpiraEm:            l.ExpiraEm,
 		RevogadaEm:          ponteiroDeMomento(l.RevogadaEm),
 		IP:                  l.Ip,
 		UserAgent:           l.UserAgent.String,
+		CriadaEm:            l.CriadoEm,
 	}
 }
 

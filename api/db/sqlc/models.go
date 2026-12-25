@@ -595,6 +595,7 @@ type Sessao struct {
 	UserAgent           pgtype.Text
 	CriadoEm            time.Time
 	UltimoUsoEm         time.Time
+	RefreshTrocadoEm    pgtype.Timestamptz
 }
 
 type Telefone struct {

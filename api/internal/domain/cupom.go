@@ -332,6 +332,9 @@ func HojeNaLoja(agora time.Time) time.Time {
 	return time.Date(a, m, d, 0, 0, 0, 0, time.UTC)
 }
 
+// HoraNaLoja é o momento no fuso de São Paulo, para mostrar data e hora a quem compra.
+func HoraNaLoja(momento time.Time) time.Time { return momento.In(fusoDaLoja) }
+
 // AplicarCupomNoCarrinho grava no carrinho o desconto do cupom vencedor (RN-066, RN-067): por
 // item, e no frete quando é de frete grátis. O subtotal continua sendo o dos itens sem desconto.
 func (c *Carrinho) AplicarCupomNoCarrinho(aplicado *CupomAplicado, recusa *RecusaDoCupom) {
