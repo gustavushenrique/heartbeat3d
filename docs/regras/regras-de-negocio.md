@@ -424,7 +424,10 @@ estorno manual, com o comprovante. O estorno não muda o status do pedido, a nã
 cancelamento (RN-077).
 
 **RN-084** — Nenhum dado de cartão passa pelo servidor da loja: o cartão é tokenizado no
-navegador pelo componente do gateway.
+navegador pelo componente do gateway. Número, validade e CVV são digitados nos campos do Mercado
+Pago (Secure Fields, em iframe), dentro do formulário montado pela loja; o nome e o documento do
+titular são campos da loja, que vão só para o Mercado Pago gerar o token. A bandeira, o ícone dela
+e as parcelas com os juros vêm do Mercado Pago pelos primeiros dígitos do cartão (23/11/2026).
 
 **RN-085** — **Parcelas no cartão**, contadas sobre o total do pedido:
 
@@ -487,9 +490,12 @@ pedido muda para `ENVIADO`, isto é, quando a caixa é postada (RN-163): antes d
 ainda não mostra andamento.
 
 **RN-162** — **A etiqueta de envio é gerada depois da impressão**, pelo admin, num botão do pedido
-em `IMPRIMINDO`. Gerar compra a etiqueta no Melhor Envio, com o saldo pré-pago da conta, no
-serviço que o cliente escolheu (RN-160), grava o código de rastreio e leva o pedido a
-`AGUARDANDO_POSTAGEM`. Antes da impressão o pedido ainda pode ser cancelado (RN-077), e etiqueta
+em `IMPRIMINDO`. Gerar compra a etiqueta no Melhor Envio, com o saldo pré-pago da conta (RN-178), no
+serviço que o cliente escolheu (RN-160), com o remetente da configuração (RN-176) e a caixa e o
+peso que o admin informa (RN-177), grava o código de rastreio e o custo real da etiqueta e leva o
+pedido a `AGUARDANDO_POSTAGEM`. A compra tem passos no Melhor Envio (carrinho, pagamento,
+geração); se um deles falhar, gerar de novo continua do passo em que parou, sem comprar outra
+etiqueta. Antes da impressão o pedido ainda pode ser cancelado (RN-077), e etiqueta
 comprada para pedido cancelado é custo perdido. Pedido de retirada não tem etiqueta: o admin o
 leva de `IMPRIMINDO` a `AGUARDANDO_RETIRADA`. A diferença entre o frete cotado na compra e o
 preço da etiqueta, dias depois, fica com a loja.
@@ -505,6 +511,24 @@ depois (PT-064).
 
 **RN-164** — Ao entrar em `AGUARDANDO_RETIRADA`, o cliente recebe e-mail avisando que a peça
 está pronta para retirada em Uberlândia/MG (RN-161), com o combinado do local pelo WhatsApp.
+
+**RN-176** — **O remetente da etiqueta vem da configuração da loja**, editada no admin: nome,
+CPF, telefone, e-mail e endereço completo de onde os pacotes saem. O CEP desse endereço é também
+a origem da cotação do frete (RN-160), para o frete cobrado e a etiqueta saírem do mesmo lugar.
+Sem o remetente completo, a etiqueta não é gerada e a cotação usa o CEP provisório até a
+configuração ser salva. A loja começa como **pessoa física**: a etiqueta vai com declaração de
+conteúdo (os itens, as quantidades e os valores do pedido), sem nota fiscal. A passagem para CNPJ
+está em `[DEFINIR · PN-088]`.
+
+**RN-177** — **A caixa e o peso da etiqueta são escolhidos pelo admin.** O admin cadastra as
+**embalagens** que usa (nome, medidas internas e peso da caixa vazia). Ao gerar a etiqueta, ele
+escolhe a embalagem e informa o peso do conteúdo, já contando plástico bolha e brindes; a tela
+mostra, como referência, a soma dos pesos cadastrados dos itens. O peso da etiqueta é o peso
+informado mais o da caixa vazia. A etiqueta guarda cópia da caixa e do peso usados (RN-075).
+
+**RN-178** — **Sem saldo no Melhor Envio, a etiqueta não é comprada.** O pedido continua em
+`IMPRIMINDO`, e a tela avisa para incluir saldo no painel do Melhor Envio e gerar de novo. A loja
+não paga etiqueta por outro meio.
 
 ## Suporte
 

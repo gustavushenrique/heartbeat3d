@@ -50,10 +50,24 @@ Para conferir depois de `docker compose up -d --build` (com a migração 000013 
 
 ## 4. Pagar com cartão
 
-- [ ] No checkout, marcando "Cartão de crédito", o formulário do Mercado Pago aparece logo abaixo,
-      compacto, nas cores da loja, sem título nem botão próprios e sem pedir o e-mail de novo. As
-      parcelas aparecem depois de digitar o número do cartão: num pedido de R$ 120, 2x sem juros e
-      3x com juros; num de R$ 200, até 3x sem juros; nunca mais de 5x.
+- [ ] No checkout, marcando "Cartão de crédito", o formulário aparece logo abaixo em três linhas:
+      número, validade e CVV; nome impresso e documento (CPF ou CNPJ, sem a seta encavalada);
+      parcelas. Nos dois temas, o texto digitado nos campos do Mercado Pago tem a cor da loja.
+- [ ] Ao digitar os primeiros dígitos do cartão, o ícone genérico vira o da bandeira
+      (Mastercard no cartão de teste); apagando, volta o genérico.
+- [ ] À esquerda dos campos, a prévia do cartão: mostra só os 8 primeiros dígitos, a bandeira, o
+      nome em maiúsculas e um ✓ na validade quando ela fica válida (o valor não aparece: é do
+      Mercado Pago). Abaixo, o resumo: "Você paga" só com 2x ou mais, com a parcela e o total (com
+      juros, diz quanto é de juros); no 1x não repete o total do pedido. Depois, numa linha só, "No
+      Pix sai por R$ … (…% de desconto) · Pagar com Pix", e o link troca a forma de pagamento; por
+      fim, o ✓ e a garantia de devolução até a impressão, na mesma linha. Na página do pedido, o
+      resumo não traz o Pix.
+- [ ] Em tela estreita (menos de 720 px), a prévia some e o resumo vai para baixo dos campos.
+- [ ] As parcelas aparecem depois do número, em dois cartões, começando no 1x do grupo sem juros:
+      num pedido de R$ 120, "Até 2x sem juros" (lista 1x e 2x) e "3x a 5x" com juros; num de R$ 200,
+      "Até 3x sem juros" (1x, 2x e 3x) e "4x a 5x"; abaixo de R$ 100, "1x à vista" e "2x a 5x".
+      Escolhendo o com juros, abre a lista com o total de cada uma e a frase "Você paga … em vez
+      de …". Nunca mais de 5x.
 - [ ] Campo do cartão em branco ou errado: "Finalizar compra" marca o campo e diz "Confira os dados
       do cartão", e nenhum pedido é criado.
 - [ ] Titular `OTHE` ou `FUND`: o checkout continua na tela, com o motivo acima do formulário, que

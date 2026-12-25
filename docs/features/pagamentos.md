@@ -15,9 +15,10 @@
 
 **Mercado Pago, Checkout Transparente, API de Orders** (PN-060,
 [`../negocio/decisoes.md`](../negocio/decisoes.md)). A API de Payments, a anterior, está sendo
-descontinuada pelo Mercado Pago. O cartão é digitado no Card Payment Brick, que roda em iframe do
-Mercado Pago dentro do checkout e devolve um token de uso único: o número do cartão nunca chega
-à API da loja (RN-084).
+descontinuada pelo Mercado Pago. O cartão é digitado num formulário da loja com os Secure Fields do
+Mercado Pago: número, validade e CVV são iframes deles, e o SDK devolve um token de uso único. O
+número do cartão nunca chega à API da loja (RN-084). Até 23/11/2026 era o Card Payment Brick, que
+não deixava a loja arrumar a grade nem corrigir o seletor de documento (PT-069, encerrada).
 
 **O gateway é a fonte da verdade do pagamento.** A loja nunca marca um pedido como pago por
 conta própria: só o que o Mercado Pago diz, pelo aviso assinado ou pela consulta do servidor, muda o
@@ -51,7 +52,9 @@ pagamento e de cada estorno. São a base do custo de transação no painel finan
 **Parcelas** (RN-085): o sem juros é configurado na conta do Mercado Pago, que o aplica pelo valor
 (conferido no sandbox em 22/11: 2x sem juros a partir de R$ 100, 3x a partir de R$ 150). A API da
 loja calcula a mesma escada para anunciar e recusa cobrança acima de 5x. Os juros do cliente vêm
-do gateway e são mostrados pelo Brick.
+do gateway (`getInstallments` do SDK, pelo BIN do cartão), e a tela os agrupa em dois cartões:
+"Até Nx sem juros", com o 1x dentro, e "com juros", começando no 1x. Abaixo de R$ 100, o primeiro
+vira "1x à vista". A tela corta o que passar de 5x.
 
 ---
 

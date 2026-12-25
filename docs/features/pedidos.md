@@ -85,10 +85,6 @@ Melhor Envio. Os valores do seed são provisórios até a PN-025.
 | `presente` | boolean | não | RN-074 |
 | `presente_mensagem` | text | sim | Até 200 caracteres |
 | `presente_embrulho` | boolean | não | |
-| `previsao_envio` | date | sim | Calculada no pagamento (RN-091) |
-| `etiqueta_id` | text | sim | Id do envio no Melhor Envio, gravado ao gerar a etiqueta (RN-162) |
-| `etiqueta_centavos` | bigint | sim | O que a etiqueta custou; a diferença para `frete_centavos` é da loja (RN-162) |
-| `rastreio_codigo` | text | sim | Gravado com a etiqueta; obrigatório de `AGUARDANDO_POSTAGEM` em diante (RN-094) |
 | `chave_idempotencia` | uuid | não | Único (RN-079) |
 | `requisicao_hash` | text | não | SHA-256 do corpo normalizado: a mesma chave com outro conteúdo é recusada |
 | `pago_em` / `etiqueta_gerada_em` / `enviado_em` / `entregue_em` / `cancelado_em` | timestamptz | sim | `enviado_em` é a postagem (RN-163) |
@@ -104,8 +100,9 @@ da transação do pedido. Uma sequência do Postgres pularia número quando a tr
 
 **Token do link (RN-078) não é gravado:** é o HMAC do id do pedido com uma chave derivada do
 segredo do JWT (rótulo próprio). A repetição do mesmo checkout devolve o mesmo token, e não há
-coluna de segredo para vazar. O módulo 9 acrescenta `etiqueta_id`, `etiqueta_centavos`,
-`rastreio_codigo`, `previsao_envio` e as datas de status; as colunas acima são as do módulo 7.1.
+coluna de segredo para vazar. A etiqueta, com o id do envio no Melhor Envio, o código de rastreio
+e o custo, fica na tabela `etiqueta`, uma por pedido (9.2, em [`producao.md`](./producao.md)).
+As datas de status ainda são do plano.
 
 **Contra o pedido duplicado (RN-079):** a criação trava a chave e a cotação com
 `pg_advisory_xact_lock` até o fim da transação. O segundo envio simultâneo espera o primeiro e
@@ -144,17 +141,17 @@ linha do tempo da tela do pedido. A mudança feita pelo rastreio (RN-163) entra 
 
 ## `pedido_rastreio`
 
-Os eventos de entrega vindos do Melhor Envio (RN-163), mostrados ao cliente abaixo da linha do
-tempo. Só inclusão: o evento não muda depois de gravado.
+Os eventos de entrega vindos do Melhor Envio (RN-163), mostrados ao cliente no resumo do pedido,
+junto do código e do link da página de rastreio. Só inclusão: o evento não muda depois de gravado.
+A consulta do Melhor Envio devolve só as datas (geração, postagem, entrega), sem as
+movimentações; o caminho completo fica na página de rastreio.
 
 | Campo | Tipo | Nulo | Descrição |
 |---|---|---|---|
 | `id` | uuid | não | PK |
 | `pedido_id` | uuid | não | FK → `pedido` |
-| `situacao` | text | não | A situação como o Melhor Envio devolve (postado, em trânsito, entregue…) |
-| `descricao` | text | sim | Texto do evento, quando vier |
-| `ocorrido_em` | timestamptz | não | Quando aconteceu, segundo a transportadora |
+| `evento` | text | não | `GERADA`, `POSTADA`, `ENTREGUE` |
+| `ocorrido_em` | timestamptz | não | A data do Melhor Envio, em UTC |
 | `criado_em` | timestamptz | não | Quando a loja soube |
 
-`unique (pedido_id, situacao, ocorrido_em)`: a consulta repetida não duplica o evento. O formato
-exato depende do que a API devolve (PT-064).
+`unique (pedido_id, evento)`: a consulta repetida não duplica o evento.

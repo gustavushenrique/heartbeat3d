@@ -12,10 +12,10 @@ demanda (Bambu Lab A1 com AMS Lite, PLA e PETG, sem pintura manual), em Uberlân
 abre em 2026. O dono trabalha nela de 5 a 10 horas por semana.
 
 - **Front** (`app/`): React 18 + Vite + TypeScript, ~30 telas da loja, da conta e do admin.
-  Módulos 1 a 8 e os pedidos do admin (9.1) já falam com a API; o resto ainda roda sobre mock
-  (MSW). 254 testes, axe-core em todas as rotas.
-- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 8 e a entrega 9.1
-  prontos.
+  Módulos 1 a 8 e as entregas 9.1 e 9.2 já falam com a API; o resto ainda roda sobre mock
+  (MSW). 261 testes, axe-core em todas as rotas.
+- **API** (`api/`): Go + PostgreSQL 18, construída módulo a módulo; módulos 0 a 8 e as entregas
+  9.1 e 9.2 prontos.
 - **Documentação** (`docs/`): padrão AGIIT (base, features, regras numeradas, api) com o que o
   adois tem de melhor (este contexto, checklists de validação, outbox, OpenAPI).
 
@@ -636,3 +636,51 @@ Decisões desta etapa (22/11):
 - O `formatMoney` põe espaço não separável depois do "R$": nos testes, procure o valor com `\s`.
 
 **Próximo passo:** validar a 9.1 no navegador e começar a entrega 9.2 (envio), pelo plano.
+
+**Entrega 9.2 (envio) concluída em 23/11/2026.**
+
+- API: `POST /admin/pedidos/:id/etiqueta` (compra e gera no Melhor Envio), `GET` da etiqueta e do
+  PDF, `GET/PUT /admin/configuracao` (remetente) e `/admin/embalagens`. A retirada usa a troca de
+  status, com o e-mail de pronto para retirada. Migração 000015: `configuracao_loja`,
+  `embalagem`, `etiqueta` e `pedido_rastreio`.
+- Worker: "consultar o rastreio dos envios" de 3 em 3 horas (postado leva a `ENVIADO`, com o
+  e-mail do código; entregue a `ENTREGUE`) e "terminar etiquetas pagas" de 2 em 2 minutos.
+- Front: `/admin/configuracao` (remetente e embalagens, no grupo Gestão do menu); no detalhe do
+  pedido, "Gerar etiqueta…" com a caixa e o peso, "Pronto para retirada", e o painel da etiqueta
+  com rastreio, custo e PDF; na página do cliente, o código com o link e os eventos.
+- `FRETE_CEP_ORIGEM` saiu: a cotação parte do CEP do remetente da configuração, ou de um CEP
+  provisório enquanto ele não foi salvo (RN-176).
+- Contrato do Melhor Envio provado no sandbox em 22/11 (`TestEtiquetaNoSandbox`, opcional).
+- Testes: 261 no front; `make verificar` passando na API.
+
+**Falta conferir no navegador** o checklist da [9.2](./validacao/modulo-09b-envio.md), o da
+[9.1](./validacao/modulo-09a-pedidos-admin.md), o do [módulo 8](./validacao/modulo-08-pagamento.md)
+e os dos módulos 0 a 7.3.
+
+Decisões desta etapa (22 e 23/11): remetente numa tela do admin e CEP dele na cotação (RN-176);
+loja como pessoa física, com declaração de conteúdo, CNPJ depois (PN-088); o admin escolhe a
+caixa num cadastro de embalagens e informa o peso do conteúdo, sem acréscimo automático
+(RN-177); sem saldo, a tela avisa para incluir saldo no painel deles (RN-178).
+
+**Armadilhas desta etapa:**
+
+- **A geração da etiqueta é uma fila do Melhor Envio:** a data de geração aparece em segundos,
+  mas o código de rastreio levou de segundos a uns 3 minutos no sandbox. A loja espera o código,
+  e não a data; a etiqueta paga sem código é terminada pelo worker.
+- A rota de rastreio em lote do Melhor Envio (`/shipment/tracking`) demorou a refletir a geração;
+  o código e as datas saem da consulta do envio (`/orders/:id`).
+- As datas do Melhor Envio vêm sem fuso e estão em UTC.
+- O token do painel não lê o saldo nem a conta (`users-read`): a falta de saldo só aparece na
+  compra (PT-070).
+- `TestEtiquetaNoSandbox` gasta saldo de teste e cancela a etiqueta no fim; só roda com
+  `MELHORENVIO_SANDBOX=1` e o token no ambiente.
+
+**Formulário do cartão próprio, 23/11/2026** (PT-069 encerrada). O Card Payment Brick saiu: o
+cartão é digitado num formulário da loja com os Secure Fields do Mercado Pago (número, validade e
+CVV em iframe), com nome e documento da loja, o ícone da bandeira pelo BIN e as parcelas em dois
+cartões (sem juros, com o 1x dentro, e com juros), começando em 1x. O back-end não mudou. O ícone da bandeira é
+a exceção à regra de logo (`docs/front/orientacoes.md`). Nos testes, o SDK falso imita os campos
+(`src/test/pagamento.test.tsx`).
+
+**Próximo passo:** validar a 9.2 no navegador e planejar a entrega 9.3 (produção: lotes por item,
+fila pública com a cidade, capacidade editável).

@@ -199,6 +199,14 @@ Registro das decisões feitas com o Gustavo em 11/11/2026. **Fato** = decidido o
 - **Fato:** o **SVG de impressão fica fora do módulo 9**: o script ainda não está pronto (PT-023).
 - **Fato:** o **rastreio é consultado de 3 em 3 horas** (RN-163); o webhook do Melhor Envio exige
   um aplicativo OAuth e fica para depois (PT-064).
+- **Fato:** o **remetente fica numa tela de configuração do admin**, e o CEP dele vira a origem da
+  cotação (RN-176). A loja começa como **pessoa física**, com declaração de conteúdo; o CNPJ vem
+  depois (PN-088).
+- **Fato:** **o admin escolhe a caixa** num cadastro de embalagens e **informa o peso** do
+  conteúdo, com plástico bolha e brindes; a tela só mostra a soma dos pesos dos itens como
+  referência, sem acréscimo automático (RN-177).
+- **Fato:** **sem saldo no Melhor Envio, a tela avisa** para incluir saldo no painel deles; a loja
+  não paga etiqueta de outro jeito (RN-178).
 
 ## Design
 

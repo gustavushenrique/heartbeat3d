@@ -53,7 +53,9 @@ Desktop primeiro (contêiner de 1200px), sem quebrar em tela estreita: `flex-wra
   para pessoa. O front só cria texto próprio para erro de rede.
 - Nomes em exemplos e mocks: Ana, Lucas, Marina, Rafael, Carla, Bruno. **Nunca "Pedro".**
 - Nada de logo oficial de tecnologia nem personagem protegido. Tecnologia aparece só como
-  texto.
+  texto. **Exceção (23/11/2026):** o ícone da bandeira do cartão (Visa, Mastercard…) que o
+  Mercado Pago devolve aparece dentro do formulário do cartão, como em qualquer checkout. Só lá, e
+  só a imagem servida pelo gateway: a loja não guarda nem desenha logo de bandeira.
 - O nome da marca vive só em `src/config/brand.ts`.
 - Regra de negócio ainda não decidida aparece como `[DEFINIR]` na tela e
   `TODO(decisão): …` no código, com a pendência registrada em

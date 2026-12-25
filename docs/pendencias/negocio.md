@@ -131,6 +131,9 @@ O trabalho de produto, um por um, seguindo o [cronograma de produtos](../negocio
 - [ ] **PN-072 · Trocas e devoluções**, inclusive de personalizados (hoje "[DEFINIR]" no
   checkout); direito de arrependimento.
 - [ ] **PN-073 · Prazos e envio** (página institucional).
+- [ ] **PN-088 · Etiqueta com CNPJ** (RN-176). A loja começa como pessoa física, com declaração
+  de conteúdo. Com CNPJ, o Melhor Envio exige a chave da nota fiscal em cada etiqueta: falta
+  decidir como e quando a nota é emitida (emissor, momento, quem preenche a chave).
 - [ ] **PN-074 · Contato**: canais e horário.
 - [ ] **PN-075 · Dados da empresa no rodapé** (razão social, CNPJ, endereço), exigidos pelo
   Decreto do e-commerce.

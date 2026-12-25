@@ -41,8 +41,9 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-013 · Cabeçalhos de segurança** no Caddy: CSP, HSTS, `X-Content-Type-Options`,
   `Referrer-Policy`. A CSP precisa liberar o Mercado Pago (módulo 8): script de
   `https://sdk.mercadopago.com`, iframes e chamadas de `https://*.mercadopago.com` e
-  `https://*.mercadolibre.com`, e imagem `data:` (o QR do Pix vem em base64). Conferir a lista
-  atual na documentação do Card Payment Brick antes de fechar.
+  `https://*.mercadolibre.com`, imagem `data:` (o QR do Pix vem em base64) e imagem de
+  `https://*.mlstatic.com` (o ícone da bandeira do cartão). Conferir a lista atual na documentação
+  dos Secure Fields antes de fechar.
 - [ ] **PT-014 · Verificação de dependências** (`govulncheck`, `npm audit`) no pipeline.
 - [ ] **PT-015 · Zona `hb3d.com.br` no Cloudflare**: nameservers trocados no registro.br,
   HTTPS, DNSSEC, CAA ([`../infra/cloudflare.md`](../infra/cloudflare.md) §4).
@@ -122,8 +123,12 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
   embalagem para o formato do montador, preenchidos pelo seed; a tela de formatos do admin
   (módulo 4) ainda não edita esses campos.
 - [ ] **PT-062 · Conta de produção do Melhor Envio**, perto do lançamento: token de produção,
-  `MELHORENVIO_URL` de produção, CEP de origem real (o de postagem; CEP geral de cidade é
-  recusado) e saldo para as etiquetas.
+  `MELHORENVIO_URL` de produção, o remetente real na configuração da loja (o CEP dele é a origem
+  da cotação, RN-176; CEP geral de cidade é recusado) e saldo para as etiquetas.
+- [ ] **PT-070 · Resposta do Melhor Envio sem saldo** (RN-178). O sandbox tem saldo, e a falta
+  dele não pôde ser provocada: a loja trata como falta de saldo a compra recusada que fala de
+  saldo e a compra que não volta paga. Conferir a resposta real na conta de produção, com saldo
+  zerado, antes do lançamento.
 - [ ] **PT-064 · Webhook de rastreio do Melhor Envio** (RN-163). O Melhor Envio avisa postagem e
   entrega por webhook, assinado com HMAC-SHA256 do corpo, mas só para um aplicativo OAuth (com
   autorização na tela deles e token renovado a cada 30 dias). Hoje a loja usa o token do painel e
@@ -144,12 +149,6 @@ Detalhe em [`../infra/infraestrutura.md`](../infra/infraestrutura.md) §6.
 - [ ] **PT-067 · Webhook do Mercado Pago em produção** (RN-081): URL de produção no painel,
   `POST /api/v1/webhooks/pagamentos` liberado nas regras do Cloudflare (sem desafio do WAF nem
   Turnstile) e fora do teto por IP, que barraria as rajadas de notificação.
-- [ ] **PT-069 · Campos próprios no cartão** (módulo 8, RN-084). O formulário do Mercado Pago (Card
-  Payment Brick) mostra a seta do navegador junto com a dele no seletor "CPF" do documento do
-  titular, e o texto encavala; acontece em todos os temas e não há variável de estilo que corrija.
-  Também não oferece o desenho do cartão sendo preenchido. As duas coisas pedem trocar o Brick pelos
-  Secure Fields do Mercado Pago (campos em iframe, montados pela loja, com o mesmo token e sem
-  passar dado do cartão pela API). Conferir antes se uma versão nova do SDK corrige o seletor.
 - [ ] **PT-068 · Tratamento de contestação (chargeback)** (módulo 9, RN-089): mostrar a
   contestação no detalhe do pedido, juntar a prova de entrega e responder ao Mercado Pago no
   prazo dele.

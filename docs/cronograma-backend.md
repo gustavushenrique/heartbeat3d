@@ -261,7 +261,8 @@ Mercado Pago, API de Orders (PN-060 e PN-061 decididas em 22/11).
   (22/11). O estorno do Pix só se confere em produção (PT-065).
 - [x] Desconto do Pix (RN-086) e escada de parcelas (RN-085) no domínio, no catálogo, no carrinho e
   no pedido; boleto fora; prazo de pagamento no pedido.
-- [x] Cobrança Pix (QR na página do pedido) e cartão pelo Card Payment Brick (RN-084).
+- [x] Cobrança Pix (QR na página do pedido) e cartão pelo Card Payment Brick (RN-084), trocado
+  pelos Secure Fields num formulário da loja em 23/11 (PT-069).
 - [x] Webhook assinado e idempotente → `PAGO`, cupom confirmado, fila; contestação registrada.
 - [x] Expiração pelo worker (Pix 15 min, cartão 1 h) liberando o cupom.
 - [x] Cancelamento pelo cliente até a fila, com estorno automático; estorno total, parcial e manual
@@ -290,14 +291,18 @@ o cupom.
   com histórico e e-mail, e o cliente vendo os dois (RN-077, PN-056).
 - [x] Mock da lista, do detalhe, do status e do SVG do admin apagado.
 
-**9.2 Envio**
+**9.2 Envio** (concluída em 23/11/2026)
 
-- [ ] Status `AGUARDANDO_POSTAGEM` e `AGUARDANDO_RETIRADA` (RN-077), com o e-mail de pronto para
+- [x] Status `AGUARDANDO_POSTAGEM` e `AGUARDANDO_RETIRADA` (RN-077), com o e-mail de pronto para
   retirada (RN-164).
-- [ ] Gerar a etiqueta pelo Melhor Envio depois da impressão, gravando o rastreio (RN-162).
-- [ ] Rastreio pelo worker de 3 em 3 horas: eventos gravados no pedido, histórico na tela do
-  cliente e status que anda sozinho na postagem e na entrega (RN-163; webhook depois, PT-064).
-- [ ] Custo real da etiqueta gravado no pedido, para o resultado do módulo 11.
+- [x] Configuração da loja com o remetente, que também vira a origem da cotação, e o cadastro de
+  embalagens (RN-176, RN-177).
+- [x] Gerar a etiqueta pelo Melhor Envio depois da impressão, com a caixa e o peso escolhidos pelo
+  admin, retomando do passo que falhou e avisando a falta de saldo (RN-162, RN-177, RN-178).
+- [x] Rastreio pelo worker de 3 em 3 horas: eventos gravados no pedido, na tela do cliente e
+  status que anda sozinho na postagem e na entrega (RN-163; webhook depois, PT-064). A etiqueta
+  paga que demora a ser gerada é terminada por uma rotina de 2 em 2 minutos.
+- [x] Custo real da etiqueta gravado, para o resultado do módulo 11.
 
 **9.3 Produção**
 
