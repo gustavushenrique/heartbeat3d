@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import type { PedidoNaListaDoAdmin, StatusDoPedido } from '@/api/endpoints';
-import { Badge, Button, ChipButton, ChipGroup, Icon, Swatches, type IconName } from '@/components/ds';
+import { Badge, Button, ButtonLink, ChipButton, ChipGroup, Icon, Swatches, type IconName } from '@/components/ds';
 import { useListaDePedidos } from '@/features/admin/pedidos/consultas';
 import { dataCurta } from '@/lib/datas';
 import { nomeDoStatus } from '@/features/pedidos/nomes';
@@ -78,7 +78,12 @@ export function AdminPedidosPage() {
 
   return (
     <main className={styles.page}>
-      <AdminHeader eyebrow="vendas" title="Pedidos" lead="Os pedidos da loja, do mais novo ao mais antigo. O status anda pelo pagamento, pelas ações daqui e pelo envio." />
+      <AdminHeader eyebrow="vendas" title="Pedidos" lead="Os pedidos da loja, do mais novo ao mais antigo. O status anda pelo pagamento, pela impressão, pelas ações daqui e pelo envio.">
+        {/* Atalho para a fila de impressão (RN-090): o próximo lote é o do pagamento mais antigo. */}
+        <ButtonLink to="/admin/producao" variant="secondary">
+          <Icon name="printer" size={18} /> Próximo lote
+        </ButtonLink>
+      </AdminHeader>
 
       <ul className={own.kpis} aria-label="Indicadores">
         {indicadores.map((k) => (

@@ -80,15 +80,45 @@ type pedidoDoAdminResposta struct {
 	ClienteTelefone string   `json:"cliente_telefone"`
 	CPFEmOutraConta bool     `json:"cpf_em_outra_conta"`
 	Acoes           []string `json:"acoes"`
+	// O andamento da impressão (RN-090, RN-179): quando cada item saiu da impressora, quantas peças
+	// faltam e se a tela ainda deixa marcar.
+	Impressao        []impressaoDoItemResposta `json:"impressao"`
+	PecasPorImprimir int                       `json:"pecas_por_imprimir"`
+	ImpressaoAberta  bool                      `json:"impressao_aberta"`
+	// Contestacoes do cartão avisadas pelo gateway (RN-089).
+	Contestacoes []contestacaoResposta `json:"contestacoes"`
+}
+
+type impressaoDoItemResposta struct {
+	ItemID     string     `json:"item_id"`
+	ImpressoEm *time.Time `json:"impresso_em"`
+}
+
+type contestacaoResposta struct {
+	ContestacaoID string    `json:"contestacao_id"`
+	AbertaEm      time.Time `json:"aberta_em"`
 }
 
 func paraPedidoDoAdmin(p domain.Pedido) pedidoDoAdminResposta {
 	r := pedidoDoAdminResposta{
 		pedidoResposta: paraPedidoResposta(p), ClienteCPF: p.Cliente.CPF, ClienteTelefone: p.Cliente.Telefone,
-		CPFEmOutraConta: p.CPFEmOutraConta, Acoes: []string{},
+		CPFEmOutraConta: p.CPFEmOutraConta, Acoes: []string{}, Impressao: make([]impressaoDoItemResposta, 0, len(p.Itens)),
+		PecasPorImprimir: p.PecasPorImprimir(), ImpressaoAberta: p.AceitaMarcarImpressao(),
+		Contestacoes: make([]contestacaoResposta, 0, len(p.Contestacoes)),
 	}
 	for _, s := range p.AcoesDoAdmin() {
 		r.Acoes = append(r.Acoes, string(s))
+	}
+	for _, i := range p.Itens {
+		item := impressaoDoItemResposta{ItemID: i.ID.String()}
+		if i.ImpressoEm != nil {
+			em := i.ImpressoEm.UTC()
+			item.ImpressoEm = &em
+		}
+		r.Impressao = append(r.Impressao, item)
+	}
+	for _, c := range p.Contestacoes {
+		r.Contestacoes = append(r.Contestacoes, contestacaoResposta{ContestacaoID: c.ContestacaoID, AbertaEm: c.AbertaEm.UTC()})
 	}
 	return r
 }

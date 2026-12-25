@@ -290,6 +290,10 @@ func (s *Servico) colocarNoCarrinho(ctx context.Context, r Repositorio, pedidoID
 	if p.Status != domain.PedidoImprimindo || p.Frete.Servico == domain.ServicoRetirada {
 		return domain.ErrTransicaoInvalida
 	}
+	// RN-179: a caixa só fecha com todos os itens impressos.
+	if !p.TudoImpresso() {
+		return domain.ErrPecasPorImprimir
+	}
 	atual, err := r.BuscarEtiqueta(ctx, pedidoID)
 	existe := err == nil
 	if err != nil && !errors.Is(err, domain.ErrRegistroNaoEncontrado) {

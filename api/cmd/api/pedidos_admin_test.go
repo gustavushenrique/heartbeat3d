@@ -36,6 +36,28 @@ type pedidoDoAdminRecebido struct {
 	EnvioPrevistoEm     *string  `json:"envio_previsto_em"`
 	NovaPrevisaoEnvioEm *string  `json:"nova_previsao_envio_em"`
 	Status              string   `json:"status"`
+	Impressao           []struct {
+		ItemID     string     `json:"item_id"`
+		ImpressoEm *time.Time `json:"impresso_em"`
+	} `json:"impressao"`
+	PecasPorImprimir int  `json:"pecas_por_imprimir"`
+	ImpressaoAberta  bool `json:"impressao_aberta"`
+	Contestacoes     []struct {
+		ContestacaoID string `json:"contestacao_id"`
+	} `json:"contestacoes"`
+}
+
+// imprimirTudo marca como impressos todos os itens do pedido, como o admin faz na fila de impressão
+// (RN-179). A primeira peça leva o pedido a IMPRIMINDO.
+func imprimirTudo(t *testing.T, admin *navegador, pedidoID string) pedidoDoAdminRecebido {
+	t.Helper()
+	d := dado[pedidoDoAdminRecebido](t, admin.pedir(http.MethodGet, "/api/v1/admin/pedidos/"+pedidoID, nil))
+	for _, i := range d.Impressao {
+		r := admin.pedir(http.MethodPut, "/api/v1/admin/pedidos/"+pedidoID+"/itens/"+i.ItemID+"/impressao", nil)
+		require.Equal(t, http.StatusOK, r.status, "%s %s", r.codigo(), r.Message)
+		d = dado[pedidoDoAdminRecebido](t, r)
+	}
+	return d
 }
 
 // lojaComPedidoPago monta a loja com um admin e um pedido no Pix já pago e na fila.
@@ -71,7 +93,9 @@ func TestListaEDetalheDoAdmin(t *testing.T) {
 
 	d := dado[pedidoDoAdminRecebido](t, admin.pedir(http.MethodGet, "/api/v1/admin/pedidos/"+p.ID, nil))
 	assert.Equal(t, "52998224725", d.ClienteCPF)
-	assert.ElementsMatch(t, []string{"IMPRIMINDO", "CANCELADO"}, d.Acoes)
+	assert.Equal(t, []string{"CANCELADO"}, d.Acoes, "a impressão começa pela primeira peça marcada (RN-179)")
+	assert.Equal(t, 2, d.PecasPorImprimir)
+	assert.True(t, d.ImpressaoAberta)
 
 	contadores := admin.pedir(http.MethodGet, "/api/v1/admin/contadores", nil)
 	var c struct {
@@ -83,18 +107,18 @@ func TestListaEDetalheDoAdmin(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, n.pedir(http.MethodGet, "/api/v1/admin/pedidos", nil).status)
 }
 
-// RN-077: o admin leva o pedido da fila à impressão; transição fora das ações é recusada; tudo no
-// histórico e na trilha.
+// RN-077 e RN-179: a ida à impressão não é manual, é a primeira peça impressa; transição fora das
+// ações é recusada; impresso, o pedido não cancela mais.
 func TestMudarStatusPeloAdmin(t *testing.T) {
 	l, admin, _, p, _ := lojaComPedidoPago(t)
 	r := admin.pedir(http.MethodPatch, "/api/v1/admin/pedidos/"+p.ID+"/status", gin.H{"status": "ENVIADO"})
 	assert.Equal(t, "ERR_TRANSICAO_INVALIDA", r.codigo())
-
 	r = admin.pedir(http.MethodPatch, "/api/v1/admin/pedidos/"+p.ID+"/status", gin.H{"status": "IMPRIMINDO", "observacao": "Lote das 14h"})
-	require.Equal(t, http.StatusOK, r.status, "%s %s", r.codigo(), r.Message)
+	assert.Equal(t, "ERR_TRANSICAO_INVALIDA", r.codigo(), "a impressão começa pela peça marcada (RN-179)")
+
+	d := imprimirTudo(t, admin, p.ID)
 	assert.Equal(t, "IMPRIMINDO", l.statusDoPedido(p.ID))
-	d := dado[pedidoDoAdminRecebido](t, r)
-	assert.Equal(t, []string{"AGUARDANDO_POSTAGEM"}, d.Acoes, "imprimindo, a entrega pede a etiqueta (RN-162)")
+	assert.Equal(t, []string{"AGUARDANDO_POSTAGEM"}, d.Acoes, "tudo impresso, a entrega pede a etiqueta (RN-162)")
 	assert.Equal(t, 1, l.eventos("pedido", p.ID, "STATUS"))
 
 	// Impresso, não cancela mais (RN-077).

@@ -252,6 +252,22 @@ func (r *PagamentosRepo) MarcarPedidoPago(ctx context.Context, pedidoID uuid.UUI
 	return nil
 }
 
+// RegistrarContestacao grava a contestação do pagamento (RN-089). Devolve false quando ela já
+// estava gravada: é o aviso repetido do gateway.
+func (r *PagamentosRepo) RegistrarContestacao(ctx context.Context, pag domain.Pagamento, contestacaoID string) (bool, error) {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return false, err
+	}
+	linhas, err := r.q.RegistrarContestacao(ctx, sqlc.RegistrarContestacaoParams{
+		ID: id, PedidoID: pag.PedidoID, PagamentoID: pag.ID, Gateway: pag.Gateway, ContestacaoID: contestacaoID,
+	})
+	if err != nil {
+		return false, fmt.Errorf("registrar a contestação: %w", traduzir(err))
+	}
+	return linhas > 0, nil
+}
+
 // MudarStatus grava o novo status do pedido. A transição já foi conferida (RN-077).
 func (r *PagamentosRepo) MudarStatus(ctx context.Context, pedidoID uuid.UUID, status domain.StatusPedido) error {
 	if err := r.q.MudarStatusDoPedido(ctx, sqlc.MudarStatusDoPedidoParams{ID: pedidoID, Status: string(status)}); err != nil {

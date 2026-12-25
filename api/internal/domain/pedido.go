@@ -265,6 +265,8 @@ type ItemDoPedido struct {
 	DescontoPagamentoCentavos int64
 	DiasProducao              int32
 	TextoCorrigidoEm          *time.Time
+	// ImpressoEm é quando o admin marcou o item como impresso (RN-179); nil enquanto não saiu.
+	ImpressoEm *time.Time
 }
 
 // TotalCentavos é o valor da linha depois do desconto.
@@ -319,7 +321,9 @@ type Pedido struct {
 	NovaPrevisaoEnvioEm *time.Time
 	// Rastreio é o código e os eventos da entrega, depois da etiqueta gerada (RN-163).
 	Rastreio *RastreioDoPedido
-	CriadoEm time.Time
+	// Contestacoes são as contestações do cartão avisadas pelo gateway (RN-089). Só o admin as vê.
+	Contestacoes []Contestacao
+	CriadoEm     time.Time
 }
 
 // TotalCentavos segue o CHECK da tabela: subtotal menos os descontos, mais frete e embrulho.

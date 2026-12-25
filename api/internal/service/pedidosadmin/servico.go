@@ -124,6 +124,10 @@ func (s *Servico) MudarStatus(ctx context.Context, id uuid.UUID, para domain.Sta
 		if err != nil {
 			return err
 		}
+		// RN-179: a retirada espera todos os itens impressos, como a etiqueta.
+		if para == domain.PedidoAguardandoRetirada && p.Status == domain.PedidoImprimindo && !p.TudoImpresso() {
+			return domain.ErrPecasPorImprimir
+		}
 		if !p.AdminPodeMudarPara(para) {
 			return domain.ErrTransicaoInvalida
 		}

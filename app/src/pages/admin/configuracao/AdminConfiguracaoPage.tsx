@@ -1,8 +1,9 @@
 import { useEffect, useId, useState } from 'react';
-import type { Embalagem, EmbalagemEntrada, Remetente } from '@/api/endpoints';
+import type { ConfiguracaoDeProducao, Embalagem, EmbalagemEntrada, Remetente } from '@/api/endpoints';
 import { Button, Icon, Modal } from '@/components/ds';
 import { notify, notifyFromProblem } from '@/components/Toast';
 import { useConfiguracaoDaLoja, useEmbalagens, useExcluirEmbalagem, useSalvarConfiguracao, useSalvarEmbalagem } from '@/features/admin/envio/consultas';
+import { useConfiguracaoDeProducao, useSalvarConfiguracaoDeProducao } from '@/features/admin/producao/consultas';
 import { Alert } from '@/features/admin/produtos/pecas';
 import { errosDoServidor } from '@/features/admin/produtos/regras';
 import { AdminHeader } from '@/layouts/AdminHeader';
@@ -10,13 +11,17 @@ import { UFS } from '@/lib/validators';
 import styles from '@/features/admin/produtos/admin.module.css';
 import own from './AdminConfiguracaoPage.module.css';
 
-/** A configuração da loja (módulo 9.2): o remetente das etiquetas (RN-176) e as caixas de envio (RN-177). */
+/**
+ * A configuração da loja: o remetente das etiquetas (RN-176), as caixas de envio (RN-177) e a
+ * capacidade e o prazo base da produção (RN-091).
+ */
 export function AdminConfiguracaoPage() {
   return (
     <main className={styles.page}>
-      <AdminHeader eyebrow="gestão" title="Configurações da loja" lead="Quem envia os pacotes e as caixas que a loja usa. A etiqueta do Melhor Envio sai com estes dados." />
+      <AdminHeader eyebrow="gestão" title="Configurações da loja" lead="Quem envia os pacotes, as caixas que a loja usa e o ritmo da produção. A etiqueta do Melhor Envio sai com estes dados." />
       <FormularioDoRemetente />
       <ListaDeEmbalagens />
+      <FormularioDeProducao />
     </main>
   );
 }
@@ -124,6 +129,96 @@ function FormularioDoRemetente() {
         <div className={own.acoes}>
           <Button type="submit" loading={salvar.isPending}>
             Salvar remetente
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+/**
+ * A capacidade e o prazo base (RN-091). O prazo base é o "[N] dias úteis" da home; o prazo atual da
+ * vitrine soma a ele as peças na fila divididas pela capacidade. O servidor confere os limites.
+ */
+function FormularioDeProducao() {
+  const uid = useId();
+  const configuracao = useConfiguracaoDeProducao();
+  const salvar = useSalvarConfiguracaoDeProducao();
+  const [c, setC] = useState<ConfiguracaoDeProducao | null>(null);
+  const [erros, setErros] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (configuracao.data) setC(configuracao.data);
+  }, [configuracao.data]);
+
+  const titulo = (
+    <h2 id={`${uid}-titulo`} className={styles.h2}>
+      Produção
+    </h2>
+  );
+  if (!c) {
+    return (
+      <section className={styles.panel} aria-labelledby={`${uid}-titulo`}>
+        {titulo}
+        <p className={styles.muted} role={configuracao.isError ? 'alert' : undefined}>
+          {configuracao.isError ? 'Não foi possível carregar a produção.' : 'Carregando…'}
+        </p>
+      </section>
+    );
+  }
+  const numero = (campo: keyof ConfiguracaoDeProducao, rotulo: string, unidade: string, dica: string) => (
+    <div className={styles.field}>
+      <label htmlFor={`${uid}-${campo}`} className={styles.label}>
+        {rotulo}
+      </label>
+      <span className={styles.affix}>
+        <input
+          id={`${uid}-${campo}`}
+          type="number"
+          min={1}
+          step={1}
+          className={`${styles.input} ${styles.mono}`}
+          value={c[campo] || ''}
+          onChange={(e) => setC({ ...c, [campo]: e.target.value === '' ? 0 : Math.max(0, Math.floor(Number(e.target.value))) })}
+          aria-invalid={erros[campo] ? true : undefined}
+          aria-describedby={`${uid}-${campo}-dica`}
+        />
+        <span>{unidade}</span>
+      </span>
+      <span id={`${uid}-${campo}-dica`} className={erros[campo] ? styles.err : styles.help}>
+        {erros[campo] ?? dica}
+      </span>
+    </div>
+  );
+
+  return (
+    <section className={styles.panel} aria-labelledby={`${uid}-titulo`}>
+      <form
+        className={own.secao}
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          salvar.mutate(c, {
+            onSuccess: (salva) => {
+              setErros({});
+              setC(salva);
+              notify.ok('Produção salva', { description: `Prazo base de ${salva.prazo_base_dias} dias úteis, ${salva.pecas_por_dia} peças por dia.` });
+            },
+            onError: (err) => {
+              setErros(errosDoServidor(err));
+              notifyFromProblem(err, { title: 'Não deu para salvar a produção.' });
+            },
+          });
+        }}
+      >
+        {titulo}
+        <p className={styles.help}>O prazo que a loja mostra é o prazo base mais as peças na fila divididas pela capacidade, arredondado para cima.</p>
+        <div className={styles.grid2}>
+          {numero('pecas_por_dia', 'Capacidade', 'peças por dia', 'Quantas peças a impressora entrega num dia útil.')}
+          {numero('prazo_base_dias', 'Prazo base', 'dias úteis', 'O prazo com a fila vazia. É o que a home promete.')}
+        </div>
+        <div className={own.acoes}>
+          <Button type="submit" loading={salvar.isPending}>
+            Salvar produção
           </Button>
         </div>
       </form>

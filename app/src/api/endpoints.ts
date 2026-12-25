@@ -4,7 +4,6 @@ import type {
   ChangelogEntry,
   NewsletterRequest,
   NewsletterResponse,
-  PublicQueue,
   Quote,
   QuoteRequest,
   QuoteStatus,
@@ -21,12 +20,7 @@ import type {
   StockAdjustment,
   StockAdjustmentInput,
   StockReport,
-  ProductionBatch,
 } from './types';
-
-// Admin · produção: os lotes ainda são do mock, até a entrega 9.3.
-export const getProductionBatches = (signal?: AbortSignal) =>
-  request<ProductionBatch[]>('/admin/production/batches', { signal });
 
 // Admin · financeiro (v0.5)
 export const getSalesReport = (from: string, to: string, signal?: AbortSignal) =>
@@ -211,6 +205,21 @@ export const etiquetaDoPedido = (id: string, signal?: AbortSignal) => request<Da
 export const gerarEtiqueta = (id: string, corpo: { embalagem_id: string; peso_conteudo_g: number }) =>
   request<PedidoDoAdmin>(`/v1/admin/pedidos/${encodeURIComponent(id)}/etiqueta`, { method: 'POST', body: corpo });
 export const linkDaEtiqueta = (id: string) => request<{ url: string }>(`/v1/admin/pedidos/${encodeURIComponent(id)}/etiqueta/impressao`);
+// Módulo 9.3: os lotes de impressão (RN-090), o andamento por item (RN-179), a capacidade e o prazo
+// base (RN-091) e a fila pública (RN-092).
+export type Lote = Esquemas['Lote'];
+export type ItemDoLote = Lote['itens'][number];
+export type ConfiguracaoDeProducao = Esquemas['ConfiguracaoDeProducao'];
+export type FilaPublica = Esquemas['FilaPublica'];
+export const lotesDeImpressao = (signal?: AbortSignal) => request<Lote[]>('/v1/admin/producao/lotes', { signal });
+const rotaDaImpressao = (pedidoId: string, itemId: string) =>
+  `/v1/admin/pedidos/${encodeURIComponent(pedidoId)}/itens/${encodeURIComponent(itemId)}/impressao`;
+export const marcarItemImpresso = (pedidoId: string, itemId: string) => request<PedidoDoAdmin>(rotaDaImpressao(pedidoId, itemId), { method: 'PUT' });
+export const desmarcarItemImpresso = (pedidoId: string, itemId: string) => request<PedidoDoAdmin>(rotaDaImpressao(pedidoId, itemId), { method: 'DELETE' });
+export const configuracaoDeProducao = (signal?: AbortSignal) => request<ConfiguracaoDeProducao>('/v1/admin/configuracao/producao', { signal });
+export const salvarConfiguracaoDeProducao = (corpo: ConfiguracaoDeProducao) =>
+  request<ConfiguracaoDeProducao>('/v1/admin/configuracao/producao', { method: 'PUT', body: corpo });
+export const filaPublica = (signal?: AbortSignal) => request<FilaPublica>('/v1/fila', { signal });
 /** RN-083: a chave de idempotência evita estornar duas vezes no clique repetido. */
 export const estornarPedido = (id: string, corpo: { valor_centavos: number; inclui_frete: boolean; motivo: string; comprovante?: string }, chave: string) =>
   request<Estorno>(`/v1/admin/pedidos/${encodeURIComponent(id)}/estornos${corpo.comprovante ? '/manual' : ''}`, {
@@ -371,7 +380,6 @@ export const replyTicket = (id: string, body: TicketReplyRequest) => request<Tic
 export const setTicketStatus = (id: string, status: TicketStatus) => request<Ticket>(`/admin/tickets/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status } });
 
 // v0.9 · Personalidade
-export const getPublicQueue = (signal?: AbortSignal) => request<PublicQueue>('/queue/public', { signal });
 export const getChangelog = (signal?: AbortSignal) => request<ChangelogEntry[]>('/changelog', { signal });
 export const subscribeNewsletter = (body: NewsletterRequest) => request<NewsletterResponse>('/newsletter', { method: 'POST', body });
 export const notifyMe = (slug: string, email: string) => request<WaitlistResponse>(`/products/${encodeURIComponent(slug)}/notify`, { method: 'POST', body: { email } });

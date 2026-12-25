@@ -435,7 +435,7 @@ func (q *Queries) ListarHistoricoDoPedido(ctx context.Context, pedidoID uuid.UUI
 }
 
 const listarItensDoPedido = `-- name: ListarItensDoPedido :many
-SELECT id, pedido_id, ordem, tipo, produto_opcao_id, kit_id, titulo, descricao, material, paleta, texto_personalizado, detalhe, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, dias_producao, texto_corrigido_em, criado_em, atualizado_em, desconto_pagamento_centavos FROM pedido_item WHERE pedido_id = $1 ORDER BY ordem
+SELECT id, pedido_id, ordem, tipo, produto_opcao_id, kit_id, titulo, descricao, material, paleta, texto_personalizado, detalhe, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, dias_producao, texto_corrigido_em, criado_em, atualizado_em, desconto_pagamento_centavos, impresso_em, impresso_por FROM pedido_item WHERE pedido_id = $1 ORDER BY ordem
 `
 
 func (q *Queries) ListarItensDoPedido(ctx context.Context, pedidoID uuid.UUID) ([]PedidoItem, error) {
@@ -469,6 +469,8 @@ func (q *Queries) ListarItensDoPedido(ctx context.Context, pedidoID uuid.UUID) (
 			&i.CriadoEm,
 			&i.AtualizadoEm,
 			&i.DescontoPagamentoCentavos,
+			&i.ImpressoEm,
+			&i.ImpressoPor,
 		); err != nil {
 			return nil, err
 		}
@@ -481,7 +483,7 @@ func (q *Queries) ListarItensDoPedido(ctx context.Context, pedidoID uuid.UUID) (
 }
 
 const listarItensDosPedidos = `-- name: ListarItensDosPedidos :many
-SELECT id, pedido_id, ordem, tipo, produto_opcao_id, kit_id, titulo, descricao, material, paleta, texto_personalizado, detalhe, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, dias_producao, texto_corrigido_em, criado_em, atualizado_em, desconto_pagamento_centavos FROM pedido_item WHERE pedido_id = ANY($1::uuid[]) ORDER BY pedido_id, ordem
+SELECT id, pedido_id, ordem, tipo, produto_opcao_id, kit_id, titulo, descricao, material, paleta, texto_personalizado, detalhe, quantidade, preco_unitario_centavos, desconto_centavos, total_centavos, dias_producao, texto_corrigido_em, criado_em, atualizado_em, desconto_pagamento_centavos, impresso_em, impresso_por FROM pedido_item WHERE pedido_id = ANY($1::uuid[]) ORDER BY pedido_id, ordem
 `
 
 func (q *Queries) ListarItensDosPedidos(ctx context.Context, pedidoIds []uuid.UUID) ([]PedidoItem, error) {
@@ -515,6 +517,8 @@ func (q *Queries) ListarItensDosPedidos(ctx context.Context, pedidoIds []uuid.UU
 			&i.CriadoEm,
 			&i.AtualizadoEm,
 			&i.DescontoPagamentoCentavos,
+			&i.ImpressoEm,
+			&i.ImpressoPor,
 		); err != nil {
 			return nil, err
 		}

@@ -488,6 +488,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fila": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Na fila agora
+         * @description Pública. As peças na impressora com o tipo, as cores e a cidade, sem nome, e-mail ou endereço (RN-092), as peças por imprimir e o prazo atual (RN-091). Guardada por 60 segundos no servidor e no navegador (public, max-age=60).
+         */
+        get: operations["filaPublica"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/banners/imagens/{id}": {
         parameters: {
             query?: never;
@@ -1167,7 +1187,7 @@ export interface paths {
         head?: never;
         /**
          * Muda o status do pedido
-         * @description Só as ações do admin (RN-077): NA_FILA para IMPRIMINDO, AGUARDANDO_RETIRADA para ENTREGUE e CANCELADO de PAGO ou NA_FILA, com estorno total e o cupom de volta (RN-087, RN-088).
+         * @description Só as ações do admin (RN-077): IMPRIMINDO para AGUARDANDO_RETIRADA na retirada, com todos os itens impressos (RN-179, senão ERR_PECAS_POR_IMPRIMIR), AGUARDANDO_RETIRADA para ENTREGUE e CANCELADO de PAGO ou NA_FILA, com estorno total e o cupom de volta (RN-087, RN-088). A ida a IMPRIMINDO é a primeira peça marcada como impressa (RN-179).
          */
         patch: operations["mudarStatusDoPedido"];
         trace?: never;
@@ -1224,7 +1244,7 @@ export interface paths {
         put?: never;
         /**
          * Gerar a etiqueta
-         * @description Compra e gera a etiqueta no Melhor Envio com a caixa e o peso informados, e leva o pedido de IMPRIMINDO a AGUARDANDO_POSTAGEM (RN-162, RN-177). De novo, continua do passo que falhou sem comprar outra. Erros: ERR_TRANSICAO_INVALIDA, ERR_REMETENTE_INCOMPLETO, ERR_SALDO_INSUFICIENTE (RN-178), ERR_ETIQUETA_EM_GERACAO, ERR_SERVICO_INDISPONIVEL.
+         * @description Compra e gera a etiqueta no Melhor Envio com a caixa e o peso informados, e leva o pedido de IMPRIMINDO a AGUARDANDO_POSTAGEM (RN-162, RN-177). De novo, continua do passo que falhou sem comprar outra. Erros: ERR_TRANSICAO_INVALIDA, ERR_PECAS_POR_IMPRIMIR (RN-179), ERR_REMETENTE_INCOMPLETO, ERR_SALDO_INSUFICIENTE (RN-178), ERR_ETIQUETA_EM_GERACAO, ERR_SERVICO_INDISPONIVEL.
          */
         post: operations["gerarEtiqueta"];
         delete?: never;
@@ -1246,6 +1266,74 @@ export interface paths {
          */
         get: operations["impressaoDaEtiqueta"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/producao/lotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lotes de impressão
+         * @description Os itens ainda não impressos dos pedidos NA_FILA e IMPRIMINDO, agrupados por cores, acabamento e material, do pagamento mais antigo para o mais novo (RN-090).
+         */
+        get: operations["lotesDeImpressao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pedidos/{id}/itens/{item_id}/impressao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marcar o item como impresso
+         * @description RN-179. A primeira peça impressa leva o pedido de NA_FILA a IMPRIMINDO. Marcar de novo não muda nada. Erros: ERR_ITEM_NAO_ENCONTRADO, ERR_IMPRESSAO_FECHADA (fora de NA_FILA e IMPRIMINDO).
+         */
+        put: operations["marcarItemImpresso"];
+        post?: never;
+        /**
+         * Voltar o item para a impressão
+         * @description RN-179. Só com o pedido em IMPRIMINDO e sem etiqueta começada; o pedido não volta para NA_FILA. Erros: ERR_ITEM_NAO_ENCONTRADO, ERR_IMPRESSAO_FECHADA.
+         */
+        delete: operations["desmarcarItemImpresso"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/configuracao/producao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Capacidade e prazo base
+         * @description As peças por dia e o prazo base em dias úteis da fila (RN-091).
+         */
+        get: operations["configuracaoDeProducao"];
+        /**
+         * Salvar a capacidade e o prazo base
+         * @description De 1 a 500 peças por dia e de 1 a 60 dias úteis (RN-091). Erro: ERR_VALIDACAO.
+         */
+        put: operations["salvarConfiguracaoDeProducao"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3031,6 +3119,85 @@ export interface components {
             cpf_em_outra_conta: boolean;
             /** @description As mudanças de status que o admin pode fazer agora (RN-077). */
             acoes: components["schemas"]["StatusDoPedido"][];
+            /** @description Quando cada item saiu da impressora (RN-179); null enquanto não saiu. */
+            impressao: {
+                /** Format: uuid */
+                item_id: string;
+                /** Format: date-time */
+                impresso_em: string | null;
+            }[];
+            /** @description A soma das quantidades dos itens ainda não impressos (RN-090). */
+            pecas_por_imprimir: number;
+            /** @description Se os itens ainda podem ser marcados como impressos (NA_FILA ou IMPRIMINDO). */
+            impressao_aberta: boolean;
+            /** @description As contestações do cartão avisadas pelo gateway (RN-089). */
+            contestacoes: {
+                contestacao_id: string;
+                /** Format: date-time */
+                aberta_em: string;
+            }[];
+        };
+        /** @description Uma placa de impressão (RN-090). */
+        Lote: {
+            cores: {
+                paleta: string | null;
+                base: string | null;
+                texto: string | null;
+                destaque: string | null;
+                /** @description A paleta ou as três cores da placa montada, como a tela mostra. */
+                rotulo: string;
+            };
+            acabamento: string;
+            material: string;
+            /** @description A soma das quantidades. */
+            pecas: number;
+            itens: {
+                /** Format: uuid */
+                pedido_id: string;
+                numero_exibido: string;
+                status_pedido: components["schemas"]["StatusDoPedido"];
+                /** Format: uuid */
+                item_id: string;
+                tipo: string;
+                titulo: string;
+                opcao_nome: string;
+                texto_personalizado: string | null;
+                linhas_previa: string[];
+                placa: {
+                    formato: string;
+                    material: string;
+                    acabamento: string;
+                    cor_base: string;
+                    cor_texto: string;
+                    cor_destaque: string;
+                    frase: string | null;
+                    linhas: string[];
+                } | null;
+                quantidade: number;
+                /** Format: date-time */
+                pago_em: string | null;
+            }[];
+        };
+        /** @description A capacidade e o prazo base da fila (RN-091). */
+        ConfiguracaoDeProducao: {
+            pecas_por_dia: number;
+            prazo_base_dias: number;
+        };
+        /** @description O "Na fila agora", sem dado pessoal (RN-092). */
+        FilaPublica: {
+            imprimindo: {
+                /** @description O tipo da peça, nunca o título. */
+                peca: string;
+                cores: string;
+                /** @description Cidade/UF da entrega; na retirada, a da loja. */
+                cidade: string;
+            }[];
+            pecas_na_fila: number;
+            /** @description Prazo base mais as peças na fila divididas pela capacidade, para cima (RN-091). */
+            prazo_atual_dias: number;
+            prazo_base_dias: number;
+            /** Format: date-time */
+            atualizada_em: string;
         };
         ListaDePedidosDoAdmin: {
             itens: {
@@ -3279,7 +3446,7 @@ export interface components {
          * @description Código técnico do erro. Cada módulo acrescenta os dele.
          * @enum {string}
          */
-        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO" | "ERR_PRODUTO_INCOMPLETO" | "ERR_PAGAMENTO_JA_INICIADO" | "ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO" | "ERR_PARCELAS_INVALIDAS" | "ERR_CARTAO_INVALIDO" | "ERR_CANCELAMENTO_NAO_PERMITIDO" | "ERR_SEM_PAGAMENTO_APROVADO" | "ERR_ESTORNO_ACIMA_DO_PAGO" | "ERR_ASSINATURA_INVALIDA" | "ERR_TRANSICAO_INVALIDA" | "ERR_REMETENTE_INCOMPLETO" | "ERR_SALDO_INSUFICIENTE" | "ERR_ETIQUETA_EM_GERACAO" | "ERR_EMBALAGEM_NAO_ENCONTRADA" | "ERR_NOME_EM_USO";
+        CodigoDeErro: "ERR_VALIDACAO" | "ERR_REGISTRO_NAO_ENCONTRADO" | "ERR_ROTA_NAO_ENCONTRADA" | "ERR_LIMITE_DE_REQUISICOES" | "ERR_CORPO_GRANDE_DEMAIS" | "ERR_SERVICO_INDISPONIVEL" | "ERR_INTERNO" | "ERR_CREDENCIAIS_INVALIDAS" | "ERR_CONTA_SEM_SENHA" | "ERR_EMAIL_NAO_VERIFICADO" | "ERR_NAO_AUTENTICADO" | "ERR_SESSAO_EXPIRADA" | "ERR_SESSAO_REVOGADA" | "ERR_SEM_PERMISSAO" | "ERR_SENHA_FRACA" | "ERR_SENHA_ATUAL_INCORRETA" | "ERR_CODIGO_INVALIDO" | "ERR_CODIGO_EXPIRADO" | "ERR_REENVIO_CEDO_DEMAIS" | "ERR_VERIFICACAO_HUMANA" | "ERR_DOCUMENTO_INVALIDO" | "ERR_CEP_NAO_ENCONTRADO" | "ERR_CPF_EM_USO" | "ERR_PRODUTO_NAO_ENCONTRADO" | "ERR_KIT_NAO_ENCONTRADO" | "ERR_SLUG_EM_USO" | "ERR_EM_USO" | "ERR_PRODUTO_INCOMPLETO" | "ERR_PAGAMENTO_JA_INICIADO" | "ERR_PEDIDO_NAO_AGUARDA_PAGAMENTO" | "ERR_PARCELAS_INVALIDAS" | "ERR_CARTAO_INVALIDO" | "ERR_CANCELAMENTO_NAO_PERMITIDO" | "ERR_SEM_PAGAMENTO_APROVADO" | "ERR_ESTORNO_ACIMA_DO_PAGO" | "ERR_ASSINATURA_INVALIDA" | "ERR_TRANSICAO_INVALIDA" | "ERR_REMETENTE_INCOMPLETO" | "ERR_SALDO_INSUFICIENTE" | "ERR_ETIQUETA_EM_GERACAO" | "ERR_ITEM_NAO_ENCONTRADO" | "ERR_IMPRESSAO_FECHADA" | "ERR_PECAS_POR_IMPRIMIR" | "ERR_EMBALAGEM_NAO_ENCONTRADA" | "ERR_NOME_EM_USO";
     };
     responses: {
         /** @description Árvore de categorias, com a contagem de produtos à venda. */
@@ -4135,6 +4302,33 @@ export interface operations {
                 content?: never;
             };
             429: components["responses"]["LimiteDeRequisicoes"];
+        };
+    };
+    filaPublica: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A fila. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["FilaPublica"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
         };
     };
     obterImagemDeBannerNoAr: {
@@ -5941,6 +6135,166 @@ export interface operations {
             404: components["responses"]["Recusada"];
             409: components["responses"]["Recusada"];
             503: components["responses"]["Recusada"];
+        };
+    };
+    lotesDeImpressao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os lotes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["Lote"][];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+        };
+    };
+    marcarItemImpresso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O pedido com o andamento novo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PedidoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+        };
+    };
+    desmarcarItemImpresso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O pedido com o andamento novo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["PedidoDoAdmin"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            404: components["responses"]["Recusada"];
+            409: components["responses"]["Recusada"];
+        };
+    };
+    configuracaoDeProducao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A configuração de produção. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ConfiguracaoDeProducao"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+        };
+    };
+    salvarConfiguracaoDeProducao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfiguracaoDeProducao"];
+            };
+        };
+        responses: {
+            /** @description A configuração salva. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        message: string;
+                        data: components["schemas"]["ConfiguracaoDeProducao"];
+                        /** @enum {string|null} */
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Recusada"];
+            403: components["responses"]["Recusada"];
+            422: components["responses"]["Recusada"];
         };
     };
     configuracaoDaLoja: {

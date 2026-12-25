@@ -143,17 +143,6 @@ export interface PlateColorsInput {
   accent: Filament;
 }
 
-/** Lote = mesma paleta (ou mesmas cores livres) + mesmo acabamento: sem trocar rolos nem placa de impressão. */
-export interface ProductionBatch {
-  paletteId?: PaletteId;
-  colors?: PlateColorsInput;
-  finish?: { id: string; name: string };
-  orderIds: string[];
-  pieces: number;
-  estimatedMinutes?: number;
-  estimatedGrams?: number;
-}
-
 /** RFC 7807 — application/problem+json (formato padrão do ASP.NET Core). */
 export interface ProblemDetails {
   type?: string;
@@ -352,15 +341,6 @@ export interface TicketReplyRequest {
 }
 
 // ---------- v0.9 · Personalidade da loja ----------
-
-/** "Na fila agora": vitrine pública da produção, sem dados pessoais. */
-export interface PublicQueue {
-  printing: { label: string; city: string }[];
-  queued: number;
-  /** Prazo atual estimado de produção, em dias úteis. */
-  leadDays: number;
-  updatedAt: string;
-}
 
 export interface ChangelogEntry {
   version: string;

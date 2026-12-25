@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Categoria, ProdutoResumo } from '@/api/endpoints';
-import { useCategorias, useProdutos } from '@/api/queries';
+import { useCategorias, useFilaPublica, useProdutos } from '@/api/queries';
 import { ButtonLink, Carrossel, Icon, PlatePreview, ProductVisual } from '@/components/ds';
 import { useBanners } from '@/api/queries';
 import { brand } from '@/config/brand';
@@ -13,13 +13,21 @@ import { useKits } from '@/api/queries';
 import { KitCard } from './KitsPages';
 import styles from './HomePage.module.css';
 
-const PERKS = [
-  ['01 · design autoral', 'Referências de tecnologia que fazem sentido para quem é da área.'],
-  ['02 · com o seu nome', 'Terminal, JSON ou do zero no montador: você escolhe, a gente imprime.'],
-  // TODO(decisão): prazo de produção real ([N] dias úteis).
-  ['03 · sob demanda', 'Produção em [N] dias úteis depois da confirmação do pagamento.'],
-  ['04 · PLA ou PETG', 'PLA para ambientes internos, PETG para a porta de entrada e peças que pegam calor.'],
-] as const;
+/**
+ * Os diferenciais da home. O prazo do terceiro vem da API (prazo base de produção, RN-091),
+ * porque o dono o edita na configuração da loja; sem resposta ainda, o texto não promete número.
+ */
+function perks(prazoBaseDias: number | undefined) {
+  const prazo = prazoBaseDias
+    ? `Produção em ${prazoBaseDias} ${prazoBaseDias === 1 ? 'dia útil' : 'dias úteis'} depois da confirmação do pagamento.`
+    : 'Produção em poucos dias úteis depois da confirmação do pagamento.';
+  return [
+    ['01 · design autoral', 'Referências de tecnologia que fazem sentido para quem é da área.'],
+    ['02 · com o seu nome', 'Terminal, JSON ou do zero no montador: você escolhe, a gente imprime.'],
+    ['03 · sob demanda', prazo],
+    ['04 · PLA ou PETG', 'PLA para ambientes internos, PETG para a porta de entrada e peças que pegam calor.'],
+  ] as const;
+}
 
 /** Quantos produtos cada seção mostra na home. Categoria nova, sem número aqui, mostra 4. */
 const PER_SECTION: Record<string, number> = { decoracao: 8, personalizaveis: 3 };
@@ -65,6 +73,8 @@ export function HomePage() {
   const categorias = useCategorias();
   const { map } = usePaletteMap();
   const kits = useKits();
+  // A mesma consulta do QueueStrip: o TanStack Query a compartilha, sem segunda chamada.
+  const fila = useFilaPublica();
   const all = products.data ?? [];
   const byCat = (c: string) => all.filter((p) => p.categoria === c);
 
@@ -76,7 +86,7 @@ export function HomePage() {
 
       <section aria-label="Diferenciais" className={styles.perksBand}>
         <ul className={`container ${styles.perks}`}>
-          {PERKS.map(([t, d]) => (
+          {perks(fila.data?.prazo_base_dias).map(([t, d]) => (
             <li key={t} className={styles.perk}>
               <span className={styles.perkTitle}>{t}</span>
               <span className={styles.perkText}>{d}</span>

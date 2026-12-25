@@ -184,11 +184,11 @@ func configurarEnvio(t *testing.T, admin *navegador) string {
 	return caixa.ID
 }
 
-// pedidoImprimindo é o pedido pago que o admin já levou à impressora.
+// pedidoImprimindo é o pedido pago com todas as peças já impressas (RN-179).
 func pedidoImprimindo(t *testing.T) (*loja, *navegador, pedidoRecebido, string) {
 	t.Helper()
 	l, admin, _, p, link := lojaComPedidoPago(t)
-	require.True(t, admin.pedir(http.MethodPatch, "/api/v1/admin/pedidos/"+p.ID+"/status", gin.H{"status": "IMPRIMINDO"}).Success)
+	imprimirTudo(t, admin, p.ID)
 	return l, admin, p, link
 }
 
@@ -361,7 +361,7 @@ func TestProntoParaRetirada(t *testing.T) {
 	require.Equal(t, http.StatusCreated, r.status, "%s %s", r.codigo(), r.Message)
 	p := dado[pedidoRecebido](t, r)
 	pagarEConfirmar(t, l, n, p, "?token="+p.TokenAcompanhamento)
-	require.True(t, admin.pedir(http.MethodPatch, "/api/v1/admin/pedidos/"+p.ID+"/status", gin.H{"status": "IMPRIMINDO"}).Success)
+	imprimirTudo(t, admin, p.ID)
 
 	d := dado[pedidoDoAdminRecebido](t, admin.pedir(http.MethodGet, "/api/v1/admin/pedidos/"+p.ID, nil))
 	assert.Equal(t, []string{"AGUARDANDO_RETIRADA"}, d.Acoes)

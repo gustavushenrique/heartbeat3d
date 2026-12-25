@@ -5,6 +5,7 @@ import type { PedidoDoAdmin, ResumoDosPagamentos, StatusDoPedido } from '@/api/e
 import { Badge, Button, CampoDeData, Icon, Modal, ProductVisual } from '@/components/ds';
 import { notify, notifyFromProblem } from '@/components/Toast';
 import { useEmbalagens, useEtiquetaDoPedido, useGerarEtiqueta, useLinkDaEtiqueta } from '@/features/admin/envio/consultas';
+import { useImpressaoDoItem } from '@/features/admin/producao/consultas';
 import { useEstornar, useMudarStatus, useNovaPrevisao, usePagamentosDoPedido, usePedidoDoAdmin } from '@/features/admin/pedidos/consultas';
 import { Alert } from '@/features/admin/produtos/pecas';
 import { dataCurta, diaPorExtenso, hojeEmBrasilia } from '@/lib/datas';
@@ -15,9 +16,11 @@ import { AdminHeader } from '@/layouts/AdminHeader';
 import styles from '@/features/admin/produtos/admin.module.css';
 import own from './AdminPedidoPage.module.css';
 
-/** O texto do botão de cada ação do admin (RN-077). O cancelamento abre a confirmação. */
+/**
+ * O texto do botão de cada ação do admin (RN-077). O cancelamento abre a confirmação. A impressão não
+ * tem botão: começa quando a primeira peça é marcada como impressa (RN-179).
+ */
 const ACAO: Partial<Record<StatusDoPedido, string>> = {
-  IMPRIMINDO: 'Iniciar impressão',
   AGUARDANDO_POSTAGEM: 'Gerar etiqueta…',
   AGUARDANDO_RETIRADA: 'Pronto para retirada',
   ENTREGUE: 'Marcar como entregue',
@@ -110,11 +113,28 @@ function Detalhe({ pedido: p, voltar }: { pedido: PedidoDoAdmin; voltar: string 
         )}
       </div>
 
+      {p.contestacoes.length > 0 && (
+        <Alert tone="danger" role="alert">
+          <strong>Pagamento contestado no gateway.</strong>{' '}
+          {p.contestacoes.map((c) => `${c.contestacao_id}, aberta em ${dataCurta(c.aberta_em)}`).join(' · ')}. Responda pelo painel do Mercado Pago antes de enviar.
+        </Alert>
+      )}
+
       <div className={own.colunas}>
         <section className={styles.panel} aria-labelledby="itens">
-          <h2 id="itens" className={styles.h2}>
-            Itens
-          </h2>
+          <div className={own.cabecalhoDosItens}>
+            <h2 id="itens" className={styles.h2}>
+              Itens
+            </h2>
+            {p.impressao_aberta && (
+              <span className={styles.help} role="status">
+                {p.pecas_por_imprimir > 0 ? `faltam ${p.pecas_por_imprimir} peça${p.pecas_por_imprimir === 1 ? '' : 's'}` : 'tudo impresso'}
+              </span>
+            )}
+          </div>
+          {p.status === 'IMPRIMINDO' && p.pecas_por_imprimir > 0 && (
+            <p className={styles.help}>{p.frete.servico === 'RETIRADA' ? 'A retirada fica pronta' : 'A etiqueta pode ser gerada'} quando todas as peças estiverem marcadas como impressas.</p>
+          )}
           <ul className={own.itens}>
             {p.itens.map((i) => {
               const cores = i.placa
@@ -133,6 +153,7 @@ function Detalhe({ pedido: p, voltar }: { pedido: PedidoDoAdmin; voltar: string 
                     <span className={styles.help}>{[i.descricao, i.paleta && map.get(i.paleta)?.nome, i.acabamento].filter(Boolean).join(' · ')}</span>
                     {i.texto_personalizado && <code className={own.texto}>{i.texto_personalizado.replaceAll('\n', ' / ')}</code>}
                     {i.pecas.length > 0 && <span className={styles.help}>{i.pecas.map((x) => `${x.quantidade}× ${x.titulo}`).join(' · ')}</span>}
+                    <ImpressaoDoItem pedido={p} itemId={i.id} titulo={i.titulo} />
                   </span>
                   <span className={styles.mono}>{formatMoney(i.total_centavos - i.desconto_centavos)}</span>
                 </li>
@@ -215,6 +236,34 @@ function Detalhe({ pedido: p, voltar }: { pedido: PedidoDoAdmin; voltar: string 
       {estornando && pagamentos.data && <DialogoDeEstorno pedido={p} resumo={pagamentos.data} onClose={() => setEstornando(false)} />}
       {etiquetando && <DialogoDeEtiqueta pedido={p} onClose={() => setEtiquetando(false)} />}
     </main>
+  );
+}
+
+/**
+ * O andamento de um item (RN-179): enquanto a impressão está aberta, uma caixa marca e desmarca; depois,
+ * só a data em que saiu da impressora. Quem decide se pode mudar é o servidor.
+ */
+function ImpressaoDoItem({ pedido: p, itemId, titulo }: { pedido: PedidoDoAdmin; itemId: string; titulo: string }) {
+  const impressao = useImpressaoDoItem();
+  const impressoEm = p.impressao.find((x) => x.item_id === itemId)?.impresso_em ?? null;
+  if (!p.impressao_aberta) {
+    return impressoEm ? <span className={styles.help}>Impressa em {dataCurta(impressoEm)}</span> : null;
+  }
+  return (
+    <label className={styles.check}>
+      <input
+        type="checkbox"
+        checked={!!impressoEm}
+        disabled={impressao.isPending}
+        onChange={(e) =>
+          impressao.mutate(
+            { pedidoId: p.id, itemId, impresso: e.target.checked },
+            { onError: (err) => notifyFromProblem(err, { title: 'Não deu para mudar o andamento da impressão.' }) },
+          )
+        }
+      />{' '}
+      Impressa<span className="visually-hidden"> · {titulo}</span>
+    </label>
   );
 }
 

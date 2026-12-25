@@ -66,13 +66,8 @@ const GRUPOS: { titulo: string; itens: ItemDoMenu[] }[] = [
         ready: true,
       },
       { to: '/admin/suporte', label: 'Suporte', icon: 'chat', ready: true },
-      // TODO(decisão): tela ainda não desenhada.
-      {
-        to: '/admin/fila',
-        label: 'Fila de impressão',
-        icon: 'printer',
-        ready: false,
-      },
+      // Entrega 9.3: os lotes de impressão (RN-090) e o andamento por item (RN-179).
+      { to: '/admin/producao', label: 'Fila de impressão', icon: 'printer', ready: true },
     ],
   },
   {

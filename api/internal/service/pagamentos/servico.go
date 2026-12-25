@@ -28,6 +28,7 @@ type Repositorio interface {
 	BuscarPedido(ctx context.Context, id uuid.UUID) (domain.Pedido, error)
 	BuscarPedidoParaAlterar(ctx context.Context, id uuid.UUID) (domain.Pedido, error)
 	RegistrarHistorico(ctx context.Context, pedidoID uuid.UUID, e domain.EventoDoPedido, usuarioID *uuid.UUID) error
+	RegistrarContestacao(ctx context.Context, pag domain.Pagamento, contestacaoID string) (bool, error)
 	EnfileirarEmail(ctx context.Context, e domain.Email) error
 	RegistrarAuditoria(ctx context.Context, e domain.EventoAuditoria) error
 
@@ -427,7 +428,9 @@ func (s *Servico) devolverPagamentoTardio(ctx context.Context, r Repositorio, p 
 	return r.EnfileirarEmail(ctx, comReferencia(e, p.ID))
 }
 
-// tratarContestacao registra a contestação no pedido (RN-089). O tratamento é da PT-068.
+// tratarContestacao registra a contestação no pedido (RN-089), uma vez só: o gateway avisa de novo a
+// cada mudança dela, e o aviso repetido não grava outra linha nem outro histórico. O tratamento é
+// da PT-068.
 func (s *Servico) tratarContestacao(ctx context.Context, contestacaoID string) error {
 	referencia, err := s.gateway.ReferenciaDaContestacao(ctx, contestacaoID)
 	if err != nil {
@@ -444,6 +447,10 @@ func (s *Servico) tratarContestacao(ctx context.Context, contestacaoID string) e
 	return s.transacao(ctx, func(r Repositorio) error {
 		p, err := r.BuscarPedidoParaAlterar(ctx, pag.PedidoID)
 		if err != nil {
+			return err
+		}
+		nova, err := r.RegistrarContestacao(ctx, pag, contestacaoID)
+		if err != nil || !nova {
 			return err
 		}
 		return r.RegistrarHistorico(ctx, p.ID, domain.EventoDoPedido{

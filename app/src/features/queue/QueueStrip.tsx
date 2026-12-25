@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom';
-import { usePublicQueue } from '@/api/queries';
+import { useFilaPublica } from '@/api/queries';
 import styles from './QueueStrip.module.css';
 
 /**
- * "Na fila agora": o que está na impressora e o prazo atual, sem dado pessoal (só tipo, cores e cidade).
- * `band` = faixa da home; `inline` = linha curta na página de produto.
+ * "Na fila agora" (RN-092): o que está na impressora e o prazo atual (RN-091), sem dado pessoal (só
+ * tipo, cores e cidade). Tudo vem do servidor. `band` = faixa da home; `inline` = linha curta na
+ * página de produto.
  */
 export function QueueStrip({ variant = 'band' }: { variant?: 'band' | 'inline' }) {
-  const q = usePublicQueue();
+  const q = useFilaPublica();
   if (!q.data) return null;
-  const { printing, queued, leadDays } = q.data;
+  const { imprimindo: printing, pecas_na_fila: queued, prazo_atual_dias: leadDays } = q.data;
   const now = printing[0];
 
   if (variant === 'inline') {
@@ -31,7 +32,10 @@ export function QueueStrip({ variant = 'band' }: { variant?: 'band' | 'inline' }
         <span className={styles.item}>
           {now ? (
             <>
-              imprimindo: <strong>{now.label}</strong> → {now.city}
+              imprimindo: <strong>
+                {now.peca} · {now.cores}
+              </strong>
+              {now.cidade && <> → {now.cidade}</>}
               {printing.length > 1 && <span className={styles.more}> +{printing.length - 1}</span>}
             </>
           ) : (

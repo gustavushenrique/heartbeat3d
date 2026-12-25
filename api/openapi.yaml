@@ -41,6 +41,8 @@ tags:
     description: Lista, detalhe, status e previsão de envio (módulo 9.1).
   - name: Admin · Envio
     description: Etiqueta, configuração da loja e embalagens (módulo 9.2).
+  - name: Admin · Produção
+    description: Lotes de impressão, andamento por item e capacidade da fila (módulo 9.3).
   - name: Admin · Pagamentos
     description: Estornos (módulo 8).
   - name: Admin · Cupons
@@ -615,6 +617,32 @@ paths:
           description: Nada mudou desde o ETag enviado em If-None-Match. Sem corpo.
         "429":
           $ref: "#/components/responses/LimiteDeRequisicoes"
+  /api/v1/fila:
+    get:
+      tags: [Catálogo]
+      operationId: filaPublica
+      summary: Na fila agora
+      description: 'Pública. As peças na impressora com o tipo, as cores e a cidade, sem nome, e-mail ou endereço (RN-092), as peças por imprimir e o prazo atual (RN-091). Guardada por 60 segundos no servidor e no navegador (public, max-age=60).'
+      responses:
+        "200":
+          description: A fila.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/FilaPublica"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
   /api/v1/banners/imagens/{id}:
     get:
       tags: [Catálogo]
@@ -2744,8 +2772,10 @@ paths:
       operationId: mudarStatusDoPedido
       summary: Muda o status do pedido
       description: >-
-        Só as ações do admin (RN-077): NA_FILA para IMPRIMINDO, AGUARDANDO_RETIRADA para ENTREGUE e
-        CANCELADO de PAGO ou NA_FILA, com estorno total e o cupom de volta (RN-087, RN-088).
+        Só as ações do admin (RN-077): IMPRIMINDO para AGUARDANDO_RETIRADA na retirada, com todos os
+        itens impressos (RN-179, senão ERR_PECAS_POR_IMPRIMIR), AGUARDANDO_RETIRADA para ENTREGUE e
+        CANCELADO de PAGO ou NA_FILA, com estorno total e o cupom de volta (RN-087, RN-088). A ida a
+        IMPRIMINDO é a primeira peça marcada como impressa (RN-179).
       security:
         - tokenDeAcesso: []
       parameters:
@@ -2937,7 +2967,7 @@ paths:
       tags: [Admin · Envio]
       operationId: gerarEtiqueta
       summary: Gerar a etiqueta
-      description: 'Compra e gera a etiqueta no Melhor Envio com a caixa e o peso informados, e leva o pedido de IMPRIMINDO a AGUARDANDO_POSTAGEM (RN-162, RN-177). De novo, continua do passo que falhou sem comprar outra. Erros: ERR_TRANSICAO_INVALIDA, ERR_REMETENTE_INCOMPLETO, ERR_SALDO_INSUFICIENTE (RN-178), ERR_ETIQUETA_EM_GERACAO, ERR_SERVICO_INDISPONIVEL.'
+      description: 'Compra e gera a etiqueta no Melhor Envio com a caixa e o peso informados, e leva o pedido de IMPRIMINDO a AGUARDANDO_POSTAGEM (RN-162, RN-177). De novo, continua do passo que falhou sem comprar outra. Erros: ERR_TRANSICAO_INVALIDA, ERR_PECAS_POR_IMPRIMIR (RN-179), ERR_REMETENTE_INCOMPLETO, ERR_SALDO_INSUFICIENTE (RN-178), ERR_ETIQUETA_EM_GERACAO, ERR_SERVICO_INDISPONIVEL.'
       security:
         - tokenDeAcesso: []
       parameters:
@@ -3034,6 +3064,208 @@ paths:
         "409":
           $ref: "#/components/responses/Recusada"
         "503":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/producao/lotes:
+    get:
+      tags: [Admin · Produção]
+      operationId: lotesDeImpressao
+      summary: Lotes de impressão
+      description: 'Os itens ainda não impressos dos pedidos NA_FILA e IMPRIMINDO, agrupados por cores, acabamento e material, do pagamento mais antigo para o mais novo (RN-090).'
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: Os lotes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Lote"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/pedidos/{id}/itens/{item_id}/impressao:
+    put:
+      tags: [Admin · Produção]
+      operationId: marcarItemImpresso
+      summary: Marcar o item como impresso
+      description: 'RN-179. A primeira peça impressa leva o pedido de NA_FILA a IMPRIMINDO. Marcar de novo não muda nada. Erros: ERR_ITEM_NAO_ENCONTRADO, ERR_IMPRESSAO_FECHADA (fora de NA_FILA e IMPRIMINDO).'
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: item_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: O pedido com o andamento novo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PedidoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+    delete:
+      tags: [Admin · Produção]
+      operationId: desmarcarItemImpresso
+      summary: Voltar o item para a impressão
+      description: 'RN-179. Só com o pedido em IMPRIMINDO e sem etiqueta começada; o pedido não volta para NA_FILA. Erros: ERR_ITEM_NAO_ENCONTRADO, ERR_IMPRESSAO_FECHADA.'
+      security:
+        - tokenDeAcesso: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: item_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: O pedido com o andamento novo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/PedidoDoAdmin"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "404":
+          $ref: "#/components/responses/Recusada"
+        "409":
+          $ref: "#/components/responses/Recusada"
+  /api/v1/admin/configuracao/producao:
+    get:
+      tags: [Admin · Produção]
+      operationId: configuracaoDeProducao
+      summary: Capacidade e prazo base
+      description: As peças por dia e o prazo base em dias úteis da fila (RN-091).
+      security:
+        - tokenDeAcesso: []
+      responses:
+        "200":
+          description: A configuração de produção.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ConfiguracaoDeProducao"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+    put:
+      tags: [Admin · Produção]
+      operationId: salvarConfiguracaoDeProducao
+      summary: Salvar a capacidade e o prazo base
+      description: 'De 1 a 500 peças por dia e de 1 a 60 dias úteis (RN-091). Erro: ERR_VALIDACAO.'
+      security:
+        - tokenDeAcesso: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfiguracaoDeProducao"
+      responses:
+        "200":
+          description: A configuração salva.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, error]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ConfiguracaoDeProducao"
+                  error:
+                    type: string
+                    nullable: true
+                    enum: [null]
+        "401":
+          $ref: "#/components/responses/Recusada"
+        "403":
+          $ref: "#/components/responses/Recusada"
+        "422":
           $ref: "#/components/responses/Recusada"
   /api/v1/admin/configuracao:
     get:
@@ -7548,7 +7780,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/Pedido"
         - type: object
-          required: [cliente_cpf, cliente_telefone, cpf_em_outra_conta, acoes]
+          required: [cliente_cpf, cliente_telefone, cpf_em_outra_conta, acoes, impressao, pecas_por_imprimir, impressao_aberta, contestacoes]
           properties:
             cliente_cpf:
               type: string
@@ -7561,6 +7793,170 @@ components:
               description: As mudanças de status que o admin pode fazer agora (RN-077).
               items:
                 $ref: "#/components/schemas/StatusDoPedido"
+            impressao:
+              type: array
+              description: Quando cada item saiu da impressora (RN-179); null enquanto não saiu.
+              items:
+                type: object
+                required: [item_id, impresso_em]
+                properties:
+                  item_id:
+                    type: string
+                    format: uuid
+                  impresso_em:
+                    type: string
+                    format: date-time
+                    nullable: true
+            pecas_por_imprimir:
+              type: integer
+              description: A soma das quantidades dos itens ainda não impressos (RN-090).
+            impressao_aberta:
+              type: boolean
+              description: Se os itens ainda podem ser marcados como impressos (NA_FILA ou IMPRIMINDO).
+            contestacoes:
+              type: array
+              description: As contestações do cartão avisadas pelo gateway (RN-089).
+              items:
+                type: object
+                required: [contestacao_id, aberta_em]
+                properties:
+                  contestacao_id:
+                    type: string
+                  aberta_em:
+                    type: string
+                    format: date-time
+    Lote:
+      type: object
+      description: Uma placa de impressão (RN-090).
+      required: [cores, acabamento, material, pecas, itens]
+      properties:
+        cores:
+          type: object
+          required: [paleta, base, texto, destaque, rotulo]
+          properties:
+            paleta:
+              type: string
+              nullable: true
+            base:
+              type: string
+              nullable: true
+            texto:
+              type: string
+              nullable: true
+            destaque:
+              type: string
+              nullable: true
+            rotulo:
+              type: string
+              description: A paleta ou as três cores da placa montada, como a tela mostra.
+        acabamento:
+          type: string
+        material:
+          type: string
+        pecas:
+          type: integer
+          description: A soma das quantidades.
+        itens:
+          type: array
+          items:
+            type: object
+            required: [pedido_id, numero_exibido, status_pedido, item_id, tipo, titulo, opcao_nome, texto_personalizado, linhas_previa, placa, quantidade, pago_em]
+            properties:
+              pedido_id:
+                type: string
+                format: uuid
+              numero_exibido:
+                type: string
+              status_pedido:
+                $ref: "#/components/schemas/StatusDoPedido"
+              item_id:
+                type: string
+                format: uuid
+              tipo:
+                type: string
+              titulo:
+                type: string
+              opcao_nome:
+                type: string
+              texto_personalizado:
+                type: string
+                nullable: true
+              linhas_previa:
+                type: array
+                items:
+                  type: string
+              placa:
+                type: object
+                nullable: true
+                required: [formato, material, acabamento, cor_base, cor_texto, cor_destaque, frase, linhas]
+                properties:
+                  formato:
+                    type: string
+                  material:
+                    type: string
+                  acabamento:
+                    type: string
+                  cor_base:
+                    type: string
+                  cor_texto:
+                    type: string
+                  cor_destaque:
+                    type: string
+                  frase:
+                    type: string
+                    nullable: true
+                  linhas:
+                    type: array
+                    items:
+                      type: string
+              quantidade:
+                type: integer
+              pago_em:
+                type: string
+                format: date-time
+                nullable: true
+    ConfiguracaoDeProducao:
+      type: object
+      description: A capacidade e o prazo base da fila (RN-091).
+      required: [pecas_por_dia, prazo_base_dias]
+      properties:
+        pecas_por_dia:
+          type: integer
+          minimum: 1
+          maximum: 500
+        prazo_base_dias:
+          type: integer
+          minimum: 1
+          maximum: 60
+    FilaPublica:
+      type: object
+      description: O "Na fila agora", sem dado pessoal (RN-092).
+      required: [imprimindo, pecas_na_fila, prazo_atual_dias, prazo_base_dias, atualizada_em]
+      properties:
+        imprimindo:
+          type: array
+          items:
+            type: object
+            required: [peca, cores, cidade]
+            properties:
+              peca:
+                type: string
+                description: O tipo da peça, nunca o título.
+              cores:
+                type: string
+              cidade:
+                type: string
+                description: Cidade/UF da entrega; na retirada, a da loja.
+        pecas_na_fila:
+          type: integer
+        prazo_atual_dias:
+          type: integer
+          description: Prazo base mais as peças na fila divididas pela capacidade, para cima (RN-091).
+        prazo_base_dias:
+          type: integer
+        atualizada_em:
+          type: string
+          format: date-time
     ListaDePedidosDoAdmin:
       type: object
       required: [itens, total, pagina, por_pagina, contagens]
@@ -8068,5 +8464,8 @@ components:
         - ERR_REMETENTE_INCOMPLETO
         - ERR_SALDO_INSUFICIENTE
         - ERR_ETIQUETA_EM_GERACAO
+        - ERR_ITEM_NAO_ENCONTRADO
+        - ERR_IMPRESSAO_FECHADA
+        - ERR_PECAS_POR_IMPRIMIR
         - ERR_EMBALAGEM_NAO_ENCONTRADA
         - ERR_NOME_EM_USO

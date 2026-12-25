@@ -252,6 +252,13 @@ func (r *PedidosRepo) completar(ctx context.Context, l sqlc.Pedido, err error) (
 	if p.Rastreio, err = r.rastreio(ctx, p.ID); err != nil {
 		return domain.Pedido{}, err
 	}
+	contestacoes, err := r.q.ContestacoesDoPedido(ctx, p.ID)
+	if err != nil {
+		return domain.Pedido{}, fmt.Errorf("listar contestações do pedido: %w", traduzir(err))
+	}
+	for _, c := range contestacoes {
+		p.Contestacoes = append(p.Contestacoes, domain.Contestacao{ContestacaoID: c.ContestacaoID, AbertaEm: c.AbertaEm})
+	}
 	return p, nil
 }
 
@@ -363,6 +370,7 @@ func itemDoBanco(l sqlc.PedidoItem) (domain.ItemDoPedido, error) {
 		PrecoUnitarioCentavos: l.PrecoUnitarioCentavos, DescontoCentavos: l.DescontoCentavos,
 		DescontoPagamentoCentavos: l.DescontoPagamentoCentavos,
 		DiasProducao:              l.DiasProducao, TextoCorrigidoEm: ponteiroDeMomento(l.TextoCorrigidoEm),
+		ImpressoEm: ponteiroDeMomento(l.ImpressoEm),
 	}, nil
 }
 

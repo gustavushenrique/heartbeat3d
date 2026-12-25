@@ -4,13 +4,21 @@ import { obterKit } from '@/api/endpoints';
 import { describe, expect, it } from 'vitest';
 import { useCart } from '@/features/cart/store';
 import { entrarComoAdmin } from './handlers/acesso';
+import { mudarStatusDeTeste } from './handlers/pedidos';
 import { renderApp } from './renderApp';
 
 describe('personalidade da loja', () => {
-  it('home mostra a fila agora e os kits', async () => {
+  it('home mostra a fila agora, o prazo base e os kits (RN-091, RN-092)', async () => {
+    // Um dos pedidos de exemplo já está na impressora; o outro espera na fila.
+    mudarStatusDeTeste('019e0000-0000-7000-8000-000000009012', 'IMPRIMINDO');
     renderApp('/');
     const band = await screen.findByRole('region', { name: 'Na fila agora' });
     expect(within(band).getByText(/imprimindo:/)).toBeInTheDocument();
+    expect(band).toHaveTextContent('Placa de porta · deep → Uberlândia/MG');
+    // 2 peças na fila, 6 por dia: o prazo base (3) mais 1 dia.
+    expect(band).toHaveTextContent('2 na fila');
+    expect(band).toHaveTextContent('prazo atual: 4 dias úteis');
+    expect(screen.getByText('Produção em 3 dias úteis depois da confirmação do pagamento.')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Setup do dev júnior/ })).toBeInTheDocument();
   });
 

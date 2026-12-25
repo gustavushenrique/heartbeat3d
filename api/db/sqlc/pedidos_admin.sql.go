@@ -103,7 +103,7 @@ func (q *Queries) DefinirNovaPrevisaoDeEnvio(ctx context.Context, arg DefinirNov
 
 const listarPedidosDoAdmin = `-- name: ListarPedidosDoAdmin :many
 
-SELECT p.id, p.numero, p.usuario_id, p.status, p.cliente_nome, p.cliente_email, p.cliente_cpf, p.cliente_telefone, p.cpf_em_outra_conta, p.entrega_destinatario, p.entrega_cep, p.entrega_logradouro, p.entrega_numero, p.entrega_complemento, p.entrega_bairro, p.entrega_cidade, p.entrega_uf, p.cotacao_id, p.frete_opcao_id, p.frete_servico, p.frete_transportadora, p.frete_nome, p.frete_prazo_dias, p.subtotal_centavos, p.desconto_centavos, p.desconto_pagamento_centavos, p.frete_centavos, p.embrulho_centavos, p.total_centavos, p.forma_pagamento, p.dias_producao, p.presente, p.presente_mensagem, p.presente_embrulho, p.texto_conferido_em, p.chave_idempotencia, p.requisicao_hash, p.criado_em, p.atualizado_em, p.cupom_codigo, p.pagamento_expira_em, p.pago_em, p.envio_previsto_em, p.nova_previsao_envio_em, i.id, i.pedido_id, i.ordem, i.tipo, i.produto_opcao_id, i.kit_id, i.titulo, i.descricao, i.material, i.paleta, i.texto_personalizado, i.detalhe, i.quantidade, i.preco_unitario_centavos, i.desconto_centavos, i.total_centavos, i.dias_producao, i.texto_corrigido_em, i.criado_em, i.atualizado_em, i.desconto_pagamento_centavos,
+SELECT p.id, p.numero, p.usuario_id, p.status, p.cliente_nome, p.cliente_email, p.cliente_cpf, p.cliente_telefone, p.cpf_em_outra_conta, p.entrega_destinatario, p.entrega_cep, p.entrega_logradouro, p.entrega_numero, p.entrega_complemento, p.entrega_bairro, p.entrega_cidade, p.entrega_uf, p.cotacao_id, p.frete_opcao_id, p.frete_servico, p.frete_transportadora, p.frete_nome, p.frete_prazo_dias, p.subtotal_centavos, p.desconto_centavos, p.desconto_pagamento_centavos, p.frete_centavos, p.embrulho_centavos, p.total_centavos, p.forma_pagamento, p.dias_producao, p.presente, p.presente_mensagem, p.presente_embrulho, p.texto_conferido_em, p.chave_idempotencia, p.requisicao_hash, p.criado_em, p.atualizado_em, p.cupom_codigo, p.pagamento_expira_em, p.pago_em, p.envio_previsto_em, p.nova_previsao_envio_em, i.id, i.pedido_id, i.ordem, i.tipo, i.produto_opcao_id, i.kit_id, i.titulo, i.descricao, i.material, i.paleta, i.texto_personalizado, i.detalhe, i.quantidade, i.preco_unitario_centavos, i.desconto_centavos, i.total_centavos, i.dias_producao, i.texto_corrigido_em, i.criado_em, i.atualizado_em, i.desconto_pagamento_centavos, i.impresso_em, i.impresso_por,
        (SELECT count(*) FROM pedido_item x WHERE x.pedido_id = p.id)::int AS quantos_itens
 FROM pedido p
 JOIN pedido_item i ON i.pedido_id = p.id AND i.ordem = 0
@@ -220,6 +220,8 @@ func (q *Queries) ListarPedidosDoAdmin(ctx context.Context, arg ListarPedidosDoA
 			&i.PedidoItem.CriadoEm,
 			&i.PedidoItem.AtualizadoEm,
 			&i.PedidoItem.DescontoPagamentoCentavos,
+			&i.PedidoItem.ImpressoEm,
+			&i.PedidoItem.ImpressoPor,
 			&i.QuantosItens,
 		); err != nil {
 			return nil, err

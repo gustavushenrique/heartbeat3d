@@ -30,7 +30,7 @@ export const queryKeys = {
   profissoesDoAdmin: ['admin', 'profissoes'] as const,
   order: (id: string) => ['order', id] as const,
   pagamento: (id: string) => ['order', id, 'pagamento'] as const,
-  batches: ['admin', 'batches'] as const,
+  filaPublica: ['fila'] as const,
 };
 
 export const useCategorias = () =>
@@ -78,11 +78,12 @@ export const useSituacaoDoPagamento = (id: string, token: string | undefined, es
     retry: false,
   });
 
-export const useProductionBatches = () =>
-  useQuery({ queryKey: queryKeys.batches, queryFn: ({ signal }) => api.getProductionBatches(signal) });
-
-export const usePublicQueue = () =>
-  useQuery({ queryKey: ['queue', 'public'], queryFn: ({ signal }) => api.getPublicQueue(signal), refetchInterval: 60_000, staleTime: 30_000 });
+/**
+ * A fila pública (RN-092). O servidor a guarda por um minuto; a tela pergunta de novo no mesmo
+ * ritmo, para o "Na fila agora" andar sozinho com a página aberta.
+ */
+export const useFilaPublica = () =>
+  useQuery({ queryKey: queryKeys.filaPublica, queryFn: ({ signal }) => api.filaPublica(signal), refetchInterval: 60_000, staleTime: 60_000 });
 
 
 /**

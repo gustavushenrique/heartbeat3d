@@ -41,7 +41,8 @@ func TestAcoesDoAdmin(t *testing.T) {
 	em := func(s StatusPedido, servico string) Pedido {
 		return Pedido{Status: s, Frete: OpcaoDeFrete{Servico: servico}}
 	}
-	assert.True(t, em(PedidoNaFila, "ENTREGA").AdminPodeMudarPara(PedidoImprimindo))
+	assert.False(t, em(PedidoNaFila, "ENTREGA").AdminPodeMudarPara(PedidoImprimindo), "a impressão começa pela peça marcada (RN-179)")
+	assert.True(t, em(PedidoNaFila, "ENTREGA").AdminPodeMudarPara(PedidoCancelado))
 	assert.True(t, em(PedidoPago, "ENTREGA").AdminPodeMudarPara(PedidoCancelado))
 	assert.True(t, em(PedidoAguardandoRetirada, ServicoRetirada).AdminPodeMudarPara(PedidoEntregue))
 	assert.False(t, em(PedidoAguardandoPagamento, "ENTREGA").AdminPodeMudarPara(PedidoPago), "pago é do gateway")
@@ -53,6 +54,12 @@ func TestAcoesDoAdmin(t *testing.T) {
 	assert.False(t, em(PedidoImprimindo, "ENTREGA").AdminPodeMudarPara(PedidoAguardandoPostagem), "só com a etiqueta")
 	assert.True(t, em(PedidoImprimindo, ServicoRetirada).AdminPodeMudarPara(PedidoAguardandoRetirada))
 	assert.False(t, em(PedidoImprimindo, ServicoRetirada).AdminPodeMudarPara(PedidoAguardandoPostagem))
+
+	// RN-179: com peça por imprimir, nem etiqueta nem retirada.
+	faltando := em(PedidoImprimindo, ServicoRetirada)
+	faltando.Itens = []ItemDoPedido{{Quantidade: 1}}
+	assert.Empty(t, faltando.AcoesDoAdmin())
+	assert.False(t, faltando.AdminPodeMudarPara(PedidoAguardandoRetirada))
 }
 
 func TestConferirNovaPrevisao(t *testing.T) {

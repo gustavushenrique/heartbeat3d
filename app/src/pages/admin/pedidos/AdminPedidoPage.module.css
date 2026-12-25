@@ -169,3 +169,11 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+
+/* O título dos itens e, ao lado, quantas peças faltam imprimir (RN-179). */
+.cabecalhoDosItens {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

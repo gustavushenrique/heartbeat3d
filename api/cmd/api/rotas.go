@@ -34,6 +34,7 @@ type dependencias struct {
 	pagamentos   *handler.PagamentosHandler
 	pedidosAdmin *handler.PedidosDoAdminHandler
 	envio        *handler.EnvioHandler
+	producao     *handler.ProducaoHandler
 	cupons       *handler.CuponsHandler
 	banners      *handler.BannersHandler
 	autenticador middleware.Autenticador
@@ -115,6 +116,9 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	// RN-172: a imagem de fundo, só de banner no ar. Fora da vitrine porque o cache é outro: o id
 	// muda a cada envio, e o conteúdo de um id fica em cache por um ano.
 	v1.GET("/banners/imagens/:id", deps.banners.ImagemNoAr)
+	// RN-092: a fila pública, sem dado pessoal. Fora da vitrine porque o cache é outro: a fila muda
+	// sozinha, e o servidor e o navegador a guardam por um minuto.
+	v1.GET("/fila", deps.producao.Fila)
 
 	// Carrinho e frete (módulo 6): públicos, porque visitante também compra. O cálculo tem teto
 	// próprio porque o front o chama a cada mudança do carrinho; a cotação, um mais baixo,
@@ -197,6 +201,13 @@ func novoRoteador(ctx context.Context, cfg config.Config, deps dependencias) (*g
 	admin.POST("/embalagens", deps.envio.CriarEmbalagem)
 	admin.PUT("/embalagens/:id", deps.envio.AtualizarEmbalagem)
 	admin.DELETE("/embalagens/:id", deps.envio.ExcluirEmbalagem)
+	// Módulo 9.3: os lotes de impressão (RN-090), o andamento por item (RN-179) e a capacidade e o
+	// prazo base da fila (RN-091).
+	admin.GET("/producao/lotes", deps.producao.Lotes)
+	admin.PUT("/pedidos/:id/itens/:item_id/impressao", deps.producao.MarcarImpresso)
+	admin.DELETE("/pedidos/:id/itens/:item_id/impressao", deps.producao.DesmarcarImpresso)
+	admin.GET("/configuracao/producao", deps.producao.Configuracao)
+	admin.PUT("/configuracao/producao", deps.producao.SalvarConfiguracao)
 	// RN-083: o estorno do pedido.
 	admin.GET("/pedidos/:id/pagamentos", deps.pagamentos.Resumo)
 	admin.POST("/pedidos/:id/estornos", deps.pagamentos.Estornar)

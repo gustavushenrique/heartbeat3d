@@ -99,16 +99,3 @@ describe('client HTTP com o envelope da API real', () => {
     expect(err.code).toBeUndefined();
   });
 });
-
-// O catálogo saiu do mock no módulo 3: o contrato dele é testado na API, contra o banco
-// (api/cmd/api/catalogo_test.go). Aqui ficam só os mocks que ainda existem.
-describe('mocks seguem o contrato', () => {
-  it('próximo lote agrupa pedidos pagos ou na fila por paleta', async () => {
-    const batches = await api.getProductionBatches();
-    // Deep Blue texturizada (HTTP 200) e Deep Blue fibra (Developer) são lotes separados: troca a placa de impressão.
-    const deepTex = batches.find((b) => b.paletteId === 'deep' && b.finish?.id === 'texturizada');
-    expect(deepTex?.orderIds).toEqual(['ord_0013', 'ord_0011']);
-    expect(batches.find((b) => b.paletteId === 'deep' && b.finish?.id === 'fibra-carbono')?.orderIds).toEqual(['ord_0009']);
-    expect(batches.some((b) => b.paletteId === 'build')).toBe(false); // 0008 imprimindo, 0007 atrasado
-  });
-});

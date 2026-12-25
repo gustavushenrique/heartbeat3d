@@ -94,7 +94,7 @@ func (q *Queries) BuscarEtiqueta(ctx context.Context, pedidoID uuid.UUID) (Etiqu
 
 const configuracaoDaLoja = `-- name: ConfiguracaoDaLoja :one
 
-SELECT id, remetente_nome, remetente_cpf, remetente_telefone, remetente_email, remetente_cep, remetente_logradouro, remetente_numero, remetente_complemento, remetente_bairro, remetente_cidade, remetente_uf, atualizado_em FROM configuracao_loja WHERE id = 1
+SELECT id, remetente_nome, remetente_cpf, remetente_telefone, remetente_email, remetente_cep, remetente_logradouro, remetente_numero, remetente_complemento, remetente_bairro, remetente_cidade, remetente_uf, atualizado_em, pecas_por_dia, prazo_base_dias FROM configuracao_loja WHERE id = 1
 `
 
 // Envio (módulo 9.2): a configuração da loja com o remetente (RN-176), as embalagens (RN-177), a
@@ -116,6 +116,8 @@ func (q *Queries) ConfiguracaoDaLoja(ctx context.Context) (ConfiguracaoLoja, err
 		&i.RemetenteCidade,
 		&i.RemetenteUf,
 		&i.AtualizadoEm,
+		&i.PecasPorDia,
+		&i.PrazoBaseDias,
 	)
 	return i, err
 }

@@ -54,6 +54,8 @@ var tabelasSoDeInclusao = map[string]bool{
 	"pedido_historico": true,
 	// Os eventos do rastreio, que a consulta repetida não duplica (migração 000015, RN-163).
 	"pedido_rastreio": true,
+	// As contestações do cartão, fato do gateway (migração 000017, RN-089).
+	"contestacao": true,
 }
 
 // PT-022: o teste falha se alguém conceder ao papel da aplicação mais do que o combinado.

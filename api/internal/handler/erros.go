@@ -88,6 +88,9 @@ const (
 	CodigoRemetenteIncompleto    = "ERR_REMETENTE_INCOMPLETO"
 	CodigoSaldoInsuficiente      = "ERR_SALDO_INSUFICIENTE"
 	CodigoEtiquetaEmGeracao      = "ERR_ETIQUETA_EM_GERACAO"
+	CodigoItemNaoEncontrado      = "ERR_ITEM_NAO_ENCONTRADO"
+	CodigoImpressaoFechada       = "ERR_IMPRESSAO_FECHADA"
+	CodigoPecasPorImprimir       = "ERR_PECAS_POR_IMPRIMIR"
 	CodigoEmbalagemNaoEncontrada = "ERR_EMBALAGEM_NAO_ENCONTRADA"
 	CodigoNomeEmUso              = "ERR_NOME_EM_USO"
 	CodigoCPFTravado             = "ERR_CPF_TRAVADO"
@@ -211,6 +214,11 @@ var traducoes = []traducao{
 	{erro: domain.ErrSaldoInsuficiente, status: http.StatusUnprocessableEntity, codigo: CodigoSaldoInsuficiente, mensagem: "Sem saldo no Melhor Envio. Inclua saldo no painel do Melhor Envio e gere a etiqueta de novo"},
 	// RN-162: paga e pedida, falta só o código; gerar de novo termina sem comprar outra.
 	{erro: domain.ErrEtiquetaEmGeracao, status: http.StatusConflict, codigo: CodigoEtiquetaEmGeracao, mensagem: "A etiqueta está paga, e o Melhor Envio ainda está gerando. Ela aparece aqui sozinha em alguns minutos"},
+	{erro: domain.ErrItemNaoEncontrado, status: http.StatusNotFound, codigo: CodigoItemNaoEncontrado, mensagem: "Item não encontrado neste pedido"},
+	// RN-179: antes da fila, depois da impressão ou com a etiqueta começada, o andamento não muda.
+	{erro: domain.ErrImpressaoFechada, status: http.StatusConflict, codigo: CodigoImpressaoFechada, mensagem: "O andamento da impressão deste item não pode mais mudar. Recarregue o pedido"},
+	// RN-179: o envio e a retirada esperam todos os itens impressos.
+	{erro: domain.ErrPecasPorImprimir, status: http.StatusUnprocessableEntity, codigo: CodigoPecasPorImprimir, mensagem: "Ainda há peças por imprimir neste pedido. Marque todas como impressas antes"},
 	{erro: domain.ErrEmbalagemNaoEncontrada, status: http.StatusNotFound, codigo: CodigoEmbalagemNaoEncontrada, mensagem: "Embalagem não encontrada"},
 	// RN-177: o admin escolhe a caixa pelo nome.
 	{erro: domain.ErrNomeDeEmbalagemEmUso, status: http.StatusConflict, codigo: CodigoNomeEmUso, mensagem: "Já existe uma embalagem com esse nome", campo: "nome"},

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMenuDoAdmin } from '@/features/admin/menu';
 import { entrarComoAdmin } from './handlers/acesso';
-import { atrasarPedidoDeTeste, envioConfiguradoDeTeste, mudarStatusDeTeste, retiradaDeTeste, semSaldoNoMelhorEnvioDeTeste } from './handlers/pedidos';
+import { atrasarPedidoDeTeste, contestarPedidoDeTeste, envioConfiguradoDeTeste, imprimirTudoDeTeste, retiradaDeTeste, semSaldoNoMelhorEnvioDeTeste } from './handlers/pedidos';
 import { renderApp } from './renderApp';
 
 const MARINA = '019e0000-0000-7000-8000-000000009012';
@@ -59,7 +59,7 @@ describe('admin de pedidos (módulo 9.1)', () => {
     expect(await within(menu).findByRole('link', { name: 'Pedidos 2 a produzir 1 atrasado' })).toBeInTheDocument();
   });
 
-  it('o detalhe mostra o que só o admin vê, faz a ação e volta para a mesma lista', async () => {
+  it('o detalhe mostra o que só o admin vê, marca a peça impressa e volta para a mesma lista (RN-179)', async () => {
     const user = userEvent.setup();
     const { location } = renderApp('/admin/pedidos?busca=ana');
     await user.click(await screen.findByRole('link', { name: '#0013' }));
@@ -67,10 +67,13 @@ describe('admin de pedidos (módulo 9.1)', () => {
     expect(screen.getByText('529.982.247-25')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '(34) 99123-4567' })).toHaveAttribute('href', 'https://wa.me/5534991234567');
 
-    await user.click(screen.getByRole('button', { name: 'Iniciar impressão' }));
-    expect(await screen.findByText('Status atualizado')).toBeInTheDocument();
-    // Na impressora, o admin não cancela mais nem inicia de novo (RN-077).
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Iniciar impressão' })).not.toBeInTheDocument());
+    // Não há botão de iniciar: a primeira peça impressa leva o pedido a "Imprimindo" (RN-179).
+    expect(screen.queryByRole('button', { name: 'Iniciar impressão' })).not.toBeInTheDocument();
+    expect(screen.getByText('faltam 1 peça')).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Impressa · HTTP/1.1 200 OK' }));
+    expect(await screen.findByText('tudo impresso')).toBeInTheDocument();
+    // Na impressora, o admin não cancela mais (RN-077); com tudo impresso, a etiqueta fica liberada.
+    expect(await screen.findByRole('button', { name: 'Gerar etiqueta…' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cancelar pedido…' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: '← Pedidos' }));
@@ -132,7 +135,7 @@ describe('envio no admin (módulo 9.2)', () => {
   it('gera a etiqueta escolhendo a caixa e o peso, e mostra o rastreio e o PDF (RN-162, RN-177)', async () => {
     const user = userEvent.setup();
     envioConfiguradoDeTeste();
-    mudarStatusDeTeste(MARINA, 'IMPRIMINDO');
+    imprimirTudoDeTeste(MARINA);
     renderApp(`/admin/pedidos/${MARINA}`);
     await user.click(await screen.findByRole('button', { name: 'Gerar etiqueta…' }));
     const dialogo = screen.getByRole('dialog', { name: 'Etiqueta do pedido #0012' });
@@ -152,7 +155,7 @@ describe('envio no admin (módulo 9.2)', () => {
     const user = userEvent.setup();
     envioConfiguradoDeTeste();
     semSaldoNoMelhorEnvioDeTeste();
-    mudarStatusDeTeste(MARINA, 'IMPRIMINDO');
+    imprimirTudoDeTeste(MARINA);
     renderApp(`/admin/pedidos/${MARINA}`);
     await user.click(await screen.findByRole('button', { name: 'Gerar etiqueta…' }));
     const dialogo = screen.getByRole('dialog', { name: 'Etiqueta do pedido #0012' });
@@ -166,7 +169,7 @@ describe('envio no admin (módulo 9.2)', () => {
   it('pedido de retirada fica pronto sem etiqueta (RN-164)', async () => {
     const user = userEvent.setup();
     retiradaDeTeste(MARINA);
-    mudarStatusDeTeste(MARINA, 'IMPRIMINDO');
+    imprimirTudoDeTeste(MARINA);
     renderApp(`/admin/pedidos/${MARINA}`);
     await user.click(await screen.findByRole('button', { name: 'Pronto para retirada' }));
     expect(await screen.findByText('O cliente recebeu o e-mail para combinar a retirada pelo WhatsApp.')).toBeInTheDocument();
@@ -209,6 +212,68 @@ describe('envio no admin (módulo 9.2)', () => {
   });
 });
 
+describe('produção no admin (entrega 9.3)', () => {
+  beforeEach(() => {
+    entrarComoAdmin();
+  });
+
+  it('a fila de impressão junta os itens em lotes e a peça impressa sai da fila (RN-090, RN-179)', async () => {
+    const user = userEvent.setup();
+    renderApp('/admin/pedidos');
+    await user.click(await screen.findByRole('link', { name: 'Próximo lote' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Fila de impressão' })).toBeInTheDocument();
+    // Os dois pedidos de exemplo têm as mesmas cores, acabamento e material: um lote só.
+    const lote = await screen.findByRole('region', { name: /^Próximo lote/ });
+    expect(within(lote).getByText(/Texturizada · PLA · 2 peças/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 lote · 2 peças por imprimir.');
+
+    await user.click(within(lote).getByRole('button', { name: 'Marcar HTTP/1.1 200 OK do pedido #0012 como impressa' }));
+    expect(await screen.findByText('Peça impressa')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('1 lote · 1 peça por imprimir.'));
+    expect(screen.queryByRole('link', { name: '#0012' })).not.toBeInTheDocument();
+  });
+
+  it('desmarca a peça enquanto imprime, e a etiqueta espera tudo impresso (RN-179)', async () => {
+    const user = userEvent.setup();
+    imprimirTudoDeTeste(MARINA);
+    renderApp(`/admin/pedidos/${MARINA}`);
+    const caixa = await screen.findByRole('checkbox', { name: 'Impressa · HTTP/1.1 200 OK' });
+    expect(caixa).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Gerar etiqueta…' })).toBeInTheDocument();
+    await user.click(caixa);
+    expect(await screen.findByText('faltam 1 peça')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gerar etiqueta…' })).not.toBeInTheDocument();
+    expect(screen.getByText(/A etiqueta pode ser gerada quando todas as peças/)).toBeInTheDocument();
+  });
+
+  it('a contestação do pagamento aparece em destaque no pedido (RN-089)', async () => {
+    contestarPedidoDeTeste(MARINA);
+    renderApp(`/admin/pedidos/${MARINA}`);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pagamento contestado no gateway. CB-123');
+  });
+
+  it('salva a capacidade e o prazo base, e o servidor recusa fora dos limites (RN-091)', async () => {
+    const user = userEvent.setup();
+    renderApp('/admin/configuracao');
+    const producao = await screen.findByRole('region', { name: 'Produção' });
+    const capacidade = await within(producao).findByLabelText('Capacidade');
+    expect(capacidade).toHaveValue(6);
+    await user.clear(capacidade);
+    await user.type(capacidade, '900');
+    await user.click(within(producao).getByRole('button', { name: 'Salvar produção' }));
+    expect(await within(producao).findByText('De 1 a 500 peças por dia')).toBeInTheDocument();
+
+    await user.clear(capacidade);
+    await user.type(capacidade, '8');
+    const prazo = within(producao).getByLabelText('Prazo base');
+    await user.clear(prazo);
+    await user.type(prazo, '4');
+    await user.click(within(producao).getByRole('button', { name: 'Salvar produção' }));
+    expect(await screen.findByText('Produção salva')).toBeInTheDocument();
+    expect(screen.getByText('Prazo base de 4 dias úteis, 8 peças por dia.')).toBeInTheDocument();
+  });
+});
+
 describe('menu do admin', () => {
   it('agrupa as telas na ordem da dependência: cadastros, vendas e gestão', async () => {
     entrarComoAdmin();
@@ -226,7 +291,7 @@ describe('menu do admin', () => {
         .map((i) => i.textContent?.replace(/\d+ a produzir.*$/, ''));
     // Dentro dos cadastros, o que vem antes: o produto aponta para cor e profissão; o banner, para produto, kit e cupom.
     expect(nomes('Cadastros')).toEqual(['Cores e materiais', 'Profissões', 'Produtos', 'Kits', 'Cupons', 'Banners da home']);
-    expect(nomes('Vendas')).toEqual(['Pedidos', 'Orçamentos e espera', 'Suporte', 'Fila de impressãoem breve']);
+    expect(nomes('Vendas')).toEqual(['Pedidos', 'Orçamentos e espera', 'Suporte', 'Fila de impressão']);
     expect(nomes('Gestão')).toEqual(['Faturamento', 'Estoque e compras', 'Calculadora', 'Configurações da loja']);
     expect(within(menu).getByRole('link', { name: 'Produtos' })).toHaveAttribute('aria-current', 'page');
   });

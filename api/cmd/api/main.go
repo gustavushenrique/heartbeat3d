@@ -34,6 +34,7 @@ import (
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/pedidosadmin"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/personalizacao"
+	"github.com/gustavushenrique/heartbeat3d/api/internal/service/producao"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/service/produtos"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/token"
 	"github.com/gustavushenrique/heartbeat3d/api/internal/verificacaohumana"
@@ -171,6 +172,14 @@ func executar() error {
 		// O Melhor Envio gerou a etiqueta do sandbox em menos de 10 segundos (22/11/2026).
 		EsperaDaGeracao: 2 * time.Second,
 	})
+	servicoDeProducao := producao.New(producao.Dependencias{
+		Transacao: func(ctx context.Context, operacao func(producao.Repositorio) error) error {
+			return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {
+				return operacao(postgres.NewProducaoRepo(tx))
+			})
+		},
+		Leitura: postgres.NewProducaoRepo(pool),
+	})
 
 	roteador, err := novoRoteador(ctx, cfg, dependencias{
 		saude: handler.NewSaudeHandler(
@@ -186,6 +195,7 @@ func executar() error {
 		pagamentos:   handler.NewPagamentosHandler(servicoDePagamentos),
 		pedidosAdmin: handler.NewPedidosDoAdminHandler(servicoDePedidosDoAdmin),
 		envio:        handler.NewEnvioHandler(servicoDeEnvio),
+		producao:     handler.NewProducaoHandler(servicoDeProducao),
 		cupons: handler.NewCuponsHandler(cupons.New(
 			func(ctx context.Context, operacao func(cupons.Repositorio) error) error {
 				return postgres.EmTransacao(ctx, pool, func(tx pgx.Tx) error {

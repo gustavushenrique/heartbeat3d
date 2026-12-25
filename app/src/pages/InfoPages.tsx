@@ -6,7 +6,7 @@ import { getChangelog, sendQuote, subscribeNewsletter } from '@/api/endpoints';
 import type { QuoteKind } from '@/api/types';
 import { Button, ButtonLink, CampoDeData, Icon, PlatePreview, TextField, type IconName } from '@/components/ds';
 import { brand } from '@/config/brand';
-import { usePublicQueue } from '@/api/queries';
+import { useFilaPublica } from '@/api/queries';
 import { formatDate } from '@/lib/format';
 import { quoteKindLabel } from '@/lib/labels';
 import { maskPhone } from '@/lib/masks';
@@ -24,7 +24,7 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
 
 export function AboutPage() {
   const { map } = usePaletteMap();
-  const queue = usePublicQueue();
+  const queue = useFilaPublica();
   return (
     <main className={`container ${styles.page}`}>
       <section className={styles.hero}>
@@ -38,10 +38,10 @@ export function AboutPage() {
           </p>
           <div className={styles.facts}>
             <span>
-              <strong>{queue.data?.queued ?? '…'}</strong> peças na fila agora
+              <strong>{queue.data?.pecas_na_fila ?? '…'}</strong> peças na fila agora
             </span>
             <span>
-              prazo atual: <strong>{queue.data?.leadDays ?? '…'} dias úteis</strong>
+              prazo atual: <strong>{queue.data?.prazo_atual_dias ?? '…'} dias úteis</strong>
             </span>
           </div>
         </div>

@@ -14,6 +14,9 @@ import type {
   PedidoCriado,
   PedidoDoAdmin,
   ConfiguracaoDaLoja,
+  ConfiguracaoDeProducao,
+  FilaPublica,
+  Lote,
   Embalagem,
   Etiqueta,
   Remetente,
@@ -39,16 +42,29 @@ interface Guardado {
   pagamentos: PagamentoDoPedido[];
   /** Os estornos do admin (módulo 9.1). */
   estornos?: Estorno[];
+  /** Quando cada item saiu da impressora, por id do item (RN-179, módulo 9.3). */
+  impressos?: Record<string, string>;
+  /** As contestações que o gateway avisou (RN-089). */
+  contestacoes?: PedidoDoAdmin['contestacoes'];
 }
 
-/** RN-077: as mudanças que o admin faz em cada status. Impresso, a entrega pede a etiqueta e a retirada fica pronta (RN-162, RN-164). */
-function acoesDe(p: Pedido): StatusDoPedido[] {
+const impressoEm = (g: Guardado, itemId: string) => g.impressos?.[itemId] ?? null;
+const tudoImpresso = (g: Guardado) => g.pedido.itens.every((i) => impressoEm(g, i.id));
+const pecasPorImprimir = (g: Guardado) => g.pedido.itens.filter((i) => !impressoEm(g, i.id)).reduce((s, i) => s + i.quantidade, 0);
+const impressaoAberta = (g: Guardado) => g.pedido.status === 'NA_FILA' || g.pedido.status === 'IMPRIMINDO';
+
+/**
+ * RN-077: as mudanças que o admin faz em cada status. A impressão começa pelos itens (RN-179), não
+ * por botão; com tudo impresso, a entrega pede a etiqueta e a retirada fica pronta (RN-162, RN-164).
+ */
+function acoesDe(g: Guardado): StatusDoPedido[] {
+  const p = g.pedido;
   switch (p.status) {
     case 'PAGO':
-      return ['CANCELADO'];
     case 'NA_FILA':
-      return ['IMPRIMINDO', 'CANCELADO'];
+      return ['CANCELADO'];
     case 'IMPRIMINDO':
+      if (!tudoImpresso(g)) return [];
       return [p.frete.servico === 'RETIRADA' ? 'AGUARDANDO_RETIRADA' : 'AGUARDANDO_POSTAGEM'];
     case 'AGUARDANDO_RETIRADA':
       return ['ENTREGUE'];
@@ -58,7 +74,107 @@ function acoesDe(p: Pedido): StatusDoPedido[] {
 }
 
 function doAdmin(g: Guardado): PedidoDoAdmin {
-  return { ...g.pedido, cliente_cpf: '52998224725', cliente_telefone: '34991234567', cpf_em_outra_conta: false, acoes: acoesDe(g.pedido) };
+  return {
+    ...g.pedido,
+    cliente_cpf: '52998224725',
+    cliente_telefone: '34991234567',
+    cpf_em_outra_conta: false,
+    acoes: acoesDe(g),
+    impressao: g.pedido.itens.map((i) => ({ item_id: i.id, impresso_em: impressoEm(g, i.id) })),
+    pecas_por_imprimir: pecasPorImprimir(g),
+    impressao_aberta: impressaoAberta(g),
+    contestacoes: g.contestacoes ?? [],
+  };
+}
+
+// Módulo 9.3: a capacidade e o prazo base da produção (RN-091), em memória.
+const PRODUCAO_PADRAO: ConfiguracaoDeProducao = { pecas_por_dia: 6, prazo_base_dias: 3 };
+let producao: ConfiguracaoDeProducao = PRODUCAO_PADRAO;
+
+/** Marca todos os itens do pedido como impressos, como o admin faria na fila (RN-179). */
+export function imprimirTudoDeTeste(id: string) {
+  const g = pedidos.find((p) => p.pedido.id === id);
+  if (!g) return;
+  const agora = new Date().toISOString();
+  g.impressos = Object.fromEntries(g.pedido.itens.map((i) => [i.id, agora]));
+  if (g.pedido.status === 'NA_FILA') mudarStatusDeTeste(id, 'IMPRIMINDO');
+}
+
+/** O gateway avisou uma contestação do pagamento (RN-089). */
+export function contestarPedidoDeTeste(id: string) {
+  const g = pedidos.find((p) => p.pedido.id === id);
+  if (g) g.contestacoes = [...(g.contestacoes ?? []), { contestacao_id: 'CB-123', aberta_em: '2026-11-25T10:00:00Z' }];
+}
+
+/** A chave do lote (RN-090): as cores (paleta ou as da placa), o acabamento e o material. */
+function chaveDoLote(i: ItemDoPedido) {
+  const cores = i.placa ? `${i.placa.cor_base}/${i.placa.cor_texto}/${i.placa.cor_destaque}` : (i.paleta ?? '');
+  return `${cores}|${i.acabamento}|${i.material}`;
+}
+
+/** Os lotes dos itens ainda não impressos, do pagamento mais antigo ao mais novo (RN-090). */
+function lotesDeTeste(): Lote[] {
+  const lotes = new Map<string, Lote>();
+  const naFila = pedidos
+    .filter((g) => g.pedido.status === 'NA_FILA' || g.pedido.status === 'IMPRIMINDO')
+    .sort((a, b) => (a.pedido.pago_em ?? '').localeCompare(b.pedido.pago_em ?? '') || a.pedido.numero - b.pedido.numero);
+  for (const g of naFila) {
+    for (const i of g.pedido.itens) {
+      if (impressoEm(g, i.id)) continue;
+      const chave = chaveDoLote(i);
+      const lote =
+        lotes.get(chave) ??
+        ({
+          cores: {
+            paleta: i.placa ? null : i.paleta,
+            base: i.placa?.cor_base ?? null,
+            texto: i.placa?.cor_texto ?? null,
+            destaque: i.placa?.cor_destaque ?? null,
+            rotulo: i.placa ? `${i.placa.cor_base}/${i.placa.cor_texto}/${i.placa.cor_destaque}` : (i.paleta ?? 'Cor padrão'),
+          },
+          acabamento: i.acabamento,
+          material: i.material.toUpperCase(),
+          pecas: 0,
+          itens: [],
+        } satisfies Lote);
+      lote.pecas += i.quantidade;
+      lote.itens.push({
+        pedido_id: g.pedido.id,
+        numero_exibido: g.pedido.numero_exibido,
+        status_pedido: g.pedido.status,
+        item_id: i.id,
+        tipo: i.tipo,
+        titulo: i.titulo,
+        opcao_nome: i.opcao_nome,
+        texto_personalizado: i.texto_personalizado,
+        linhas_previa: i.linhas_previa,
+        placa: i.placa,
+        quantidade: i.quantidade,
+        pago_em: g.pedido.pago_em,
+      });
+      lotes.set(chave, lote);
+    }
+  }
+  return [...lotes.values()];
+}
+
+/** O "Na fila agora" (RN-092): o que está imprimindo e o prazo atual, sem dado pessoal (RN-091). */
+function filaDeTeste(): FilaPublica {
+  const naFila = pedidos.filter((g) => ['PAGO', 'NA_FILA', 'IMPRIMINDO'].includes(g.pedido.status));
+  const pecas = naFila.reduce((s, g) => s + pecasPorImprimir(g), 0);
+  return {
+    imprimindo: naFila
+      .filter((g) => g.pedido.status === 'IMPRIMINDO')
+      .flatMap((g) =>
+        g.pedido.itens
+          .filter((i) => !impressoEm(g, i.id))
+          .map((i) => ({ peca: 'Placa de porta', cores: i.paleta ?? 'Cor padrão', cidade: g.pedido.entrega ? `${g.pedido.entrega.cidade}/${g.pedido.entrega.uf}` : 'Uberlândia/MG' })),
+      ),
+    pecas_na_fila: pecas,
+    prazo_atual_dias: producao.prazo_base_dias + Math.ceil(pecas / producao.pecas_por_dia),
+    prazo_base_dias: producao.prazo_base_dias,
+    atualizada_em: new Date().toISOString(),
+  };
 }
 
 // Módulo 9.2: a configuração da loja, as embalagens e as etiquetas, em memória.
@@ -195,6 +311,7 @@ export function resetPedidosDeTeste() {
   embalagens = [];
   etiquetas = new Map();
   semSaldo = false;
+  producao = PRODUCAO_PADRAO;
 }
 resetPedidosDeTeste();
 
@@ -491,7 +608,8 @@ export const pedidosDeTeste = [
     const g = pedidos.find((p) => p.pedido.id === params.id);
     if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
     const { status } = (await request.json()) as { status: StatusDoPedido };
-    if (status === 'AGUARDANDO_POSTAGEM' || !acoesDe(g.pedido).includes(status)) return falha(422, 'ERR_TRANSICAO_INVALIDA', 'Essa mudança de status não é possível agora. Recarregue o pedido');
+    if (status === 'AGUARDANDO_RETIRADA' && g.pedido.status === 'IMPRIMINDO' && !tudoImpresso(g)) return falha(422, 'ERR_PECAS_POR_IMPRIMIR', 'Ainda há peças por imprimir neste pedido. Marque todas como impressas antes');
+    if (status === 'AGUARDANDO_POSTAGEM' || !acoesDe(g).includes(status)) return falha(422, 'ERR_TRANSICAO_INVALIDA', 'Essa mudança de status não é possível agora. Recarregue o pedido');
     mudarStatusDeTeste(g.pedido.id, status);
     return ok(doAdmin(g));
   }),
@@ -516,6 +634,7 @@ export const pedidosDeTeste = [
     const g = pedidos.find((p) => p.pedido.id === params.id);
     if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
     if (g.pedido.status !== 'IMPRIMINDO' || g.pedido.frete.servico === 'RETIRADA') return falha(422, 'ERR_TRANSICAO_INVALIDA', 'Essa mudança de status não é possível agora. Recarregue o pedido');
+    if (!tudoImpresso(g)) return falha(422, 'ERR_PECAS_POR_IMPRIMIR', 'Ainda há peças por imprimir neste pedido. Marque todas como impressas antes');
     if (!remetenteCompleto(remetente)) return falha(422, 'ERR_REMETENTE_INCOMPLETO', 'Preencha o remetente na configuração da loja antes de gerar a etiqueta');
     const { embalagem_id, peso_conteudo_g } = (await request.json()) as { embalagem_id: string; peso_conteudo_g: number };
     const caixa = embalagens.find((e) => e.id === embalagem_id);
@@ -576,6 +695,47 @@ export const pedidosDeTeste = [
     embalagens = embalagens.filter((e) => e.id !== params.id);
     return ok(null);
   }),
+
+  // Módulo 9.3: os lotes, o andamento da impressão, a capacidade e a fila pública.
+  http.get(`${V1}/admin/producao/lotes`, () => ok(lotesDeTeste())),
+
+  http.put(`${V1}/admin/pedidos/:id/itens/:item/impressao`, ({ params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+    const item = g.pedido.itens.find((i) => i.id === params.item);
+    if (!item) return falha(404, 'ERR_ITEM_NAO_ENCONTRADO', 'Item não encontrado neste pedido');
+    if (!impressaoAberta(g)) return falha(409, 'ERR_IMPRESSAO_FECHADA', 'O andamento da impressão deste item não pode mais mudar. Recarregue o pedido');
+    g.impressos = { ...g.impressos, [item.id]: impressoEm(g, item.id) ?? new Date().toISOString() };
+    // RN-179: a primeira peça impressa leva o pedido de NA_FILA a IMPRIMINDO.
+    if (g.pedido.status === 'NA_FILA') mudarStatusDeTeste(g.pedido.id, 'IMPRIMINDO');
+    return ok(doAdmin(g));
+  }),
+
+  http.delete(`${V1}/admin/pedidos/:id/itens/:item/impressao`, ({ params }) => {
+    const g = pedidos.find((p) => p.pedido.id === params.id);
+    if (!g) return falha(404, 'ERR_PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado');
+    const item = g.pedido.itens.find((i) => i.id === params.item);
+    if (!item) return falha(404, 'ERR_ITEM_NAO_ENCONTRADO', 'Item não encontrado neste pedido');
+    if (g.pedido.status !== 'IMPRIMINDO' || etiquetas.has(g.pedido.id)) return falha(409, 'ERR_IMPRESSAO_FECHADA', 'O andamento da impressão deste item não pode mais mudar. Recarregue o pedido');
+    const { [item.id]: _removido, ...resto } = g.impressos ?? {};
+    void _removido;
+    g.impressos = resto;
+    return ok(doAdmin(g));
+  }),
+
+  http.get(`${V1}/admin/configuracao/producao`, () => ok(producao)),
+
+  http.put(`${V1}/admin/configuracao/producao`, async ({ request }) => {
+    const corpo = (await request.json()) as ConfiguracaoDeProducao;
+    const campos: Record<string, string> = {};
+    if (!Number.isInteger(corpo.pecas_por_dia) || corpo.pecas_por_dia < 1 || corpo.pecas_por_dia > 500) campos.pecas_por_dia = 'De 1 a 500 peças por dia';
+    if (!Number.isInteger(corpo.prazo_base_dias) || corpo.prazo_base_dias < 1 || corpo.prazo_base_dias > 60) campos.prazo_base_dias = 'De 1 a 60 dias úteis';
+    if (Object.keys(campos).length) return falha(422, 'ERR_VALIDACAO', 'Dados inválidos', { campos });
+    producao = { pecas_por_dia: corpo.pecas_por_dia, prazo_base_dias: corpo.prazo_base_dias };
+    return ok(producao);
+  }),
+
+  http.get(`${V1}/fila`, () => ok(filaDeTeste())),
 
   http.get(`${V1}/admin/contadores`, () =>
     ok({ a_produzir: pedidos.filter((g) => g.pedido.status === 'PAGO' || g.pedido.status === 'NA_FILA').length, atrasados: pedidos.filter((g) => g.pedido.atrasado).length }),

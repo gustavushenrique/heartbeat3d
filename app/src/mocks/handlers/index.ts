@@ -3,11 +3,9 @@
 import { comunidadeHandlers } from './comunidade';
 import { financeiroHandlers } from './financeiro';
 import { orcamentosHandlers } from './orcamentos';
-import { producaoHandlers } from './producao';
 import { suporteHandlers } from './suporte';
 
 export const handlers = [
-  ...producaoHandlers,
   ...suporteHandlers,
   ...financeiroHandlers,
   ...comunidadeHandlers,

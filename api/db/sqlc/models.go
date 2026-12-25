@@ -93,6 +93,17 @@ type ConfiguracaoLoja struct {
 	RemetenteCidade      pgtype.Text
 	RemetenteUf          pgtype.Text
 	AtualizadoEm         time.Time
+	PecasPorDia          int32
+	PrazoBaseDias        int32
+}
+
+type Contestacao struct {
+	ID            uuid.UUID
+	PedidoID      uuid.UUID
+	PagamentoID   uuid.UUID
+	Gateway       string
+	ContestacaoID string
+	AbertaEm      time.Time
 }
 
 type CorFilamento struct {
@@ -512,6 +523,8 @@ type PedidoItem struct {
 	CriadoEm                  time.Time
 	AtualizadoEm              time.Time
 	DescontoPagamentoCentavos int64
+	ImpressoEm                pgtype.Timestamptz
+	ImpressoPor               uuid.NullUUID
 }
 
 type PedidoRastreio struct {

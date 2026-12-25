@@ -41,17 +41,19 @@ func (p Pedido) Atrasado(hoje time.Time) bool {
 	return previsao != nil && NaoEnviado(p.Status) && previsao.Before(hoje)
 }
 
-// AcoesDoAdmin são as mudanças de status que o admin faz agora (RN-077). Impresso, o pedido de
-// entrega vai a AGUARDANDO_POSTAGEM gerando a etiqueta (RN-162), e o de retirada a
+// AcoesDoAdmin são as mudanças de status que o admin faz agora (RN-077). A ida a IMPRIMINDO não
+// está aqui: é a primeira peça marcada como impressa que a faz (RN-179). Com tudo impresso, o
+// pedido de entrega vai a AGUARDANDO_POSTAGEM gerando a etiqueta (RN-162), e o de retirada a
 // AGUARDANDO_RETIRADA (RN-164). O pagamento é do gateway (RN-081), e a postagem e a entrega, do
 // rastreio (RN-163).
 func (p Pedido) AcoesDoAdmin() []StatusPedido {
 	switch p.Status {
-	case PedidoPago:
+	case PedidoPago, PedidoNaFila:
 		return []StatusPedido{PedidoCancelado}
-	case PedidoNaFila:
-		return []StatusPedido{PedidoImprimindo, PedidoCancelado}
 	case PedidoImprimindo:
+		if !p.TudoImpresso() {
+			return nil
+		}
 		if p.Frete.Servico == ServicoRetirada {
 			return []StatusPedido{PedidoAguardandoRetirada}
 		}
